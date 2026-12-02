@@ -104,7 +104,7 @@ export default function OnboardingPage() {
           full
           size="lg"
           onClick={() =>
-            step < 3 ? setStep(step + 1) : router.push("/")
+            step < 3 ? setStep(step + 1) : router.push("/listings")
           }
         >
           {step < 3 ? x("পরের ধাপ", "Next") : x("শুরু করুন", "Get started")}

@@ -100,10 +100,10 @@ export default function PostFlow() {
             {x("আমার বিজ্ঞাপনে যান", "Go to My Listings")}
           </Link>
           <Link
-            href="/"
+            href="/listings"
             className="inline-flex items-center h-11 px-4 rounded-[6px] border border-line font-semibold"
           >
-            {x("হোমে ফিরুন", "Back home")}
+            {x("বইয়ের তালিকায় ফিরুন", "Back to listings")}
           </Link>
         </div>
       </div>

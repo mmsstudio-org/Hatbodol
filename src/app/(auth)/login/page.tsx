@@ -41,7 +41,7 @@ export default function LoginPage() {
         </Btn>
         <button
           type="button"
-          onClick={() => router.push("/")}
+          onClick={() => router.push("/listings")}
           className="text-center text-accent underline text-[15px] cursor-pointer"
         >
           {t("browse")}

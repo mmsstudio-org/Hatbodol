@@ -230,6 +230,140 @@ export const LISTINGS: Listing[] = [
 
 export const getListing = (id: string) => LISTINGS.find((l) => l.id === id);
 
+/* ---------------------------------------------------------------------------
+ * Site / company information used by the public landing page.
+ * Kept as bilingual tuples (Bi) so the same copy works in BN / EN.
+ * ------------------------------------------------------------------------- */
+
+export const COMPANY = {
+  name: ["হাতবদল", "HatBodol"] as Bi,
+  tagline: [
+    "ময়মনসিংহের ছাত্রছাত্রীদের স্থানীয় বই কেনাবেচার বোর্ড",
+    "A local book exchange board for the students of Mymensingh",
+  ] as Bi,
+  city: ["ময়মনসিংহ", "Mymensingh"] as Bi,
+  about: [
+    "হাতবদল ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি অলাভজনক, স্থানীয় বই কেনাবেচার বোর্ড। SSC, HSC, ভর্তি পরীক্ষা, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির পুরনো বই একই হাত থেকে আরেক হাতে পৌঁছাতে সাহায্য করাই আমাদের লক্ষ্য। কোনো লেনদেনে অগ্রিম টাকা লাগে না — সামনে দেখে, নগদে দেওয়া হয়।",
+    "HatBodol is a non-profit, local book exchange board for the students of Mymensingh. Our goal is to help used SSC, HSC, admission, university and job-prep books move from one hand to another. No advance payment is ever required — you inspect the book in person and pay cash.",
+  ] as Bi,
+  mission: [
+    "প্রতিটি বই যেন কম দামে আরেকজনের কাজে লাগে, এবং জালিয়াতি ছাড়া নিরাপদে হাতবদল হয়।",
+    "So that every book is affordable and changes hands safely, without fraud.",
+  ] as Bi,
+  email: "hello@hatbodol.app",
+  areas: AREAS,
+} as const;
+
+/** High-level numbers shown on the landing page (mock/current). */
+export const SITE_STATS: { label: Bi; value: number; suffix?: Bi }[] = [
+  { label: ["সক্রিয় বিজ্ঞাপন", "Active listings"], value: 248 },
+  { label: ["শিক্ষার্থী", "Students"], value: 1284 },
+  { label: ["এলাকা", "Areas"], value: 7 },
+  { label: ["নিশ্চিত লেনদেন", "Confirmed deals"], value: 96 },
+];
+
+/* ---------------------------------------------------------------------------
+ * Brand new books — a future module. Admin can prepare inventory and
+ * section-wise categories now, while the storefront shows "coming soon".
+ * ------------------------------------------------------------------------- */
+
+export const NEW_BOOK_SECTIONS: { key: string; label: Bi; icon: string }[] = [
+  { key: "ssc", label: ["এসএসসি", "SSC"], icon: "BookOpen" },
+  { key: "hsc", label: ["এইচএসসি", "HSC"], icon: "BookMarked" },
+  { key: "admission", label: ["ভর্তি পরীক্ষা", "Admission"], icon: "Target" },
+  { key: "university", label: ["বিশ্ববিদ্যালয়", "University"], icon: "University" },
+  { key: "bcs", label: ["বিসিএস ও জব প্রস্তুতি", "BCS & Job Prep"], icon: "Award" },
+  { key: "fiction", label: ["গল্প-উপন্যাস ও শিশুতোষ", "Fiction & Children"], icon: "Library" },
+];
+
+export interface NewBook {
+  id: string;
+  t: string;
+  a: string;
+  publisher: string;
+  section: string;
+  price: number;
+  mrp: number;
+  stock: number;
+  i: number;
+  status: "in-stock" | "low" | "out";
+}
+
+export const NEW_BOOKS: NewBook[] = [
+  {
+    id: "nb-hsc-physics",
+    t: "HSC পদার্থবিজ্ঞান ১ম পত্র (নতুন)",
+    a: "ড. শাহজাহান তপন",
+    publisher: "হাসান বুক হাউস",
+    section: "hsc",
+    price: 420,
+    mrp: 520,
+    stock: 24,
+    i: 0,
+    status: "in-stock",
+  },
+  {
+    id: "nb-hsc-chemistry",
+    t: "HSC রসায়ন ২য় পত্র (নতুন)",
+    a: "ড. হাসান মাহমুদ",
+    publisher: "অক্ষরপত্র",
+    section: "hsc",
+    price: 380,
+    mrp: 470,
+    stock: 18,
+    i: 2,
+    status: "in-stock",
+  },
+  {
+    id: "nb-admission-mcq",
+    t: "ভর্তি পরীক্ষা MCQ ব্যাংক (নতুন সংস্করণ)",
+    a: "ইঞ্জি. রাশেদুল",
+    publisher: "পাঞ্জেরী",
+    section: "admission",
+    price: 690,
+    mrp: 850,
+    stock: 7,
+    i: 3,
+    status: "low",
+  },
+  {
+    id: "nb-university-guide",
+    t: "বিশ্ববিদ্যালয় ভর্তি গাইড (নতুন)",
+    a: "কামরুল হাসান",
+    publisher: "লেকচার",
+    section: "university",
+    price: 540,
+    mrp: 650,
+    stock: 12,
+    i: 1,
+    status: "in-stock",
+  },
+  {
+    id: "nb-bcs-preli",
+    t: "বিসিএস প্রিলি সাজেশন (নতুন)",
+    a: "মাহবুব আলম",
+    publisher: "জয়কলি",
+    section: "bcs",
+    price: 480,
+    mrp: 600,
+    stock: 0,
+    i: 4,
+    status: "out",
+  },
+  {
+    id: "nb-ssc-math",
+    t: "ক্লাস ৯-১০ গণিত (নতুন)",
+    a: "গোলাম হোসেন",
+    publisher: "নিউ এজ",
+    section: "ssc",
+    price: 260,
+    mrp: 320,
+    stock: 30,
+    i: 1,
+    status: "in-stock",
+  },
+];
+
 export interface Proposal {
   id: string;
   listingId: string;

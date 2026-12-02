@@ -66,10 +66,10 @@ export default function ListingDetail({ id }: { id: string }) {
           )}
         </p>
         <Link
-          href="/"
+          href="/listings"
           className="inline-flex items-center gap-2 h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold"
         >
-          {x("হোমে ফিরুন", "Back home")}
+          {x("বইয়ের তালিকায় ফিরুন", "Back to listings")}
         </Link>
       </div>
     );
@@ -101,8 +101,8 @@ export default function ListingDetail({ id }: { id: string }) {
   return (
     <div className="max-w-[1160px] mx-auto w-full p-4 md:p-6">
       <nav className="text-[13px] text-muted mb-3">
-        <Link href="/" className="hover:text-accent">
-          {x("হোম", "Home")}
+        <Link href="/listings" className="hover:text-accent">
+          {x("বই", "Books")}
         </Link>
         <span> / {x(d.cat[0], d.cat[1])}</span>
       </nav>

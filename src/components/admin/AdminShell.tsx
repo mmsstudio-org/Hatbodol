@@ -17,6 +17,7 @@ export const ADMIN_NAV: {
   { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"], badge: 2 },
   { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"] },
   { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"] },
+  { href: "/admin/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"] },
   { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"], badge: 3 },
   { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"] },
   { href: "/admin/modules", icon: "ToggleRight", label: ["মডিউল", "Modules"] },
@@ -75,7 +76,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         {nav()}
         <div className="mt-auto p-3 border-t border-line grid gap-2">
           <Link
-            href="/"
+            href="/listings"
             className="h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
           >
             <Icon n="ArrowLeft" s={16} />
@@ -129,7 +130,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             {nav(() => setOpen(false))}
             <div className="mt-auto p-3 border-t border-line">
               <Link
-                href="/"
+                href="/listings"
                 className="h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
               >
                 <Icon n="ArrowLeft" s={16} />

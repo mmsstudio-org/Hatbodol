@@ -15,7 +15,8 @@ interface Mod {
 }
 
 const INIT: Mod[] = [
-  { key: "books", name: ["বই", "Books"], icon: "BookOpen", core: true, on: true, scope: "all" },
+  { key: "books", name: ["পুরনো বই", "Used Books"], icon: "BookOpen", core: true, on: true, scope: "all" },
+  { key: "newbooks", name: ["নতুন বই", "New Books"], icon: "BookPlus", on: false, scope: "selected" },
   { key: "mess", name: ["মেস সিট", "Mess Seats"], icon: "BedDouble", on: false, scope: "selected" },
   { key: "household", name: ["গৃহস্থালি সামগ্রী", "Household Items"], icon: "Armchair", on: false, scope: "selected" },
   { key: "giveaway", name: ["ফ্রি দিচ্ছি", "Giveaway"], icon: "Gift", on: false, scope: "selected" },

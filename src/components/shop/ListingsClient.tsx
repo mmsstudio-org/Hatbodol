@@ -134,14 +134,16 @@ function FiltersPanel({
 const numBn = (n: number) =>
   String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
 
-export default function HomeClient() {
+export default function ListingsClient() {
   const x = useT2();
   const lang = useLang();
   const params = useSearchParams();
 
   const [typed, setTyped] = useState<string | null>(null);
   const query = (typed ?? params.get("q") ?? "").trim().toLowerCase();
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(
+    () => params.get("category") ?? "all",
+  );
   const [conditions, setConditions] = useState<Cond[]>([]);
   const [maxPrice, setMaxPrice] = useState(1200);
   const [area, setArea] = useState("all");

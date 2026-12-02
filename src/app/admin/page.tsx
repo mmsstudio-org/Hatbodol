@@ -100,11 +100,12 @@ export default function AdminDashboard() {
         ))}
       </Card>
 
-      <div className="grid sm:grid-cols-3 gap-3 mt-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
         {[
           { href: "/admin/review", icon: "ClipboardCheck", label: x("পর্যালোচনা প্যানেল", "Review Panel") },
           { href: "/admin/reports", icon: "Flag", label: x("রিপোর্ট প্যানেল", "Report Panel") },
           { href: "/admin/donations", icon: "HandCoins", label: x("অনুদান যাচাই", "Donation Verification") },
+          { href: "/admin/new-books", icon: "BookPlus", label: x("নতুন বই (প্রস্তুতি)", "New Books (prep)") },
         ].map((s) => (
           <Link
             key={s.href}

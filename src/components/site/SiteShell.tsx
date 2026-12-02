@@ -12,17 +12,19 @@ import {
   ThemeSwitcher,
 } from "@/components/ui";
 
-const NAV: { href: string; label: [string, string] }[] = [
+const NAV: { href: string; label: [string, string]; soon?: boolean }[] = [
   { href: "/", label: ["হোম", "Home"] },
+  { href: "/listings", label: ["বই", "Books"] },
+  { href: "/new-books", label: ["নতুন বই", "New Books"], soon: true },
   { href: "/proposals", label: ["প্রস্তাব", "Proposals"] },
   { href: "/my-listings", label: ["আমার বিজ্ঞাপন", "My Listings"] },
 ];
 
 const MOBILE_NAV: { href: string; icon: string; label: [string, string] }[] = [
   { href: "/", icon: "House", label: ["হোম", "Home"] },
-  { href: "/proposals", icon: "Handshake", label: ["প্রস্তাব", "Proposals"] },
+  { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
   { href: "/post", icon: "Plus", label: ["পোস্ট", "Post"] },
-  { href: "/notifications", icon: "Bell", label: ["বিজ্ঞপ্তি", "Alerts"] },
+  { href: "/proposals", icon: "Handshake", label: ["প্রস্তাব", "Proposals"] },
   { href: "/profile", icon: "User", label: ["প্রোফাইল", "Profile"] },
 ];
 
@@ -47,7 +49,14 @@ function DesktopLinks() {
               : "text-ink hover:bg-surface2"
           }`}
         >
-          {x(n.label[0], n.label[1])}
+          <span className="inline-flex items-center gap-1.5">
+            {x(n.label[0], n.label[1])}
+            {n.soon && (
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted bg-surface2 border border-line rounded-full px-1.5 leading-[18px]">
+                {x("শীঘ্রই", "Soon")}
+              </span>
+            )}
+          </span>
         </Link>
       ))}
     </nav>
@@ -115,7 +124,9 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            router.push(q.trim() ? `/?q=${encodeURIComponent(q.trim())}` : "/");
+            router.push(
+              q.trim() ? `/listings?q=${encodeURIComponent(q.trim())}` : "/listings",
+            );
           }}
           className="flex-1 max-w-xl flex items-center gap-2 h-11 px-3 rounded-lg bg-surface border border-line"
         >

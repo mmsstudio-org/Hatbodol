@@ -61,9 +61,18 @@ export default function SettingsPage() {
         <div className="flex justify-between items-center">
           <span className="flex gap-2 items-center">
             <Icon n="BookOpen" s={18} />
-            {x("বই", "Books")}
+            {x("পুরনো বই", "Used Books")}
           </span>
           <Badge t="ok">{x("চালু", "On")}</Badge>
+        </div>
+        <div className="flex justify-between items-center">
+          <span className="flex gap-2 items-center">
+            <Icon n="BookPlus" s={18} />
+            {x("নতুন বই", "New Books")}
+          </span>
+          <Badge t="warn" icon="EyeOff">
+            {x("শীঘ্রই", "Soon")}
+          </Badge>
         </div>
         <p className="text-[12px] text-muted">
           {x(
