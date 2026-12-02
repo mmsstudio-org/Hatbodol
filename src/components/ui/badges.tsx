@@ -1,0 +1,81 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useLang, useT2 } from "@/lib/i18n";
+import { Icon } from "@/components/icons";
+import { cx } from "./base";
+
+const tone = {
+  ok: "bg-accent-s text-ok",
+  warn: "bg-warn-s text-warn",
+  bad: "bg-bad-s text-bad",
+  info: "bg-info-s text-info",
+  mute: "bg-surface2 text-muted",
+  acc: "bg-accent-s text-accent",
+};
+
+export const Badge = ({
+  t = "mute",
+  icon,
+  children,
+}: {
+  t?: keyof typeof tone;
+  icon?: string;
+  children: ReactNode;
+}) => (
+  <span
+    className={cx(
+      "inline-flex items-center gap-1 rounded-[4px] px-2 h-6 text-[12px] font-semibold whitespace-nowrap",
+      tone[t],
+    )}
+  >
+    {icon && <Icon n={icon} s={12} />}
+    {children}
+  </span>
+);
+
+export const STATUS: Record<
+  string,
+  [keyof typeof tone, string, string, string]
+> = {
+  active: ["ok", "সক্রিয়", "Active", "CircleCheck"],
+  reserved: ["warn", "রিজার্ভড", "Reserved", "Lock"],
+  sold: ["mute", "বিক্রি হয়েছে", "Sold", "BadgeCheck"],
+  assumed: ["mute", "বিক্রি ধরা হয়েছে", "Assumed Sold", "Clock"],
+  expired: ["bad", "মেয়াদ শেষ", "Expired", "CalendarX"],
+  review: ["info", "পর্যালোচনায়", "Under Review", "Hourglass"],
+};
+
+export const Status = ({ k }: { k: string }) => {
+  const l = useLang();
+  const item = STATUS[k] ?? STATUS.active;
+  const [t, bn, en, ic] = item;
+  return (
+    <Badge t={t} icon={ic}>
+      {l === "bn" ? bn : en}
+    </Badge>
+  );
+};
+
+export const Cond = ({ k }: { k: "new" | "good" | "fair" }) => {
+  const x = useT2();
+  const m = {
+    new: [x("নতুনের মতো", "Like new"), "ok"],
+    good: [x("ভালো", "Good"), "info"],
+    fair: [x("মোটামুটি", "Fair"), "warn"],
+  } as const;
+  return <Badge t={m[k][1] as keyof typeof tone}>{m[k][0]}</Badge>;
+};
+
+export const Verif = ({ lv }: { lv: 0 | 1 | 2 }) => {
+  const l = useLang();
+  const bn = ["স্তর ০ · গুগল", "স্তর ১ · ফোন", "স্তর ২ · আইডি"];
+  const en = ["L0 Google", "L1 Phone", "L2 ID"];
+  const icons = ["Mail", "Phone", "ShieldCheck"];
+  const t = lv === 2 ? "ok" : lv === 1 ? "acc" : "mute";
+  return (
+    <Badge t={t} icon={icons[lv]}>
+      {l === "bn" ? bn[lv] : en[lv]}
+    </Badge>
+  );
+};

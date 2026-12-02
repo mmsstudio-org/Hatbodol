@@ -1,25 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useT2, useLang, num } from "@/lib/i18n";
+import { useT2 } from "@/lib/i18n";
 import { LISTINGS } from "@/lib/data";
-import {
-  Badge,
-  Banner,
-  Book,
-  Btn,
-  Icon,
-  Verif,
-} from "@/components/ui";
+import { Badge, Btn, Icon } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
-
-interface QueueItem {
-  id: string;
-  listingId: string;
-  seller: [string, string];
-  level: 0 | 1 | 2;
-  flag: [string, string];
-}
+import ReviewCard, { type QueueItem } from "./ReviewCard";
 
 const QUEUE: QueueItem[] = [
   { id: "q1", listingId: "hsc-physics-1", seller: ["রাফি", "Rafi"], level: 1, flag: ["দাম সন্দেহজনক", "Suspicious price"] },
@@ -30,7 +16,6 @@ const QUEUE: QueueItem[] = [
 
 export default function AdminReview() {
   const x = useT2();
-  const lang = useLang();
   const [items, setItems] = useState(QUEUE);
   const [selected, setSelected] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -51,6 +36,13 @@ export default function AdminReview() {
     setSelected((prev) =>
       prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id],
     );
+
+  const approve = (id: string) =>
+    resolve([id], x("অনুমোদিত হয়েছে", "Approved"));
+  const requestEdit = (id: string) =>
+    resolve([id], x("সম্পাদনার অনুরোধ পাঠানো হয়েছে", "Edit requested"));
+  const reject = (id: string) =>
+    resolve([id], x("প্রত্যাখ্যান করা হয়েছে", "Rejected"));
 
   return (
     <div>
@@ -96,83 +88,16 @@ export default function AdminReview() {
             const l = LISTINGS.find((l2) => l2.id === q.listingId)!;
             const checked = selected.includes(q.id);
             return (
-              <Card key={q.id} className="grid gap-3">
-                <div className="flex gap-3">
-                  <div className="w-20 h-16 rounded overflow-hidden shrink-0">
-                    <Book title="" i={l.i} small />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-[15px] line-clamp-1">
-                      {l.t}
-                    </div>
-                    <div className="text-[13px] text-muted flex items-center gap-2 flex-wrap">
-                      {x(q.seller[0], q.seller[1])} · ৳
-                      {lang === "bn" ? num(l.p, "bn") : l.p} ·{" "}
-                      {x(l.area[0], l.area[1])}
-                    </div>
-                    <div className="flex gap-1.5 mt-1 flex-wrap">
-                      <Verif lv={q.level} />
-                      <Badge t={q.level === 2 ? "ok" : "warn"} icon="Flag">
-                        {x(q.flag[0], q.flag[1])}
-                      </Badge>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={x("নির্বাচন", "Select")}
-                    onClick={() => toggle(q.id)}
-                    className={`w-5 h-5 shrink-0 rounded-[4px] border grid place-items-center cursor-pointer ${
-                      checked
-                        ? "bg-accent border-accent text-accent-c"
-                        : "border-muted bg-surface"
-                    }`}
-                  >
-                    {checked && <Icon n="Check" s={14} />}
-                  </button>
-                </div>
-
-                <Banner t={q.level === 2 ? "ok" : "warn"} icon={q.level === 2 ? "CircleCheck" : "TriangleAlert"}>
-                  {q.level === 2
-                    ? x(
-                        "বিশ্বস্ত বিক্রেতা; দ্রুত অনুমোদন করা যায়।",
-                        "Trusted seller; safe to approve quickly.",
-                      )
-                    : x(
-                        "দাম গড়ের চেয়ে কম। অনুমোদনের আগে যাচাই করুন।",
-                        "Price is below average. Verify before approving.",
-                      )}
-                </Banner>
-
-                <div className="flex gap-2">
-                  <Btn
-                    size="sm"
-                    icon="Check"
-                    onClick={() =>
-                      resolve([q.id], x("অনুমোদিত হয়েছে", "Approved"))
-                    }
-                  >
-                    {x("অনুমোদন", "Approve")}
-                  </Btn>
-                  <Btn
-                    size="sm"
-                    v="secondary"
-                    onClick={() =>
-                      resolve([q.id], x("সম্পাদনার অনুরোধ পাঠানো হয়েছে", "Edit requested"))
-                    }
-                  >
-                    {x("সম্পাদনা অনুরোধ", "Request edit")}
-                  </Btn>
-                  <Btn
-                    size="sm"
-                    v="danger"
-                    onClick={() =>
-                      resolve([q.id], x("প্রত্যাখ্যান করা হয়েছে", "Rejected"))
-                    }
-                  >
-                    {x("প্রত্যাখ্যান", "Reject")}
-                  </Btn>
-                </div>
-              </Card>
+              <ReviewCard
+                key={q.id}
+                item={q}
+                listing={l}
+                checked={checked}
+                onToggle={toggle}
+                onApprove={approve}
+                onEdit={requestEdit}
+                onReject={reject}
+              />
             );
           })}
         </div>

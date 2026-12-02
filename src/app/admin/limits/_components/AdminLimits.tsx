@@ -4,13 +4,8 @@ import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Icon } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
-
-interface LimitRow {
-  key: string;
-  label: [string, string];
-  a: number;
-  b: number;
-}
+import LimitsMobileCards from "./LimitsMobileCards";
+import LimitsTable, { type LimitRow } from "./LimitsTable";
 
 const ROWS: LimitRow[] = [
   { key: "active", label: ["সক্রিয় বিজ্ঞাপন", "Active listings"], a: 5, b: 15 },
@@ -47,72 +42,9 @@ export default function AdminLimits() {
         sub={x("নতুন ও বিশ্বস্ত ব্যবহারকারীর সীমা", "Limits for new and trusted users")}
       />
 
-      <Card className="p-0 overflow-hidden hidden md:block">
-        <table className="w-full text-[14px]">
-          <thead>
-            <tr className="bg-surface2 text-left text-[12px] uppercase tracking-wide text-muted">
-              <th className="px-4 h-10 font-semibold">{x("সীমা", "Limit")}</th>
-              <th className="px-4 h-10 font-semibold">
-                {x("নতুন ব্যবহারকারী", "New user")}
-              </th>
-              <th className="px-4 h-10 font-semibold">
-                {x("বিশ্বস্ত ব্যবহারকারী", "Trusted user")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key} className="border-t border-line">
-                <td className="px-4 h-14">{x(r.label[0], r.label[1])}</td>
-                <td className="px-4 h-14">
-                  <input
-                    type="number"
-                    value={r.a}
-                    onChange={(e) => update(r.key, "a", Number(e.target.value))}
-                    className="w-24 h-10 px-3 rounded-lg bg-surface border border-line outline-none focus:border-accent"
-                  />
-                </td>
-                <td className="px-4 h-14">
-                  <input
-                    type="number"
-                    value={r.b}
-                    onChange={(e) => update(r.key, "b", Number(e.target.value))}
-                    className="w-24 h-10 px-3 rounded-lg bg-surface border border-line outline-none focus:border-accent"
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+      <LimitsTable rows={rows} onUpdate={update} />
 
-      <div className="md:hidden grid gap-3">
-        {rows.map((r) => (
-          <Card key={r.key} className="grid gap-2">
-            <b className="text-[14px]">{x(r.label[0], r.label[1])}</b>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="grid gap-1 text-[12px] text-muted">
-                {x("নতুন", "New")}
-                <input
-                  type="number"
-                  value={r.a}
-                  onChange={(e) => update(r.key, "a", Number(e.target.value))}
-                  className="h-10 px-3 rounded-lg bg-surface border border-line outline-none focus:border-accent text-ink"
-                />
-              </label>
-              <label className="grid gap-1 text-[12px] text-muted">
-                {x("বিশ্বস্ত", "Trusted")}
-                <input
-                  type="number"
-                  value={r.b}
-                  onChange={(e) => update(r.key, "b", Number(e.target.value))}
-                  className="h-10 px-3 rounded-lg bg-surface border border-line outline-none focus:border-accent text-ink"
-                />
-              </label>
-            </div>
-          </Card>
-        ))}
-      </div>
+      <LimitsMobileCards rows={rows} onUpdate={update} />
 
       <Card className="flex items-center gap-2 flex-wrap mt-4">
         <Icon n="Award" c="text-accent" />

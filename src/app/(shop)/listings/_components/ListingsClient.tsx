@@ -2,137 +2,19 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useT2, useLang, type Bi } from "@/lib/i18n";
-import { AREAS, CATEGORIES, LISTINGS } from "@/lib/data";
+import { useT2, useLang } from "@/lib/i18n";
+import { CATEGORIES, LISTINGS } from "@/lib/data";
 import {
-  Banner,
   Btn,
   Chip,
   Icon,
-  ListingCard,
   NativeSelect,
   Segmented,
-  Switch,
   type L,
 } from "@/components/ui";
-
-type Cond = "new" | "good" | "fair";
-type Sort = "newest" | "price-asc" | "price-desc";
-type View = "grid" | "list";
-
-const COND_LABEL: Record<Cond, Bi> = {
-  new: ["নতুনের মতো", "Like new"],
-  good: ["ভালো", "Good"],
-  fair: ["মোটামুটি", "Fair"],
-};
-
-function FiltersPanel({
-  conditions,
-  toggleCondition,
-  maxPrice,
-  setMaxPrice,
-  area,
-  setArea,
-  nearby,
-  setNearby,
-  onClear,
-}: {
-  conditions: Cond[];
-  toggleCondition: (c: Cond) => void;
-  maxPrice: number;
-  setMaxPrice: (n: number) => void;
-  area: string;
-  setArea: (a: string) => void;
-  nearby: boolean;
-  setNearby: (b: boolean) => void;
-  onClear: () => void;
-}) {
-  const x = useT2();
-  const l = useLang();
-  const bi = (b: Bi) => x(b[0], b[1]);
-  return (
-    <div className="grid gap-6">
-      <div className="flex items-center justify-between">
-        <div className="font-semibold">{x("ফিল্টার", "Filters")}</div>
-        <button
-          type="button"
-          onClick={onClear}
-          className="text-[13px] text-accent cursor-pointer"
-        >
-          {x("সব মুছুন", "Clear all")}
-        </button>
-      </div>
-
-      <div>
-        <div className="text-[13px] font-medium mb-2">
-          {x("অবস্থা", "Condition")}
-        </div>
-        <div className="flex gap-1.5 flex-wrap">
-          {(Object.keys(COND_LABEL) as Cond[]).map((c) => (
-            <Chip
-              key={c}
-              on={conditions.includes(c)}
-              onClick={() => toggleCondition(c)}
-            >
-              {bi(COND_LABEL[c])}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between text-[13px] font-medium mb-2">
-          <span>{x("সর্বোচ্চ দাম", "Max price")}</span>
-          <span className="font-serif font-bold text-[15px]">
-            ৳{l === "bn" ? numBn(maxPrice) : maxPrice}
-          </span>
-        </div>
-        <input
-          type="range"
-          min={100}
-          max={1200}
-          step={50}
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-[var(--accent)]"
-        />
-      </div>
-
-      <div>
-        <div className="text-[13px] font-medium mb-2">{x("এলাকা", "Area")}</div>
-        <div className="flex gap-1.5 flex-wrap">
-          <Chip on={area === "all"} onClick={() => setArea("all")}>
-            {x("সব এলাকা", "All areas")}
-          </Chip>
-          {AREAS.map((a) => (
-            <Chip
-              key={a[1]}
-              on={area === a[1]}
-              onClick={() => setArea(a[1])}
-            >
-              {bi(a)}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="text-[14px] font-medium">
-            {x("কাছাকাছি এলাকা", "Nearby areas")}
-          </div>
-          <div className="text-[12px] text-muted">
-            {x("গাঙ্গিনারপাড়, চরপাড়া", "Ganginarpar, Charpara")}
-          </div>
-        </div>
-        <Switch on={nearby} onChange={setNearby} />
-      </div>
-    </div>
-  );
-}
-
-const numBn = (n: number) =>
-  String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
+import FiltersPanel from "./FiltersPanel";
+import ListingsResults from "./ListingsResults";
+import { numBn, type Cond, type Sort, type View } from "./shared";
 
 export default function ListingsClient() {
   const x = useT2();
@@ -350,92 +232,14 @@ export default function ListingsClient() {
             )}
           </div>
 
-          {visible.length === 0 ? (
-            <div className="mt-6 border border-dashed border-line rounded-lg p-8 text-center grid gap-2 justify-items-center bg-surface">
-              <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
-                <Icon n="SearchX" s={24} />
-              </span>
-              <div className="font-serif font-bold text-[17px]">
-                {x("কিছু পাওয়া যায়নি", "Nothing found")}
-              </div>
-              <p className="text-[14px] text-muted max-w-sm">
-                {x(
-                  "ফিল্টার কমিয়ে বা অন্য এলাকা বেছে দেখুন।",
-                  "Try fewer filters or choose another area.",
-                )}
-              </p>
-              <Btn size="sm" v="secondary" onClick={clearFilters}>
-                {x("ফিল্টার মুছুন", "Clear filters")}
-              </Btn>
-            </div>
-          ) : (
-            <div
-              className={
-                view === "grid"
-                  ? "mt-4 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4"
-                  : "mt-4 grid gap-3"
-              }
-            >
-              {visible.map((l) => (
-                <ListingCard
-                  key={l.id}
-                  d={l}
-                  list={view === "list"}
-                  fav={l.id === "class-9-math"}
-                  href={`/listing/${l.id}`}
-                  status={l.status !== "active" ? l.status : undefined}
-                />
-              ))}
-            </div>
-          )}
-
-          {pages > 1 && (
-            <div className="mt-6 flex justify-center">
-              <nav className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label={x("আগের", "Previous")}
-                  disabled={current === 1}
-                  onClick={() => setPage(current - 1)}
-                  className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 disabled:opacity-40 cursor-pointer"
-                >
-                  <Icon n="ChevronLeft" s={18} />
-                </button>
-                {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPage(p)}
-                    className={`w-9 h-9 rounded-[6px] text-[14px] cursor-pointer ${
-                      p === current
-                        ? "bg-accent text-accent-c"
-                        : "hover:bg-surface2"
-                    }`}
-                  >
-                    {lang === "bn" ? numBn(p) : p}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-label={x("পরের", "Next")}
-                  disabled={current === pages}
-                  onClick={() => setPage(current + 1)}
-                  className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 disabled:opacity-40 cursor-pointer"
-                >
-                  <Icon n="ChevronRight" s={18} />
-                </button>
-              </nav>
-            </div>
-          )}
-
-          <div className="mt-8">
-            <Banner t="ok" title={x("নিরাপদ লেনদেন", "Safe dealing")}>
-              {x(
-                "জনসমাগমের জায়গায় দেখা করুন, বই দেখে নগদে দিন।",
-                "Meet in public and pay cash after inspecting the book.",
-              )}
-            </Banner>
-          </div>
+          <ListingsResults
+            visible={visible}
+            view={view}
+            pages={pages}
+            current={current}
+            onPage={setPage}
+            onClear={clearFilters}
+          />
         </div>
       </section>
 

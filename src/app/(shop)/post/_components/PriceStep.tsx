@@ -1,0 +1,43 @@
+"use client";
+
+import { useT2 } from "@/lib/i18n";
+import { Field } from "@/components/ui";
+
+export default function PriceStep({
+  price,
+  setPrice,
+  original,
+  setOriginal,
+}: {
+  price: string;
+  setPrice: (v: string) => void;
+  original: string;
+  setOriginal: (v: string) => void;
+}) {
+  const x = useT2();
+  return (
+    <>
+      <h2 className="font-serif font-bold text-[20px]">
+        {x("দাম", "Price")}
+      </h2>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={x("আপনার দাম (৳)", "Your price (৳)")}>
+          <input
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            inputMode="numeric"
+            className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+          />
+        </Field>
+        <Field label={x("নতুন দাম (৳)", "Original price (৳)")}>
+          <input
+            value={original}
+            onChange={(e) => setOriginal(e.target.value)}
+            inputMode="numeric"
+            className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+          />
+        </Field>
+      </div>
+    </>
+  );
+}

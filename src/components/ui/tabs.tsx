@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useLang, useSetLang, useT2 } from "@/lib/i18n";
+import { useTheme, type Theme } from "@/components/providers";
+import { Icon } from "@/components/icons";
+import { cx, P } from "./base";
+
+export function Tabs({
+  items,
+  active = 0,
+  counts,
+  onChange,
+}: {
+  items: string[];
+  active?: number;
+  counts?: number[];
+  onChange?: (i: number) => void;
+}) {
+  const [a, setA] = useState(active);
+  return (
+    <div className="flex border-b border-line overflow-x-auto">
+      {items.map((t, i) => (
+        <button
+          type="button"
+          key={t}
+          onClick={() => {
+            setA(i);
+            onChange?.(i);
+          }}
+          className={cx(
+            "h-11 px-4 text-[15px] font-medium whitespace-nowrap border-b-2 -mb-px cursor-pointer",
+            a === i
+              ? "border-accent text-accent"
+              : "border-transparent text-muted hover:text-ink",
+          )}
+        >
+          {t}
+          {counts && (
+            <span className="ml-1 text-[13px]">
+              <P v={counts[i]} />
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Segmented({
+  items,
+  active = 0,
+  onChange,
+}: {
+  items: string[];
+  active?: number;
+  onChange?: (i: number) => void;
+}) {
+  const [a, setA] = useState(active);
+  return (
+    <div className="inline-flex p-0.5 rounded-lg bg-surface2 border border-line">
+      {items.map((t, i) => (
+        <button
+          type="button"
+          key={t}
+          onClick={() => {
+            setA(i);
+            onChange?.(i);
+          }}
+          className={cx(
+            "h-9 px-3 rounded-[6px] text-[14px] font-medium cursor-pointer whitespace-nowrap",
+            a === i ? "bg-surface text-ink border border-line" : "text-muted",
+          )}
+        >
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ThemeSwitcher({
+  value,
+  onChange,
+}: {
+  value?: Theme;
+  onChange?: (v: Theme) => void;
+}) {
+  const { theme, setTheme } = useTheme();
+  const x = useT2();
+  const [mounted, setMounted] = useState(false);
+  // Mark the client as mounted so the persisted theme does not cause a
+  // hydration mismatch on the active-state styling.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setMounted(true), []);
+  const current = value ?? (mounted ? theme : "light");
+  const change = onChange ?? setTheme;
+  const items: [Theme, string, string][] = [
+    ["light", "Sun", x("লাইট", "Light")],
+    ["dark", "Moon", x("ডার্ক", "Dark")],
+  ];
+  return (
+    <div className="inline-flex p-0.5 rounded-lg bg-surface2 border border-line">
+      {items.map(([k, ic, l]) => (
+        <button
+          type="button"
+          key={k}
+          onClick={() => change(k)}
+          className={cx(
+            "h-9 px-3 rounded-[6px] text-[13px] font-medium inline-flex items-center gap-1 cursor-pointer",
+            current === k ? "bg-surface text-ink border border-line" : "text-muted",
+          )}
+        >
+          <Icon n={ic} s={15} />
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const LangToggle = ({
+  lang,
+  onChange,
+}: {
+  lang?: "bn" | "en";
+  onChange?: (l: "bn" | "en") => void;
+}) => {
+  const active = useLang();
+  const setLang = useSetLang();
+  const current = lang ?? active;
+  const change = onChange ?? setLang;
+  return (
+    <div className="inline-flex h-8 rounded-[6px] border border-line overflow-hidden text-[13px] font-semibold">
+      {(["bn", "en"] as const).map((k) => (
+        <button
+          type="button"
+          key={k}
+          onClick={() => change(k)}
+          className={cx(
+            "px-2.5 cursor-pointer",
+            current === k ? "bg-accent text-accent-c" : "bg-surface text-muted",
+          )}
+        >
+          {k === "bn" ? "BN" : "EN"}
+        </button>
+      ))}
+    </div>
+  );
+};
