@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Banner, Btn, Icon, Modal, P } from "@/components/ui";
 
-export default function SafetyPage() {
+export default function SafetyClient() {
   const x = useT2();
   const [report, setReport] = useState(false);
   const tips: [string, string][] = [

@@ -16,7 +16,7 @@ import {
   NativeSelect,
   Switch,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/components/admin/AdminUI";
+import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 const statusOf = (stock: number): NewBook["status"] =>
   stock <= 0 ? "out" : stock <= 8 ? "low" : "in-stock";

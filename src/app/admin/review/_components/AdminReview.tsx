@@ -11,7 +11,7 @@ import {
   Icon,
   Verif,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/components/admin/AdminUI";
+import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 interface QueueItem {
   id: string;

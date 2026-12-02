@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useT, useT2 } from "@/lib/i18n";
 import { Btn, Icon } from "@/components/ui";
 
-export default function LoginPage() {
+export default function LoginClient() {
   const t = useT();
   const x = useT2();
   const router = useRouter();

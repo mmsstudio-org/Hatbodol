@@ -5,7 +5,7 @@ import { useT2 } from "@/lib/i18n";
 import { NOTIFICATIONS } from "@/lib/data";
 import { Btn, Icon } from "@/components/ui";
 
-export default function NotificationsPage() {
+export default function NotificationsClient() {
   const x = useT2();
   const [read, setRead] = useState<Record<string, boolean>>(
     Object.fromEntries(NOTIFICATIONS.map((n) => [n.id, !n.unread])),

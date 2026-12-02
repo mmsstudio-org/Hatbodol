@@ -11,7 +11,7 @@ import {
   Icon,
   Status,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/components/admin/AdminUI";
+import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 const FILTERS: [string, [string, string]][] = [
   ["all", ["সব", "All"]],

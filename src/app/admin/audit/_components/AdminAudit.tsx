@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Chip, NativeSelect } from "@/components/ui";
-import { AdminTitle, Card } from "@/components/admin/AdminUI";
+import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 const ACTIONS: [string, [string, string]][] = [
   ["all", ["সব", "All"]],

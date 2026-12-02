@@ -12,7 +12,7 @@ import {
   Verif,
 } from "@/components/ui";
 
-export default function ProfilePage() {
+export default function ProfileClient() {
   const x = useT2();
   const lang = useLang();
 

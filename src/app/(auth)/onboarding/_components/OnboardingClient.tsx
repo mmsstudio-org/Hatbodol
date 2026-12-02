@@ -13,7 +13,7 @@ import {
   ThemeSwitcher,
 } from "@/components/ui";
 
-export default function OnboardingPage() {
+export default function OnboardingClient() {
   const x = useT2();
   const setLang = useSetLang();
   const lang = useLang();

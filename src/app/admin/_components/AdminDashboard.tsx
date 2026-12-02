@@ -10,7 +10,7 @@ import {
   P,
   Segmented,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/components/admin/AdminUI";
+import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 export default function AdminDashboard() {
   const x = useT2();

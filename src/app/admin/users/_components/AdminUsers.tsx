@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Badge, Btn, Chip, Icon, Verif } from "@/components/ui";
-import { AdminTitle, Card } from "@/components/admin/AdminUI";
+import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 interface Row {
   id: string;

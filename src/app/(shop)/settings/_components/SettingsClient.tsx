@@ -11,7 +11,7 @@ import {
   ThemeSwitcher,
 } from "@/components/ui";
 
-export default function SettingsPage() {
+export default function SettingsClient() {
   const x = useT2();
   const lang = useLang();
   const setLang = useSetLang();

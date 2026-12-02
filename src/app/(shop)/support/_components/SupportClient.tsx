@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Badge, Btn, Chip, Icon } from "@/components/ui";
 
-export default function SupportPage() {
+export default function SupportClient() {
   const x = useT2();
   const lang = useLang();
   const [amount, setAmount] = useState(20);

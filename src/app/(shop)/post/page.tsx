@@ -1,4 +1,4 @@
-import PostFlow from "@/components/shop/PostFlow";
+import PostFlow from "./_components/PostFlow";
 
 export default function PostPage() {
   return <PostFlow />;
