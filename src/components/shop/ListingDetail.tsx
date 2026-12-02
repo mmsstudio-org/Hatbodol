@@ -99,7 +99,7 @@ export default function ListingDetail({ id }: { id: string }) {
   ];
 
   return (
-    <div className="max-w-[1160px] mx-auto w-full p-4 md:p-6">
+    <div className="container py-4 md:py-6">
       <nav className="text-[13px] text-muted mb-3">
         <Link href="/listings" className="hover:text-accent">
           {x("বই", "Books")}

@@ -19,7 +19,8 @@ export default function SettingsPage() {
   const [otp, setOtp] = useState("");
 
   return (
-    <div className="max-w-[680px] mx-auto w-full p-4 md:p-6 grid gap-4">
+    <div className="container py-4 md:py-6">
+      <div className="max-w-[680px] grid gap-4">
       <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
         {x("সেটিংস", "Settings")}
       </h1>
@@ -104,6 +105,7 @@ export default function SettingsPage() {
           "Deleting your account removes your listings and proposals.",
         )}
       </p>
+      </div>
     </div>
   );
 }

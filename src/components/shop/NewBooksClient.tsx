@@ -35,7 +35,7 @@ export default function NewBooksClient() {
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-line bg-surface">
         <div className="ledger absolute inset-0 opacity-40" aria-hidden />
-        <div className="relative max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16 grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <div className="relative container py-12 md:py-16 grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div className="grid gap-4 content-start">
             <Badge t="acc" icon="Sparkles">
               {x("শীঘ্রই আসছে", "Coming soon")}
@@ -81,7 +81,7 @@ export default function NewBooksClient() {
       </section>
 
       {/* Section-wise shelves */}
-      <section className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+      <section className="container py-12 md:py-16">
         <h2 className="font-serif font-bold text-[24px] md:text-[28px]">
           {x("পরিকল্পিত সেকশন", "Planned sections")}
         </h2>
@@ -133,7 +133,7 @@ export default function NewBooksClient() {
 
       {/* Preview catalogue */}
       <section className="border-y border-line bg-surface">
-        <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+        <div className="container py-12 md:py-16">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-serif font-bold text-[24px] md:text-[28px]">
@@ -206,7 +206,7 @@ export default function NewBooksClient() {
       </section>
 
       {/* Notify */}
-      <section id="notify" className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+      <section id="notify" className="container py-12 md:py-16">
         <div className="rounded-2xl border border-line bg-surface p-6 md:p-8 grid gap-5 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div className="grid gap-3">
             <h2 className="font-serif font-bold text-[24px] md:text-[28px]">

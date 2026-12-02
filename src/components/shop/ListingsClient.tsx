@@ -221,7 +221,8 @@ export default function ListingsClient() {
   );
 
   return (
-    <div className="flex">
+    <div className="container">
+      <div className="flex">
       <aside className="hidden lg:block w-64 shrink-0 border-r border-line bg-surface">
         <div className="sticky top-16 p-5 h-[calc(100vh-4rem)] overflow-y-auto">
           {filters}
@@ -229,7 +230,7 @@ export default function ListingsClient() {
       </aside>
 
       <section className="flex-1 min-w-0">
-        <div className="max-w-[1240px] mx-auto p-4 md:p-6">
+        <div className="py-4 md:py-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="font-serif font-bold text-[24px] md:text-[28px] leading-tight">
@@ -460,6 +461,7 @@ export default function ListingsClient() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

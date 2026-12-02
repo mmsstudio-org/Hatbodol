@@ -59,7 +59,8 @@ export default function MyListingsClient() {
   };
 
   return (
-    <div className="max-w-[1000px] mx-auto w-full p-4 md:p-6">
+    <div className="container py-4 md:py-6">
+      <div className="max-w-[1000px]">
       <h1 className="font-serif font-bold text-[24px] md:text-[28px] mb-3">
         {x("আমার বিজ্ঞাপন", "My Listings")}
       </h1>
@@ -264,6 +265,7 @@ export default function MyListingsClient() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -73,7 +73,8 @@ export default function PostFlow() {
 
   if (done) {
     return (
-      <div className="max-w-[560px] mx-auto p-6 py-16 grid gap-4 justify-items-center text-center">
+      <div className="container py-16">
+        <div className="max-w-[560px] grid gap-4 justify-items-center text-center">
         <span className="w-16 h-16 rounded-full bg-accent-s text-accent grid place-items-center">
           <Icon n="Hourglass" s={32} />
         </span>
@@ -105,6 +106,7 @@ export default function PostFlow() {
           >
             {x("বইয়ের তালিকায় ফিরুন", "Back to listings")}
           </Link>
+        </div>
         </div>
       </div>
     );
@@ -315,7 +317,8 @@ export default function PostFlow() {
   );
 
   return (
-    <div className="max-w-[1000px] mx-auto w-full p-4 md:p-6">
+    <div className="container py-4 md:py-6">
+      <div className="max-w-[1000px]">
       <h1 className="font-serif font-bold text-[24px] md:text-[28px] mb-4">
         {x("পোস্ট করুন", "Post a book")}
       </h1>
@@ -366,6 +369,7 @@ export default function PostFlow() {
         <Btn full onClick={() => (step < 5 ? setStep(step + 1) : setDone(true))}>
           {step === 5 ? x("জমা দিন", "Submit") : x("পরের ধাপ", "Next")}
         </Btn>
+      </div>
       </div>
     </div>
   );

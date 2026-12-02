@@ -202,7 +202,7 @@ export default function LandingClient() {
       {/* ------------------------------- Hero ------------------------------- */}
       <section className="relative overflow-hidden border-b border-line bg-surface">
         <div className="ledger absolute inset-0 opacity-40" aria-hidden />
-        <div className="relative max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-20 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+        <div className="relative container py-12 md:py-20 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-center">
           <div className="grid gap-5 content-start">
             <Badge t="acc" icon="Sparkles">
               {x(
@@ -269,7 +269,7 @@ export default function LandingClient() {
 
       {/* ------------------------------ Stats ------------------------------- */}
       <section className="bg-bg border-b border-line">
-        <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="container py-8 grid grid-cols-2 md:grid-cols-4 gap-4">
           {SITE_STATS.map((s) => (
             <div key={s.label[1]} className="text-center">
               <div className="font-serif font-bold text-[28px] md:text-[34px] text-accent">
@@ -284,7 +284,7 @@ export default function LandingClient() {
       </section>
 
       {/* ---------------------------- What we do ---------------------------- */}
-      <section id="features" className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+      <section id="features" className="container py-12 md:py-16">
         <SectionHead
           eyebrow={x("আমরা যা দিচ্ছি", "What we provide")}
           title={x("এক জায়গায় সব সুবিধা", "Everything in one place")}
@@ -307,7 +307,7 @@ export default function LandingClient() {
 
       {/* --------------------------- How it works --------------------------- */}
       <section id="how" className="border-y border-line bg-surface">
-        <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+        <div className="container py-12 md:py-16">
           <SectionHead
             eyebrow={x("কীভাবে কাজ করে", "How it works")}
             title={x("চার ধাপে বই হাতবদল", "Trade a book in four steps")}
@@ -337,7 +337,7 @@ export default function LandingClient() {
       </section>
 
       {/* ------------------------- Section-wise books ----------------------- */}
-      <section className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+      <section className="container py-12 md:py-16">
         <SectionHead
           eyebrow={x("শ্রেণি অনুযায়ী", "By section")}
           title={x("শ্রেণি ও পরীক্ষা অনুযায়ী বই", "Books by class and exam")}
@@ -372,7 +372,7 @@ export default function LandingClient() {
 
       {/* ------------------------- Featured listings ------------------------ */}
       <section className="border-y border-line bg-surface">
-        <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+        <div className="container py-12 md:py-16">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <SectionHead
               eyebrow={x("সাম্প্রতিক", "Recent")}
@@ -395,7 +395,7 @@ export default function LandingClient() {
       </section>
 
       {/* ------------------------------ About ------------------------------- */}
-      <section id="about" className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+      <section id="about" className="container py-12 md:py-16">
         <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-start">
           <div>
             <SectionHead
@@ -465,7 +465,7 @@ export default function LandingClient() {
 
       {/* ------------------------------ Safety ------------------------------ */}
       <section id="safety" className="border-t border-line bg-surface">
-        <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+        <div className="container py-12 md:py-16">
           <SectionHead
             eyebrow={x("নিরাপত্তা", "Trust & safety")}
             title={x("নিরাপদে লেনদেন করুন", "Deal safely")}
@@ -488,7 +488,7 @@ export default function LandingClient() {
       </section>
 
       {/* ---------------------------- New books ----------------------------- */}
-      <section className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 md:py-16">
+      <section className="container py-12 md:py-16">
         <div className="rounded-2xl bg-ink text-bg p-6 md:p-10 grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div className="grid gap-3 content-start">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 h-8 text-[12px] font-semibold">
@@ -547,7 +547,7 @@ export default function LandingClient() {
 
       {/* --------------------------- Support CTA ---------------------------- */}
       <section className="border-t border-line bg-surface">
-        <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-12 grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="container py-12 grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
           <div>
             <h2 className="font-serif font-bold text-[22px] md:text-[26px]">
               {x(

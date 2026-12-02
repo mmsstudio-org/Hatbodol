@@ -31,7 +31,8 @@ export default function ProfilePage() {
   const favorites = LISTINGS.slice(1, 3);
 
   return (
-    <div className="max-w-[900px] mx-auto w-full p-4 md:p-6 grid gap-5">
+    <div className="container py-4 md:py-6">
+      <div className="max-w-[900px] grid gap-5">
       <div className="bg-surface border border-line rounded-lg p-4 flex items-center gap-4">
         <Avatar n={x("রাফি", "Rafi")} s={64} />
         <div className="flex-1 min-w-0">
@@ -122,6 +123,7 @@ export default function ProfilePage() {
         <Icon n="LogIn" s={18} />
         {x("লগআউট", "Log out")}
       </Link>
+      </div>
     </div>
   );
 }

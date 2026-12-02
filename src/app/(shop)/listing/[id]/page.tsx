@@ -8,7 +8,7 @@ export function generateStaticParams() {
 
 function ListingSkeleton() {
   return (
-    <div className="max-w-[1160px] mx-auto w-full p-4 md:p-6">
+    <div className="container py-4 md:py-6">
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <div className="aspect-[4/3] rounded-lg bg-surface2 animate-pulse" />
         <div className="grid gap-3 content-start">

@@ -40,7 +40,7 @@ export default function SiteFooter() {
 
   return (
     <footer className="mt-12 border-t border-line bg-surface">
-      <div className="max-w-[1160px] mx-auto px-4 md:px-6 py-10 grid gap-8">
+      <div className="container py-10 grid gap-8">
         <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="grid gap-3 content-start">
             <Link

@@ -14,8 +14,9 @@ export default function NotificationsPage() {
   const unread = Object.values(read).filter((v) => !v).length;
 
   return (
-    <div className="max-w-[680px] mx-auto w-full">
-      <div className="p-4 md:p-6 pb-2 flex items-center justify-between">
+    <div className="container py-4 md:py-6">
+      <div className="max-w-[680px]">
+      <div className="pb-2 flex items-center justify-between">
         <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
           {x("বিজ্ঞপ্তি", "Notifications")}
         </h1>
@@ -57,6 +58,7 @@ export default function NotificationsPage() {
             </button>
           );
         })}
+      </div>
       </div>
     </div>
   );

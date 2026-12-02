@@ -86,25 +86,29 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-14 lg:h-16 px-3 lg:px-6 bg-surface border-b border-line flex items-center gap-2">
-          <button
-            type="button"
-            aria-label={x("মেনু", "Menu")}
-            onClick={() => setOpen(true)}
-            className="lg:hidden w-10 h-10 grid place-items-center rounded-[6px] hover:bg-surface2"
-          >
-            <Icon n="Menu" />
-          </button>
-          <div className="font-serif font-bold text-[16px] lg:text-[18px] flex-1">
-            {x("প্রশাসন প্যানেল", "Admin Panel")}
+        <header className="sticky top-0 z-30 bg-surface border-b border-line">
+          <div className="container h-14 lg:h-16 flex items-center gap-2">
+            <button
+              type="button"
+              aria-label={x("মেনু", "Menu")}
+              onClick={() => setOpen(true)}
+              className="lg:hidden w-10 h-10 grid place-items-center rounded-[6px] hover:bg-surface2"
+            >
+              <Icon n="Menu" />
+            </button>
+            <div className="font-serif font-bold text-[16px] lg:text-[18px] flex-1">
+              {x("প্রশাসন প্যানেল", "Admin Panel")}
+            </div>
+            <LangToggle />
+            <div className="hidden sm:block">
+              <ThemeSwitcher />
+            </div>
+            <Avatar n={x("প্র", "A")} s={32} />
           </div>
-          <LangToggle />
-          <div className="hidden sm:block">
-            <ThemeSwitcher />
-          </div>
-          <Avatar n={x("প্র", "A")} s={32} />
         </header>
-        <main className="flex-1 p-4 lg:p-6 overflow-x-hidden">{children}</main>
+        <main className="flex-1 overflow-x-hidden">
+          <div className="container py-4 lg:py-6">{children}</div>
+        </main>
       </div>
 
       {/* Mobile drawer */}

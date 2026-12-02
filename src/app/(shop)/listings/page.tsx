@@ -3,7 +3,7 @@ import ListingsClient from "@/components/shop/ListingsClient";
 
 function ListingsSkeleton() {
   return (
-    <div className="max-w-[1240px] mx-auto p-6 grid gap-4">
+    <div className="container py-6 grid gap-4">
       <div className="h-8 w-64 bg-surface2 rounded animate-pulse" />
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         {Array.from({ length: 8 }).map((_, i) => (

@@ -16,7 +16,8 @@ export default function SafetyPage() {
     ],
   ];
   return (
-    <div className="max-w-[680px] mx-auto w-full p-4 md:p-6 grid gap-4">
+    <div className="container py-4 md:py-6">
+      <div className="max-w-[680px] grid gap-4">
       <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
         {x("নিরাপত্তা নির্দেশিকা", "Safety Guide")}
       </h1>
@@ -115,6 +116,7 @@ export default function SafetyPage() {
 
       <div className="flex justify-center">
         <Icon n="ShieldCheck" s={28} c="text-accent" />
+      </div>
       </div>
     </div>
   );

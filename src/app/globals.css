@@ -94,3 +94,15 @@
   background-image: linear-gradient(var(--border) 1px, transparent 1px);
   background-size: 100% 32px;
 }
+
+/*
+ * One shared page container used by every shell (nav, main, footer) so that
+ * horizontal edges line up across the whole app. It grows with the viewport
+ * and only caps at a single generous width — not at the `xl` breakpoint.
+ */
+@utility container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.5vw, 2.5rem);
+}

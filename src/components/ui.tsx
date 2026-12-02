@@ -101,6 +101,7 @@ export function LinkBtn({
   children,
   full,
   className,
+  onClick,
 }: {
   href: string;
   v?: "primary" | "secondary" | "ghost" | "danger";
@@ -109,6 +110,7 @@ export function LinkBtn({
   children?: ReactNode;
   full?: boolean;
   className?: string;
+  onClick?: () => void;
 }) {
   const base = {
     primary: "bg-accent text-accent-c hover:bg-accent-h",
@@ -124,6 +126,7 @@ export function LinkBtn({
   return (
     <Link
       href={href}
+      onClick={onClick}
       className={cx(
         "inline-flex items-center justify-center gap-2 rounded-[6px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
         base,

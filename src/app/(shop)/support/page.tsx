@@ -28,7 +28,8 @@ export default function SupportPage() {
   ];
 
   return (
-    <div className="max-w-[560px] mx-auto w-full p-4 md:p-6 grid gap-4">
+    <div className="container py-4 md:py-6">
+      <div className="max-w-[560px] grid gap-4">
       <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
         {x("হাতবদলকে সহায়তা করুন", "Support HatBodol")}
       </h1>
@@ -150,6 +151,7 @@ export default function SupportPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
