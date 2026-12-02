@@ -36,7 +36,6 @@ export const COPY = {
   settings: ["সেটিংস", "Settings"],
   googleLogin: ["গুগল দিয়ে লগইন করুন", "Continue with Google"],
   browse: ["লগইন ছাড়াই ঘুরে দেখুন", "Browse without login"],
-  loginLine: ["লাইব্রেরিতে ৫০০ টাকা, এখানে ১৮০০ টাকা", "Library price 500, here 1800"],
   reserve: ["রিজার্ভ করুন", "Reserve"],
   release: ["রিলিজ করুন", "Release"],
   sold: ["বিক্রি সম্পন্ন", "Mark as sold"],
@@ -49,7 +48,6 @@ export const COPY = {
   noAdvance: ["অগ্রিম টাকা দেবেন না", "Do not pay in advance"],
   shareFriend: ["বন্ধুর সাথে শেয়ার করুন", "Share with a friend"],
   weekLeft: ["এই সপ্তাহে ৩/৫টি পোস্ট বাকি", "3/5 posts left this week"],
-  off: ["৫৯% কম", "59% off"],
   reservedFor: ["অন্য কারো জন্য রিজার্ভ করা", "Reserved for someone else"],
   notify: ["রিলিজ হলে জানান", "Notify me if released"],
   review: [

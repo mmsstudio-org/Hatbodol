@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useT2, useLang, num, type Bi } from "@/lib/i18n";
+import { useT2, useLang, type Bi } from "@/lib/i18n";
 import { LISTINGS, getListing } from "@/lib/data";
 import {
   Avatar,
@@ -157,14 +157,6 @@ export default function ListingDetail({ id }: { id: string }) {
           </div>
 
           <Price p={d.p} o={d.o} big />
-          {d.o && (
-            <div className="text-[14px] text-accent">
-              {x(
-                `নতুন দামের চেয়ে ৳${num(d.o - d.p, "bn")} সাশ্রয়`,
-                `Saves ৳${d.o - d.p} vs new`,
-              )}
-            </div>
-          )}
 
           {d.status === "reserved" && (
             <Banner

@@ -129,8 +129,8 @@ export default function SupportPage() {
       <div className="bg-accent-s rounded-lg p-4 grid gap-2">
         <p className="text-[14px]">
           {x(
-            "আপনি নতুন দামের চেয়ে অনেক কম দিয়ে বই কিনেছেন — সহায়তা করবেন?",
-            "You bought books well below the new price — want to support?",
+            "হাতবদল চালু রাখতে সাহায্য করবেন?",
+            "Want to help keep HatBodol running?",
           )}
         </p>
         <div className="flex gap-2">

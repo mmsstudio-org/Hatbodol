@@ -17,9 +17,6 @@ export default function LoginPage() {
         <div className="font-serif font-bold text-[32px] text-accent leading-tight">
           {x("হাতবদল", "HatBodol")}
         </div>
-        <div className="ledger h-16 leading-[32px] font-serif text-[20px]">
-          {t("loginLine")}
-        </div>
         <p className="text-[14px] text-muted">
           {x(
             "ময়মনসিংহের ছাত্রছাত্রীদের পুরনো বই কেনাবেচা। বিনামূল্যে।",

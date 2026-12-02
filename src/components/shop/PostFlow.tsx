@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useT2, useLang, num, type Bi } from "@/lib/i18n";
+import { useT2, type Bi } from "@/lib/i18n";
 import { CATEGORIES, LISTINGS } from "@/lib/data";
 import {
   Badge,
@@ -30,7 +30,6 @@ const COND_LABEL: Record<Cond, Bi> = {
 
 export default function PostFlow() {
   const x = useT2();
-  const lang = useLang();
   const [step, setStep] = useState(1);
   const [done, setDone] = useState(false);
   const [photos, setPhotos] = useState(2);
@@ -55,8 +54,6 @@ export default function PostFlow() {
 
   const priceN = Number(price) || 0;
   const originalN = Number(original) || 0;
-  const savingsPct =
-    originalN > 0 ? Math.round((1 - priceN / originalN) * 100) : 0;
   const cat = CATEGORIES.find((c) => c.key === category) ?? CATEGORIES[2];
 
   const phoneDetected = /\d{5,}/.test(desc.replace(/[০-৯]+/g, ""));
@@ -268,18 +265,6 @@ export default function PostFlow() {
               />
             </Field>
           </div>
-          <div className="flex justify-between bg-accent-s rounded-lg px-3 h-11 items-center">
-            <span>{x("সাশ্রয়", "Savings")}</span>
-            <b>
-              {lang === "bn" ? num(savingsPct, "bn") : savingsPct}%
-            </b>
-          </div>
-          <Banner t="info" icon="Scale">
-            {x(
-              "একই রকম বইয়ের গড় দাম ৳৩০০-৪০০। আপনার দাম ঠিক আছে।",
-              "Similar books sell for ৳300-400. Your price is fair.",
-            )}
-          </Banner>
         </>
       )}
 

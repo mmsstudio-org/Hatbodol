@@ -230,7 +230,7 @@ export default function ListingsClient() {
       </aside>
 
       <section className="flex-1 min-w-0">
-        <div className="py-4 md:py-6">
+        <div className="py-4 md:py-6 lg:pl-6 xl:pl-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="font-serif font-bold text-[24px] md:text-[28px] leading-tight">
