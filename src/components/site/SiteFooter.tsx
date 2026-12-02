@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useT2 } from "@/lib/i18n";
 import { AREAS, COMPANY } from "@/lib/data";
 import { Icon } from "@/components/ui";
+import BrandLogo from "./BrandLogo";
 
 export default function SiteFooter() {
   const x = useT2();
@@ -25,6 +26,8 @@ export default function SiteFooter() {
         { href: "/#how", label: ["কীভাবে কাজ করে", "How it works"] },
         { href: "/#safety", label: ["নিরাপত্তা", "Safety"] },
         { href: "/support", label: ["সহায়তা করুন", "Support us"] },
+        { href: "/privacy", label: ["গোপনীয়তা নীতি", "Privacy Policy"] },
+        { href: "/terms", label: ["শর্তাবলি", "Terms & Conditions"] },
       ],
     },
     {
@@ -43,13 +46,7 @@ export default function SiteFooter() {
       <div className="container py-10 grid gap-8">
         <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="grid gap-3 content-start">
-            <Link
-              href="/"
-              className="font-serif font-bold text-[22px] text-accent flex items-center gap-2"
-            >
-              <Icon n="Repeat2" s={24} />
-              {x(COMPANY.name[0], COMPANY.name[1])}
-            </Link>
+            <BrandLogo size={56} className="mb-1" />
             <p className="text-[14px] text-muted max-w-xs">
               {x(COMPANY.tagline[0], COMPANY.tagline[1])}
             </p>

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Icon, LangToggle, ThemeSwitcher } from "@/components/ui";
+import BrandLogo from "@/components/site/BrandLogo";
 
 export const ADMIN_NAV: {
   href: string;
@@ -62,16 +63,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex bg-bg">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-60 shrink-0 bg-surface border-r border-line flex-col">
-        <div className="h-16 px-4 flex items-center gap-2 border-b border-line">
-          <Icon n="Repeat2" c="text-accent" />
-          <div>
-            <div className="font-serif font-bold leading-none">
-              {x("হাতবদল", "HatBodol")}
-            </div>
-            <div className="text-[11px] text-muted">
-              {x("প্রশাসন", "Admin")}
-            </div>
-          </div>
+        <div className="h-16 px-4 flex items-center gap-3 border-b border-line">
+          <BrandLogo size={36} />
+          <span className="text-[11px] text-muted">
+            {x("প্রশাসন", "Admin")}
+          </span>
         </div>
         {nav()}
         <div className="mt-auto p-3 border-t border-line grid gap-2">
@@ -122,7 +118,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           />
           <div className="absolute inset-y-0 left-0 w-72 bg-surface border-r border-line shadow-xl flex flex-col">
             <div className="h-14 px-4 flex items-center justify-between border-b border-line">
-              <div className="font-serif font-bold">{x("হাতবদল", "HatBodol")}</div>
+              <BrandLogo size={32} />
               <button
                 type="button"
                 onClick={() => setOpen(false)}

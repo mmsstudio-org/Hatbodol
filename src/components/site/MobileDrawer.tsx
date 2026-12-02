@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { ACCOUNT, NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
+import BrandLogo from "./BrandLogo";
 
 export default function MobileDrawer({
   open,
@@ -51,10 +52,7 @@ export default function MobileDrawer({
       />
       <div className="absolute inset-y-0 right-0 w-[86%] max-w-sm bg-surface border-l border-line shadow-xl flex flex-col">
         <div className="h-14 px-4 flex items-center justify-between border-b border-line shrink-0">
-          <div className="font-serif font-bold text-accent flex items-center gap-2">
-            <Icon n="Repeat2" s={20} />
-            {x("হাতবদল", "HatBodol")}
-          </div>
+          <BrandLogo size={34} />
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
@@ -91,11 +89,6 @@ export default function MobileDrawer({
               >
                 <Icon n={n.icon} s={18} />
                 <span className="flex-1">{x(n.label[0], n.label[1])}</span>
-                {n.soon && (
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-muted bg-surface2 border border-line rounded-full px-1.5 leading-[18px]">
-                    {x("শীঘ্রই", "Soon")}
-                  </span>
-                )}
               </Link>
             ))}
           </nav>

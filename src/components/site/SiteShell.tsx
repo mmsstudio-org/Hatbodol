@@ -9,6 +9,7 @@ import SearchForm from "./SearchForm";
 import ProfileMenu from "./ProfileMenu";
 import MobileBottomNav from "./MobileBottomNav";
 import MobileDrawer from "./MobileDrawer";
+import BrandLogo from "./BrandLogo";
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   const x = useT2();
@@ -20,13 +21,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       {/* ---------------------------- Desktop header ---------------------------- */}
       <header className="hidden lg:block sticky top-0 z-40 bg-surface border-b border-line">
         <div className="container h-16 flex items-center gap-3">
-          <Link
-            href="/"
-            className="font-serif font-bold text-[22px] text-accent flex items-center gap-2 shrink-0"
-          >
-            <Icon n="Repeat2" s={24} />
-            {x("হাতবদল", "HatBodol")}
-          </Link>
+          <BrandLogo size={40} />
           <SearchForm className="flex-1 min-w-0 max-w-xl" />
           <div className="ml-auto" />
           <Suspense fallback={<div className="h-11 w-40" />}>
@@ -50,12 +45,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       {/* ---------------------------- Mobile header ----------------------------- */}
       <header className="lg:hidden sticky top-0 z-40 bg-surface border-b border-line">
         <div className="container h-14 flex items-center gap-2">
-          <Link
-            href="/"
-            className="font-serif font-bold text-[18px] text-accent shrink-0"
-          >
-            {x("হাতবদল", "HatBodol")}
-          </Link>
+          <BrandLogo size={32} />
           <span className="flex-1" />
           <Link
             href="/listings"
