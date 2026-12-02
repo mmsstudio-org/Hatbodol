@@ -1,0 +1,115 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useT2, useSetLang, useLang } from "@/lib/i18n";
+import {
+  Btn,
+  CascadeLocation,
+  Field,
+  Icon,
+  P,
+  Segmented,
+  ThemeSwitcher,
+} from "@/components/ui";
+
+export default function OnboardingPage() {
+  const x = useT2();
+  const setLang = useSetLang();
+  const lang = useLang();
+  const router = useRouter();
+  const [step, setStep] = useState(1);
+
+  return (
+    <div className="min-h-screen bg-bg max-w-[520px] mx-auto flex flex-col">
+      <header className="p-4">
+        <div className="text-[12px] text-muted">
+          <P v={step} />/<P v={3} />
+        </div>
+        <h1 className="font-serif font-bold text-[22px]">
+          {step === 1
+            ? x("আপনার এলাকা", "Your area")
+            : step === 2
+              ? x("ভাষা ও থিম", "Language & theme")
+              : x("শুরুর আগে", "Before you start")}
+        </h1>
+      </header>
+
+      <div className="flex-1 p-4 grid gap-4 content-start">
+        {step === 1 && (
+          <>
+            <div className="flex items-center gap-2 bg-accent-s rounded-lg p-3">
+              <Icon n="LocateFixed" c="text-accent" />
+              <div className="flex-1 text-[14px]">
+                {x("আমার কাছাকাছি: কাচিঝুলি", "Near me: Kachijhuli")}
+              </div>
+              <Btn size="sm">{x("ঠিক আছে", "Use")}</Btn>
+            </div>
+            <CascadeLocation />
+            <p className="text-[13px] text-muted">
+              {x(
+                "শুধু এলাকা দেখানো হবে, নির্দিষ্ট ঠিকানা নয়।",
+                "Only the area is shown, never your exact address.",
+              )}
+            </p>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <Field label={x("ভাষা", "Language")}>
+              <Segmented
+                items={[x("বাংলা", "Bengali"), "English"]}
+                active={lang === "bn" ? 0 : 1}
+                onChange={(i) => setLang(i === 0 ? "bn" : "en")}
+              />
+            </Field>
+            <Field label={x("থিম", "Theme")}>
+              <ThemeSwitcher />
+            </Field>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+              {[
+                ["ShieldCheck", x("যোগাযোগ গোপন রাখা হয়", "Contact stays hidden")],
+                ["HandCoins", x("অগ্রিম টাকা নয়, নগদে", "No advance, pay cash")],
+                ["Users", x("শুধু ছাত্রছাত্রীদের জন্য", "For students only")],
+              ].map(([ic, label]) => (
+                <div key={label} className="flex items-center gap-3 text-[14px]">
+                  <Icon n={ic} c="text-accent" />
+                  {label}
+                </div>
+              ))}
+            </div>
+            <p className="text-[13px] text-muted">
+              {x(
+                "শুরু করলে হাতবদল-এর শর্তাবলি ও নিরাপত্তা নির্দেশিকা মেনে নেওয়া হয়।",
+                "By continuing you accept HatBodol's Terms and Safety Guide.",
+              )}
+            </p>
+          </>
+        )}
+      </div>
+
+      <div className="p-4 border-t border-line flex gap-2">
+        {step > 1 && (
+          <Btn v="secondary" full onClick={() => setStep(step - 1)}>
+            {x("আগের", "Back")}
+          </Btn>
+        )}
+        <Btn
+          full
+          size="lg"
+          onClick={() =>
+            step < 3 ? setStep(step + 1) : router.push("/")
+          }
+        >
+          {step < 3 ? x("পরের ধাপ", "Next") : x("শুরু করুন", "Get started")}
+        </Btn>
+      </div>
+    </div>
+  );
+}

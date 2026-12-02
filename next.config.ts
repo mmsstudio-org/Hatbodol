@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["next.aponabd.com"],
   /* config options here */
   experimental: {
     agentFeedback: true,

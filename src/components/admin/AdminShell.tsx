@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { useT2, useLang, num } from "@/lib/i18n";
+import { Avatar, Icon, LangToggle, ThemeSwitcher } from "@/components/ui";
+
+export const ADMIN_NAV: {
+  href: string;
+  icon: string;
+  label: [string, string];
+  badge?: number;
+}[] = [
+  { href: "/admin", icon: "LayoutDashboard", label: ["ড্যাশবোর্ড", "Dashboard"] },
+  { href: "/admin/review", icon: "ClipboardCheck", label: ["পর্যালোচনা", "Review"], badge: 4 },
+  { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"], badge: 2 },
+  { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"] },
+  { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"] },
+  { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"], badge: 3 },
+  { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"] },
+  { href: "/admin/modules", icon: "ToggleRight", label: ["মডিউল", "Modules"] },
+  { href: "/admin/areas", icon: "MapPinned", label: ["এলাকা", "Areas"] },
+  { href: "/admin/audit", icon: "ScrollText", label: ["অডিট লগ", "Audit Log"] },
+];
+
+export default function AdminShell({ children }: { children: ReactNode }) {
+  const x = useT2();
+  const lang = useLang();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const active = (href: string) =>
+    href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+
+  const nav = (onClick?: () => void) => (
+    <nav className="p-2 grid gap-0.5">
+      {ADMIN_NAV.map((n) => (
+        <Link
+          key={n.href}
+          href={n.href}
+          onClick={onClick}
+          className={`h-11 px-3 rounded-[6px] flex items-center gap-3 text-[14px] ${
+            active(n.href)
+              ? "bg-accent-s text-accent font-semibold"
+              : "text-ink hover:bg-surface2"
+          }`}
+        >
+          <Icon n={n.icon} s={18} />
+          <span className="flex-1">{x(n.label[0], n.label[1])}</span>
+          {n.badge !== undefined && (
+            <span className="text-[11px] bg-bad text-white rounded-full px-1.5 min-w-5 text-center">
+              {lang === "bn" ? num(n.badge, "bn") : n.badge}
+            </span>
+          )}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-bg">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex w-60 shrink-0 bg-surface border-r border-line flex-col">
+        <div className="h-16 px-4 flex items-center gap-2 border-b border-line">
+          <Icon n="Repeat2" c="text-accent" />
+          <div>
+            <div className="font-serif font-bold leading-none">
+              {x("হাতবদল", "HatBodol")}
+            </div>
+            <div className="text-[11px] text-muted">
+              {x("প্রশাসন", "Admin")}
+            </div>
+          </div>
+        </div>
+        {nav()}
+        <div className="mt-auto p-3 border-t border-line grid gap-2">
+          <Link
+            href="/"
+            className="h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
+          >
+            <Icon n="ArrowLeft" s={16} />
+            {x("মার্কেটপ্লেসে ফিরুন", "Back to marketplace")}
+          </Link>
+        </div>
+      </aside>
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 h-14 lg:h-16 px-3 lg:px-6 bg-surface border-b border-line flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={x("মেনু", "Menu")}
+            onClick={() => setOpen(true)}
+            className="lg:hidden w-10 h-10 grid place-items-center rounded-[6px] hover:bg-surface2"
+          >
+            <Icon n="Menu" />
+          </button>
+          <div className="font-serif font-bold text-[16px] lg:text-[18px] flex-1">
+            {x("প্রশাসন প্যানেল", "Admin Panel")}
+          </div>
+          <LangToggle />
+          <div className="hidden sm:block">
+            <ThemeSwitcher />
+          </div>
+          <Avatar n={x("প্র", "A")} s={32} />
+        </header>
+        <main className="flex-1 p-4 lg:p-6 overflow-x-hidden">{children}</main>
+      </div>
+
+      {/* Mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label={x("বন্ধ", "Close")}
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-ink/45"
+          />
+          <div className="absolute inset-y-0 left-0 w-72 bg-surface border-r border-line shadow-xl flex flex-col">
+            <div className="h-14 px-4 flex items-center justify-between border-b border-line">
+              <div className="font-serif font-bold">{x("হাতবদল", "HatBodol")}</div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2"
+              >
+                <Icon n="X" s={20} />
+              </button>
+            </div>
+            {nav(() => setOpen(false))}
+            <div className="mt-auto p-3 border-t border-line">
+              <Link
+                href="/"
+                className="h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
+              >
+                <Icon n="ArrowLeft" s={16} />
+                {x("মার্কেটপ্লেসে ফিরুন", "Back to marketplace")}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
