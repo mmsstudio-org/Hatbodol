@@ -1,13 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useT2 } from "@/lib/i18n";
-import { AREAS, COMPANY } from "@/lib/data";
+import { useEffect, useState } from "react";
+import { useT2, num } from "@/lib/i18n";
+import { COMPANY } from "@/lib/data";
 import { Icon } from "@/components/ui";
 import BrandLogo from "./BrandLogo";
 
+const START_YEAR = 2026;
+
 export default function SiteFooter() {
   const x = useT2();
+
+  // Copyright range: static founding year through the current year.
+  // Read on the client after mount so prerendering stays deterministic.
+  const [currentYear, setCurrentYear] = useState(START_YEAR);
+  useEffect(() => {
+    const y = new Date().getFullYear();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (y !== START_YEAR) setCurrentYear(y);
+  }, []);
+  const yearBn = `${num(START_YEAR, "bn")}–${num(currentYear, "bn")}`;
+  const yearEn = `${START_YEAR}–${currentYear}`;
 
   const columns: { title: [string, string]; links: { href: string; label: [string, string] }[] }[] = [
     {
@@ -41,22 +55,33 @@ export default function SiteFooter() {
     },
   ];
 
+  const trust: { icon: string; label: [string, string] }[] = [
+    { icon: "ShieldCheck", label: ["অগ্রিম পেমেন্ট নেই", "No advance payment"] },
+    { icon: "HandCoins", label: ["কোনো কমিশন নেই", "No commission"] },
+    { icon: "Heart", label: ["অলাভজনক, স্বেচ্ছাসেবী পরিচালিত", "Non-profit, volunteer-run"] },
+  ];
+
   return (
     <footer className="mt-12 border-t border-line bg-surface">
-      <div className="container py-10 grid gap-8">
+      <div className="container py-12 grid gap-10">
         <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="grid gap-3 content-start">
             <BrandLogo size={56} className="mb-1" />
             <p className="text-[14px] text-muted max-w-xs">
               {x(COMPANY.tagline[0], COMPANY.tagline[1])}
             </p>
-            <div className="text-[13px] text-muted flex items-center gap-1.5">
-              <Icon n="MapPin" s={14} c="text-accent" />
-              {x(COMPANY.city[0], COMPANY.city[1])}
-            </div>
-            <div className="text-[13px] text-muted flex items-center gap-1.5">
-              <Icon n="Mail" s={14} c="text-accent" />
-              {COMPANY.email}
+            <div className="grid gap-1.5 mt-1">
+              <a
+                href={`mailto:${COMPANY.email}`}
+                className="text-[13px] text-muted hover:text-accent inline-flex items-center gap-1.5 w-fit transition-colors"
+              >
+                <Icon n="Mail" s={14} c="text-accent" />
+                {COMPANY.email}
+              </a>
+              <div className="text-[13px] text-muted inline-flex items-center gap-1.5">
+                <Icon n="MapPin" s={14} c="text-accent" />
+                {x(COMPANY.city[0], COMPANY.city[1])}
+              </div>
             </div>
           </div>
 
@@ -69,7 +94,7 @@ export default function SiteFooter() {
                 <Link
                   key={l.href + l.label[0]}
                   href={l.href}
-                  className="text-[14px] text-muted hover:text-accent w-fit"
+                  className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
                 >
                   {x(l.label[0], l.label[1])}
                 </Link>
@@ -78,32 +103,39 @@ export default function SiteFooter() {
           ))}
         </div>
 
-        <div className="grid gap-2 pt-6 border-t border-line">
-          <div className="text-[13px] text-muted flex items-center gap-1.5 flex-wrap">
-            <Icon n="MapPinned" s={14} c="text-accent" />
-            <span className="font-medium text-ink">
-              {x("এলাকা:", "Areas:")}
+        <div className="flex flex-wrap gap-2">
+          {trust.map((t) => (
+            <span
+              key={t.icon}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface2 px-3 h-8 text-[12.5px] text-muted"
+            >
+              <Icon n={t.icon} s={14} c="text-accent" />
+              {x(t.label[0], t.label[1])}
             </span>
-            {AREAS.map((a, i) => (
-              <span key={a[1]}>
-                {x(a[0], a[1])}
-                {i < AREAS.length - 1 ? " ·" : ""}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
-            <span>
-              © {x("হাতবদল", "HatBodol")} ·{" "}
-              {x(
-                "অলাভজনক, স্বেচ্ছাসেবী পরিচালিত। কোনো কমিশন নেই।",
-                "Non-profit, volunteer-run. No commission.",
-              )}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Icon n="ShieldCheck" s={14} c="text-accent" />
-              {x("অগ্রিম পেমেন্ট নেই", "No advance payment")}
-            </span>
-          </div>
+          ))}
+        </div>
+
+        <div className="pt-6 border-t border-line flex flex-col md:flex-row md:items-center justify-between gap-3 text-[12.5px] text-muted">
+          <span>
+            © {x(yearBn, yearEn)}{" "}
+            {x(COMPANY.name[0], COMPANY.name[1])} ·{" "}
+            {x(
+              "অলাভজনক, স্বেচ্ছাসেবী পরিচালিত। কোনো কমিশন নেই।",
+              "Non-profit, volunteer-run. No commission.",
+            )}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Icon n="Code" s={14} c="text-accent" />
+            {x("নির্মিত ও রক্ষণাবেক্ষণে", "Developed and maintained by")}{" "}
+            <a
+              href="https://mmsstudio-org.github.io"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-accent hover:underline"
+            >
+              MMS Studio
+            </a>
+          </span>
         </div>
       </div>
     </footer>

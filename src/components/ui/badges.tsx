@@ -25,7 +25,7 @@ export const Badge = ({
 }) => (
   <span
     className={cx(
-      "inline-flex items-center gap-1 rounded-[4px] px-2 h-6 text-[12px] font-semibold whitespace-nowrap",
+      "inline-flex w-fit items-center gap-1 rounded-[4px] px-2 h-6 text-[12px] font-semibold whitespace-nowrap",
       tone[t],
     )}
   >
