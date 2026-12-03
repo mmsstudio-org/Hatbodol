@@ -112,7 +112,7 @@ export default function LegalArticle({ kind }: { kind: Kind }) {
   const c = CONTENT[kind];
 
   return (
-    <div className="container py-6 md:py-10">
+    <div className="container pt-8 pb-6 md:pt-12 md:pb-10">
       <div className="max-w-[760px]">
         <Link
           href="/"

@@ -33,7 +33,7 @@ export default function LoginClient() {
 
   return (
     <div className="min-h-screen bg-bg">
-      <div className="container py-5 md:py-8">
+      <div className="container pt-8 pb-6 md:pt-12 md:pb-10">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-accent"
