@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { SessionProvider } from "next-auth/react";
 import { LangCtx, SetLangCtx, type Lang } from "@/lib/i18n";
 
 export type Theme = "light" | "dark";
@@ -54,10 +55,12 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [lang]);
 
   return (
+    <SessionProvider>
     <ThemeCtx.Provider value={{ theme, setTheme }}>
       <LangCtx.Provider value={lang}>
         <SetLangCtx.Provider value={setLang}>{children}</SetLangCtx.Provider>
       </LangCtx.Provider>
     </ThemeCtx.Provider>
+    </SessionProvider>
   );
 }

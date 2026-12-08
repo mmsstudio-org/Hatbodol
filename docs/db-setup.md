@@ -38,16 +38,14 @@ is configured from Site Settings after the first login.
 ```bash
 npm install
 npx prisma generate
-npx prisma migrate deploy
-# or, for local dev: npx prisma migrate dev --name init
+npx prisma db push
 npm run db:seed
 npm run dev
 ```
 
-`prisma/migrations/0001_init/migration.sql` is the hand-written
-initial migration matching `prisma/schema.prisma`. If you run
-`prisma migrate dev` instead, Prisma will generate its own migration;
-do not apply both.
+No migration files, ever. The schema in `prisma/schema.prisma` is the
+single source of truth; `prisma db push` creates / updates the tables
+directly from it. Do not run `prisma migrate` on this project.
 
 Seed creates: categories, the Mymensingh address tree, limits, module
 flags (Books locked ON, the rest OFF), default Site Settings, the

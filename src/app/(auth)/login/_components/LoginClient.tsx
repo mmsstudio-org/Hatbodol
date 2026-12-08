@@ -1,20 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { signIn, useSession } from "next-auth/react";
 import { useT, useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
 import GoogleButton from "./GoogleButton";
 
+/** NextAuth error codes (?error=...) mapped to plain Bangla / English. */
+function errorMessage(code: string, x: (bn: string, en: string) => string) {
+  switch (code) {
+    case "OAuthAccountNotLinked":
+      return x(
+        "এই ইমেইল অন্য মাধ্যমে লগইন করা আছে। আগের মাধ্যমেই লগইন করুন।",
+        "This email is already linked to another sign-in method. Use that method instead.",
+      );
+    case "AccessDenied":
+      return x(
+        "লগইন বাতিল হয়েছে। আবার চেষ্টা করুন।",
+        "Sign-in was cancelled. Please try again.",
+      );
+    case "Configuration":
+      return x(
+        "সার্ভারে Google লগইন সেটআপে সমস্যা আছে। পরে আবার চেষ্টা করুন।",
+        "Google sign-in is misconfigured on the server. Please try again later.",
+      );
+    default:
+      return x(
+        "Google লগইন করা যায়নি। আবার চেষ্টা করুন।",
+        "Google sign-in failed. Please try again.",
+      );
+  }
+}
+
 export default function LoginClient() {
   const t = useT();
   const x = useT2();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { status } = useSession();
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  // Already signed in users go straight to onboarding, not back to login.
+  useEffect(() => {
+    if (status === "authenticated") router.push("/onboarding");
+  }, [status, router]);
+
+  // NextAuth redirects back here with ?error=... when sign-in fails.
+  // Derived during render, not set in an effect.
+  const urlError = searchParams.get("error");
+  const shownError =
+    authError ?? (urlError ? errorMessage(urlError, x) : null);
 
   const benefits: [string, string][] = [
     ["কাছের এলাকায় বই কেনাবেচা", "Buy and sell books in nearby areas"],
@@ -22,13 +63,23 @@ export default function LoginClient() {
     ["SSC থেকে বিশ্ববিদ্যালয় — সব শ্রেণি", "All sections, from SSC to university"],
   ];
 
-  const signIn = () => {
+  const signInWithGoogle = async () => {
     if (!agreed) {
       setErr(true);
       return;
     }
     setLoading(true);
-    router.push("/onboarding");
+    setAuthError(null);
+    // Real Google sign-in. On success NextAuth redirects to /onboarding.
+    // If it returns instead of redirecting, the sign-in failed.
+    await signIn("google", { callbackUrl: "/onboarding" });
+    setLoading(false);
+    setAuthError(
+      x(
+        "Google লগইন করা যায়নি। আবার চেষ্টা করুন।",
+        "Google sign-in failed. Please try again.",
+      ),
+    );
   };
 
   return (
@@ -87,9 +138,18 @@ export default function LoginClient() {
               </p>
             </div>
 
-            <GoogleButton onClick={signIn} loading={loading}>
-              {t("googleLogin")}
+            <GoogleButton onClick={signInWithGoogle} loading={loading}>
+              {loading
+                ? x("Google-এ যাচ্ছে…", "Redirecting to Google…")
+                : t("googleLogin")}
             </GoogleButton>
+
+            {shownError && (
+              <p className="flex items-start gap-1.5 text-[13px] text-bad">
+                <Icon n="CircleAlert" s={14} c="shrink-0 mt-0.5" />
+                {shownError}
+              </p>
+            )}
 
             {err && !agreed && (
               <p className="flex items-center gap-1.5 text-[13px] text-bad -mt-1">

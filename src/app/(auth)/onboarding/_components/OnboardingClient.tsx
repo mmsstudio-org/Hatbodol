@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { useT2, useSetLang, useLang } from "@/lib/i18n";
+import { useTheme } from "@/components/providers";
 import {
   Btn,
   CascadeLocation,
@@ -17,8 +19,45 @@ export default function OnboardingClient() {
   const x = useT2();
   const setLang = useSetLang();
   const lang = useLang();
+  const { theme } = useTheme();
   const router = useRouter();
+  const { status } = useSession();
   const [step, setStep] = useState(1);
+  const [areaSlug, setAreaSlug] = useState("kachijhuli");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+
+  // Onboarding is only for signed-in users.
+  useEffect(() => {
+    if (status === "unauthenticated") router.push("/login");
+  }, [status, router]);
+
+  if (status === "loading" || status === "unauthenticated") {
+    return (
+      <div className="min-h-screen bg-bg grid place-items-center p-4">
+        <p className="text-[14px] text-muted">
+          {x("লোড হচ্ছে…", "Loading…")}
+        </p>
+      </div>
+    );
+  }
+
+  const finish = async () => {
+    setSaving(true);
+    setSaveError(false);
+    try {
+      const res = await fetch("/api/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ areaSlug, lang, theme }),
+      });
+      if (!res.ok) throw new Error("save failed");
+      router.push("/listings");
+    } catch {
+      setSaving(false);
+      setSaveError(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-bg max-w-[520px] mx-auto flex flex-col">
@@ -45,7 +84,7 @@ export default function OnboardingClient() {
               </div>
               <Btn size="sm">{x("ঠিক আছে", "Use")}</Btn>
             </div>
-            <CascadeLocation />
+            <CascadeLocation onAreaChange={setAreaSlug} />
             <p className="text-[13px] text-muted">
               {x(
                 "শুধু এলাকা দেখানো হবে, নির্দিষ্ট ঠিকানা নয়।",
@@ -103,13 +142,30 @@ export default function OnboardingClient() {
         <Btn
           full
           size="lg"
-          onClick={() =>
-            step < 3 ? setStep(step + 1) : router.push("/listings")
-          }
+          st={saving ? "disabled" : "default"}
+          onClick={() => {
+            if (saving) return;
+            if (step < 3) setStep(step + 1);
+            else finish();
+          }}
         >
-          {step < 3 ? x("পরের ধাপ", "Next") : x("শুরু করুন", "Get started")}
+          {saving
+            ? x("সংরক্ষণ হচ্ছে…", "Saving…")
+            : step < 3
+              ? x("পরের ধাপ", "Next")
+              : x("শুরু করুন", "Get started")}
         </Btn>
       </div>
+
+      {saveError && (
+        <p className="flex items-center gap-1.5 px-4 pb-4 text-[13px] text-bad">
+          <Icon n="CircleAlert" s={14} />
+          {x(
+            "সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+            "Could not save. Please try again.",
+          )}
+        </p>
+      )}
     </div>
   );
 }

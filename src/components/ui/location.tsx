@@ -4,13 +4,23 @@ import { useState } from "react";
 import { useLang, useT2, num } from "@/lib/i18n";
 import { Field, NativeSelect } from "./form";
 
-export function CascadeLocation() {
+export function CascadeLocation({
+  onAreaChange,
+}: {
+  /** Called with the selected area slug whenever the area changes. */
+  onAreaChange?: (areaSlug: string) => void;
+} = {}) {
   const x = useT2();
   const lang = useLang();
   const [division, setDivision] = useState("mymensingh");
   const [district, setDistrict] = useState("mymensingh");
   const [upazila, setUpazila] = useState("sadar");
   const [area, setArea] = useState("kachijhuli");
+
+  const handleArea = (v: string) => {
+    setArea(v);
+    onAreaChange?.(v);
+  };
 
   const divisions = [
     { value: "mymensingh", label: x("ময়মনসিংহ", "Mymensingh") },
@@ -37,7 +47,7 @@ export function CascadeLocation() {
     [`${num(1, lang)}. ${x("বিভাগ", "Division")}`, division, divisions, setDivision],
     [`${num(2, lang)}. ${x("জেলা", "District")}`, district, districts, setDistrict],
     [`${num(3, lang)}. ${x("উপজেলা", "Upazila")}`, upazila, upazilas, setUpazila],
-    [`${num(4, lang)}. ${x("এলাকা", "Area")}`, area, areas, setArea],
+    [`${num(4, lang)}. ${x("এলাকা", "Area")}`, area, areas, handleArea],
   ];
 
   return (
