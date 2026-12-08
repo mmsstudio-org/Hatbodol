@@ -1,0 +1,240 @@
+// HatBodol — listing data access.
+// Public listings never expose the seller's name, address or phone;
+// only first name, verification level and confirmed-deal count.
+// Reserve = Pending Sale for 72 hours. After 72h with no action the
+// listing becomes ASSUMED_SOLD and never auto-reactivates; the seller
+// can reactivate it within 7 days.
+
+import db from "@/lib/db";
+
+export const RESERVE_HOURS = 72;
+export const REACTIVATE_DAYS = 7;
+
+export interface ListingFilters {
+  categoryKey?: string;
+  areaId?: string;
+  status?: string;
+  search?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  condition?: "NEW" | "GOOD" | "FAIR";
+  sort?: "newest" | "price_asc" | "price_desc";
+}
+
+const sellerSelect = {
+  id: true,
+  firstName: true,
+  name: true,
+  verificationLevel: true,
+  confirmedDeals: true,
+};
+
+export async function getPublicListings(
+  filters: ListingFilters,
+  page = 1,
+  perPage = 20,
+) {
+  const where: Record<string, unknown> = { status: "ACTIVE" };
+  if (filters.categoryKey) {
+    where.category = { key: filters.categoryKey };
+  }
+  if (filters.areaId) where.areaId = filters.areaId;
+  if (filters.condition) where.condition = filters.condition;
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    where.price = {
+      ...(filters.minPrice !== undefined ? { gte: filters.minPrice } : {}),
+      ...(filters.maxPrice !== undefined ? { lte: filters.maxPrice } : {}),
+    };
+  }
+  if (filters.search) {
+    where.OR = [
+      { title: { contains: filters.search, mode: "insensitive" } },
+      { author: { contains: filters.search, mode: "insensitive" } },
+    ];
+  }
+  const orderBy =
+    filters.sort === "price_asc"
+      ? { price: "asc" as const }
+      : filters.sort === "price_desc"
+        ? { price: "desc" as const }
+        : { createdAt: "desc" as const };
+  const [items, total] = await Promise.all([
+    db.listing.findMany({
+      where,
+      include: {
+        category: true,
+        area: true,
+        seller: { select: sellerSelect },
+        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        _count: { select: { proposals: true } },
+      },
+      orderBy,
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.listing.count({ where }),
+  ]);
+  return { items, total, page, perPage, totalPages: Math.ceil(total / perPage) };
+}
+
+export async function getListingBySlug(slug: string) {
+  return db.listing.findUnique({
+    where: { slug },
+    include: {
+      category: true,
+      area: true,
+      seller: { select: sellerSelect },
+      images: { orderBy: { sortOrder: "asc" } },
+      proposals: {
+        include: { buyer: { select: sellerSelect } },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+}
+
+export async function getMyListings(sellerId: string, status?: string) {
+  return db.listing.findMany({
+    where: { sellerId, ...(status ? { status: status as never } : {}) },
+    include: {
+      category: true,
+      area: true,
+      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      proposals: { include: { buyer: { select: sellerSelect } } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/** Reserve exactly one buyer per listing. */
+export async function reserveListing(
+  listingId: string,
+  proposalId: string,
+  sellerId: string,
+) {
+  const now = new Date();
+  const reservedUntil = new Date(now.getTime() + RESERVE_HOURS * 60 * 60 * 1000);
+  return db.$transaction(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async (tx: any) => {
+    const listing = await tx.listing.findUnique({ where: { id: listingId } });
+    if (!listing || (listing as { sellerId: string }).sellerId !== sellerId) {
+      throw new Error("Listing not found or not yours");
+    }
+    if ((listing as { status: string }).status !== "ACTIVE") {
+      throw new Error("Only an active listing can be reserved");
+    }
+    const proposal = await tx.proposal.findUnique({ where: { id: proposalId } });
+    if (!proposal || (proposal as { listingId: string }).listingId !== listingId) {
+      throw new Error("Proposal does not belong to this listing");
+    }
+    await tx.proposal.update({
+      where: { id: proposalId },
+      data: { status: "RESERVED", reservedAt: now, sellerContactRevealed: true },
+    });
+    return tx.listing.update({
+      where: { id: listingId },
+      data: {
+        status: "RESERVED",
+        reservedAt: now,
+        reservedUntil,
+        reservedProposalId: proposalId,
+      },
+    });
+  });
+}
+
+export async function releaseListing(listingId: string, sellerId: string) {
+  return db.$transaction(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async (tx: any) => {
+    const listing = await tx.listing.findUnique({ where: { id: listingId } });
+    if (!listing || (listing as { sellerId: string }).sellerId !== sellerId) {
+      throw new Error("Listing not found or not yours");
+    }
+    const reservedId = (listing as { reservedProposalId: string | null }).reservedProposalId;
+    if (reservedId) {
+      await tx.proposal.update({
+        where: { id: reservedId },
+        data: { status: "RELEASED" },
+      });
+    }
+    return tx.listing.update({
+      where: { id: listingId },
+      data: {
+        status: "ACTIVE",
+        reservedAt: null,
+        reservedUntil: null,
+        reservedProposalId: null,
+      },
+    });
+  });
+}
+
+export async function markListingSold(listingId: string, userId: string) {
+  const listing = await db.listing.findUnique({ where: { id: listingId } });
+  if (!listing) throw new Error("Listing not found");
+  const l = listing as { sellerId: string; reservedProposalId: string | null };
+  const isSeller = l.sellerId === userId;
+  const isReservedBuyer =
+    l.reservedProposalId !== null &&
+    (await db.proposal.findUnique({ where: { id: l.reservedProposalId } }).then(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (p: any) => (p as { buyerId: string } | null)?.buyerId === userId,
+    ));
+  if (!isSeller && !isReservedBuyer) {
+    throw new Error("Only the seller or the reserved buyer can mark it sold");
+  }
+  return db.listing.update({
+    where: { id: listingId },
+    data: { status: "SOLD", soldAt: new Date() },
+  });
+}
+
+/** Seller reactivates an Assumed Sold listing, within 7 days of it
+ *  becoming assumed sold. After that it stays sold. */
+export async function reactivateListing(listingId: string, sellerId: string) {
+  const listing = await db.listing.findUnique({ where: { id: listingId } });
+  if (!listing || (listing as { sellerId: string }).sellerId !== sellerId) {
+    throw new Error("Listing not found or not yours");
+  }
+  if ((listing as { status: string }).status !== "ASSUMED_SOLD") {
+    throw new Error("Only an assumed-sold listing can be reactivated");
+  }
+  const reservedUntil = (listing as { reservedUntil: Date | null }).reservedUntil;
+  if (reservedUntil) {
+    const deadline = new Date(
+      reservedUntil.getTime() + REACTIVATE_DAYS * 24 * 60 * 60 * 1000,
+    );
+    if (new Date() > deadline) {
+      throw new Error("The 7-day reactivation window has passed");
+    }
+  }
+  return db.listing.update({
+    where: { id: listingId },
+    data: {
+      status: "ACTIVE",
+      reservedAt: null,
+      reservedUntil: null,
+      reservedProposalId: null,
+      publishedAt: new Date(),
+    },
+  });
+}
+
+/** Cron job: reservations past 72h with no action become Assumed Sold.
+ *  Never auto-reactivates. Returns how many were moved. */
+export async function expireReservedListings(): Promise<number> {
+  const now = new Date();
+  const expired = await db.listing.findMany({
+    where: { status: "RESERVED", reservedUntil: { lt: now } },
+    select: { id: true },
+  });
+  for (const item of expired as Array<{ id: string }>) {
+    await db.listing.update({
+      where: { id: item.id },
+      data: { status: "ASSUMED_SOLD" },
+    });
+  }
+  return expired.length;
+}
