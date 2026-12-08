@@ -3,7 +3,7 @@
 // /api/addresses. Only effectively-enabled nodes are returned, so a
 // parent that is OFF hides its whole subtree everywhere, including
 // here. No hard-coded areas: the dataset in
-// files/bangladeshLocationsData.ts is the source of truth.
+// prisma/seed-data/bangladeshLocationsData.ts is the source of truth.
 
 "use client";
 

@@ -2,20 +2,20 @@
 // and after the database exists (Neon, separate HatBodol database).
 // Idempotent: every write is an upsert, safe to re-run.
 // Seeds: categories, the Bangladesh address tree from
-// files/bangladeshLocationsData.ts down to Upazila (8 divisions,
+// prisma/seed-data/bangladeshLocationsData.ts down to Upazila (8 divisions,
 // 64 districts, 534 upazilas) plus manual areas, limits, module flags
 // (Books locked ON, everything else OFF), and default Site Settings.
 // Locations are managed from Admin > Areas after seeding.
 
 import db from "../src/lib/db";
-import { BANGLADESH_LOCATIONS_DATA } from "../files/bangladeshLocationsData";
+import { BANGLADESH_LOCATIONS_DATA } from "./seed-data/bangladeshLocationsData";
 import {
   DEFAULT_BASIC_SETTINGS,
   DEFAULT_TECHNICAL_SETTINGS,
 } from "../src/lib/site-settings";
 
 async function seedAddresses() {
-  // Locations come from files/bangladeshLocationsData.ts, but ONLY
+  // Locations come from prisma/seed-data/bangladeshLocationsData.ts, but ONLY
   // down to Upazila: Division > District > Upazila. Post offices are
   // NOT seeded (user decision, 9 Dec 2026): the level after Upazila
   // is Area, and areas are defined manually — here the 7 launch
@@ -126,7 +126,7 @@ async function main() {
   }
 
 // Address tree: the full Bangladesh dataset from
-// files/bangladeshLocationsData.ts, seeded only to Upazila level
+// prisma/seed-data/bangladeshLocationsData.ts, seeded only to Upazila level
 // (8 divisions, 64 districts, 534 upazilas = 606 nodes), plus the
 // manually defined launch areas. `allowed` in the file becomes
 // isEnabled. Idempotent upserts by slug (= the file's id), safe to
