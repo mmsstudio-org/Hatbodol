@@ -1,14 +1,16 @@
 "use client";
 
-import { useT2, useLang } from "@/lib/i18n";
-import { Banner, Btn, Icon, ListingCard, type L } from "@/components/ui";
-import { numBn, type View } from "./shared";
+import { useT2 } from "@/lib/i18n";
+import { Banner, Btn, Icon, ListingCard, Pagination, type L } from "@/components/ui";
+import { type View } from "./shared";
 
 export default function ListingsResults({
   visible,
   view,
   pages,
   current,
+  total,
+  perPage,
   onPage,
   onClear,
 }: {
@@ -16,11 +18,12 @@ export default function ListingsResults({
   view: View;
   pages: number;
   current: number;
+  total: number;
+  perPage: number;
   onPage: (p: number) => void;
   onClear: () => void;
 }) {
   const x = useT2();
-  const lang = useLang();
 
   return (
     <>
@@ -65,40 +68,13 @@ export default function ListingsResults({
 
       {pages > 1 && (
         <div className="mt-6 flex justify-center">
-          <nav className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label={x("আগের", "Previous")}
-              disabled={current === 1}
-              onClick={() => onPage(current - 1)}
-              className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 disabled:opacity-40 cursor-pointer"
-            >
-              <Icon n="ChevronLeft" s={18} />
-            </button>
-            {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => onPage(p)}
-                className={`w-9 h-9 rounded-[6px] text-[14px] cursor-pointer ${
-                  p === current
-                    ? "bg-accent text-accent-c"
-                    : "hover:bg-surface2"
-                }`}
-              >
-                {lang === "bn" ? numBn(p) : p}
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-label={x("পরের", "Next")}
-              disabled={current === pages}
-              onClick={() => onPage(current + 1)}
-              className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 disabled:opacity-40 cursor-pointer"
-            >
-              <Icon n="ChevronRight" s={18} />
-            </button>
-          </nav>
+          <Pagination
+            page={current}
+            totalPages={pages}
+            total={total}
+            perPage={perPage}
+            onChange={onPage}
+          />
         </div>
       )}
 

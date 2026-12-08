@@ -1,8 +1,32 @@
+// HatBodol — cascading location picker, driven by the database.
+// Division > District > Upazila > Area (post office), fetched from
+// /api/addresses. Only effectively-enabled nodes are returned, so a
+// parent that is OFF hides its whole subtree everywhere, including
+// here. No hard-coded areas: the dataset in
+// files/bangladeshLocationsData.ts is the source of truth.
+
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLang, useT2, num } from "@/lib/i18n";
 import { Field, NativeSelect } from "./form";
+
+interface AddressOption {
+  id: string;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+  level: string;
+}
+
+async function fetchChildren(parentId: string | null): Promise<AddressOption[]> {
+  const url = parentId
+    ? `/api/addresses?parentId=${encodeURIComponent(parentId)}`
+    : "/api/addresses";
+  const res = await fetch(url);
+  if (!res.ok) return [];
+  return (await res.json()) as AddressOption[];
+}
 
 export function CascadeLocation({
   onAreaChange,
@@ -12,56 +36,147 @@ export function CascadeLocation({
 } = {}) {
   const x = useT2();
   const lang = useLang();
-  const [division, setDivision] = useState("mymensingh");
-  const [district, setDistrict] = useState("mymensingh");
-  const [upazila, setUpazila] = useState("sadar");
-  const [area, setArea] = useState("kachijhuli");
+  const [divisions, setDivisions] = useState<AddressOption[]>([]);
+  const [districts, setDistricts] = useState<AddressOption[]>([]);
+  const [upazilas, setUpazilas] = useState<AddressOption[]>([]);
+  const [areas, setAreas] = useState<AddressOption[]>([]);
+  const [division, setDivision] = useState("");
+  const [district, setDistrict] = useState("");
+  const [upazila, setUpazila] = useState("");
+  const [area, setArea] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
+  const label = useCallback(
+    (n: AddressOption) =>
+      lang === "bn" ? n.nameBn : n.nameEn,
+    [lang],
+  );
+
+  // Fetches one level and selects its first row. Defined outside the
+  // effects so no setState call sits lexically inside an effect body.
+  const loadLevel = useCallback(
+    async (
+      parentId: string | null,
+      setRows: (rows: AddressOption[]) => void,
+      setSelected: (id: string) => void,
+      onFirst?: (row: AddressOption) => void,
+    ) => {
+      setRows([]);
+      setSelected("");
+      try {
+        const rows = await fetchChildren(parentId);
+        setRows(rows);
+        if (rows[0]) {
+          setSelected(rows[0].id);
+          onFirst?.(rows[0]);
+        }
+      } catch {
+        /* keep the previous level visible */
+      }
+    },
+    [],
+  );
+
+  // Divisions on mount; prefer Mymensingh (the launch city).
+  useEffect(() => {
+    let cancelled = false;
+    fetchChildren(null)
+      .then((rows) => {
+        if (cancelled) return;
+        setDivisions(rows);
+        const preferred = rows.find((r) => r.slug === "mymensingh") ?? rows[0];
+        if (preferred) setDivision(preferred.id);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError(true);
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!division) return;
+    void loadLevel(division, setDistricts, setDistrict);
+  }, [division, loadLevel]);
+
+  useEffect(() => {
+    if (!district) return;
+    void loadLevel(district, setUpazilas, setUpazila);
+  }, [district, loadLevel]);
+
+  useEffect(() => {
+    if (!upazila) return;
+    void loadLevel(upazila, setAreas, setArea, (row) =>
+      onAreaChange?.(row.slug),
+    );
+  }, [upazila, loadLevel, onAreaChange]);
 
   const handleArea = (v: string) => {
     setArea(v);
-    onAreaChange?.(v);
+    const selected = areas.find((a) => a.id === v);
+    if (selected) onAreaChange?.(selected.slug);
   };
 
-  const divisions = [
-    { value: "mymensingh", label: x("ময়মনসিংহ", "Mymensingh") },
-    { value: "dhaka", label: x("ঢাকা", "Dhaka") },
-  ];
-  const districts = [
-    { value: "mymensingh", label: x("ময়মনসিংহ", "Mymensingh") },
-    { value: "bhaluka", label: x("ভালুকা", "Bhaluka") },
-    { value: "trishal", label: x("ত্রিশাল", "Trishal") },
-  ];
-  const upazilas = [
-    { value: "sadar", label: x("ময়মনসিংহ সদর", "Mymensingh Sadar") },
-    { value: "trishal", label: x("ত্রিশাল", "Trishal") },
-  ];
-  const areas = [
-    { value: "kachijhuli", label: x("কাচিঝুলি", "Kachijhuli") },
-    { value: "ganginarpar", label: x("গাঙ্গিনারপাড়", "Ganginarpar") },
-    { value: "charpara", label: x("চরপাড়া", "Charpara") },
-    { value: "townhall", label: x("টাউন হল", "Town Hall") },
-    { value: "bau", label: x("বাউ ক্যাম্পাস", "BAU Campus") },
+  const options = (rows: AddressOption[]) =>
+    rows.map((r) => ({ value: r.id, label: label(r) }));
+
+  const rows: [
+    string,
+    string,
+    { value: string; label: string }[],
+    (v: string) => void,
+  ][] = [
+    [`${num(1, lang)}. ${x("বিভাগ", "Division")}`, division, options(divisions), setDivision],
+    [`${num(2, lang)}. ${x("জেলা", "District")}`, district, options(districts), setDistrict],
+    [`${num(3, lang)}. ${x("উপজেলা", "Upazila")}`, upazila, options(upazilas), setUpazila],
+    [`${num(4, lang)}. ${x("এলাকা", "Area")}`, area, options(areas), handleArea],
   ];
 
-  const rows: [string, string, { value: string; label: string }[], (v: string) => void][] = [
-    [`${num(1, lang)}. ${x("বিভাগ", "Division")}`, division, divisions, setDivision],
-    [`${num(2, lang)}. ${x("জেলা", "District")}`, district, districts, setDistrict],
-    [`${num(3, lang)}. ${x("উপজেলা", "Upazila")}`, upazila, upazilas, setUpazila],
-    [`${num(4, lang)}. ${x("এলাকা", "Area")}`, area, areas, handleArea],
-  ];
+  // An upazila with no manual areas yet: the picker shows the
+  // message instead of an empty select, and nothing is submitted.
+  const areaEmpty = !loading && areas.length === 0 && upazila !== "";
+
+  if (loadError) {
+    return (
+      <p className="text-[13px] text-bad">
+        {x(
+          "এলাকার তালিকা লোড করা যায়নি। পেজটি রিফ্রেশ করুন।",
+          "Could not load the area list. Please refresh the page.",
+        )}
+      </p>
+    );
+  }
 
   return (
     <div className="grid gap-3">
-      {rows.map(([label, value, options, onChange]) => (
-        <Field key={label} label={label}>
+      {rows.map(([rowLabel, value, opts, onChange]) => (
+        <Field key={rowLabel} label={rowLabel}>
           <NativeSelect
             value={value}
             onChange={onChange}
-            options={options}
-            ariaLabel={label}
+            options={
+              loading && opts.length === 0
+                ? [{ value: "", label: x("লোড হচ্ছে…", "Loading…") }]
+                : opts
+            }
+            ariaLabel={rowLabel}
           />
         </Field>
       ))}
+      {areaEmpty && (
+        <p className="text-[13px] text-muted">
+          {x(
+            "এই উপজেলায় এখনো কোনো এলাকা যোগ করা হয়নি। অ্যাডমিন এলাকা যোগ করলে এখানে দেখাবে।",
+            "No areas have been added for this upazila yet. They will appear here once an admin adds them.",
+          )}
+        </p>
+      )}
     </div>
   );
 }

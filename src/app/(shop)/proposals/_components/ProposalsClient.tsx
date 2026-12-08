@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { PROPOSALS, type Proposal } from "@/lib/data";
-import { Icon, Tabs } from "@/components/ui";
+import { Icon, Pagination, Tabs } from "@/components/ui";
 import ProposalRow from "./ProposalRow";
 
 const TAB_STATUS: Proposal["status"][] = [
@@ -17,7 +17,9 @@ export default function ProposalsClient() {
   const x = useT2();
   const [tab, setTab] = useState(0);
   const [items, setItems] = useState<Proposal[]>(PROPOSALS);
+  const [page, setPage] = useState(1);
   const [toast, setToast] = useState<string | null>(null);
+  const PER_PAGE = 10;
 
   useEffect(() => {
     if (!toast) return;
@@ -27,6 +29,9 @@ export default function ProposalsClient() {
 
   const status = TAB_STATUS[tab];
   const list = items.filter((p) => p.status === status);
+  const totalPages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const pageItems = list.slice((current - 1) * PER_PAGE, current * PER_PAGE);
   const count = (s: Proposal["status"]) =>
     items.filter((p) => p.status === s).length;
 
@@ -39,7 +44,7 @@ export default function ProposalsClient() {
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="max-w-[920px]">
+      <div>
       <h1 className="font-serif font-bold text-[24px] md:text-[28px] mb-3">
         {x("প্রস্তাব", "Proposals")}
       </h1>
@@ -51,7 +56,7 @@ export default function ProposalsClient() {
           x("পূর্ববর্তী", "Past"),
         ]}
         active={tab}
-        onChange={setTab}
+        onChange={(i) => { setTab(i); setPage(1); }}
         counts={[
           count("pending"),
           count("accepted"),
@@ -77,7 +82,7 @@ export default function ProposalsClient() {
             </p>
           </div>
         ) : (
-          list.map((p) => (
+          pageItems.map((p) => (
             <ProposalRow
               key={p.id}
               p={p}
@@ -85,6 +90,16 @@ export default function ProposalsClient() {
             />
           ))
         )}
+      </div>
+
+      <div className="mt-4">
+        <Pagination
+          page={current}
+          totalPages={totalPages}
+          total={list.length}
+          perPage={PER_PAGE}
+          onChange={setPage}
+        />
       </div>
 
       {toast && (

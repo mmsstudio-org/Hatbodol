@@ -1,0 +1,55 @@
+// HatBodol — MCP API keys.
+// Only a Super Admin creates keys (Admin > MCP Keys). The plain key
+// is shown once at creation and never stored; only its SHA-256 hash
+// lives in the database. Clients send the key either in the URL
+// (/api/mcp?key=hb_mcp_...) or in the Authorization header
+// (Bearer hb_mcp_...).
+
+import { randomBytes, createHash } from "node:crypto";
+import db from "@/lib/db";
+
+export const MCP_KEY_PREFIX = "hb_mcp_";
+
+export function generateMcpKey(): { plain: string; hash: string; prefix: string } {
+  const plain = `${MCP_KEY_PREFIX}${randomBytes(24).toString("hex")}`;
+  return { plain, hash: hashMcpKey(plain), prefix: plain.slice(0, 12) };
+}
+
+export function hashMcpKey(plain: string): string {
+  return createHash("sha256").update(plain).digest("hex");
+}
+
+export interface ValidMcpKey {
+  id: string;
+  name: string;
+}
+
+/** Validates a key from the URL or the Authorization header.
+ *  Returns the key record when it exists and is enabled, and stamps
+ *  lastUsedAt. Returns null for anything else. */
+export async function validateMcpKey(
+  plain: string | null | undefined,
+): Promise<ValidMcpKey | null> {
+  if (!plain || !plain.startsWith(MCP_KEY_PREFIX)) return null;
+  const row = await db.mcpApiKey.findUnique({
+    where: { keyHash: hashMcpKey(plain) },
+    select: { id: true, name: true, isEnabled: true },
+  });
+  if (!row || !row.isEnabled) return null;
+  await db.mcpApiKey.update({
+    where: { id: (row as { id: string }).id },
+    data: { lastUsedAt: new Date() },
+  });
+  return { id: (row as { id: string }).id, name: (row as { name: string }).name };
+}
+
+/** Pulls the key out of a request: ?key= first, then
+ *  Authorization: Bearer <key>. */
+export function extractMcpKey(request: Request): string | null {
+  const url = new URL(request.url);
+  const fromQuery = url.searchParams.get("key");
+  if (fromQuery) return fromQuery;
+  const header = request.headers.get("authorization") ?? "";
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1] : null;
+}

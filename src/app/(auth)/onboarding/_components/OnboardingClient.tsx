@@ -1,3 +1,11 @@
+// HatBodol — onboarding, rebuilt professional and minimal.
+// Mobile first, responsive, Tailwind `container` for width, no max-w-*
+// anywhere. Three steps: 1 Area, 2 Language & theme, 3 Before you
+// start. Finishing saves area / language / theme to the profile
+// (POST /api/onboarding). Users who already finished onboarding are
+// sent straight to /listings, so a successful login never loops
+// back here.
+
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -5,15 +13,17 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useT2, useSetLang, useLang } from "@/lib/i18n";
 import { useTheme } from "@/components/providers";
+import BrandLogo from "@/components/site/BrandLogo";
 import {
   Btn,
   CascadeLocation,
   Field,
   Icon,
-  P,
   Segmented,
   ThemeSwitcher,
 } from "@/components/ui";
+
+const STEPS = 3;
 
 export default function OnboardingClient() {
   const x = useT2();
@@ -23,21 +33,33 @@ export default function OnboardingClient() {
   const router = useRouter();
   const { status } = useSession();
   const [step, setStep] = useState(1);
-  const [areaSlug, setAreaSlug] = useState("kachijhuli");
+  const [areaSlug, setAreaSlug] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [checking, setChecking] = useState(true);
 
-  // Onboarding is only for signed-in users.
+  // Signed-out users belong on /login. Signed-in users who already
+  // finished onboarding go straight to /listings.
   useEffect(() => {
-    if (status === "unauthenticated") router.push("/login");
+    if (status === "unauthenticated") {
+      router.push("/login");
+      return;
+    }
+    if (status === "authenticated") {
+      fetch("/api/onboarding")
+        .then((r) => (r.ok ? r.json() : { done: false }))
+        .then((d: { done?: boolean }) => {
+          if (d.done) router.push("/listings");
+          else setChecking(false);
+        })
+        .catch(() => setChecking(false));
+    }
   }, [status, router]);
 
-  if (status === "loading" || status === "unauthenticated") {
+  if (status === "loading" || status === "unauthenticated" || checking) {
     return (
       <div className="min-h-screen bg-bg grid place-items-center p-4">
-        <p className="text-[14px] text-muted">
-          {x("লোড হচ্ছে…", "Loading…")}
-        </p>
+        <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
       </div>
     );
   }
@@ -59,113 +81,196 @@ export default function OnboardingClient() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-bg max-w-[520px] mx-auto flex flex-col">
-      <header className="p-4">
-        <div className="text-[12px] text-muted">
-          <P v={step} />/<P v={3} />
-        </div>
-        <h1 className="font-serif font-bold text-[22px]">
-          {step === 1
-            ? x("আপনার এলাকা", "Your area")
-            : step === 2
-              ? x("ভাষা ও থিম", "Language & theme")
-              : x("শুরুর আগে", "Before you start")}
-        </h1>
-      </header>
+  const stepLabels = [
+    x("এলাকা", "Area"),
+    x("ভাষা ও থিম", "Language & theme"),
+    x("শুরুর আগে", "Before you start"),
+  ];
 
-      <div className="flex-1 p-4 grid gap-4 content-start">
-        {step === 1 && (
-          <>
-            <div className="flex items-center gap-2 bg-accent-s rounded-lg p-3">
-              <Icon n="LocateFixed" c="text-accent" />
-              <div className="flex-1 text-[14px]">
-                {x("আমার কাছাকাছি: কাচিঝুলি", "Near me: Kachijhuli")}
-              </div>
-              <Btn size="sm">{x("ঠিক আছে", "Use")}</Btn>
-            </div>
-            <CascadeLocation onAreaChange={setAreaSlug} />
-            <p className="text-[13px] text-muted">
+  return (
+    <div className="min-h-screen bg-bg">
+      <div className="container py-6 md:py-10">
+        <div className="grid gap-6 md:gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
+          {/* Intro panel: desktop only, keeps the form focused */}
+          <div className="hidden lg:grid gap-5 content-start pt-2">
+            <BrandLogo size={56} href={null} />
+            <h1 className="font-serif font-bold text-[32px] leading-tight">
+              {x("প্রায় হয়ে গেছে", "Almost there")}
+            </h1>
+            <p className="text-[15px] text-muted">
               {x(
-                "শুধু এলাকা দেখানো হবে, নির্দিষ্ট ঠিকানা নয়।",
-                "Only the area is shown, never your exact address.",
+                "তিনটি ছোট ধাপ শেষ করুন। আপনার এলাকা জানলে কাছের বইগুলো আগে দেখাতে পারব। ঠিকানা কখনো দেখানো হয় না।",
+                "Three small steps. Knowing your area lets us show nearby books first. Your exact address is never shown.",
               )}
             </p>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <Field label={x("ভাষা", "Language")}>
-              <Segmented
-                items={[x("বাংলা", "Bengali"), "English"]}
-                active={lang === "bn" ? 0 : 1}
-                onChange={(i) => setLang(i === 0 ? "bn" : "en")}
-              />
-            </Field>
-            <Field label={x("থিম", "Theme")}>
-              <ThemeSwitcher />
-            </Field>
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+            <ul className="grid gap-3">
               {[
+                ["MapPin", x("শুধু এলাকা দেখানো হয়", "Only the area is shown")],
                 ["ShieldCheck", x("যোগাযোগ গোপন রাখা হয়", "Contact stays hidden")],
                 ["HandCoins", x("অগ্রিম টাকা নয়, নগদে", "No advance, pay cash")],
-                ["Users", x("শুধু ছাত্রছাত্রীদের জন্য", "For students only")],
               ].map(([ic, label]) => (
-                <div key={label} className="flex items-center gap-3 text-[14px]">
-                  <Icon n={ic} c="text-accent" />
+                <li key={label} className="flex items-center gap-2.5 text-[14px]">
+                  <Icon n={ic} s={18} c="text-accent shrink-0" />
                   {label}
-                </div>
+                </li>
               ))}
+            </ul>
+          </div>
+
+          {/* Form card */}
+          <div className="bg-surface border border-line rounded-lg">
+            {/* Step indicator */}
+            <div className="px-5 pt-5 md:px-6 md:pt-6">
+              <div className="flex items-center gap-2" aria-label={x("অগ্রগতি", "Progress")}>
+                {stepLabels.map((label, i) => {
+                  const n = i + 1;
+                  const done = n < step;
+                  const current = n === step;
+                  return (
+                    <div key={label} className="flex items-center gap-2 flex-1 last:flex-none">
+                      <span
+                        className={`w-8 h-8 shrink-0 rounded-full grid place-items-center text-[13px] font-semibold border ${
+                          done
+                            ? "bg-accent border-accent text-accent-c"
+                            : current
+                              ? "border-accent text-accent"
+                              : "border-line text-muted"
+                        }`}
+                      >
+                        {done ? <Icon n="Check" s={15} /> : n}
+                      </span>
+                      <span
+                        className={`hidden sm:block text-[13px] whitespace-nowrap ${
+                          current ? "font-semibold text-ink" : "text-muted"
+                        }`}
+                      >
+                        {label}
+                      </span>
+                      {n < STEPS && <span className="h-px flex-1 bg-line" />}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <p className="text-[13px] text-muted">
-              {x(
-                "শুরু করলে হাতবদল-এর শর্তাবলি ও নিরাপত্তা নির্দেশিকা মেনে নেওয়া হয়।",
-                "By continuing you accept HatBodol's Terms and Safety Guide.",
+
+            <div className="p-5 md:p-6 grid gap-5">
+              <div className="grid gap-1">
+                <h2 className="font-serif font-bold text-[22px]">
+                  {step === 1
+                    ? x("আপনার এলাকা", "Your area")
+                    : step === 2
+                      ? x("ভাষা ও থিম", "Language & theme")
+                      : x("শুরুর আগে", "Before you start")}
+                </h2>
+                <p className="text-[14px] text-muted">
+                  {step === 1
+                    ? x(
+                        "বিভাগ, জেলা, উপজেলা ও এলাকা বেছে নিন।",
+                        "Pick your division, district, upazila and area.",
+                      )
+                    : step === 2
+                      ? x(
+                          "যেভাবে দেখতে স্বাচ্ছন্দ্য, সেভাবে সাজান।",
+                          "Set it up the way you like to see it.",
+                        )
+                      : x(
+                          "হাতবদল কীভাবে কাজ করে, এক নজরে দেখে নিন।",
+                          "A quick look at how HatBodol works.",
+                        )}
+                </p>
+              </div>
+
+              {step === 1 && (
+                <>
+                  <CascadeLocation onAreaChange={setAreaSlug} />
+                  <p className="text-[13px] text-muted">
+                    {x(
+                      "শুধু এলাকা দেখানো হবে, নির্দিষ্ট ঠিকানা নয়।",
+                      "Only the area is shown, never your exact address.",
+                    )}
+                  </p>
+                </>
               )}
-            </p>
-          </>
-        )}
-      </div>
 
-      <div className="p-4 border-t border-line flex gap-2">
-        {step > 1 && (
-          <Btn v="secondary" full onClick={() => setStep(step - 1)}>
-            {x("আগের", "Back")}
-          </Btn>
-        )}
-        <Btn
-          full
-          size="lg"
-          st={saving ? "disabled" : "default"}
-          onClick={() => {
-            if (saving) return;
-            if (step < 3) setStep(step + 1);
-            else finish();
-          }}
-        >
-          {saving
-            ? x("সংরক্ষণ হচ্ছে…", "Saving…")
-            : step < 3
-              ? x("পরের ধাপ", "Next")
-              : x("শুরু করুন", "Get started")}
-        </Btn>
-      </div>
+              {step === 2 && (
+                <>
+                  <Field label={x("ভাষা", "Language")}>
+                    <Segmented
+                      items={[x("বাংলা", "Bengali"), "English"]}
+                      active={lang === "bn" ? 0 : 1}
+                      onChange={(i) => setLang(i === 0 ? "bn" : "en")}
+                    />
+                  </Field>
+                  <Field label={x("থিম", "Theme")}>
+                    <ThemeSwitcher />
+                  </Field>
+                </>
+              )}
 
-      {saveError && (
-        <p className="flex items-center gap-1.5 px-4 pb-4 text-[13px] text-bad">
-          <Icon n="CircleAlert" s={14} />
-          {x(
-            "সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
-            "Could not save. Please try again.",
-          )}
-        </p>
-      )}
+              {step === 3 && (
+                <>
+                  <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+                    {[
+                      ["ShieldCheck", x("যোগাযোগ গোপন রাখা হয়", "Contact stays hidden")],
+                      ["HandCoins", x("অগ্রিম টাকা নয়, নগদে", "No advance, pay cash")],
+                      ["Users", x("শুধু ছাত্রছাত্রীদের জন্য", "For students only")],
+                    ].map(([ic, label]) => (
+                      <div key={label} className="flex items-center gap-3 text-[14px]">
+                        <Icon n={ic} c="text-accent" />
+                        {label}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[13px] text-muted">
+                    {x(
+                      "শুরু করলে হাতবদল-এর শর্তাবলি ও নিরাপত্তা নির্দেশিকা মেনে নেওয়া হয়।",
+                      "By continuing you accept HatBodol's Terms and Safety Guide.",
+                    )}
+                  </p>
+                </>
+              )}
+
+              {saveError && (
+                <p className="flex items-center gap-1.5 text-[13px] text-bad">
+                  <Icon n="CircleAlert" s={14} />
+                  {x(
+                    "সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+                    "Could not save. Please try again.",
+                  )}
+                </p>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                {step > 1 && (
+                  <Btn
+                    v="secondary"
+                    full
+                    onClick={() => setStep(step - 1)}
+                  >
+                    {x("আগের", "Back")}
+                  </Btn>
+                )}
+                <Btn
+                  full
+                  size="lg"
+                  st={saving ? "disabled" : "default"}
+                  onClick={() => {
+                    if (saving) return;
+                    if (step < STEPS) setStep(step + 1);
+                    else finish();
+                  }}
+                >
+                  {saving
+                    ? x("সংরক্ষণ হচ্ছে…", "Saving…")
+                    : step < STEPS
+                      ? x("পরের ধাপ", "Next")
+                      : x("শুরু করুন", "Get started")}
+                </Btn>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Avatar, Badge, Btn, Chip, Icon, Verif } from "@/components/ui";
+import { Avatar, Badge, Btn, Chip, Icon, Pagination, Verif } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 interface Row {
@@ -37,7 +37,9 @@ export default function AdminUsers() {
   const [items, setItems] = useState(USERS);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
+  const [page, setPage] = useState(1);
   const [toast, setToast] = useState<string | null>(null);
+  const PER_PAGE = 10;
 
   useEffect(() => {
     if (!toast) return;
@@ -52,6 +54,9 @@ export default function AdminUsers() {
     if (filter === "suspended") return u.suspended;
     return !u.suspended && u.level === Number(filter[1]);
   });
+  const totalPages = Math.max(1, Math.ceil(visible.length / PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const pageItems = visible.slice((current - 1) * PER_PAGE, current * PER_PAGE);
 
   const toggle = (id: string) => {
     setItems((prev) =>
@@ -75,7 +80,7 @@ export default function AdminUsers() {
             <Icon n="Search" s={18} c="text-muted" />
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => { setQ(e.target.value); setPage(1); }}
               placeholder={x("নাম খুঁজুন", "Search name")}
               className="flex-1 bg-transparent outline-none min-w-0 text-[14px] placeholder:text-muted"
             />
@@ -85,14 +90,14 @@ export default function AdminUsers() {
 
       <div className="flex gap-2 flex-wrap mb-4">
         {FILTERS.map(([k, label]) => (
-          <Chip key={k} on={filter === k} onClick={() => setFilter(k)}>
+          <Chip key={k} on={filter === k} onClick={() => { setFilter(k); setPage(1); }}>
             {x(label[0], label[1])}
           </Chip>
         ))}
       </div>
 
       <div className="grid gap-3">
-        {visible.map((u) => (
+        {pageItems.map((u) => (
           <Card key={u.id} className="flex items-center gap-3 flex-wrap">
             <Avatar n={x(u.name[0], u.name[1])} s={40} />
             <div className="min-w-0 flex-1">
@@ -120,11 +125,21 @@ export default function AdminUsers() {
             )}
           </Card>
         ))}
-        {visible.length === 0 && (
+        {pageItems.length === 0 && (
           <Card className="text-center py-10 text-muted">
             {x("কোনো ব্যবহারকারী পাওয়া যায়নি", "No users found")}
           </Card>
         )}
+      </div>
+
+      <div className="mt-4">
+        <Pagination
+          page={current}
+          totalPages={totalPages}
+          total={visible.length}
+          perPage={PER_PAGE}
+          onChange={setPage}
+        />
       </div>
 
       {toast && (

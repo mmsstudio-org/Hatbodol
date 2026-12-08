@@ -10,7 +10,7 @@ export default function MobileBottomNav() {
   const x = useT2();
   const isActive = useIsActive();
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-surface border-t border-line grid grid-cols-4 items-center">
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-surface border-t border-line grid grid-cols-5 items-center">
       {MOBILE_NAV.map((n) =>
         n.icon === "Plus" ? (
           <Link key={n.href} href={n.href} className="grid justify-items-center -mt-5">

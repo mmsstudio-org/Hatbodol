@@ -14,7 +14,6 @@ import BrandLogo from "./BrandLogo";
 export default function SiteShell({ children }: { children: ReactNode }) {
   const x = useT2();
   const [drawer, setDrawer] = useState(false);
-  const [signedIn, setSignedIn] = useState(true);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -22,7 +21,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <header className="hidden lg:block sticky top-0 z-40 bg-surface border-b border-line">
         <div className="container h-16 flex items-center gap-3">
           <BrandLogo size={40} />
-          <SearchForm className="flex-1 min-w-0 max-w-xl" />
+          <SearchForm className="flex-1 min-w-0" />
           <div className="ml-auto" />
           <Suspense fallback={<div className="h-11 w-40" />}>
             <DesktopLinks />
@@ -38,7 +37,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
           <LinkBtn href="/post" icon="Plus" size="md" className="shrink-0">
             {x("পোস্ট করুন", "Post")}
           </LinkBtn>
-          <ProfileMenu signedIn={signedIn} onLogout={() => setSignedIn(false)} />
+          <ProfileMenu />
         </div>
       </header>
 
@@ -79,12 +78,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         <MobileBottomNav />
       </Suspense>
 
-      <MobileDrawer
-        open={drawer}
-        onClose={() => setDrawer(false)}
-        signedIn={signedIn}
-        onLogout={() => setSignedIn(false)}
-      />
+      <MobileDrawer open={drawer} onClose={() => setDrawer(false)} />
     </div>
   );
 }

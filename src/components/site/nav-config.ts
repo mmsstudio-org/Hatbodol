@@ -1,7 +1,11 @@
 export type Bi = [string, string];
 
 export const NAV: { href: string; icon: string; label: Bi }[] = [
+  { href: "/", icon: "House", label: ["হোম", "Home"] },
   { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
+  { href: "/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"] },
+  { href: "/safety", icon: "ShieldCheck", label: ["নিরাপত্তা", "Safety"] },
+  { href: "/support", icon: "HandCoins", label: ["সহায়তা", "Support"] },
 ];
 
 export const ACCOUNT: { href: string; icon: string; label: Bi }[] = [
@@ -15,6 +19,7 @@ export const ACCOUNT: { href: string; icon: string; label: Bi }[] = [
 ];
 
 export const MOBILE_NAV: { href: string; icon: string; label: Bi }[] = [
+  { href: "/", icon: "House", label: ["হোম", "Home"] },
   { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
   { href: "/post", icon: "Plus", label: ["পোস্ট", "Post"] },
   { href: "/proposals", icon: "Handshake", label: ["প্রস্তাব", "Proposals"] },

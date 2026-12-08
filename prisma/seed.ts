@@ -1,17 +1,111 @@
 // HatBodol — seed. Run with `npm run db:seed` after `prisma generate`
 // and after the database exists (Neon, separate HatBodol database).
 // Idempotent: every write is an upsert, safe to re-run.
-// Seeds: categories, the Mymensingh address tree (Division > District
-// > Upazila > Area, from the design prompt), limits, module flags
+// Seeds: categories, the Bangladesh address tree from
+// files/bangladeshLocationsData.ts down to Upazila (8 divisions,
+// 64 districts, 534 upazilas) plus manual areas, limits, module flags
 // (Books locked ON, everything else OFF), and default Site Settings.
-// The full Bangladesh address list comes from the user later and is
-// managed from Admin > Areas; this seed only covers Mymensingh.
+// Locations are managed from Admin > Areas after seeding.
 
 import db from "../src/lib/db";
+import { BANGLADESH_LOCATIONS_DATA } from "../files/bangladeshLocationsData";
 import {
   DEFAULT_BASIC_SETTINGS,
   DEFAULT_TECHNICAL_SETTINGS,
 } from "../src/lib/site-settings";
+
+async function seedAddresses() {
+  // Locations come from files/bangladeshLocationsData.ts, but ONLY
+  // down to Upazila: Division > District > Upazila. Post offices are
+  // NOT seeded (user decision, 9 Dec 2026): the level after Upazila
+  // is Area, and areas are defined manually — here the 7 launch
+  // areas of Mymensingh Sadar from the design prompt, later from
+  // Admin > Areas or the MCP tools. Every level is seeded in
+  // alphabetical order (nameEn), and sortOrder stores that order so
+  // every list shows A-Z.
+  const byNameEn = <T extends { name: string }>(rows: T[]) =>
+    [...rows].sort((a, b) => a.name.localeCompare(b.name));
+  let count = 0;
+  for (const [di, div] of byNameEn(BANGLADESH_LOCATIONS_DATA).entries()) {
+    const division = await db.addressNode.upsert({
+      where: { slug: div.id },
+      update: { nameBn: div.nameBn, nameEn: div.name, isEnabled: div.allowed ?? true, sortOrder: di },
+      create: {
+        level: "DIVISION",
+        nameBn: div.nameBn,
+        nameEn: div.name,
+        slug: div.id,
+        isEnabled: div.allowed ?? true,
+        sortOrder: di,
+      },
+    });
+    count++;
+    for (const [dii, dist] of byNameEn(div.districts).entries()) {
+      const district = await db.addressNode.upsert({
+        where: { slug: dist.id },
+        update: { nameBn: dist.nameBn, nameEn: dist.name, isEnabled: dist.allowed ?? true, sortOrder: dii },
+        create: {
+          level: "DISTRICT",
+          nameBn: dist.nameBn,
+          nameEn: dist.name,
+          slug: dist.id,
+          parentId: division.id,
+          isEnabled: dist.allowed ?? true,
+          sortOrder: dii,
+        },
+      });
+      count++;
+      for (const [ui, up] of byNameEn(dist.upazilas).entries()) {
+        await db.addressNode.upsert({
+          where: { slug: up.id },
+          update: { nameBn: up.nameBn, nameEn: up.name, isEnabled: up.allowed ?? true, sortOrder: ui },
+          create: {
+            level: "UPAZILA",
+            nameBn: up.nameBn,
+            nameEn: up.name,
+            slug: up.id,
+            parentId: district.id,
+            isEnabled: up.allowed ?? true,
+            sortOrder: ui,
+          },
+        });
+        count++;
+      }
+    }
+  }
+  // Manual launch areas (Mymensingh Sadar, Mymensingh District).
+  const sadar = await db.addressNode.findUnique({
+    where: { slug: "mymensingh_sadar" },
+    select: { id: true },
+  });
+  if (sadar) {
+    const manualAreas = [
+      ["bau-campus", "বাউ ক্যাম্পাস", "BAU Campus"],
+      ["charpara", "চরপাড়া", "Charpara"],
+      ["ganginarpar", "গাঙ্গিনারপাড়", "Ganginarpar"],
+      ["kachijhuli", "কাচিঝুলি", "Kachijhuli"],
+      ["maskanda", "মাসকান্দা", "Maskanda"],
+      ["medical-college", "মেডিকেল কলেজ", "Medical College"],
+      ["town-hall", "টাউন হল", "Town Hall"],
+    ] as const;
+    for (const [i, [slug, bn, en]] of manualAreas.entries()) {
+      await db.addressNode.upsert({
+        where: { slug },
+        update: { nameBn: bn, nameEn: en, sortOrder: i },
+        create: {
+          level: "AREA",
+          nameBn: bn,
+          nameEn: en,
+          slug,
+          parentId: sadar.id,
+          sortOrder: i,
+        },
+      });
+      count++;
+    }
+  }
+  return count;
+}
 
 async function main() {
   // Categories (books launch module)
@@ -31,66 +125,13 @@ async function main() {
     });
   }
 
-  // Address tree: Mymensingh Division > Mymensingh District >
-  // Mymensingh Sadar (Upazila) > areas from the prompt.
-  const division = await db.addressNode.upsert({
-    where: { slug: "mymensingh-division" },
-    update: {},
-    create: {
-      level: "DIVISION",
-      nameBn: "ময়মনসিংহ",
-      nameEn: "Mymensingh",
-      slug: "mymensingh-division",
-      sortOrder: 0,
-    },
-  });
-  const district = await db.addressNode.upsert({
-    where: { slug: "mymensingh-district" },
-    update: {},
-    create: {
-      level: "DISTRICT",
-      nameBn: "ময়মনসিংহ",
-      nameEn: "Mymensingh",
-      slug: "mymensingh-district",
-      parentId: division.id,
-      sortOrder: 0,
-    },
-  });
-  const upazila = await db.addressNode.upsert({
-    where: { slug: "mymensingh-sadar" },
-    update: {},
-    create: {
-      level: "UPAZILA",
-      nameBn: "ময়মনসিংহ সদর",
-      nameEn: "Mymensingh Sadar",
-      slug: "mymensingh-sadar",
-      parentId: district.id,
-      sortOrder: 0,
-    },
-  });
-  const areas = [
-    ["kachijhuli", "কাচিঝুলি", "Kachijhuli"],
-    ["ganginarpar", "গাঙ্গিনারপাড়", "Ganginarpar"],
-    ["charpara", "চরপাড়া", "Charpara"],
-    ["town-hall", "টাউন হল", "Town Hall"],
-    ["maskanda", "মাসকান্দা", "Maskanda"],
-    ["bau-campus", "বাউ ক্যাম্পাস", "BAU Campus"],
-    ["medical-college", "মেডিকেল কলেজ", "Medical College"],
-  ] as const;
-  for (const [i, [slug, bn, en]] of areas.entries()) {
-    await db.addressNode.upsert({
-      where: { slug },
-      update: { nameBn: bn, nameEn: en },
-      create: {
-        level: "AREA",
-        nameBn: bn,
-        nameEn: en,
-        slug,
-        parentId: upazila.id,
-        sortOrder: i,
-      },
-    });
-  }
+// Address tree: the full Bangladesh dataset from
+// files/bangladeshLocationsData.ts, seeded only to Upazila level
+// (8 divisions, 64 districts, 534 upazilas = 606 nodes), plus the
+// manually defined launch areas. `allowed` in the file becomes
+// isEnabled. Idempotent upserts by slug (= the file's id), safe to
+// re-run.
+  const addressCount = await seedAddresses();
 
   // Limits (from the design prompt)
   const limits = [
@@ -208,7 +249,7 @@ async function main() {
     });
   }
 
-  console.log("Seed done: categories, Mymensingh addresses, limits, modules, site settings, permissions, moderator role.");
+  console.log(`Seed done: categories, ${addressCount} address nodes, limits, modules, site settings, permissions, moderator role.`);
 }
 
 main()

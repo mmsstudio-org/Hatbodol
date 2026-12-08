@@ -93,7 +93,7 @@ export default function LoginClient() {
           {x("হোমে ফিরুন", "Back to home")}
         </Link>
 
-        <div className="mt-6 md:mt-10 grid gap-8 lg:grid-cols-2 lg:items-center max-w-[980px] mx-auto">
+        <div className="mt-6 md:mt-10 grid gap-8 lg:grid-cols-2 lg:items-center">
           {/* Brand panel */}
           <div className="hidden lg:grid gap-5 content-start">
             <BrandLogo size={64} href={null} />
@@ -121,7 +121,7 @@ export default function LoginClient() {
           </div>
 
           {/* Auth card */}
-          <div className="w-full max-w-[440px] mx-auto lg:mx-0 bg-surface border border-line rounded-2xl shadow-sm p-6 md:p-8 grid gap-5">
+          <div className="w-full bg-surface border border-line rounded-2xl shadow-sm p-6 md:p-8 grid gap-5">
             <div className="lg:hidden flex justify-center">
               <BrandLogo size={52} href={null} />
             </div>

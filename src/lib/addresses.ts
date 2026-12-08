@@ -1,5 +1,7 @@
 // HatBodol — address availability.
-// Hierarchy: Division > District > Upazila/Thana > Area > Sub-area.
+// Hierarchy: Division > District > Upazila/Thana > Area (manual).
+// Post offices are NOT a level: after Upazila comes Area, and areas
+// are defined manually by admins (or the MCP tools).
 // If a parent is toggled OFF, every address under it is inaccessible,
 // even if the child itself is enabled. Availability is computed here
 // by walking ancestors, never from a static list.
@@ -19,8 +21,10 @@ export interface AddressNodeFlat {
 
 /** All address nodes, in tree order. Cached by the caller where needed. */
 export async function listAddressNodes(): Promise<AddressNodeFlat[]> {
+  // sortOrder is seeded alphabetically (nameEn), so every list
+  // comes out A-Z. nameEn is the tiebreak for manually added rows.
   const rows = await db.addressNode.findMany({
-    orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { nameBn: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { nameEn: "asc" }],
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return rows.map((r: any) => ({

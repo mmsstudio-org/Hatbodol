@@ -157,6 +157,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   dynamicRoles  UserRole[]
+  mcpKeysCreated McpApiKey[] @relation("McpKeyCreator")
   listings      Listing[]   @relation("SellerListings")
   proposals     Proposal[]  @relation("BuyerProposals")
   favorites     Favorite[]
@@ -577,6 +578,31 @@ model AuditLog {
 
   @@index([actorId, createdAt])
   @@index([entityType, entityId])
+}
+
+// ---------------------------------------------------------------------------
+// MCP API keys (Model Context Protocol)
+// ---------------------------------------------------------------------------
+// Only a Super Admin creates keys. The plain key is shown once at
+// creation and never stored; only its SHA-256 hash lives here.
+// MCP clients authenticate with the key either in the URL
+// (/api/mcp?key=hb_mcp_...) or in the Authorization header
+// (Bearer hb_mcp_...). Mutations made through MCP are written to
+// the audit log with the key name as the actor.
+
+model McpApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  keyHash     String    @unique
+  keyPrefix   String // first 12 chars of the plain key, shown in the list
+  createdById String?
+  createdBy   User?     @relation("McpKeyCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  isEnabled   Boolean   @default(true)
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([createdById])
 }
 
 // ---------------------------------------------------------------------------

@@ -43,9 +43,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = user.id;
         // Role is not part of the default session type; attach it so
         // server components can gate admin / site-settings routes.
-        (session.user as { role?: string }).role = (
-          user as { role?: string }
-        ).role;
+        // firstName and verificationLevel feed the header profile menu.
+        const u = user as {
+          role?: string;
+          firstName?: string | null;
+          verificationLevel?: string;
+        };
+        (session.user as { role?: string }).role = u.role;
+        (session.user as { firstName?: string | null }).firstName =
+          u.firstName ?? null;
+        (session.user as { verificationLevel?: string }).verificationLevel =
+          u.verificationLevel ?? "L0";
       }
       return session;
     },

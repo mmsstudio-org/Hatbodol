@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
-import { Badge, Banner, Icon } from "@/components/ui";
+import { Badge, Banner, Icon, Pagination } from "@/components/ui";
 import MyListingCard, { type MyListing, type TabKey } from "./MyListingCard";
 import MyListingsTabs from "./MyListingsTabs";
 
@@ -11,7 +11,9 @@ export default function MyListingsClient() {
   const x = useT2();
   const [tab, setTab] = useState(0);
   const tabs: TabKey[] = ["active", "reserved", "sold", "expired"];
+  const [page, setPage] = useState(1);
   const [toast, setToast] = useState<string | null>(null);
+  const PER_PAGE = 10;
 
   const [items, setItems] = useState<MyListing[]>([
     { id: "m1", listingId: "hsc-physics-1", tab: "active" },
@@ -29,6 +31,9 @@ export default function MyListingsClient() {
 
   const status = tabs[tab];
   const visible = items.filter((i) => i.tab === status);
+  const totalPages = Math.max(1, Math.ceil(visible.length / PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const pageItems = visible.slice((current - 1) * PER_PAGE, current * PER_PAGE);
   const count = (s: TabKey) => items.filter((i) => i.tab === s).length;
 
   const move = (id: string, next: TabKey, msg: string) => {
@@ -40,13 +45,13 @@ export default function MyListingsClient() {
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="max-w-[1000px]">
+      <div>
         <h1 className="font-serif font-bold text-[24px] md:text-[28px] mb-3">
           {x("আমার বিজ্ঞাপন", "My Listings")}
         </h1>
         <MyListingsTabs
           tab={tab}
-          onChange={setTab}
+          onChange={(i) => { setTab(i); setPage(1); }}
           counts={[
             count("active"),
             count("reserved"),
@@ -78,10 +83,20 @@ export default function MyListingsClient() {
               </Link>
             </div>
           ) : (
-            visible.map((item) => (
+            pageItems.map((item) => (
               <MyListingCard key={item.id} item={item} onMove={move} />
             ))
           )}
+        </div>
+
+        <div className="mt-4">
+          <Pagination
+            page={current}
+            totalPages={totalPages}
+            total={visible.length}
+            perPage={PER_PAGE}
+            onChange={setPage}
+          />
         </div>
 
         <div className="mt-6">

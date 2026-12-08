@@ -1,6 +1,12 @@
+// HatBodol — header profile menu, driven by the real session.
+// Signed-out visitors see a login card; signed-in users see their
+// name, email and verification level, their account links, and a
+// real sign-out. The Admin link only shows for ADMIN / SUPER_ADMIN.
+
 "use client";
 
 import Link from "next/link";
+import { signOut, useSession } from "next-auth/react";
 import { useT2 } from "@/lib/i18n";
 import {
   Avatar,
@@ -13,16 +19,34 @@ import {
 import { ACCOUNT } from "./nav-config";
 import { MenuItem, useHoverMenu } from "./HoverMenu";
 
-export default function ProfileMenu({
-  signedIn,
-  onLogout,
-}: {
-  signedIn: boolean;
-  onLogout: () => void;
-}) {
+export default function ProfileMenu() {
   const x = useT2();
+  const { data: session } = useSession();
   const { open, setOpen, show, hideSoon } = useHoverMenu();
   const close = () => setOpen(false);
+
+  const user = session?.user as
+    | {
+        name?: string | null;
+        email?: string | null;
+        firstName?: string | null;
+        role?: string;
+        verificationLevel?: string;
+      }
+    | undefined;
+  const signedIn = Boolean(user);
+  const displayName = user?.firstName || user?.name || "?";
+  const verifLevel =
+    user?.verificationLevel === "L2" ? 2 : user?.verificationLevel === "L1" ? 1 : 0;
+  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+  const accountLinks = ACCOUNT.filter(
+    (l) => l.href !== "/admin" || isAdmin,
+  );
+
+  const handleLogout = () => {
+    close();
+    void signOut({ callbackUrl: "/" });
+  };
 
   return (
     <div
@@ -39,7 +63,7 @@ export default function ProfileMenu({
           open ? "border-accent bg-accent-s" : "border-line hover:bg-surface2"
         }`}
       >
-        <Avatar n={signedIn ? x("রাফি", "Rafi") : "?"} />
+        <Avatar n={displayName} />
         <Icon n="ChevronDown" s={16} c="text-muted" />
       </button>
 
@@ -60,19 +84,19 @@ export default function ProfileMenu({
             {signedIn ? (
               <>
                 <div className="flex items-center gap-3 p-2">
-                  <Avatar n={x("রাফি", "Rafi")} s={44} />
+                  <Avatar n={displayName} s={44} />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-[15px] truncate">
-                      {x("রাফি", "Rafi")}
+                      {displayName}
                     </div>
-                    <div className="text-[12px] text-muted">
-                      {x("বাউ ক্যাম্পাস, ময়মনসিংহ", "BAU Campus, Mymensingh")}
+                    <div className="text-[12px] text-muted truncate">
+                      {user?.email ?? ""}
                     </div>
                   </div>
-                  <Verif lv={1} />
+                  <Verif lv={verifLevel} />
                 </div>
                 <div className="grid gap-0.5 py-1 border-t border-line mt-1">
-                  {ACCOUNT.map((l) => (
+                  {accountLinks.map((l) => (
                     <MenuItem
                       key={l.href}
                       href={l.href}
@@ -99,16 +123,16 @@ export default function ProfileMenu({
                 </div>
 
                 <div className="border-t border-line mt-2 pt-1">
-                  <MenuItem
-                    href="/login"
-                    icon="LogIn"
-                    label={x("লগআউট", "Log out")}
-                    danger
-                    onClick={() => {
-                      close();
-                      onLogout();
-                    }}
-                  />
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full h-10 px-3 rounded-[6px] flex items-center gap-3 text-[14px] text-bad hover:bg-surface2 cursor-pointer"
+                  >
+                    <Icon n="LogOut" s={17} />
+                    <span className="flex-1 text-left">
+                      {x("লগআউট", "Log out")}
+                    </span>
+                  </button>
                 </div>
               </>
             ) : (

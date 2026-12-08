@@ -1,8 +1,14 @@
+// HatBodol — mobile drawer, driven by the real session.
+// Signed-out visitors see a login card; signed-in users see their
+// name, email and verification level, and a real sign-out. The
+// Admin link only shows for ADMIN / SUPER_ADMIN.
+
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { signOut, useSession } from "next-auth/react";
 import { useT2 } from "@/lib/i18n";
 import {
   Avatar,
@@ -20,26 +26,44 @@ import BrandLogo from "./BrandLogo";
 export default function MobileDrawer({
   open,
   onClose,
-  signedIn,
-  onLogout,
 }: {
   open: boolean;
   onClose: () => void;
-  signedIn: boolean;
-  onLogout: () => void;
 }) {
   const x = useT2();
   const router = useRouter();
   const isActive = useIsActive();
+  const { data: session } = useSession();
   const [q, setQ] = useState("");
 
   if (!open) return null;
+
+  const user = session?.user as
+    | {
+        name?: string | null;
+        email?: string | null;
+        firstName?: string | null;
+        role?: string;
+        verificationLevel?: string;
+      }
+    | undefined;
+  const signedIn = Boolean(user);
+  const displayName = user?.firstName || user?.name || "?";
+  const verifLevel =
+    user?.verificationLevel === "L2" ? 2 : user?.verificationLevel === "L1" ? 1 : 0;
+  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+  const accountLinks = ACCOUNT.filter((l) => l.href !== "/admin" || isAdmin);
 
   const goSearch = () => {
     router.push(
       q.trim() ? `/listings?q=${encodeURIComponent(q.trim())}` : "/listings",
     );
     onClose();
+  };
+
+  const handleLogout = () => {
+    onClose();
+    void signOut({ callbackUrl: "/" });
   };
 
   return (
@@ -50,7 +74,7 @@ export default function MobileDrawer({
         onClick={onClose}
         className="absolute inset-0 bg-ink/45"
       />
-      <div className="absolute inset-y-0 right-0 w-[86%] max-w-sm bg-surface border-l border-line shadow-xl flex flex-col">
+      <div className="absolute inset-y-0 right-0 w-[86%] bg-surface border-l border-line shadow-xl flex flex-col">
         <div className="h-14 px-4 flex items-center justify-between border-b border-line shrink-0">
           <BrandLogo size={34} />
           <button
@@ -97,7 +121,7 @@ export default function MobileDrawer({
             <div className="px-3 text-[12px] font-semibold text-muted uppercase tracking-wide">
               {x("আমার", "My account")}
             </div>
-            {ACCOUNT.map((l) => (
+            {accountLinks.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -130,29 +154,25 @@ export default function MobileDrawer({
           {signedIn ? (
             <>
               <div className="flex items-center gap-2 px-1">
-                <Avatar n={x("রাফি", "Rafi")} s={36} />
+                <Avatar n={displayName} s={36} />
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-[14px] truncate">
-                    {x("রাফি", "Rafi")}
+                    {displayName}
                   </div>
-                  <div className="text-[12px] text-muted">
-                    {x("নিশ্চিত লেনদেন", "Confirmed deals")}: 7
+                  <div className="text-[12px] text-muted truncate">
+                    {user?.email ?? ""}
                   </div>
                 </div>
-                <Verif lv={1} />
+                <Verif lv={verifLevel} />
               </div>
-              <LinkBtn
-                href="/login"
-                v="secondary"
-                icon="LogIn"
-                full
-                onClick={() => {
-                  onLogout();
-                  onClose();
-                }}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-[6px] border border-line bg-surface font-semibold text-[15px] text-bad hover:bg-surface2 cursor-pointer"
               >
+                <Icon n="LogOut" s={18} />
                 {x("লগআউট", "Log out")}
-              </LinkBtn>
+              </button>
             </>
           ) : (
             <>

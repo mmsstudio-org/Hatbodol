@@ -23,3 +23,4 @@ export * from "./charts";
 export * from "./uploader";
 export * from "./nav";
 export * from "./layout";
+export * from "./pagination";

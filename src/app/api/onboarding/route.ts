@@ -12,6 +12,20 @@ import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 const LANGS = ["bn", "en"] as const;
 const THEMES = ["light", "gray", "dark"] as const;
 
+/** GET /api/onboarding — has this user finished onboarding?
+ *  Done means an area is saved on their profile. */
+export async function GET() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const user = await db.user.findUnique({
+    where: { id: session.user.id },
+    select: { areaId: true },
+  });
+  return Response.json({ done: Boolean((user as { areaId?: string | null } | null)?.areaId) });
+}
+
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {

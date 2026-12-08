@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { useSession } from "next-auth/react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Icon, LangToggle, ThemeSwitcher } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
@@ -12,6 +13,7 @@ export const ADMIN_NAV: {
   icon: string;
   label: [string, string];
   badge?: number;
+  superOnly?: boolean;
 }[] = [
   { href: "/admin", icon: "LayoutDashboard", label: ["ড্যাশবোর্ড", "Dashboard"] },
   { href: "/admin/review", icon: "ClipboardCheck", label: ["পর্যালোচনা", "Review"], badge: 4 },
@@ -23,6 +25,7 @@ export const ADMIN_NAV: {
   { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"] },
   { href: "/admin/modules", icon: "ToggleRight", label: ["মডিউল", "Modules"] },
   { href: "/admin/areas", icon: "MapPinned", label: ["এলাকা", "Areas"] },
+  { href: "/admin/mcp-keys", icon: "KeyRound", label: ["MCP Keys", "MCP Keys"], superOnly: true },
   { href: "/admin/audit", icon: "ScrollText", label: ["অডিট লগ", "Audit Log"] },
 ];
 
@@ -31,12 +34,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const lang = useLang();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // The MCP Keys link is Super Admin only. The role comes from the
+  // session on the client, so the layout stays prerenderable; the
+  // API still enforces 403 for anyone else.
+  const { data: session } = useSession();
+  const isSuperAdmin =
+    (session?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN";
   const active = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
   const nav = (onClick?: () => void) => (
     <nav className="p-2 grid gap-0.5">
-      {ADMIN_NAV.map((n) => (
+      {ADMIN_NAV.filter((n) => !n.superOnly || isSuperAdmin).map((n) => (
         <Link
           key={n.href}
           href={n.href}

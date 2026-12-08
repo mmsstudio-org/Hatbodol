@@ -237,6 +237,8 @@ export default function ListingsClient() {
             view={view}
             pages={pages}
             current={current}
+            total={results.length}
+            perPage={perPage}
             onPage={setPage}
             onClear={clearFilters}
           />

@@ -9,6 +9,7 @@ import {
   Btn,
   Chip,
   Icon,
+  Pagination,
   Status,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -28,7 +29,9 @@ export default function AdminListings() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
   const [removed, setRemoved] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
   const [toast, setToast] = useState<string | null>(null);
+  const PER_PAGE = 10;
 
   useEffect(() => {
     if (!toast) return;
@@ -41,6 +44,9 @@ export default function AdminListings() {
     if (q && !`${l.t} ${l.a}`.toLowerCase().includes(q.toLowerCase())) return false;
     return filter === "all" ? true : l.status === filter;
   });
+  const totalPages = Math.max(1, Math.ceil(visible.length / PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const pageItems = visible.slice((current - 1) * PER_PAGE, current * PER_PAGE);
 
   const remove = (id: string) => {
     setRemoved((prev) => [...prev, id]);
@@ -57,7 +63,7 @@ export default function AdminListings() {
             <Icon n="Search" s={18} c="text-muted" />
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => { setQ(e.target.value); setPage(1); }}
               placeholder={x("বিজ্ঞাপন / বিক্রেতা খুঁজুন", "Search listing / seller")}
               className="flex-1 bg-transparent outline-none min-w-0 text-[14px] placeholder:text-muted"
             />
@@ -67,14 +73,14 @@ export default function AdminListings() {
 
       <div className="flex gap-2 flex-wrap mb-4">
         {FILTERS.map(([k, label]) => (
-          <Chip key={k} on={filter === k} onClick={() => setFilter(k)}>
+          <Chip key={k} on={filter === k} onClick={() => { setFilter(k); setPage(1); }}>
             {x(label[0], label[1])}
           </Chip>
         ))}
       </div>
 
       <div className="grid gap-3">
-        {visible.map((l) => (
+        {pageItems.map((l) => (
           <Card key={l.id} className="flex gap-3 items-center flex-wrap">
             <div className="w-16 h-12 rounded overflow-hidden shrink-0">
               <Book title="" i={l.i} small />
@@ -92,11 +98,21 @@ export default function AdminListings() {
             </Btn>
           </Card>
         ))}
-        {visible.length === 0 && (
+        {pageItems.length === 0 && (
           <Card className="text-center py-10 text-muted">
             {x("কোনো বিজ্ঞাপন পাওয়া যায়নি", "No listings found")}
           </Card>
         )}
+      </div>
+
+      <div className="mt-4">
+        <Pagination
+          page={current}
+          totalPages={totalPages}
+          total={visible.length}
+          perPage={PER_PAGE}
+          onChange={setPage}
+        />
       </div>
 
       <div className="mt-4">
