@@ -1,0 +1,162 @@
+// HatBodol — Site Settings.
+// Everything public-facing that used to be static copy lives in the
+// SiteSetting table, in two segments:
+//   BASIC: site titles, headlines, landing copy, section cards,
+//          colours, logoUrl, faviconUrl, support texts.
+//   TECHNICAL: bKash number, API keys, storage refs, Telegram refs.
+// Reads are cached in memory with a short TTL and can be purged from
+// Site Settings (Purge Cache button) or by calling purgeSettingsCache().
+// Secrets (isSecret) are never returned to the client; API routes
+// return them masked. Env values win over DB for secrets when set.
+
+import { cache } from "react";
+import db from "@/lib/db";
+import { decryptSecret, encryptSecret, isEncrypted } from "@/lib/encryption";
+
+export type SettingSegment = "BASIC" | "TECHNICAL" | "SYSTEM";
+
+export interface SiteSettingRow {
+  key: string;
+  value: unknown;
+  isSecret: boolean;
+}
+
+// Highest cache in the app: settings change rarely, so the cache
+// lives for up to 7 days. The Purge Cache button in Site Settings
+// (and purgeSettingsCache() here) invalidates it immediately after
+// any change, so a long TTL never serves stale settings for long.
+const TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+let cacheAt = 0;
+let cached: Record<string, SiteSettingRow> | null = null;
+
+export function purgeSettingsCache(): void {
+  cached = null;
+  cacheAt = 0;
+}
+
+/** Mask a secret value for display, e.g. "abcd...wxyz" or "••••". */
+export function maskSecret(value: unknown): string {
+  const s = String(value ?? "");
+  if (s.length <= 8) return "••••••••";
+  return `${s.slice(0, 4)}…${s.slice(-4)}`;
+}
+
+export async function getAllSettings(): Promise<
+  Record<string, SiteSettingRow>
+> {
+  const now = Date.now();
+  if (cached && now - cacheAt < TTL_MS) return cached;
+  const rows = await db.siteSetting.findMany();
+  const out: Record<string, SiteSettingRow> = {};
+  for (const r of rows) {
+    out[`${r.segment}:${r.key}`] = {
+      key: r.key,
+      value: r.value,
+      isSecret: r.isSecret,
+    };
+  }
+  cached = out;
+  cacheAt = now;
+  return out;
+}
+
+export const getSiteSettings = cache(getAllSettings);
+
+/** Read a secret setting (isSecret rows are stored encrypted with
+ *  ENCRYPTION_KEY). Returns the decrypted value, server-side only.
+ *  Never call this from client code. */
+export async function getSecretSetting(
+  segment: SettingSegment,
+  key: string,
+  fallback = "",
+): Promise<string> {
+  const all = await getAllSettings();
+  const row = all[`${segment}:${key}`];
+  if (!row || row.value === undefined || row.value === null) return fallback;
+  const raw = String(row.value);
+  if (!raw) return fallback;
+  return isEncrypted(raw) ? decryptSecret(raw) : raw;
+}
+
+/** Encrypt a value before storing it as a secret setting. */
+export function encryptSettingValue(plain: string): string {
+  return encryptSecret(plain);
+}
+
+/** Read one setting, with an env fallback for secrets/technical keys. */
+export async function getSetting<T>(
+  segment: SettingSegment,
+  key: string,
+  fallback: T,
+  envName?: string,
+): Promise<T> {
+  if (envName && process.env[envName]) {
+    return process.env[envName] as T;
+  }
+  const all = await getAllSettings();
+  const row = all[`${segment}:${key}`];
+  if (row === undefined || row.value === undefined || row.value === null) {
+    return fallback;
+  }
+  return row.value as T;
+}
+
+/** Public (non-secret) BASIC settings for the landing page and shells. */
+export async function getPublicSettings(): Promise<Record<string, unknown>> {
+  const all = await getAllSettings();
+  const out: Record<string, unknown> = {};
+  for (const [fullKey, row] of Object.entries(all)) {
+    if (fullKey.startsWith("BASIC:") && !row.isSecret) {
+      out[row.key] = row.value;
+    }
+  }
+  return out;
+}
+
+/** Default BASIC settings, seeded on first setup (see prisma/seed.ts). */
+export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
+  site_title_bn: "হাতবদল",
+  site_title_en: "HatBodol",
+  tagline_bn: "ময়মনসিংহের ছাত্রছাত্রীদের স্থানীয় বই কেনাবেচার বোর্ড",
+  tagline_en: "A local book exchange board for the students of Mymensingh",
+  hero_headline_bn: "পুরনো বই, নতুন হাতে",
+  hero_headline_en: "Used books, new hands",
+  colour_accent: "#1F5A44",
+  colour_bg: "#FAF7F0",
+  logo_url: "/logo.png",
+  favicon_url: "/favicon.ico",
+  monthly_cost_bdt: 1200,
+  support_note_bn: "হাতবদল ফ্রি। চাইলে বিকাশে সাপোর্ট করতে পারেন।",
+  support_note_en: "HatBodol is free. You can support us via bKash if you like.",
+};
+
+export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
+  // Donations (bKash, manual + TrxID)
+  bkash_number: "",
+  bkash_account_name: "",
+  // Telegram (bot is created later; token/chat/channel are set here)
+  telegram_bot_token: "",
+  telegram_chat_id: "",
+  telegram_channel_id: "",
+  // SMTP (all mail goes through these settings, never env)
+  smtp_host: "",
+  smtp_port: 587,
+  smtp_user: "",
+  smtp_password: "",
+  smtp_from: "",
+  // Storage — S3-compatible (Neon Object Storage or Cloudflare R2).
+  // Switch providers by changing these values only.
+  storage_provider: "r2",
+  storage_endpoint: "",
+  storage_region: "auto",
+  storage_bucket: "hatbodol",
+  storage_access_key_id: "",
+  storage_secret_access_key: "",
+  storage_public_base_url: "",
+  // Upload limits (frontend optimises images down to these)
+  upload_max_width: 1600,
+  upload_max_height: 1600,
+  upload_max_bytes: 2097152,
+  upload_max_photos: 4,
+};

@@ -1,0 +1,602 @@
+// HatBodol — Prisma schema
+// Postgres on Neon (separate database for HatBodol only).
+// DATABASE_URL is the pooled connection, DIRECT_URL is the direct
+// (non-pooled) connection, used by Prisma Migrate.
+// Auth is Google-only via NextAuth (Auth.js v5) + Prisma Adapter.
+// Roles: USER, ADMIN, SUPER_ADMIN.
+//   - Site Settings is SUPER_ADMIN only (both interpretations the user
+//     is choosing between agree on this; see src/lib/permissions.ts).
+//   - ADMIN does the operational admin work (Review, Reports, Users,
+//     Listings, Donations, Limits, Modules, Areas, Audit).
+//   - A MODERATOR from the original design is an ADMIN with
+//     moderatorOnly = true (Review / Reports / Users only).
+// Storage is S3-compatible (Neon Object Storage or Cloudflare R2),
+// configured by env, never hard-coded in the schema.
+// Everything public-facing that used to be static copy lives in
+// SiteSetting (segment BASIC / TECHNICAL), never in code.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum VerificationLevel {
+  L0 // Google login only
+  L1 // Phone OTP verified
+  L2 // ID verified
+}
+
+enum AddressLevel {
+  DIVISION
+  DISTRICT
+  UPAZILA
+  AREA
+  SUB_AREA
+}
+
+enum ListingStatus {
+  REVIEW
+  ACTIVE
+  RESERVED
+  SOLD
+  ASSUMED_SOLD
+  EXPIRED
+  REJECTED
+  HIDDEN
+}
+
+enum Condition {
+  NEW
+  GOOD
+  FAIR
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  RESERVED
+  DECLINED
+  RELEASED
+  DONE
+  PAST
+}
+
+enum ImageSource {
+  UPLOAD // uploaded to S3-compatible storage, optimised on the client first
+  DRIVE // Google Drive public link, shown as-is, no optimisation
+}
+
+enum NotificationType {
+  NEW_PROPOSAL
+  ACCEPTED
+  RESERVED
+  REMINDER
+  EXPIRED
+  REPORT_UPDATE
+  DONATION_VERIFIED
+  LISTING_APPROVED
+  LISTING_REJECTED
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  ACTION_TAKEN
+  ESCALATED
+}
+
+enum ReportPriority {
+  URGENT
+  NORMAL
+}
+
+enum DonationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum SettingSegment {
+  BASIC // site titles, headlines, landing copy, colours, logo, favicon
+  TECHNICAL // credentials, API keys, bKash number, storage refs
+  SYSTEM // internal toggles the UI does not edit directly
+}
+
+enum ModuleScope {
+  ALL_AREAS
+  SELECTED_AREAS
+}
+
+// ---------------------------------------------------------------------------
+// Auth (NextAuth / Auth.js v5 Prisma Adapter tables)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  firstName     String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  phone         String?   @unique
+  phoneVerifiedAt DateTime?
+  idVerifiedAt    DateTime?
+  verificationLevel VerificationLevel @default(L0)
+  isAdultDeclared Boolean @default(false)
+  role          Role      @default(USER)
+  moderatorOnly Boolean   @default(false)
+  supporter     Boolean   @default(false)
+  confirmedDeals Int      @default(0)
+  suspended     Boolean   @default(false)
+  suspendedReason String?
+  // Per-user limit overrides (null = use LimitConfig)
+  limitOverride Json?
+  // Onboarding / preferences
+  areaId        String?
+  area          AddressNode? @relation("UserArea", fields: [areaId], references: [id])
+  lang          String    @default("bn")
+  theme         String    @default("light")
+  notifyProposal Boolean  @default(true)
+  notifyReserve  Boolean  @default(true)
+  notifyReport   Boolean  @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastActiveAt  DateTime?
+
+  accounts      Account[]
+  sessions      Session[]
+  dynamicRoles  UserRole[]
+  listings      Listing[]   @relation("SellerListings")
+  proposals     Proposal[]  @relation("BuyerProposals")
+  favorites     Favorite[]
+  notifications Notification[]
+  reportsMade   Report[]    @relation("ReporterReports")
+  reportsAgainst Report[]   @relation("ReportedUserReports")
+  reportsResolved Report[]  @relation("ResolverReports")
+  donations     Donation[]  @relation("DonorDonations")
+  donationsVerified Donation[] @relation("VerifierDonations")
+  auditLogs     AuditLog[]
+  waitlists     Waitlist[]
+  settingsUpdated SiteSetting[] @relation("SettingsUpdatedBy")
+
+  @@index([role])
+  @@index([email])
+  @@index([createdAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Addresses: Division > District > Upazila/Thana > Area > Sub-area.
+// A parent toggled OFF makes every address under it inaccessible.
+// Availability is computed in code by walking ancestors (see
+// src/lib/addresses.ts), never by a static list.
+// ---------------------------------------------------------------------------
+
+model AddressNode {
+  id        String       @id @default(cuid())
+  parentId  String?
+  parent    AddressNode? @relation("AddressTree", fields: [parentId], references: [id])
+  children  AddressNode[] @relation("AddressTree")
+  level     AddressLevel
+  nameBn    String
+  nameEn    String
+  slug      String       @unique
+  sortOrder Int          @default(0)
+  isEnabled Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  users     User[]       @relation("UserArea")
+  listings  Listing[]
+  moduleAreas ModuleArea[]
+
+  @@index([parentId])
+  @@index([level, sortOrder])
+}
+
+model AddressNeighbor {
+  addressId  String
+  neighborId String
+  createdAt  DateTime @default(now())
+
+  @@id([addressId, neighborId])
+  @@index([neighborId])
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue
+// ---------------------------------------------------------------------------
+
+model Category {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  labelBn   String
+  labelEn   String
+  sortOrder Int      @default(0)
+  isEnabled Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  listings  Listing[]
+  newBooks  NewBook[]
+}
+
+model Listing {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  sellerId    String
+  seller      User          @relation("SellerListings", fields: [sellerId], references: [id])
+  title       String
+  author      String
+  categoryId  String
+  category    Category      @relation(fields: [categoryId], references: [id])
+  classExam   String?
+  edition     String?
+  condition   Condition     @default(GOOD)
+  price       Int // taka, integer
+  originalPrice Int?
+  description String        @db.Text
+  descriptionEn String?     @db.Text
+  status      ListingStatus @default(REVIEW)
+  areaId      String
+  area        AddressNode   @relation(fields: [areaId], references: [id])
+  youtubeVideoId String?
+  viewCount   Int           @default(0)
+  reportCount Int           @default(0)
+  autoHidden  Boolean       @default(false)
+  reviewNote  String?
+  flagReasons String[]      @default([])
+  publishedAt DateTime?
+  reservedAt  DateTime?
+  reservedUntil DateTime? // reservedAt + 72h
+  reservedProposalId String? @unique
+  reservedProposal Proposal? @relation("ReservedProposal", fields: [reservedProposalId], references: [id])
+  soldAt      DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  images      ListingImage[]
+  proposals   Proposal[]    @relation("ListingProposals")
+  favorites   Favorite[]
+  notifications Notification[]
+  reports     Report[]
+  waitlists   Waitlist[]
+
+  @@index([status, createdAt])
+  @@index([categoryId, status])
+  @@index([areaId, status])
+  @@index([sellerId, status])
+  @@index([reservedUntil])
+}
+
+model ListingImage {
+  id              String      @id @default(cuid())
+  listingId       String
+  listing         Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url             String
+  source          ImageSource @default(UPLOAD)
+  storageKey      String? // S3 object key, for delete-on-replace; null for DRIVE
+  storageProvider String? // e.g. "r2" | "neon" | "drive"
+  width           Int?
+  height          Int?
+  isCover         Boolean     @default(false)
+  sortOrder       Int         @default(0)
+  createdAt       DateTime    @default(now())
+
+  @@index([listingId, sortOrder])
+}
+
+model Proposal {
+  id             String         @id @default(cuid())
+  listingId      String
+  listing        Listing        @relation("ListingProposals", fields: [listingId], references: [id], onDelete: Cascade)
+  buyerId        String
+  buyer          User           @relation("BuyerProposals", fields: [buyerId], references: [id])
+  offerPrice     Int
+  meetupPoint    String
+  preferredTime  String
+  note           String         @db.Text
+  contact        String?
+  riskUnderstood Boolean        @default(false)
+  status         ProposalStatus @default(PENDING)
+  sellerContactRevealed Boolean @default(false)
+  acceptedAt     DateTime?
+  reservedAt     DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  reservedFor    Listing?       @relation("ReservedProposal")
+  notifications  Notification[]
+
+  @@index([listingId, status])
+  @@index([buyerId, status])
+  @@index([createdAt])
+}
+
+model Favorite {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
+
+model Waitlist {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
+
+// ---------------------------------------------------------------------------
+// Notifications, reports, donations
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  titleBn    String
+  titleEn    String
+  bodyBn     String?
+  bodyEn     String?
+  listingId  String?
+  listing    Listing?         @relation(fields: [listingId], references: [id])
+  proposalId String?
+  proposal   Proposal?        @relation(fields: [proposalId], references: [id])
+  isRead     Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+}
+
+model Report {
+  id           String         @id @default(cuid())
+  reporterId   String
+  reporter     User           @relation("ReporterReports", fields: [reporterId], references: [id])
+  listingId    String?
+  listing      Listing?       @relation(fields: [listingId], references: [id])
+  targetUserId String?
+  targetUser   User?          @relation("ReportedUserReports", fields: [targetUserId], references: [id])
+  reason       String
+  details      String?        @db.Text
+  priority     ReportPriority @default(NORMAL)
+  status       ReportStatus   @default(OPEN)
+  actionTaken  String?
+  resolvedAt   DateTime?
+  resolvedById String?
+  resolvedBy   User?          @relation("ResolverReports", fields: [resolvedById], references: [id])
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([status, priority, createdAt])
+  @@index([listingId])
+}
+
+model Donation {
+  id          String         @id @default(cuid())
+  donorId     String?
+  donor       User?          @relation("DonorDonations", fields: [donorId], references: [id])
+  senderName  String?
+  senderNumber String
+  trxId       String         @unique
+  amount      Int // taka
+  status      DonationStatus @default(PENDING)
+  verifiedAt  DateTime?
+  verifiedById String?
+  verifiedBy  User?          @relation("VerifierDonations", fields: [verifiedById], references: [id])
+  note        String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Site Settings, modules, limits, audit
+// Everything public-facing that used to be static lives here.
+// BASIC: site_title, tagline, headlines, landing sections, colours,
+//        logoUrl, faviconUrl, support texts.
+// TECHNICAL: bKash number, API keys, storage refs, Telegram refs.
+//   Secrets are stored with isSecret = true and are NEVER returned to
+//   the client; API routes return them masked. Env values win over DB
+//   for secrets when both are set (see src/lib/site-settings.ts).
+// ---------------------------------------------------------------------------
+
+model SiteSetting {
+  id          String         @id @default(cuid())
+  segment     SettingSegment
+  key         String
+  value       Json
+  labelBn     String?
+  labelEn     String?
+  isSecret    Boolean        @default(false)
+  updatedById String?
+  updatedBy   User?          @relation("SettingsUpdatedBy", fields: [updatedById], references: [id])
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([segment, key])
+  @@index([segment])
+}
+
+model ModuleFlag {
+  id                  String      @id @default(cuid())
+  key                 String      @unique // books, mess_seats, household_items, giveaway, book_swap, new_books
+  labelBn             String
+  labelEn             String
+  isEnabled           Boolean     @default(false)
+  isLocked            Boolean     @default(false) // books is locked ON
+  scope               ModuleScope @default(ALL_AREAS)
+  enableWhenActiveUsers Int?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  areas               ModuleArea[]
+}
+
+model ModuleArea {
+  moduleId String
+  module   ModuleFlag  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  areaId   String
+  area     AddressNode @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@id([moduleId, areaId])
+}
+
+// ---------------------------------------------------------------------------
+// Dynamic roles (RBAC). The base Role enum on User stays for fast
+// checks, and these tables let a Super Admin create new roles and
+// assign permissions without a code change. Everyone after the first
+// user is a plain USER; Super Admin manages roles from the Admin Panel.
+// Site Settings permissions can never be granted by a dynamic role;
+// see hasPermission() in src/lib/permissions.ts.
+// ---------------------------------------------------------------------------
+
+model DynamicRole {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. moderator, support
+  labelBn     String
+  labelEn     String
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id      String @id @default(cuid())
+  key     String @unique // e.g. admin.review, site_settings.basic
+  labelBn String
+  labelEn String
+
+  roles   RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  role         DynamicRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String
+  permission   Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId       String
+  role         DynamicRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  assignedById String?
+  createdAt    DateTime    @default(now())
+
+  @@id([userId, roleId])
+  @@index([userId])
+}
+
+model LimitConfig {
+  id              String   @id @default(cuid())
+  key             String   @unique // active_listings, weekly_posts, daily_proposals, active_proposals, photos_per_listing
+  labelBn         String
+  labelEn         String
+  newUserValue    Int
+  trustedUserValue Int
+  promotionRule   String? // e.g. "2 confirmed deals"
+  updatedAt       DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}
+
+// ---------------------------------------------------------------------------
+// New books (future module, admin can prepare inventory now)
+// ---------------------------------------------------------------------------
+
+model NewBook {
+  id        String   @id @default(cuid())
+  title     String
+  author    String
+  publisher String
+  sectionId String
+  section   Category @relation(fields: [sectionId], references: [id])
+  price     Int
+  mrp       Int
+  stock     Int      @default(0)
+  status    String   @default("in-stock")
+  coverIndex Int     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sectionId, status])
+}
