@@ -13,6 +13,11 @@ export default function ListingsResults({
   perPage,
   onPage,
   onClear,
+  /** Phase 4: detail route prefix, default "/listing". Module
+   *  lists pass their own route, e.g. "/mess-seats". */
+  hrefBase = "/listing",
+  /** Phase 4: override the safe-dealing banner text for a module. */
+  bannerText,
 }: {
   visible: L[];
   view: View;
@@ -22,6 +27,8 @@ export default function ListingsResults({
   perPage: number;
   onPage: (p: number) => void;
   onClear: () => void;
+  hrefBase?: string;
+  bannerText?: [string, string];
 }) {
   const x = useT2();
 
@@ -59,7 +66,7 @@ export default function ListingsResults({
               d={l}
               list={view === "list"}
               fav={l.id === "class-9-math"}
-              href={`/listing/${l.slug ?? l.id}`}
+              href={`${hrefBase}/${l.slug ?? l.id}`}
               status={l.status !== "active" ? l.status : undefined}
             />
           ))}
@@ -80,10 +87,12 @@ export default function ListingsResults({
 
       <div className="mt-8">
         <Banner t="ok" title={x("নিরাপদ লেনদেন", "Safe dealing")}>
-          {x(
-            "জনসমাগমের জায়গায় দেখা করুন, বই দেখে নগদে দিন।",
-            "Meet in public and pay cash after inspecting the book.",
-          )}
+          {bannerText
+            ? x(bannerText[0], bannerText[1])
+            : x(
+                "জনসমাগমের জায়গায় দেখা করুন, বই দেখে নগদে দিন।",
+                "Meet in public and pay cash after inspecting the book.",
+              )}
         </Banner>
       </div>
     </>

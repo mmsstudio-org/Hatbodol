@@ -92,7 +92,7 @@ export async function GET(
     : null;
 
   const similar = await getPublicListings(
-    { categoryKey: card.categoryKey },
+    { categoryKey: card.categoryKey, module: card.module },
     1,
     5,
   );

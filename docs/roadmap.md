@@ -97,16 +97,45 @@ MCP Keys (done).
   (old file deleted on replace), SMTP, Telegram, storage, bKash,
   Purge Cache button. Super Admin only.
 
-## Phase 4: Future modules (build fully, flag OFF)
+## Phase 4: Future modules (build fully, flag OFF) — DONE (9 Dec 2026, pushed to muse)
 
 New Books, Mess Seats, Household Items, Mess-leaving Bundle, Giveaway
 (free), Book Swap. Each gets list + detail pages reusing the post flow.
 
 - All built and tested, but hidden everywhere until the flag turns ON.
-- Mess Seats: gender tag mandatory, L1 phone verified + 18+ for home
-  visits, exact address hidden until owner accepts.
-- Giveaway: its own section/route, free items and free books.
-- Book Swap: shows which book the user wants in exchange for which book.
+- Data model decision: NO separate models. `Listing` gained a `module`
+  enum (BOOKS / NEW_BOOKS / MESS_SEATS / HOUSEHOLD_ITEMS / MESS_LEAVING /
+  GIVEAWAY / BOOK_SWAP, default BOOKS) plus `gender` (mess seats),
+  `swapWanted` (book swap) and `bundleItems` Json (mess-leaving bundle).
+  The existing Listing + Proposal + reserve flow is reused whole; the
+  books flow is untouched (books feed defaults to module=books).
+  `author` became nullable in the schema (non-book modules have none);
+  books POST still requires it. Seed gained a "general" category for
+  non-book listings. NewBook stays its own model (admin inventory).
+- APIs: GET /api/listings?module= (flag OFF returns an empty feed;
+  SELECTED_AREAS scope restricts to the module's picked areas),
+  POST /api/listings with module validation, POST /api/proposals allows
+  a 0 offer only on free (giveaway) listings, GET /api/new-books
+  (flag-gated) + admin new-books CRUD, GET/POST
+  /api/admin/modules/[key]/areas (per-module area scope picker).
+- Pages: /mess-seats, /household, /mess-leaving, /giveaway, /book-swap
+  (list + [id] detail, shared ModuleListClient / ModuleDetailClient,
+  ModuleGate + nav gating, flags stay OFF). New Books public catalogue
+  and admin inventory are DB-backed; the admin header switch toggles
+  the real new_books flag. Post flow has a module picker (only ON
+  modules) plus gender / wanted-book / bundle-items fields, giveaway
+  forces price 0, mess-seat rent label.
+- Mess Seats: gender tag mandatory, L1 phone verified required to post
+  (server-enforced, 403 for L0), exact address hidden until owner
+  accepts, no-advance-payment notice shown. NO 18+ anywhere (the
+  isAdultDeclared field stays unused, per user decision).
+- Giveaway: its own section/route, free items and free books, price
+  always 0. Book Swap: each listing shows the offered book AND the
+  wanted book.
+- Per-module area scope picker (deferred from Phase 3): DONE.
+  ModuleAreaPicker in Admin > Modules when scope is SELECTED_AREAS.
+- All six module flags stay OFF in the seed. Verified: tsc clean,
+  lint clean, build passes (new routes dynamic, new pages present).
 
 ## Phase 5: Content and legal
 

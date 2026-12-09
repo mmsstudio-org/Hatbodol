@@ -1,11 +1,18 @@
 // HatBodol — public listings feed + create.
-// GET /api/listings?q=&category=&area=&page= — public, ACTIVE only,
-// 8 per page. `area` accepts an area slug or id. Reading the request
-// search params keeps the route dynamic (never prerendered).
+// GET /api/listings?q=&category=&area=&page=&module= — public, ACTIVE
+//   only, 8 per page. `area` accepts an area slug or id. `module`
+//   is a ModuleFlag key (default "books"); a module whose flag is OFF
+//   returns an empty feed, never its listings. When a module's scope
+//   is SELECTED_AREAS, only its selected areas are listed. Reading
+//   the request search params keeps the route dynamic (never
+//   prerendered).
 // POST /api/listings — signed in only. Weekly post limit, area must be
 // effectively enabled, description must not contain a phone number.
 // New listings start in REVIEW (trusted users go live at once, see
-// createListing in src/lib/listings.ts).
+// createListing in src/lib/listings.ts). Phase 4: `module` selects
+// the module (books by default); mess seats need a gender tag and an
+// L1 phone-verified seller, giveaway forces price 0, book swap needs
+// the wanted book, a mess-leaving bundle needs its item list.
 
 import { auth } from "@/auth";
 import db from "@/lib/db";
@@ -14,6 +21,11 @@ import { getWeeklyPostsLeft } from "@/lib/limits";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { toListingCard } from "@/lib/shop";
+import {
+  isModuleEnabled,
+  moduleMetaByKey,
+  moduleSelectedAreaIds,
+} from "@/lib/modules";
 
 const PER_PAGE = 8;
 
@@ -27,6 +39,15 @@ export async function GET(request: Request) {
   const category = sp.get("category") ?? undefined;
   const areaParam = sp.get("area") ?? undefined;
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
+  const moduleKey = sp.get("module") ?? "books";
+  const meta = moduleMetaByKey(moduleKey);
+  if (!meta) {
+    return Response.json({ error: "Unknown module" }, { status: 400 });
+  }
+  // A module whose flag is OFF shows nothing, anywhere.
+  if (!(await isModuleEnabled(moduleKey))) {
+    return Response.json({ items: [], total: 0, page, perPage: PER_PAGE, totalPages: 0 });
+  }
   const sortRaw = sp.get("sort") ?? "newest";
   const sort =
     sortRaw === "price_asc" || sortRaw === "price_desc" ? sortRaw : "newest";
@@ -53,6 +74,18 @@ export async function GET(request: Request) {
     }
   }
 
+  // SELECTED_AREAS scope: only the module's picked areas are listed.
+  // An empty pick means the module shows nowhere yet.
+  const selectedAreas = await moduleSelectedAreaIds(moduleKey);
+  if (selectedAreas !== null) {
+    if (selectedAreas.length === 0) {
+      return Response.json({ items: [], total: 0, page, perPage: PER_PAGE, totalPages: 0 });
+    }
+    if (areaId && !selectedAreas.includes(areaId)) {
+      return Response.json({ items: [], total: 0, page, perPage: PER_PAGE, totalPages: 0 });
+    }
+  }
+
   const result = await getPublicListings(
     {
       search: q,
@@ -61,6 +94,8 @@ export async function GET(request: Request) {
       condition,
       maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
       sort,
+      module: meta.enumValue,
+      areaIds: selectedAreas ?? undefined,
     },
     page,
     PER_PAGE,
@@ -100,6 +135,31 @@ export async function POST(request: Request) {
     body.originalPrice === undefined || body.originalPrice === null
       ? undefined
       : Number(body.originalPrice);
+  // Phase 4 module fields.
+  const moduleKey =
+    typeof body.module === "string" && body.module.trim()
+      ? body.module.trim()
+      : "books";
+  const meta = moduleMetaByKey(moduleKey);
+  if (!meta) return err("Unknown module", 400);
+  if (!(await isModuleEnabled(moduleKey))) {
+    return err("This section is not live yet", 403);
+  }
+  const genderRaw = typeof body.gender === "string" ? body.gender : "";
+  const gender =
+    genderRaw === "MALE" || genderRaw === "FEMALE" ? genderRaw : null;
+  const swapWanted =
+    typeof body.swapWanted === "string" && body.swapWanted.trim()
+      ? body.swapWanted.trim()
+      : "";
+  const bundleItemsRaw = Array.isArray(body.bundleItems)
+    ? body.bundleItems
+    : [];
+  const bundleItems = bundleItemsRaw
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .slice(0, 20);
   const edition =
     typeof body.edition === "string" && body.edition.trim()
       ? body.edition.trim()
@@ -115,11 +175,41 @@ export async function POST(request: Request) {
   const imagesRaw = Array.isArray(body.images) ? body.images : [];
 
   if (!title || title.length > 120) return err("Title is required", 400);
-  if (!author) return err("Author is required", 400);
-  if (!categoryKey) return err("Category is required", 400);
+  if (moduleKey === "books" && !author) {
+    return err("Author is required", 400);
+  }
+  // Non-book modules use the "general" category unless one is given.
+  const effectiveCategoryKey = categoryKey || "general";
   if (!condition) return err("Invalid condition", 400);
-  if (!Number.isFinite(price) || price < 0 || price > 100000) {
+  // Giveaway is always free: any price sent is ignored and forced to 0.
+  const effectivePrice = moduleKey === "giveaway" ? 0 : price;
+  if (!Number.isFinite(effectivePrice) || effectivePrice < 0 || effectivePrice > 100000) {
     return err("Invalid price", 400);
+  }
+  if (moduleKey !== "giveaway" && effectivePrice <= 0) {
+    return err("Price is required", 400);
+  }
+  // Mess seats: gender tag is mandatory, and the seller must be
+  // L1 phone-verified (home visits are arranged only then).
+  if (moduleKey === "mess_seats") {
+    if (!gender) return err("Gender tag is required for a mess seat", 400);
+    const seller = await db.user.findUnique({
+      where: { id: userId },
+      select: { verificationLevel: true },
+    });
+    const level = (seller as { verificationLevel: string } | null)
+      ?.verificationLevel;
+    if (level !== "L1" && level !== "L2") {
+      return err("Phone verification (L1) is required to post a mess seat", 403);
+    }
+  }
+  // Book swap: the wanted book is part of the listing.
+  if (moduleKey === "book_swap" && !swapWanted) {
+    return err("Tell which book you want in exchange", 400);
+  }
+  // Mess-leaving bundle: one listing holding several items.
+  if (moduleKey === "mess_leaving_bundle" && bundleItems.length === 0) {
+    return err("List the items in the bundle", 400);
   }
   if (
     originalPrice !== undefined &&
@@ -182,12 +272,16 @@ export async function POST(request: Request) {
   try {
     const created = await createListing({
       sellerId: userId,
+      module: meta.enumValue,
+      gender: gender ?? undefined,
+      swapWanted: swapWanted || undefined,
+      bundleItems: bundleItems.length > 0 ? bundleItems : undefined,
       title,
-      author,
-      categoryKey,
+      author: author || undefined,
+      categoryKey: effectiveCategoryKey,
       edition,
       condition,
-      price,
+      price: effectivePrice,
       originalPrice,
       description,
       areaId: (area as { id: string }).id,

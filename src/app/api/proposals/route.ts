@@ -113,8 +113,20 @@ export async function POST(request: Request) {
   const riskUnderstood = body.riskUnderstood === true;
 
   if (!listingId) return err("Listing is required", 400);
-  if (!Number.isFinite(offerPrice) || offerPrice <= 0) {
+  if (!Number.isFinite(offerPrice) || offerPrice < 0) {
     return err("Offer price is required", 400);
+  }
+  // A 0 offer is a "request", allowed only on free (giveaway)
+  // listings whose price is 0. Every paid listing needs an offer.
+  if (offerPrice === 0) {
+    const listing = await db.listing.findUnique({
+      where: { id: listingId },
+      select: { price: true },
+    });
+    const listingPrice = (listing as { price: number } | null)?.price;
+    if (listingPrice !== 0) {
+      return err("Offer price is required", 400);
+    }
   }
   if (!meetupPoint) return err("Meetup point is required", 400);
   if (!preferredTime) return err("Preferred time is required", 400);

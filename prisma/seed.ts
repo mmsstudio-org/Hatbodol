@@ -119,6 +119,9 @@ async function main() {
     ["university", "বিশ্ববিদ্যালয়", "University"],
     ["bcs", "বিসিএস ও জব প্রস্তুতি", "BCS & Job Prep"],
     ["fiction", "গল্প-উপন্যাস", "Fiction"],
+    // Phase 4: fallback category for non-book module listings
+    // (mess seats, household items, bundles, giveaways, swaps).
+    ["general", "সাধারণ", "General"],
   ] as const;
   for (const [i, [key, bn, en]] of categories.entries()) {
     await db.category.upsert({

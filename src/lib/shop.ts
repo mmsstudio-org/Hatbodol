@@ -53,6 +53,14 @@ export interface ApiListingCard {
   status: ListingStatusLower;
   seller: ApiSeller;
   proposalCount: number;
+  /** Phase 4: Listing.module enum value, e.g. "MESS_SEATS". */
+  module: string;
+  /** Mess seats only: "MALE" | "FEMALE" | null. */
+  gender: string | null;
+  /** Book swap only: the book the seller wants. */
+  swapWanted: string | null;
+  /** Mess-leaving bundle only: items in the bundle. */
+  bundleItems: string[];
 }
 
 export interface ApiListingImage {
@@ -167,12 +175,16 @@ export interface ListingRow {
   id: string;
   slug: string;
   title: string;
-  author: string;
+  author: string | null;
   condition: "NEW" | "GOOD" | "FAIR";
   price: number;
   originalPrice: number | null;
   status: string;
   createdAt: Date;
+  module?: string;
+  gender?: string | null;
+  swapWanted?: string | null;
+  bundleItems?: unknown;
 }
 
 export type ListingWithRelations = ListingRow & {
@@ -226,7 +238,7 @@ export function toListingCard(
     id: l.id,
     slug: l.slug,
     title: l.title,
-    author: l.author,
+    author: l.author ?? "",
     categoryKey: l.category.key,
     categoryBn: l.category.labelBn,
     categoryEn: l.category.labelEn,
@@ -241,6 +253,12 @@ export function toListingCard(
     status: statusLower(l.status),
     seller: sellerPublic(l.seller),
     proposalCount: l._count?.proposals ?? 0,
+    module: l.module ?? "BOOKS",
+    gender: l.gender ?? null,
+    swapWanted: l.swapWanted ?? null,
+    bundleItems: Array.isArray(l.bundleItems)
+      ? (l.bundleItems as string[]).filter((v) => typeof v === "string")
+      : [],
   };
 }
 

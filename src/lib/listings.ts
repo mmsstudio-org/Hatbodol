@@ -13,12 +13,16 @@ export const REACTIVATE_DAYS = 7;
 export interface ListingFilters {
   categoryKey?: string;
   areaId?: string;
+  /** Phase 4: restrict the feed to these area ids (module scope). */
+  areaIds?: string[];
   status?: string;
   search?: string;
   minPrice?: number;
   maxPrice?: number;
   condition?: "NEW" | "GOOD" | "FAIR";
   sort?: "newest" | "price_asc" | "price_desc";
+  /** Phase 4: Listing.module enum value, e.g. "MESS_SEATS". */
+  module?: string;
 }
 
 const sellerSelect = {
@@ -35,10 +39,14 @@ export async function getPublicListings(
   perPage = 20,
 ) {
   const where: Record<string, unknown> = { status: "ACTIVE" };
+  if (filters.module) {
+    where.module = filters.module as never;
+  }
   if (filters.categoryKey) {
     where.category = { key: filters.categoryKey };
   }
   if (filters.areaId) where.areaId = filters.areaId;
+  if (filters.areaIds) where.areaId = { in: filters.areaIds };
   if (filters.condition) where.condition = filters.condition;
   if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
     where.price = {
@@ -312,7 +320,7 @@ export async function bumpViewCount(id: string) {
 export interface CreateListingInput {
   sellerId: string;
   title: string;
-  author: string;
+  author?: string;
   categoryKey: string;
   edition?: string;
   condition: "NEW" | "GOOD" | "FAIR";
@@ -322,6 +330,14 @@ export interface CreateListingInput {
   areaId: string;
   youtubeVideoId?: string;
   images: { url: string; source: "UPLOAD" | "DRIVE"; storageKey?: string }[];
+  /** Phase 4: Listing.module enum value, default "BOOKS". */
+  module?: string;
+  /** Mess seats only: "MALE" | "FEMALE", mandatory there. */
+  gender?: "MALE" | "FEMALE";
+  /** Book swap only: the book the seller wants in exchange. */
+  swapWanted?: string;
+  /** Mess-leaving bundle only: the items in the bundle. */
+  bundleItems?: string[];
 }
 
 /** Creates a listing in REVIEW. Trusted users (2+ confirmed deals)
@@ -344,8 +360,12 @@ export async function createListing(input: CreateListingInput) {
     data: {
       slug,
       sellerId: input.sellerId,
+      module: (input.module ?? "BOOKS") as never,
+      gender: (input.gender ?? null) as never,
+      swapWanted: input.swapWanted ?? null,
+      bundleItems: input.bundleItems ?? null,
       title: input.title,
-      author: input.author,
+      author: input.author ?? null,
       categoryId: (category as { id: string }).id,
       edition: input.edition || null,
       condition: input.condition,

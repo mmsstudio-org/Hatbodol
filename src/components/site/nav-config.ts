@@ -6,6 +6,11 @@ export const NAV: { href: string; icon: string; label: Bi; module?: string }[] =
   { href: "/", icon: "House", label: ["হোম", "Home"] },
   { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
   { href: "/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], module: "new_books" },
+  { href: "/mess-seats", icon: "BedDouble", label: ["মেস সিট", "Mess Seats"], module: "mess_seats" },
+  { href: "/household", icon: "Armchair", label: ["গৃহস্থালি", "Household"], module: "household_items" },
+  { href: "/mess-leaving", icon: "Package", label: ["মেস ছাড়ছি", "Mess Leaving"], module: "mess_leaving_bundle" },
+  { href: "/giveaway", icon: "Gift", label: ["ফ্রি দিচ্ছি", "Giveaway"], module: "giveaway" },
+  { href: "/book-swap", icon: "ArrowLeftRight", label: ["বই অদলবদল", "Book Swap"], module: "book_swap" },
   { href: "/safety", icon: "ShieldCheck", label: ["নিরাপত্তা", "Safety"] },
   { href: "/support", icon: "HandCoins", label: ["সহায়তা", "Support"] },
 ];

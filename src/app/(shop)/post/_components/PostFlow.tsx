@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useT2, type Bi } from "@/lib/i18n";
-import { Btn, ListingCard, type Listing } from "@/components/ui";
+import { Btn, Chip, ListingCard, type Listing } from "@/components/ui";
 import { numBn } from "@/app/(shop)/listings/_components/shared";
 import StepperHeader from "./StepperHeader";
 import PhotoStep, { type PostPhoto } from "./PhotoStep";
@@ -18,11 +18,19 @@ import PriceStep from "./PriceStep";
 import LocationStep from "./LocationStep";
 import ReviewStep from "./ReviewStep";
 import PostDone from "./PostDone";
+import { MODULE_META } from "@/lib/modules-client-meta";
 
 interface CategoryOpt {
   key: string;
   labelBn: string;
   labelEn: string;
+}
+
+interface ModuleOpt {
+  key: string;
+  labelBn: string;
+  labelEn: string;
+  isEnabled: boolean;
 }
 
 export default function PostFlow() {
@@ -33,6 +41,14 @@ export default function PostFlow() {
   const [photos, setPhotos] = useState<PostPhoto[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // Phase 4: which module this post belongs to (flag key, "books"
+  // by default). Only modules whose flag is ON are offered.
+  const [moduleKey, setModuleKey] = useState("books");
+  const [modules, setModules] = useState<ModuleOpt[]>([]);
+  const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
+  const [swapWanted, setSwapWanted] = useState("");
+  const [bundleText, setBundleText] = useState("");
+  const [userLevel, setUserLevel] = useState("L0");
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [category, setCategory] = useState("");
@@ -64,11 +80,22 @@ export default function PostFlow() {
         if (cats[0]) setCategory(cats[0].key);
       })
       .catch(() => undefined);
+    fetch("/api/modules")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setModules((d.modules as ModuleOpt[]).filter((m) => m.isEnabled));
+      })
+      .catch(() => undefined);
     fetch("/api/profile")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled || !d) return;
         setPostsLeft(d.weeklyPosts as { used: number; limit: number; left: number });
+        setUserLevel(
+          (d.user as { verificationLevel?: string } | undefined)
+            ?.verificationLevel ?? "L0",
+        );
       })
       .catch(() => undefined);
     return () => {
@@ -112,9 +139,25 @@ export default function PostFlow() {
 
   const stepValid = () => {
     if (step === 2) {
-      return Boolean(title.trim() && author.trim() && category && desc.trim() && !phoneDetected);
+      if (!title.trim() || !desc.trim() || phoneDetected) return false;
+      // Books need author + category; other modules do not.
+      if (moduleKey === "books") {
+        if (!author.trim() || !category) return false;
+      }
+      if (moduleKey === "mess_seats" && !gender) return false;
+      if (moduleKey === "book_swap" && !swapWanted.trim()) return false;
+      if (
+        moduleKey === "mess_leaving_bundle" &&
+        bundleText.split("\n").map((v) => v.trim()).filter(Boolean).length === 0
+      ) {
+        return false;
+      }
+      if (moduleKey === "mess_seats" && userLevel !== "L1" && userLevel !== "L2") {
+        return false;
+      }
+      return true;
     }
-    if (step === 3) return priceN > 0;
+    if (step === 3) return moduleKey === "giveaway" || priceN > 0;
     if (step === 4) return Boolean(areaSlug);
     if (step === 5) return agreed;
     return true;
@@ -128,16 +171,23 @@ export default function PostFlow() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        module: moduleKey,
         title: title.trim(),
-        author: author.trim(),
-        categoryKey: category,
+        author: author.trim() || undefined,
+        categoryKey: moduleKey === "books" ? category : undefined,
         edition: edition.trim() || undefined,
         condition: cond === "new" ? "NEW" : cond === "fair" ? "FAIR" : "GOOD",
-        price: priceN,
+        price: moduleKey === "giveaway" ? 0 : priceN,
         originalPrice: originalN || undefined,
         description: desc.trim(),
         areaSlug,
         youtubeUrl: youtubeUrl.trim() || undefined,
+        gender: gender || undefined,
+        swapWanted: swapWanted.trim() || undefined,
+        bundleItems: bundleText
+          .split("\n")
+          .map((v) => v.trim())
+          .filter(Boolean),
         images: photos.map((p) => ({
           url: p.url,
           source: p.source,
@@ -215,6 +265,14 @@ export default function PostFlow() {
           setDesc={setDesc}
           phoneDetected={phoneDetected}
           categories={categories}
+          moduleKey={moduleKey}
+          gender={gender}
+          setGender={setGender}
+          swapWanted={swapWanted}
+          setSwapWanted={setSwapWanted}
+          bundleText={bundleText}
+          setBundleText={setBundleText}
+          userLevel={userLevel}
         />
       )}
 
@@ -224,6 +282,12 @@ export default function PostFlow() {
           setPrice={setPrice}
           original={original}
           setOriginal={setOriginal}
+          isFree={moduleKey === "giveaway"}
+          priceLabel={
+            moduleKey === "mess_seats"
+              ? x("মাসিক ভাড়া (৳)", "Monthly rent (৳)")
+              : undefined
+          }
         />
       )}
 
@@ -261,6 +325,28 @@ export default function PostFlow() {
         )}
 
         <StepperHeader steps={steps} step={step} />
+
+        {modules.length > 1 && (
+          <div className="mt-4 mb-2">
+            <div className="text-[13px] font-medium mb-1">
+              {x("কী পোস্ট করছেন?", "What are you posting?")}
+            </div>
+            <div className="flex gap-1.5 flex-wrap">
+              {modules.map((m) => {
+                const meta = MODULE_META.find((v) => v.key === m.key);
+                return (
+                  <Chip
+                    key={m.key}
+                    on={moduleKey === m.key}
+                    onClick={() => setModuleKey(m.key)}
+                  >
+                    {x(meta?.labelBn ?? m.labelBn, meta?.labelEn ?? m.labelEn)}
+                  </Chip>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="grid lg:grid-cols-[1fr_300px] gap-6">
           <div className="min-w-0">{form}</div>

@@ -62,6 +62,21 @@ enum Condition {
   FAIR
 }
 
+enum ModuleKey {
+  BOOKS
+  NEW_BOOKS
+  MESS_SEATS
+  HOUSEHOLD_ITEMS
+  MESS_LEAVING
+  GIVEAWAY
+  BOOK_SWAP
+}
+
+enum SeatGender {
+  MALE
+  FEMALE
+}
+
 enum ProposalStatus {
   PENDING
   ACCEPTED
@@ -275,8 +290,17 @@ model Listing {
   slug        String        @unique
   sellerId    String
   seller      User          @relation("SellerListings", fields: [sellerId], references: [id])
+  // Phase 4: which module this listing belongs to. BOOKS is the
+  // launch module; every other module reuses the same Listing +
+  // Proposal + reserve flow, with module-specific detail fields
+  // below. Author is null for non-book modules (mess seats,
+  // household items, bundles, giveaways, swaps have no author).
+  module      ModuleKey     @default(BOOKS)
+  gender      SeatGender? // mess seats only, mandatory there
+  swapWanted  String? // book swap only: the book the seller wants
+  bundleItems Json? // mess-leaving bundle only: string[] of items
   title       String
-  author      String
+  author      String?
   categoryId  String
   category    Category      @relation(fields: [categoryId], references: [id])
   classExam   String?
@@ -313,6 +337,7 @@ model Listing {
   waitlists   Waitlist[]
 
   @@index([status, createdAt])
+  @@index([module, status, createdAt])
   @@index([categoryId, status])
   @@index([areaId, status])
   @@index([sellerId, status])
