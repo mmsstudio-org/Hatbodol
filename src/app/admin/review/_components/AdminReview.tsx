@@ -1,24 +1,81 @@
+// HatBodol — admin review queue, wired to the real database.
+// GET /api/admin/review lists REVIEW listings; approve goes ACTIVE,
+// reject goes REJECTED with a reason. Bulk approve covers the
+// selected cards. Reject asks for a reason in a small modal.
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
-import { LISTINGS } from "@/lib/data";
-import { Badge, Btn, Icon } from "@/components/ui";
+import { Badge, Btn, Icon, Modal, Pagination, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
-import ReviewCard, { type QueueItem } from "./ReviewCard";
+import ReviewCard from "./ReviewCard";
 
-const QUEUE: QueueItem[] = [
-  { id: "q1", listingId: "hsc-physics-1", seller: ["রাফি", "Rafi"], level: 1, flag: ["দাম সন্দেহজনক", "Suspicious price"] },
-  { id: "q2", listingId: "class-9-math", seller: ["তানজিলা", "Tanzila"], level: 2, flag: ["বিশ্বস্ত বিক্রেতা", "Trusted seller"] },
-  { id: "q3", listingId: "admission-mcq", seller: ["সাকিব", "Sakib"], level: 0, flag: ["নিষিদ্ধ শব্দ", "Forbidden word"] },
-  { id: "q4", listingId: "bcs-preli", seller: ["মিম", "Mim"], level: 1, flag: ["কোনো সমস্যা নেই", "No issue found"] },
-];
+export interface QueueItem {
+  id: string;
+  slug: string;
+  title: string;
+  author: string;
+  price: number;
+  originalPrice: number | null;
+  description: string;
+  flagReasons: string[];
+  reportCount: number;
+  createdAt: string;
+  categoryKey: string;
+  categoryBn: string;
+  categoryEn: string;
+  areaBn: string;
+  areaEn: string;
+  sellerId: string;
+  sellerName: string;
+  sellerLevel: string;
+  sellerDeals: number;
+  coverUrl: string | null;
+}
+
+const PER_PAGE = 10;
 
 export default function AdminReview() {
   const x = useT2();
-  const [items, setItems] = useState(QUEUE);
+  const [items, setItems] = useState<QueueItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [rejectId, setRejectId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/admin/review?page=${page}&perPage=${PER_PAGE}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("load failed");
+        return res.json();
+      })
+      .then((d) => {
+        if (cancelled) return;
+        const data = d as { items: QueueItem[]; total: number; totalPages: number };
+        setItems(data.items);
+        setTotal(data.total);
+        setTotalPages(data.totalPages);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setItems([]);
+        setTotal(0);
+        setTotalPages(1);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, refreshKey]);
 
   useEffect(() => {
     if (!toast) return;
@@ -26,10 +83,10 @@ export default function AdminReview() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const resolve = (ids: string[], msg: string) => {
-    setItems((prev) => prev.filter((i) => !ids.includes(i.id)));
-    setSelected((prev) => prev.filter((id) => !ids.includes(id)));
-    setToast(msg);
+  const reload = () => {
+    setLoading(true);
+    setSelected([]);
+    setRefreshKey((k) => k + 1);
   };
 
   const toggle = (id: string) =>
@@ -37,12 +94,61 @@ export default function AdminReview() {
       prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id],
     );
 
-  const approve = (id: string) =>
-    resolve([id], x("অনুমোদিত হয়েছে", "Approved"));
-  const requestEdit = (id: string) =>
-    resolve([id], x("সম্পাদনার অনুরোধ পাঠানো হয়েছে", "Edit requested"));
-  const reject = (id: string) =>
-    resolve([id], x("প্রত্যাখ্যান করা হয়েছে", "Rejected"));
+  const approve = (id: string) => {
+    setBusy(true);
+    fetch(`/api/admin/review/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "approve" }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("approve failed");
+        setToast(x("অনুমোদিত হয়েছে", "Approved"));
+        reload();
+      })
+      .catch(() => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")))
+      .finally(() => setBusy(false));
+  };
+
+  const doReject = () => {
+    if (!rejectId) return;
+    setBusy(true);
+    fetch(`/api/admin/review/${rejectId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "reject", reason: rejectReason }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("reject failed");
+        setToast(x("প্রত্যাখ্যান করা হয়েছে", "Rejected"));
+        setRejectId(null);
+        setRejectReason("");
+        reload();
+      })
+      .catch(() => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")))
+      .finally(() => setBusy(false));
+  };
+
+  const bulkApprove = () => {
+    if (selected.length === 0) return;
+    setBusy(true);
+    fetch("/api/admin/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: selected, action: "approve" }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("bulk failed");
+        return res.json();
+      })
+      .then((d) => {
+        const n = (d as { approved: number }).approved;
+        setToast(x(`${n}টি অনুমোদিত হয়েছে`, `${n} approved`));
+        reload();
+      })
+      .catch(() => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")))
+      .finally(() => setBusy(false));
+  };
 
   return (
     <div>
@@ -58,11 +164,8 @@ export default function AdminReview() {
               size="sm"
               v="secondary"
               icon="CheckCheck"
-              st={selected.length ? "default" : "disabled"}
-              onClick={() =>
-                selected.length &&
-                resolve(selected, x("নির্বাচিতগুলো অনুমোদিত", "Selected approved"))
-              }
+              st={selected.length && !busy ? "default" : "disabled"}
+              onClick={bulkApprove}
             >
               {x("বাল্ক অনুমোদন", "Bulk approve")}
             </Btn>
@@ -70,7 +173,9 @@ export default function AdminReview() {
         }
       />
 
-      {items.length === 0 ? (
+      {loading ? (
+        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+      ) : items.length === 0 ? (
         <Card className="text-center py-12 grid gap-2 justify-items-center">
           <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
             <Icon n="Inbox" s={24} />
@@ -83,32 +188,78 @@ export default function AdminReview() {
           </p>
         </Card>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {items.map((q) => {
-            const l = LISTINGS.find((l2) => l2.id === q.listingId)!;
-            const checked = selected.includes(q.id);
-            return (
+        <>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {items.map((q) => (
               <ReviewCard
                 key={q.id}
                 item={q}
-                listing={l}
-                checked={checked}
+                checked={selected.includes(q.id)}
                 onToggle={toggle}
                 onApprove={approve}
-                onEdit={requestEdit}
-                onReject={reject}
+                onReject={(id) => {
+                  setRejectId(id);
+                  setRejectReason("");
+                }}
               />
-            );
-          })}
+            ))}
+          </div>
+          <div className="mt-4">
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              perPage={PER_PAGE}
+              onChange={(p) => {
+                setLoading(true);
+                setPage(p);
+              }}
+            />
+          </div>
+        </>
+      )}
+
+      {rejectId && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <button
+            type="button"
+            aria-label={x("বন্ধ", "Close")}
+            onClick={() => setRejectId(null)}
+            className="absolute inset-0 bg-ink/45"
+          />
+          <div className="relative w-full max-w-md">
+            <Modal
+              title={x("প্রত্যাখ্যানের কারণ", "Reason for rejection")}
+              foot={
+                <>
+                  <Btn v="ghost" onClick={() => setRejectId(null)}>
+                    {x("বাতিল", "Cancel")}
+                  </Btn>
+                  <Btn
+                    v="danger"
+                    st={busy ? "disabled" : "default"}
+                    onClick={() => void doReject()}
+                  >
+                    {x("প্রত্যাখ্যান করুন", "Reject")}
+                  </Btn>
+                </>
+              }
+            >
+              <textarea
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder={x("বিক্রেতাকে কী জানাবেন লিখুন", "Write what to tell the seller")}
+                rows={3}
+                className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[14px] focus:border-accent"
+              />
+            </Modal>
+          </div>
         </div>
       )}
 
       {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
+        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
+          <Toast>{toast}</Toast>
         </div>
       )}
     </div>

@@ -1,3 +1,7 @@
+// HatBodol — one module flag card. Locked modules (books) show a
+// lock instead of a switch. Scope is ALL_AREAS or SELECTED_AREAS;
+// which areas are selected is picked in a later step.
+
 "use client";
 
 import { useT2 } from "@/lib/i18n";
@@ -11,6 +15,7 @@ export interface Mod {
   core?: boolean;
   on: boolean;
   scope: string;
+  areaCount: number;
 }
 
 export default function ModuleCard({
@@ -51,21 +56,23 @@ export default function ModuleCard({
         value={mod.scope}
         onChange={(v) => onScope(mod.key, v)}
         options={[
-          { value: "all", label: x("সব এলাকা", "All areas") },
-          {
-            value: "selected",
-            label: x("নির্বাচিত: কাচিঝুলি, বাউ ক্যাম্পাস", "Selected: Kachijhuli, BAU Campus"),
-          },
+          { value: "ALL_AREAS", label: x("সব এলাকা", "All areas") },
+          { value: "SELECTED_AREAS", label: x("নির্বাচিত এলাকা", "Selected areas") },
         ]}
       />
 
       <div className="text-[12px] text-muted">
         {mod.core
           ? x("লঞ্চ মডিউল", "Launch module")
-          : x(
-              "সক্রিয় ব্যবহারকারী ১,৫০০ হলে চালু করুন",
-              "Enable when active users reach 1,500",
-            )}
+          : mod.scope === "SELECTED_AREAS"
+            ? x(
+                "নির্বাচিত এলাকায় চালু হবে। কোন এলাকা তা পরে বাছাই করা যাবে।",
+                "Enabled in selected areas. Which areas can be picked later.",
+              )
+            : x(
+                "সক্রিয় ব্যবহারকারী ১,৫০০ হলে চালু করুন",
+                "Enable when active users reach 1,500",
+              )}
       </div>
     </Card>
   );

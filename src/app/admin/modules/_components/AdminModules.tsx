@@ -1,24 +1,73 @@
+// HatBodol — module flags, wired to the real database.
+// GET /api/admin/modules lists ModuleFlag rows; toggling writes
+// through PATCH /api/admin/modules/[key]. Books is locked ON and
+// cannot be turned off, on the server as well as in the UI.
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
-import { Banner, Btn, Icon } from "@/components/ui";
+import { Banner, Toast } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
 import ModuleCard, { type Mod } from "./ModuleCard";
 
-const INIT: Mod[] = [
-  { key: "books", name: ["পুরনো বই", "Used Books"], icon: "BookOpen", core: true, on: true, scope: "all" },
-  { key: "newbooks", name: ["নতুন বই", "New Books"], icon: "BookPlus", on: false, scope: "selected" },
-  { key: "mess", name: ["মেস সিট", "Mess Seats"], icon: "BedDouble", on: false, scope: "selected" },
-  { key: "household", name: ["গৃহস্থালি সামগ্রী", "Household Items"], icon: "Armchair", on: false, scope: "selected" },
-  { key: "giveaway", name: ["ফ্রি দিচ্ছি", "Giveaway"], icon: "Gift", on: false, scope: "selected" },
-  { key: "swap", name: ["বই বিনিময়", "Book Swap"], icon: "ArrowLeftRight", on: false, scope: "selected" },
-];
+const ICONS: Record<string, string> = {
+  books: "BookOpen",
+  new_books: "BookPlus",
+  mess_seats: "BedDouble",
+  household_items: "Armchair",
+  giveaway: "Gift",
+  book_swap: "ArrowLeftRight",
+  mess_leaving_bundle: "Package",
+};
 
 export default function AdminModules() {
   const x = useT2();
-  const [mods, setMods] = useState(INIT);
+  const [mods, setMods] = useState<Mod[]>([]);
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/modules")
+      .then((res) => {
+        if (!res.ok) throw new Error("load failed");
+        return res.json();
+      })
+      .then((d) => {
+        if (cancelled) return;
+        const data = d as {
+          modules: {
+            key: string;
+            labelBn: string;
+            labelEn: string;
+            isEnabled: boolean;
+            isLocked: boolean;
+            scope: string;
+            areaCount: number;
+          }[];
+        };
+        setMods(
+          data.modules.map((m) => ({
+            key: m.key,
+            name: [m.labelBn, m.labelEn],
+            icon: ICONS[m.key] ?? "ToggleRight",
+            core: m.isLocked,
+            on: m.isEnabled,
+            scope: m.scope,
+            areaCount: m.areaCount,
+          })),
+        );
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -26,23 +75,45 @@ export default function AdminModules() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const setOn = (key: string, on: boolean) => {
-    setMods((prev) => prev.map((m) => (m.key === key ? { ...m, on } : m)));
-    const m = mods.find((x) => x.key === key);
-    if (m) {
-      setToast(
-        on
-          ? x(`${m.name[0]} চালু হয়েছে`, `${m.name[1]} enabled`)
-          : x(`${m.name[0]} বন্ধ হয়েছে`, `${m.name[1]} disabled`),
+  const patch = (key: string, body: Record<string, unknown>, okMsg: string) => {
+    fetch(`/api/admin/modules/${key}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("patch failed");
+        return res.json();
+      })
+      .then((d) => {
+        const data = d as { isEnabled: boolean; scope: string };
+        setMods((prev) =>
+          prev.map((m) =>
+            m.key === key
+              ? { ...m, on: data.isEnabled, scope: data.scope }
+              : m,
+          ),
+        );
+        setToast(okMsg);
+      })
+      .catch(() =>
+        setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")),
       );
-    }
+  };
+
+  const setOn = (key: string, on: boolean) => {
+    const m = mods.find((v) => v.key === key);
+    patch(
+      key,
+      { isEnabled: on },
+      on
+        ? x(`${m?.name[0] ?? ""} চালু হয়েছে`, `${m?.name[1] ?? ""} enabled`)
+        : x(`${m?.name[0] ?? ""} বন্ধ হয়েছে`, `${m?.name[1] ?? ""} disabled`),
+    );
   };
 
   const setScope = (key: string, scope: string) => {
-    setMods((prev) =>
-      prev.map((r) => (r.key === key ? { ...r, scope } : r)),
-    );
-    setToast(x("এলাকার পরিধি আপডেট হয়েছে", "Area scope updated"));
+    patch(key, { scope }, x("এলাকার পরিধি আপডেট হয়েছে", "Area scope updated"));
   };
 
   return (
@@ -55,11 +126,15 @@ export default function AdminModules() {
         )}
       />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {mods.map((m) => (
-          <ModuleCard key={m.key} mod={m} onToggle={setOn} onScope={setScope} />
-        ))}
-      </div>
+      {loading ? (
+        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {mods.map((m) => (
+            <ModuleCard key={m.key} mod={m} onToggle={setOn} onScope={setScope} />
+          ))}
+        </div>
+      )}
 
       <div className="mt-4">
         <Banner t="info" icon="Info">
@@ -70,28 +145,9 @@ export default function AdminModules() {
         </Banner>
       </div>
 
-      <div className="mt-4 flex gap-2">
-        <Btn
-          v="secondary"
-          icon="RotateCcw"
-          onClick={() => {
-            setMods(INIT);
-            setToast(x("ডিফল্টে ফেরানো হয়েছে", "Reset to defaults"));
-          }}
-        >
-          {x("ডিফল্টে ফেরান", "Reset")}
-        </Btn>
-        <Btn onClick={() => setToast(x("সংরক্ষিত", "Saved"))}>
-          {x("সংরক্ষণ", "Save")}
-        </Btn>
-      </div>
-
       {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
+        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
+          <Toast>{toast}</Toast>
         </div>
       )}
     </div>

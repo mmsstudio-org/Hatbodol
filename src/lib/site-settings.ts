@@ -111,21 +111,29 @@ export async function isPhoneVerificationRequired(): Promise<boolean> {
   );
 }
 
-/** Write one setting value (upsert) and purge the settings cache. */
+/** Write one setting value (upsert) and purge the settings cache.
+ *  Pass isSecret to mark the row secret (stored encrypted by the
+ *  caller for secret values). */
 export async function setSettingValue(
   segment: SettingSegment,
   key: string,
   value: unknown,
   updatedById?: string | null,
+  isSecret?: boolean,
 ): Promise<void> {
   await db.siteSetting.upsert({
     where: { segment_key: { segment, key } },
-    update: { value: value as never, updatedById: updatedById ?? null },
+    update: {
+      value: value as never,
+      updatedById: updatedById ?? null,
+      ...(isSecret !== undefined ? { isSecret } : {}),
+    },
     create: {
       segment,
       key,
       value: value as never,
       updatedById: updatedById ?? null,
+      ...(isSecret !== undefined ? { isSecret } : {}),
     },
   });
   purgeSettingsCache();

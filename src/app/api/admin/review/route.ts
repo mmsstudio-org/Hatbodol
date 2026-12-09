@@ -1,0 +1,133 @@
+// HatBodol — admin review queue.
+// GET /api/admin/review?page=1&perPage=10 — listings with status
+//   REVIEW, oldest first, with seller, category, area and cover.
+// POST /api/admin/review/bulk { ids, action: "approve" } — bulk
+//   approve, used by the queue's bulk button.
+
+import { adminSession, pageParams } from "@/lib/admin-guard";
+import db from "@/lib/db";
+
+const sellerSelect = {
+  id: true,
+  firstName: true,
+  name: true,
+  verificationLevel: true,
+  confirmedDeals: true,
+};
+
+function toQueueItem(row: {
+  id: string;
+  slug: string;
+  title: string;
+  author: string;
+  price: number;
+  originalPrice: number | null;
+  description: string;
+  flagReasons: string[];
+  reportCount: number;
+  createdAt: Date;
+  category: { key: string; labelBn: string; labelEn: string };
+  area: { nameBn: string; nameEn: string };
+  seller: {
+    id: string;
+    firstName: string | null;
+    name: string | null;
+    verificationLevel: string;
+    confirmedDeals: number;
+  };
+  images: { url: string }[];
+}) {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    author: row.author,
+    price: row.price,
+    originalPrice: row.originalPrice,
+    description: row.description,
+    flagReasons: row.flagReasons,
+    reportCount: row.reportCount,
+    createdAt: row.createdAt.toISOString(),
+    categoryKey: row.category.key,
+    categoryBn: row.category.labelBn,
+    categoryEn: row.category.labelEn,
+    areaBn: row.area.nameBn,
+    areaEn: row.area.nameEn,
+    sellerId: row.seller.id,
+    sellerName: row.seller.firstName || row.seller.name || "",
+    sellerLevel: row.seller.verificationLevel,
+    sellerDeals: row.seller.confirmedDeals,
+    coverUrl: row.images[0]?.url ?? null,
+  };
+}
+
+export async function GET(request: Request) {
+  const gate = await adminSession();
+  if (!gate.ok) return gate.response;
+  const { page, perPage } = pageParams(request, 10);
+  const where = { status: "REVIEW" as never };
+  const [items, total] = await Promise.all([
+    db.listing.findMany({
+      where,
+      include: {
+        category: true,
+        area: true,
+        seller: { select: sellerSelect },
+        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      },
+      orderBy: { createdAt: "asc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.listing.count({ where }),
+  ]);
+  return Response.json({
+    items: (items as never[]).map((r) =>
+      toQueueItem(r as never as Parameters<typeof toQueueItem>[0]),
+    ),
+    total,
+    page,
+    perPage,
+    totalPages: Math.max(1, Math.ceil(total / perPage)),
+  });
+}
+
+export async function POST(request: Request) {
+  const gate = await adminSession();
+  if (!gate.ok) return gate.response;
+  let body: { ids?: unknown; action?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  if (body.action !== "approve" || !Array.isArray(body.ids)) {
+    return Response.json(
+      { error: "ids array and action approve are required" },
+      { status: 400 },
+    );
+  }
+  const ids = (body.ids as unknown[]).filter(
+    (v): v is string => typeof v === "string",
+  );
+  if (ids.length === 0 || ids.length > 50) {
+    return Response.json(
+      { error: "ids must hold 1 to 50 items" },
+      { status: 400 },
+    );
+  }
+  const approved = await db.listing.updateMany({
+    where: { id: { in: ids }, status: "REVIEW" },
+    data: { status: "ACTIVE", publishedAt: new Date() },
+  });
+  await db.auditLog.create({
+    data: {
+      actorId: gate.session.user.id,
+      action: "listing.approve.bulk",
+      entityType: "Listing",
+      entityId: null,
+      details: { ids, approved: approved.count },
+    },
+  });
+  return Response.json({ approved: approved.count });
+}

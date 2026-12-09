@@ -1,57 +1,67 @@
+// HatBodol — one review queue card, real listing data.
+// Cover photo wins; without one, the generated book cover shows.
+
 "use client";
 
+import Link from "next/link";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Badge, Banner, Book, Btn, Icon, Verif, type Listing } from "@/components/ui";
+import { Badge, Btn, BookCover, Icon, Verif } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
-
-export interface QueueItem {
-  id: string;
-  listingId: string;
-  seller: [string, string];
-  level: 0 | 1 | 2;
-  flag: [string, string];
-}
+import type { QueueItem } from "./AdminReview";
 
 export default function ReviewCard({
   item,
-  listing,
   checked,
   onToggle,
   onApprove,
-  onEdit,
   onReject,
 }: {
   item: QueueItem;
-  listing: Listing;
   checked: boolean;
   onToggle: (id: string) => void;
   onApprove: (id: string) => void;
-  onEdit: (id: string) => void;
   onReject: (id: string) => void;
 }) {
   const x = useT2();
   const lang = useLang();
+  const level = item.sellerLevel === "L2" ? 2 : item.sellerLevel === "L1" ? 1 : 0;
 
   return (
     <Card className="grid gap-3">
       <div className="flex gap-3">
         <div className="w-20 h-16 rounded overflow-hidden shrink-0">
-          <Book title="" i={listing.i} small />
+          {item.coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={item.coverUrl} alt={item.title} className="w-full h-full object-cover" />
+          ) : (
+            <BookCover title={item.title} author={item.author} small />
+          )}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="font-semibold text-[15px] line-clamp-1">
-            {listing.t}
-          </div>
+          <Link
+            href={`/listing/${item.slug}`}
+            target="_blank"
+            className="font-semibold text-[15px] line-clamp-1 hover:underline"
+          >
+            {item.title}
+          </Link>
           <div className="text-[13px] text-muted flex items-center gap-2 flex-wrap">
-            {x(item.seller[0], item.seller[1])} · ৳
-            {lang === "bn" ? num(listing.p, "bn") : listing.p} ·{" "}
-            {x(listing.area[0], listing.area[1])}
+            {item.sellerName} · ৳
+            {lang === "bn" ? num(item.price, "bn") : item.price} ·{" "}
+            {x(item.areaBn, item.areaEn)}
           </div>
           <div className="flex gap-1.5 mt-1 flex-wrap">
-            <Verif lv={item.level} />
-            <Badge t={item.level === 2 ? "ok" : "warn"} icon="Flag">
-              {x(item.flag[0], item.flag[1])}
+            <Verif lv={level as 0 | 1 | 2} />
+            <Badge t={level === 2 ? "ok" : "warn"} icon="Flag">
+              {level === 2
+                ? x("বিশ্বস্ত বিক্রেতা", "Trusted seller")
+                : x("নতুন বিক্রেতা", "New seller")}
             </Badge>
+            {item.reportCount > 0 && (
+              <Badge t="bad">
+                {x(`${item.reportCount}টি রিপোর্ট`, `${item.reportCount} reports`)}
+              </Badge>
+            )}
           </div>
         </div>
         <button
@@ -68,28 +78,17 @@ export default function ReviewCard({
         </button>
       </div>
 
-      <Banner t={item.level === 2 ? "ok" : "warn"} icon={item.level === 2 ? "CircleCheck" : "TriangleAlert"}>
-        {item.level === 2
-          ? x(
-              "বিশ্বস্ত বিক্রেতা; দ্রুত অনুমোদন করা যায়।",
-              "Trusted seller; safe to approve quickly.",
-            )
-          : x(
-              "দাম গড়ের চেয়ে কম। অনুমোদনের আগে যাচাই করুন।",
-              "Price is below average. Verify before approving.",
-            )}
-      </Banner>
+      <p className="text-[13px] text-muted line-clamp-2">{item.description}</p>
+
+      {item.flagReasons.length > 0 && (
+        <div className="text-[13px] bg-surface2 rounded p-2">
+          {x("ফ্ল্যাগ", "Flags")}: {item.flagReasons.join(", ")}
+        </div>
+      )}
 
       <div className="flex gap-2">
-        <Btn
-          size="sm"
-          icon="Check"
-          onClick={() => onApprove(item.id)}
-        >
+        <Btn size="sm" icon="Check" onClick={() => onApprove(item.id)}>
           {x("অনুমোদন", "Approve")}
-        </Btn>
-        <Btn size="sm" v="secondary" onClick={() => onEdit(item.id)}>
-          {x("সম্পাদনা অনুরোধ", "Request edit")}
         </Btn>
         <Btn size="sm" v="danger" onClick={() => onReject(item.id)}>
           {x("প্রত্যাখ্যান", "Reject")}

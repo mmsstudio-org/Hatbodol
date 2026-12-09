@@ -33,7 +33,7 @@ import ListingGallery from "./ListingGallery";
 import ListingSpecs from "./ListingSpecs";
 import SellerCard from "./SellerCard";
 import ProposalModal from "./ProposalModal";
-import ReportModal from "./ReportModal";
+import ReportModal, { REPORT_REASONS } from "./ReportModal";
 import SimilarListings from "./SimilarListings";
 
 export default function ListingDetail({ id }: { id: string }) {
@@ -57,6 +57,8 @@ export default function ListingDetail({ id }: { id: string }) {
   const [sending, setSending] = useState(false);
   const [proposalError, setProposalError] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState(0);
+  const [reportDetails, setReportDetails] = useState("");
+  const [reporting, setReporting] = useState(false);
   const [acting, setActing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -132,8 +134,31 @@ export default function ListingDetail({ id }: { id: string }) {
   };
 
   const submitReport = () => {
-    setModal(null);
-    setToast(x("রিপোর্ট জমা হয়েছে", "Report submitted"));
+    if (!detail || reporting) return;
+    setReporting(true);
+    fetch("/api/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        listingId: detail.id,
+        reason: REPORT_REASONS[reportReason] ?? "other",
+        details: reportDetails.trim() || undefined,
+      }),
+    })
+      .then((res) => {
+        if (res.status === 401) {
+          router.push("/login");
+          return;
+        }
+        if (!res.ok) throw new Error("report failed");
+        setModal(null);
+        setReportDetails("");
+        setToast(x("রিপোর্ট জমা হয়েছে", "Report submitted"));
+      })
+      .catch(() =>
+        setToast(x("রিপোর্ট জমা হয়নি। আবার চেষ্টা করুন।", "Report failed. Try again.")),
+      )
+      .finally(() => setReporting(false));
   };
 
   const actOnListing = (action: "sold" | "release" | "reactivate") => {
@@ -574,6 +599,8 @@ export default function ListingDetail({ id }: { id: string }) {
         <ReportModal
           reportReason={reportReason}
           setReportReason={setReportReason}
+          reportDetails={reportDetails}
+          setReportDetails={setReportDetails}
           onClose={() => setModal(null)}
           onSubmit={submitReport}
         />

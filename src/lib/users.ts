@@ -6,16 +6,31 @@
 import db from "@/lib/db";
 import type { AppRole } from "@/lib/permissions";
 
-export async function searchUsers(query: string, page = 1, perPage = 20) {
-  const where = query
+export type UserFilter = "all" | "l0" | "l1" | "l2" | "suspended" | "admin";
+
+export async function searchUsers(
+  query: string,
+  page = 1,
+  perPage = 20,
+  filter: UserFilter = "all",
+) {
+  const q = query.trim();
+  const where: Record<string, unknown> = q
     ? {
         OR: [
-          { name: { contains: query, mode: "insensitive" } },
-          { email: { contains: query, mode: "insensitive" } },
-          { phone: { contains: query, mode: "insensitive" } },
+          { name: { contains: q, mode: "insensitive" } },
+          { email: { contains: q, mode: "insensitive" } },
+          { phone: { contains: q, mode: "insensitive" } },
         ],
       }
     : {};
+  if (filter === "l0" || filter === "l1" || filter === "l2") {
+    where.verificationLevel = filter.toUpperCase();
+  } else if (filter === "suspended") {
+    where.suspended = true;
+  } else if (filter === "admin") {
+    where.role = { in: ["ADMIN", "SUPER_ADMIN"] };
+  }
   const [items, total] = await Promise.all([
     db.user.findMany({
       where,
@@ -25,11 +40,13 @@ export async function searchUsers(query: string, page = 1, perPage = 20) {
         firstName: true,
         email: true,
         phone: true,
+        phoneVerifiedAt: true,
         role: true,
         verificationLevel: true,
         confirmedDeals: true,
         suspended: true,
         createdAt: true,
+        area: { select: { nameBn: true, nameEn: true } },
         _count: { select: { listings: true, proposals: true } },
       },
       orderBy: { createdAt: "desc" },

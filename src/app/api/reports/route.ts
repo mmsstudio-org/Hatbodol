@@ -1,0 +1,102 @@
+// HatBodol — report submission.
+// POST /api/reports { listingId?, targetUserId?, reason, details? }
+//   Signed-in users only. Exactly one target: a listing, or a user
+//   (phone_misuse reports target a user). Reason is a short key such
+//   as suspicious_price, fake_book, safety_issue or phone_misuse.
+//   Filing a report on a listing bumps its reportCount.
+
+import { auth } from "@/auth";
+import db from "@/lib/db";
+
+const REASONS = [
+  "suspicious_price",
+  "phone_or_address",
+  "fake_book",
+  "safety_issue",
+  "phone_misuse",
+  "other",
+] as const;
+
+export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  let body: {
+    listingId?: unknown;
+    targetUserId?: unknown;
+    reason?: unknown;
+    details?: unknown;
+  };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const listingId = typeof body.listingId === "string" ? body.listingId : null;
+  const targetUserId =
+    typeof body.targetUserId === "string" ? body.targetUserId : null;
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  const details = typeof body.details === "string" ? body.details.trim() : "";
+  if (!listingId && !targetUserId) {
+    return Response.json(
+      { error: "listingId or targetUserId is required" },
+      { status: 400 },
+    );
+  }
+  if (listingId && targetUserId) {
+    return Response.json(
+      { error: "report one target only" },
+      { status: 400 },
+    );
+  }
+  if (!REASONS.includes(reason as (typeof REASONS)[number])) {
+    return Response.json({ error: "invalid reason" }, { status: 400 });
+  }
+  if (details.length > 1000) {
+    return Response.json({ error: "details too long" }, { status: 400 });
+  }
+  if (listingId) {
+    const listing = await db.listing.findUnique({
+      where: { id: listingId },
+      select: { id: true },
+    });
+    if (!listing) {
+      return Response.json({ error: "listing not found" }, { status: 404 });
+    }
+  }
+  if (targetUserId) {
+    if (targetUserId === session.user.id) {
+      return Response.json(
+        { error: "you cannot report yourself" },
+        { status: 400 },
+      );
+    }
+    const target = await db.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true },
+    });
+    if (!target) {
+      return Response.json({ error: "user not found" }, { status: 404 });
+    }
+  }
+  const report = await db.report.create({
+    data: {
+      reporterId: session.user.id,
+      listingId,
+      targetUserId,
+      reason,
+      details: details || null,
+      priority: reason === "safety_issue" ? "URGENT" : "NORMAL",
+    },
+  });
+  if (listingId) {
+    await db.listing
+      .update({
+        where: { id: listingId },
+        data: { reportCount: { increment: 1 } },
+      })
+      .catch(() => undefined);
+  }
+  return Response.json({ ok: true, id: report.id }, { status: 201 });
+}

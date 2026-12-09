@@ -16,16 +16,17 @@ export const ADMIN_NAV: {
   superOnly?: boolean;
 }[] = [
   { href: "/admin", icon: "LayoutDashboard", label: ["ড্যাশবোর্ড", "Dashboard"] },
-  { href: "/admin/review", icon: "ClipboardCheck", label: ["পর্যালোচনা", "Review"], badge: 4 },
-  { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"], badge: 2 },
+  { href: "/admin/review", icon: "ClipboardCheck", label: ["পর্যালোচনা", "Review"] },
+  { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"] },
   { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"] },
   { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"] },
   { href: "/admin/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"] },
-  { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"], badge: 3 },
+  { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"] },
   { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"] },
   { href: "/admin/modules", icon: "ToggleRight", label: ["মডিউল", "Modules"] },
   { href: "/admin/areas", icon: "MapPinned", label: ["এলাকা", "Areas"] },
   { href: "/admin/mcp-keys", icon: "KeyRound", label: ["MCP Keys", "MCP Keys"], superOnly: true },
+  { href: "/admin/settings", icon: "Settings", label: ["সাইট সেটিংস", "Site Settings"], superOnly: true },
   { href: "/admin/audit", icon: "ScrollText", label: ["অডিট লগ", "Audit Log"] },
 ];
 

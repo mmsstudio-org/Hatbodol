@@ -1,24 +1,83 @@
+// HatBodol — donation verification, wired to the real database.
+// Pending donations first; verify stamps verifiedAt and notifies
+// the donor. The public meter reads the monthly cost setting and
+// this month's verified total; publishing saves the monthly cost.
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
-import { Badge, Icon } from "@/components/ui";
+import { Chip, Pagination, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
-import DonationRow, { type Donation } from "./DonationRow";
+import DonationRow from "./DonationRow";
 import PublicMeter from "./PublicMeter";
 
-const DONATIONS: Donation[] = [
-  { id: "d1", sender: "01711-223344", trx: "9H4K2LMQ1A", amount: 50, time: ["১০ মিনিট", "10 min"], status: "pending" },
-  { id: "d2", sender: "01811-556677", trx: "7Q2W8ZXN3B", amount: 100, time: ["২ ঘণ্টা", "2 hours"], status: "pending" },
-  { id: "d3", sender: "01911-889900", trx: "3M5T6VBN8C", amount: 20, time: ["১ দিন", "1 day"], status: "pending" },
-];
+export interface DonationItem {
+  id: string;
+  senderName: string | null;
+  senderNumber: string;
+  trxId: string;
+  amount: number;
+  status: string;
+  note: string | null;
+  createdAt: string;
+  verifiedAt: string | null;
+  donorName: string | null;
+  verifiedByName: string | null;
+}
+
+const PER_PAGE = 10;
 
 export default function AdminDonations() {
   const x = useT2();
-  const [items, setItems] = useState(DONATIONS);
-  const [cost, setCost] = useState("1200");
-  const [collected, setCollected] = useState("450");
+  const [items, setItems] = useState<DonationItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [cost, setCost] = useState("1200");
+  const [collected, setCollected] = useState(0);
+
+  const statusParam =
+    statusFilter === 0 ? "all" : statusFilter === 1 ? "PENDING" : statusFilter === 2 ? "VERIFIED" : "REJECTED";
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/admin/donations?status=${statusParam}&page=${page}&perPage=${PER_PAGE}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("load failed");
+        return res.json();
+      })
+      .then((d) => {
+        if (cancelled) return;
+        const data = d as {
+          items: DonationItem[];
+          total: number;
+          totalPages: number;
+          collectedThisMonth: number;
+          monthlyCost: number;
+        };
+        setItems(data.items);
+        setTotal(data.total);
+        setTotalPages(data.totalPages);
+        setCollected(data.collectedThisMonth);
+        setCost(String(data.monthlyCost));
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setItems([]);
+        setTotal(0);
+        setTotalPages(1);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [statusParam, page, refreshKey]);
 
   useEffect(() => {
     if (!toast) return;
@@ -26,20 +85,53 @@ export default function AdminDonations() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const setStatus = (id: string, status: Donation["status"], msg: string) => {
-    setItems((prev) => prev.map((d) => (d.id === id ? { ...d, status } : d)));
-    setToast(msg);
+  const reload = () => {
+    setLoading(true);
+    setRefreshKey((k) => k + 1);
   };
 
-  const verify = (id: string) =>
-    setStatus(id, "verified", x("যাচাইকৃত", "Verified"));
-  const reject = (id: string) =>
-    setStatus(id, "rejected", x("বাতিল", "Rejected"));
+  const setStatus = (id: string, status: "VERIFIED" | "REJECTED") => {
+    fetch(`/api/admin/donations/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("verify failed");
+        setToast(
+          status === "VERIFIED"
+            ? x("যাচাইকৃত", "Verified")
+            : x("বাতিল", "Rejected"),
+        );
+        reload();
+      })
+      .catch(() =>
+        setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")),
+      );
+  };
+
+  const publishCost = () => {
+    const n = Number(cost);
+    if (!Number.isInteger(n) || n < 0) {
+      setToast(x("সঠিক অঙ্ক দিন।", "Enter a valid amount."));
+      return;
+    }
+    fetch("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ segment: "BASIC", key: "monthly_cost_bdt", value: n }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("save failed");
+        setToast(x("প্রকাশ করা হয়েছে", "Published"));
+      })
+      .catch(() =>
+        setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")),
+      );
+  };
 
   const c = Number(cost) || 0;
-  const p = Number(collected) || 0;
-  const pct = c > 0 ? Math.min(100, Math.round((p / c) * 100)) : 0;
-  const pending = items.filter((d) => d.status === "pending");
+  const pct = c > 0 ? Math.min(100, Math.round((collected / c) * 100)) : 0;
 
   return (
     <div>
@@ -48,66 +140,68 @@ export default function AdminDonations() {
         sub={x("বিকাশ ট্রানজেকশন যাচাই করুন", "Verify bKash transactions")}
       />
 
+      <div className="flex gap-2 flex-wrap mb-4">
+        {[x("সব", "All"), x("অপেক্ষমাণ", "Pending"), x("যাচাইকৃত", "Verified"), x("বাতিল", "Rejected")].map(
+          (label, i) => (
+            <Chip
+              key={label}
+              on={statusFilter === i}
+              onClick={() => {
+                setLoading(true);
+                setStatusFilter(i);
+                setPage(1);
+              }}
+            >
+              {label}
+            </Chip>
+          ),
+        )}
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-        <div className="grid gap-3">
-          {pending.length === 0 ? (
+        <div className="grid gap-3 content-start">
+          {loading ? (
+            <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+          ) : items.length === 0 ? (
             <Card className="text-center py-10 text-muted">
-              {x("কোনো অপেক্ষমাণ অনুদান নেই", "No pending donations")}
+              {x("কোনো অনুদান নেই", "No donations")}
             </Card>
           ) : (
-            pending.map((d) => (
+            items.map((d) => (
               <DonationRow
                 key={d.id}
                 donation={d}
-                onVerify={verify}
-                onReject={reject}
+                onVerify={(id) => setStatus(id, "VERIFIED")}
+                onReject={(id) => setStatus(id, "REJECTED")}
               />
             ))
           )}
-
-          <Card className="grid gap-2">
-            <div className="text-[13px] font-medium">
-              {x("সাম্প্রতিক যাচাই", "Recently verified")}
-            </div>
-            {items.filter((d) => d.status !== "pending").length === 0 ? (
-              <div className="text-[13px] text-muted">
-                {x("এখনো কিছু নেই।", "Nothing yet.")}
-              </div>
-            ) : (
-              items
-                .filter((d) => d.status !== "pending")
-                .map((d) => (
-                  <div key={d.id} className="flex justify-between items-center">
-                    <span className="font-mono text-[13px]">{d.trx}</span>
-                    {d.status === "verified" ? (
-                      <Badge t="ok" icon="Check">
-                        {x("যাচাইকৃত", "Verified")}
-                      </Badge>
-                    ) : (
-                      <Badge t="mute">{x("বাতিল", "Rejected")}</Badge>
-                    )}
-                  </div>
-                ))
-            )}
-          </Card>
+          <div className="mt-1">
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              perPage={PER_PAGE}
+              onChange={(p) => {
+                setLoading(true);
+                setPage(p);
+              }}
+            />
+          </div>
         </div>
 
         <PublicMeter
           cost={cost}
-          collected={collected}
+          collected={String(collected)}
           pct={pct}
           onCostChange={setCost}
-          onCollectedChange={setCollected}
-          onPublish={() => setToast(x("প্রকাশ করা হয়েছে", "Published"))}
+          onPublish={publishCost}
         />
       </div>
 
       {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
+        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
+          <Toast>{toast}</Toast>
         </div>
       )}
     </div>

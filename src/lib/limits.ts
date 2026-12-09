@@ -8,6 +8,17 @@ import db from "@/lib/db";
 
 export const TRUSTED_DEALS = 2;
 
+/** Trusted threshold, read from LimitConfig (Admin > Limits edits
+ *  it). Falls back to TRUSTED_DEALS when the row is missing. */
+export async function getTrustedDeals(): Promise<number> {
+  const row = await db.limitConfig.findUnique({
+    where: { key: "active_listings" },
+  });
+  const rule = (row as { promotionRule: string | null } | null)?.promotionRule;
+  const m = (rule ?? "").match(/(\d+)/);
+  return m ? Number(m[1]) : TRUSTED_DEALS;
+}
+
 export async function getLimit(key: string): Promise<{
   newUserValue: number;
   trustedUserValue: number;
@@ -33,7 +44,8 @@ export async function getUserLimit(
   }
   const limit = await getLimit(key);
   if (!limit) return null;
-  return u.confirmedDeals >= TRUSTED_DEALS
+  const trustedDeals = await getTrustedDeals();
+  return u.confirmedDeals >= trustedDeals
     ? limit.trustedUserValue
     : limit.newUserValue;
 }
