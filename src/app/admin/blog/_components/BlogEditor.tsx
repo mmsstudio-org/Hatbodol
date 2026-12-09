@@ -9,7 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
-import { useT2 } from "@/lib/i18n";
+import { num, useLang, useT2 } from "@/lib/i18n";
+import { BLOG_LIMITS } from "@/lib/field-limits";
 import { Btn, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import RichTextEditor from "./RichTextEditor";
@@ -28,6 +29,7 @@ const EMPTY_DOC = {
 
 export default function BlogEditor({ postId }: { postId?: string }) {
   const x = useT2();
+  const lang = useLang();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [titleBn, setTitleBn] = useState("");
@@ -92,7 +94,14 @@ export default function BlogEditor({ postId }: { postId?: string }) {
     .split(",")
     .map((t) => t.trim())
     .filter(Boolean)
-    .slice(0, 10);
+    .slice(0, BLOG_LIMITS.maxTags);
+
+  /** Live "১২/২০০" counter under a limited field. */
+  const counter = (text: string, limit: number) => (
+    <span className="text-[12px] text-muted text-right">
+      {num(text.length, lang)}/{num(limit, lang)}
+    </span>
+  );
 
   const saveMutation = useMutation({
     mutationFn: (payload: {
@@ -235,30 +244,46 @@ export default function BlogEditor({ postId }: { postId?: string }) {
         <Card className="grid gap-3">
           <label className="grid gap-1">
             <span className={labelCls}>{x("শিরোনাম (বাংলা)", "Title (Bangla)")} *</span>
-            <input value={titleBn} onChange={(e) => setTitleBn(e.target.value)} className={inputCls} />
+            <input
+              value={titleBn}
+              maxLength={BLOG_LIMITS.titleBn}
+              onChange={(e) => setTitleBn(e.target.value)}
+              className={inputCls}
+            />
+            {counter(titleBn, BLOG_LIMITS.titleBn)}
           </label>
           <label className="grid gap-1">
             <span className={labelCls}>{x("শিরোনাম (ইংরেজি, ঐচ্ছিক)", "Title (English, optional)")}</span>
-            <input value={titleEn} onChange={(e) => setTitleEn(e.target.value)} className={inputCls} />
+            <input
+              value={titleEn}
+              maxLength={BLOG_LIMITS.titleEn}
+              onChange={(e) => setTitleEn(e.target.value)}
+              className={inputCls}
+            />
+            {counter(titleEn, BLOG_LIMITS.titleEn)}
           </label>
           <label className="grid gap-1">
             <span className={labelCls}>{x("সংক্ষিপ্ত বিবরণ", "Excerpt")} *</span>
             <textarea
               value={excerpt}
+              maxLength={BLOG_LIMITS.excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
               rows={3}
               className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent resize-y"
             />
+            {counter(excerpt, BLOG_LIMITS.excerpt)}
           </label>
           <div className="grid sm:grid-cols-2 gap-3">
             <label className="grid gap-1">
               <span className={labelCls}>{x("বিভাগ", "Category")} *</span>
               <input
                 value={category}
+                maxLength={BLOG_LIMITS.category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder={x("যেমন: নিরাপত্তা, গাইড", "e.g. Safety, Guide")}
                 className={inputCls}
               />
+              {counter(category, BLOG_LIMITS.category)}
             </label>
             <label className="grid gap-1">
               <span className={labelCls}>{x("ট্যাগ (কমা দিয়ে আলাদা করুন)", "Tags (comma separated)")}</span>
@@ -268,6 +293,10 @@ export default function BlogEditor({ postId }: { postId?: string }) {
                 placeholder={x("যেমন: বই, ময়মনসিংহ", "e.g. books, Mymensingh")}
                 className={inputCls}
               />
+              <span className="text-[12px] text-muted text-right">
+                {num(tags.length, lang)}/{num(BLOG_LIMITS.maxTags, lang)}{" "}
+                {x("ট্যাগ", "tags")}
+              </span>
             </label>
           </div>
         </Card>
@@ -304,6 +333,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
             />
             <input
               value={driveInput}
+              maxLength={BLOG_LIMITS.coverImageUrl}
               onChange={(e) => setDriveInput(e.target.value)}
               placeholder={x("Google Drive লিংক", "Google Drive link")}
               className="flex-1 min-w-52 h-10 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent"

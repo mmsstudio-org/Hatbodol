@@ -10,6 +10,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import db from "@/lib/db";
 import {
+  BLOG_LIMITS,
+  validateBlogFields,
+} from "@/lib/field-limits";
+import {
   blogSlug,
   isValidTiptapDoc,
   toBlogCard,
@@ -240,36 +244,47 @@ export function createMcpServer(keyName: string): McpServer {
     },
     async ({ titleBn, titleEn, excerpt, content, category, tags, coverImageUrl, slug, status }) => {
       try {
-        const cleanTitle = titleBn.trim().slice(0, 200);
+        // Over-limit values are rejected with a clear error, never
+        // silently truncated (same limits as the admin blog API).
+        const limitError = validateBlogFields({
+          titleBn,
+          titleEn,
+          excerpt,
+          category,
+          tags,
+          coverImageUrl,
+        });
+        if (limitError) return err(limitError);
+        const cleanTitle = titleBn.trim();
         if (!cleanTitle) return err("titleBn is required");
-        const cleanExcerpt = excerpt.trim().slice(0, 500);
+        const cleanExcerpt = excerpt.trim();
         if (!cleanExcerpt) return err("excerpt is required");
-        const cleanCategory = category.trim().slice(0, 60);
+        const cleanCategory = category.trim();
         if (!cleanCategory) return err("category is required");
         if (!isValidTiptapDoc(content)) {
           return err("content must be a Tiptap document: { type: 'doc', content: [...] }");
         }
         const cleanTags = (tags ?? [])
-          .map((t) => t.trim().slice(0, 40))
+          .map((t) => t.trim())
           .filter(Boolean)
-          .slice(0, 10);
+          .slice(0, BLOG_LIMITS.maxTags);
         const cleanCover =
           coverImageUrl && /^https?:\/\//.test(coverImageUrl.trim())
-            ? coverImageUrl.trim().slice(0, 1000)
+            ? coverImageUrl.trim()
             : null;
         const authorId = await mcpBlogAuthorId();
         if (!authorId) {
           return err("No Super Admin user exists yet; sign in once so a post has an author");
         }
         const base = slug?.trim()
-          ? slug.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "blog-post"
+          ? slug.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, BLOG_LIMITS.slug) || "blog-post"
           : blogSlug(cleanTitle, titleEn?.trim() || null);
         const finalSlug = await uniqueBlogSlug(base);
         const created = (await db.blogPost.create({
           data: {
             slug: finalSlug,
             titleBn: cleanTitle,
-            titleEn: titleEn?.trim().slice(0, 200) || null,
+            titleEn: titleEn?.trim() || null,
             excerpt: cleanExcerpt,
             content: content as never,
             coverImageUrl: cleanCover,

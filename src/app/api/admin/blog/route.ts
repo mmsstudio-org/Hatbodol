@@ -6,6 +6,7 @@
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { BLOG_LIMITS, validateBlogFields } from "@/lib/field-limits";
 import {
   blogSlug,
   isValidTiptapDoc,
@@ -17,13 +18,13 @@ function err(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
 
-function str(body: Record<string, unknown>, key: string, max = 0): string {
+function str(body: Record<string, unknown>, key: string): string {
   const v = typeof body[key] === "string" ? body[key].trim() : "";
-  return max > 0 ? v.slice(0, max) : v;
+  return v;
 }
 
 function optUrl(body: Record<string, unknown>, key: string): string | null {
-  const v = str(body, key, 1000);
+  const v = str(body, key);
   if (!v) return null;
   if (!/^https?:\/\//.test(v)) return null;
   return v;
@@ -33,9 +34,9 @@ function tagsOf(body: Record<string, unknown>): string[] {
   if (!Array.isArray(body.tags)) return [];
   return body.tags
     .filter((t): t is string => typeof t === "string")
-    .map((t) => t.trim().slice(0, 40))
+    .map((t) => t.trim())
     .filter(Boolean)
-    .slice(0, 10);
+    .slice(0, BLOG_LIMITS.maxTags);
 }
 
 async function uniqueSlug(base: string, excludeId?: string): Promise<string> {
@@ -97,10 +98,12 @@ export async function POST(request: Request) {
   } catch {
     return err("Invalid JSON", 400);
   }
-  const titleBn = str(body, "titleBn", 200);
-  const titleEn = str(body, "titleEn", 200) || null;
-  const excerpt = str(body, "excerpt", 500);
-  const category = str(body, "category", 60);
+  const limitError = validateBlogFields(body);
+  if (limitError) return err(limitError, 400);
+  const titleBn = str(body, "titleBn");
+  const titleEn = str(body, "titleEn") || null;
+  const excerpt = str(body, "excerpt");
+  const category = str(body, "category");
   const coverImageUrl = optUrl(body, "coverImageUrl");
   const tags = tagsOf(body);
   if (!titleBn) return err("Title (Bangla) is required", 400);

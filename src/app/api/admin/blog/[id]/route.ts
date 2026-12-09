@@ -7,6 +7,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { BLOG_LIMITS, validateBlogFields } from "@/lib/field-limits";
 import { requireTotpWindow } from "@/lib/totp";
 import {
   blogSlug,
@@ -19,9 +20,9 @@ function err(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
 
-function str(body: Record<string, unknown>, key: string, max = 0): string {
+function str(body: Record<string, unknown>, key: string): string {
   const v = typeof body[key] === "string" ? body[key].trim() : "";
-  return max > 0 ? v.slice(0, max) : v;
+  return v;
 }
 
 async function uniqueSlug(base: string, excludeId: string): Promise<string> {
@@ -73,6 +74,11 @@ export async function PATCH(
   }
   const actorId = gate.session.user.id;
 
+  // Over-limit field values are rejected with a clear error, never
+  // silently truncated (see src/lib/field-limits.ts).
+  const limitError = validateBlogFields(body);
+  if (limitError) return err(limitError, 400);
+
   if (body.action === "publish") {
     if (post.status === "PUBLISHED") {
       return Response.json({ ok: true, item: toBlogCard(post) });
@@ -119,23 +125,23 @@ export async function PATCH(
 
   const data: Record<string, unknown> = {};
   if (typeof body.titleBn === "string") {
-    const titleBn = str(body, "titleBn", 200);
+    const titleBn = str(body, "titleBn");
     if (!titleBn) return err("Title (Bangla) is required", 400);
     data.titleBn = titleBn;
     const titleEn =
-      typeof body.titleEn === "string" ? str(body, "titleEn", 200) || null : post.titleEn;
+      typeof body.titleEn === "string" ? str(body, "titleEn") || null : post.titleEn;
     data.titleEn = titleEn;
     data.slug = await uniqueSlug(blogSlug(titleBn, titleEn), id);
   } else if (typeof body.titleEn === "string") {
-    data.titleEn = str(body, "titleEn", 200) || null;
+    data.titleEn = str(body, "titleEn") || null;
   }
   if (typeof body.excerpt === "string") {
-    const excerpt = str(body, "excerpt", 500);
+    const excerpt = str(body, "excerpt");
     if (!excerpt) return err("Excerpt is required", 400);
     data.excerpt = excerpt;
   }
   if (typeof body.category === "string") {
-    const category = str(body, "category", 60);
+    const category = str(body, "category");
     if (!category) return err("Category is required", 400);
     data.category = category;
   }
@@ -146,15 +152,15 @@ export async function PATCH(
     data.content = body.content as never;
   }
   if (typeof body.coverImageUrl === "string") {
-    const v = str(body, "coverImageUrl", 1000);
+    const v = str(body, "coverImageUrl");
     data.coverImageUrl = v && /^https?:\/\//.test(v) ? v : null;
   }
   if (Array.isArray(body.tags)) {
     data.tags = body.tags
       .filter((t): t is string => typeof t === "string")
-      .map((t) => t.trim().slice(0, 40))
+      .map((t) => t.trim())
       .filter(Boolean)
-      .slice(0, 10);
+      .slice(0, BLOG_LIMITS.maxTags);
   }
   if (Object.keys(data).length === 0) return err("nothing to update", 400);
   const updated = (await db.blogPost.update({

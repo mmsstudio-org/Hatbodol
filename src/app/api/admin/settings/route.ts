@@ -7,6 +7,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { settingLimit } from "@/lib/field-limits";
 import {
   encryptSettingValue,
   getAllSettings,
@@ -60,6 +61,18 @@ export async function PATCH(request: Request) {
   }
   const secret = isSecretKey(key);
   const value = body.value;
+  // Server-side length check from the central limits map (the form
+  // also enforces maxLength). Over-long values are rejected with a
+  // clear error, never silently truncated.
+  if (typeof value === "string") {
+    const limit = settingLimit(key);
+    if (limit !== null && value.length > limit) {
+      return Response.json(
+        { error: `${key} is too long (max ${limit} characters)` },
+        { status: 400 },
+      );
+    }
+  }
   if (secret) {
     // Empty secret input keeps the stored value (the client sends
     // the masked display value, which must never be stored).
@@ -83,9 +96,6 @@ export async function PATCH(request: Request) {
       typeof value !== "boolean"
     ) {
       return Response.json({ error: "invalid value" }, { status: 400 });
-    }
-    if (typeof value === "string" && value.length > 5000) {
-      return Response.json({ error: "value too long" }, { status: 400 });
     }
     await setSettingValue(
       expected,

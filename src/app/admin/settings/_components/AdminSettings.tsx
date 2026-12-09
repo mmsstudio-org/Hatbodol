@@ -1,16 +1,21 @@
 // HatBodol — site settings page. Super Admin only (the API
 // enforces 403 for everyone else; this page shows the same gate).
-// Two sections: BASIC (titles, taglines, hero, colours, logo and
-// favicon, support note) and TECHNICAL (bKash, Telegram, SMTP,
-// storage, upload limits, phone toggle). Secrets show masked and
-// stay unchanged when left empty. Logo / favicon upload replaces
-// the old file. Purge Cache clears the 7-day settings cache.
+// Ten section cards in a two-column grid on desktop, stacked on
+// mobile, with a sticky section index on top that smooth-scrolls
+// to each card. Save is per section. Secrets show masked and stay
+// unchanged when left empty. Logo / favicon upload replaces the
+// old file. Purge Cache clears the 7-day settings cache. Character
+// limits come from the central map in src/lib/field-limits.ts and
+// show as a live counter under each input.
+// Step 8 adds donation fields (Nagad number, payment text) to the
+// Donations card below; no donation fields are added here.
 
 "use client";
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useT2 } from "@/lib/i18n";
+import { num, useLang, useT2 } from "@/lib/i18n";
+import { settingLimit } from "@/lib/field-limits";
 import { Banner, Btn, Icon, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
@@ -19,6 +24,13 @@ interface SettingRow {
   segment: "BASIC" | "TECHNICAL";
   isSecret: boolean;
   value: string | number | boolean | null;
+}
+
+interface SettingsSection {
+  id: string;
+  titleBn: string;
+  titleEn: string;
+  keys: string[];
 }
 
 const LABELS: Record<string, [string, string]> = {
@@ -62,6 +74,95 @@ const LABELS: Record<string, [string, string]> = {
   two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
 };
 
+// Every setting key lives in exactly one card. The Donations card
+// holds the existing bKash fields plus the monthly cost and support
+// notes; Step 8 adds the Nagad number and payment text here.
+const SECTIONS: SettingsSection[] = [
+  {
+    id: "identity",
+    titleBn: "সাইট পরিচয়",
+    titleEn: "Site identity",
+    keys: ["site_title_bn", "site_title_en", "tagline_bn", "tagline_en"],
+  },
+  {
+    id: "homepage",
+    titleBn: "হোমপেজ",
+    titleEn: "Homepage",
+    keys: ["hero_headline_bn", "hero_headline_en"],
+  },
+  {
+    id: "colours",
+    titleBn: "রং",
+    titleEn: "Colours",
+    keys: ["colour_accent", "colour_bg"],
+  },
+  {
+    id: "logo",
+    titleBn: "লোগো / ফেভিকন",
+    titleEn: "Logo / Favicon",
+    keys: ["logo_url", "favicon_url"],
+  },
+  {
+    id: "donations",
+    titleBn: "ডোনেশন",
+    titleEn: "Donations",
+    keys: [
+      "bkash_number",
+      "bkash_account_name",
+      "monthly_cost_bdt",
+      "support_note_bn",
+      "support_note_en",
+    ],
+  },
+  {
+    id: "telegram",
+    titleBn: "টেলিগ্রাম",
+    titleEn: "Telegram",
+    keys: [
+      "telegram_bot_token",
+      "telegram_chat_id",
+      "telegram_channel_id",
+      "telegram_webhook_secret",
+    ],
+  },
+  {
+    id: "smtp",
+    titleBn: "SMTP",
+    titleEn: "SMTP",
+    keys: ["smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from"],
+  },
+  {
+    id: "storage",
+    titleBn: "স্টোরেজ",
+    titleEn: "Storage",
+    keys: [
+      "storage_provider",
+      "storage_endpoint",
+      "storage_region",
+      "storage_bucket",
+      "storage_access_key_id",
+      "storage_secret_access_key",
+      "storage_public_base_url",
+      "upload_max_width",
+      "upload_max_height",
+      "upload_max_bytes",
+      "upload_max_photos",
+    ],
+  },
+  {
+    id: "phone",
+    titleBn: "ফোন",
+    titleEn: "Phone",
+    keys: ["phone_verification_required"],
+  },
+  {
+    id: "twofa",
+    titleBn: "দুই ধাপের যাচাইকরণ",
+    titleEn: "Two-step verification",
+    keys: ["two_factor_for_users", "two_factor_users_required"],
+  },
+];
+
 const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "support_note_bn", "support_note_en"]);
 const COLOR_KEYS = new Set(["colour_accent", "colour_bg"]);
 
@@ -72,6 +173,7 @@ function fieldLabel(key: string, x: (bn: string, en: string) => string) {
 
 export default function AdminSettings() {
   const x = useT2();
+  const lang = useLang();
   const { data: session, status } = useSession();
   const isSuperAdmin =
     (session?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN";
@@ -138,8 +240,28 @@ export default function AdminSettings() {
     return String(v);
   };
 
-  const saveSection = (segment: "BASIC" | "TECHNICAL") => {
-    const rows = segment === "BASIC" ? basic : technical;
+  /** Live "১২/৪০" counter for a text field, from the central map.
+   *  Number fields, selects, toggles and colour pickers have no
+   *  counter; only text inputs and textareas show one. */
+  const counter = (key: string, text: string) => {
+    const limit = settingLimit(key);
+    if (limit === null) return null;
+    return (
+      <span className="text-[12px] text-muted text-right">
+        {num(text.length, lang)}/{num(limit, lang)}
+      </span>
+    );
+  };
+
+  const maxLengthOf = (key: string): number | undefined => {
+    const limit = settingLimit(key);
+    return limit === null ? undefined : limit;
+  };
+
+  const saveSection = (section: SettingsSection) => {
+    const rows = [...basic, ...technical].filter((row) =>
+      section.keys.includes(row.key),
+    );
     const changed = rows.filter((row) => {
       const edit = edits[`${row.segment}:${row.key}`];
       if (edit === undefined) return false;
@@ -157,7 +279,7 @@ export default function AdminSettings() {
         const res = await fetch("/api/admin/settings", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ segment, key: row.key, value: edit }),
+          body: JSON.stringify({ segment: row.segment, key: row.key, value: edit }),
         });
         if (!res.ok) throw new Error("save failed");
       }
@@ -215,6 +337,10 @@ export default function AdminSettings() {
       .finally(() => setUploadingKey(null));
   };
 
+  const scrollToSection = (id: string) => {
+    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const renderField = (row: SettingRow) => {
     const id = `${row.segment}:${row.key}`;
     const v = valueOf(row);
@@ -261,6 +387,7 @@ export default function AdminSettings() {
             />
             <input
               value={String(v)}
+              maxLength={maxLengthOf(row.key)}
               onChange={(e) => setEdits((prev) => ({ ...prev, [id]: e.target.value }))}
               className="flex-1 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
             />
@@ -274,10 +401,12 @@ export default function AdminSettings() {
           <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
           <textarea
             value={String(v)}
+            maxLength={maxLengthOf(row.key)}
             onChange={(e) => setEdits((prev) => ({ ...prev, [id]: e.target.value }))}
             rows={2}
             className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[14px] focus:border-accent"
           />
+          {counter(row.key, String(v))}
         </label>
       );
     }
@@ -288,6 +417,7 @@ export default function AdminSettings() {
           <span className="flex gap-2 items-center flex-wrap">
             <input
               value={String(v)}
+              maxLength={maxLengthOf(row.key)}
               onChange={(e) => setEdits((prev) => ({ ...prev, [id]: e.target.value }))}
               placeholder="https://…"
               className="flex-1 min-w-40 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
@@ -308,6 +438,7 @@ export default function AdminSettings() {
               />
             </label>
           </span>
+          {counter(row.key, String(v))}
           {typeof v === "string" && v && (
             <span className="text-[12px] text-muted break-all">{v}</span>
           )}
@@ -320,6 +451,7 @@ export default function AdminSettings() {
         <input
           value={displayOf(row)}
           type={typeof row.value === "number" ? "number" : row.isSecret ? "password" : "text"}
+          maxLength={typeof row.value === "number" ? undefined : maxLengthOf(row.key)}
           autoComplete="off"
           placeholder={
             row.isSecret
@@ -340,6 +472,7 @@ export default function AdminSettings() {
           }}
           className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
         />
+        {typeof row.value !== "number" && counter(row.key, displayOf(row))}
       </label>
     );
   };
@@ -363,6 +496,9 @@ export default function AdminSettings() {
     );
   }
 
+  const allRows = [...basic, ...technical];
+  const rowsByKey = new Map(allRows.map((row) => [row.key, row]));
+
   return (
     <div>
       <AdminTitle
@@ -381,48 +517,62 @@ export default function AdminSettings() {
         }
       />
 
-      <div className="grid gap-4">
-        <Card className="grid gap-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <b>{x("মৌলিক সেটিংস", "Basic settings")}</b>
-            <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection("BASIC")}>
-              {x("সংরক্ষণ", "Save")}
-            </Btn>
-          </div>
-          {basic.map(renderField)}
-        </Card>
+      {/* Sticky section index: chips smooth-scroll to each card. */}
+      <div className="sticky top-0 z-20 mb-4 rounded-lg bg-surface border border-line p-2 flex gap-2 flex-wrap">
+        {SECTIONS.map((section) => (
+          <button
+            key={section.id}
+            type="button"
+            onClick={() => scrollToSection(section.id)}
+            className="h-9 px-3 rounded-full border border-line bg-surface2 text-[13px] font-medium hover:border-accent cursor-pointer"
+          >
+            {x(section.titleBn, section.titleEn)}
+          </button>
+        ))}
+      </div>
 
-        <Card className="grid gap-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <b>{x("টেকনিক্যাল সেটিংস", "Technical settings")}</b>
-            <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection("TECHNICAL")}>
-              {x("সংরক্ষণ", "Save")}
-            </Btn>
+      <Banner t="info" icon="Info">
+        {x(
+          "গোপন তথ্য (টোকেন, কী, পাসওয়ার্ড) এনক্রিপ্ট করে সংরক্ষণ করা হয়। খালি রাখলে আগের মানটাই থাকবে।",
+          "Secrets (tokens, keys, passwords) are stored encrypted. Leave empty to keep the stored value.",
+        )}
+      </Banner>
+
+      <div className="grid gap-4 lg:grid-cols-2 mt-4">
+        {SECTIONS.map((section) => (
+          <div key={section.id} id={`settings-${section.id}`} className="scroll-mt-24">
+            <Card className="grid gap-3 content-start h-full">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <b>{x(section.titleBn, section.titleEn)}</b>
+                <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection(section)}>
+                  {x("সংরক্ষণ", "Save")}
+                </Btn>
+              </div>
+              {section.id === "storage" && (
+                <div className="flex items-center gap-3 flex-wrap">
+                  <Btn
+                    v="secondary"
+                    size="sm"
+                    icon="Wifi"
+                    st={testingStorage ? "disabled" : "default"}
+                    onClick={testStorage}
+                  >
+                    {testingStorage
+                      ? x("পরীক্ষা চলছে…", "Testing…")
+                      : x("স্টোরেজ সংযোগ পরীক্ষা করুন", "Test storage connection")}
+                  </Btn>
+                  {storageTest && (
+                    <span className="text-[13px] text-muted break-words">{storageTest}</span>
+                  )}
+                </div>
+              )}
+              {section.keys.map((key) => {
+                const row = rowsByKey.get(key);
+                return row ? renderField(row) : null;
+              })}
+            </Card>
           </div>
-          <Banner t="info" icon="Info">
-            {x(
-              "গোপন তথ্য (টোকেন, কী, পাসওয়ার্ড) এনক্রিপ্ট করে সংরক্ষণ করা হয়। খালি রাখলে আগের মানটাই থাকবে।",
-              "Secrets (tokens, keys, passwords) are stored encrypted. Leave empty to keep the stored value.",
-            )}
-          </Banner>
-          <div className="flex items-center gap-3 flex-wrap">
-            <Btn
-              v="secondary"
-              size="sm"
-              icon="Wifi"
-              st={testingStorage ? "disabled" : "default"}
-              onClick={testStorage}
-            >
-              {testingStorage
-                ? x("পরীক্ষা চলছে…", "Testing…")
-                : x("স্টোরেজ সংযোগ পরীক্ষা করুন", "Test storage connection")}
-            </Btn>
-            {storageTest && (
-              <span className="text-[13px] text-muted break-words">{storageTest}</span>
-            )}
-          </div>
-          {technical.map(renderField)}
-        </Card>
+        ))}
       </div>
 
       {toast && (
