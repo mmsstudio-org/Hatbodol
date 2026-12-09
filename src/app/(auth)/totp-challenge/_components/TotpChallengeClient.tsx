@@ -73,38 +73,40 @@ export default function TotpChallengeClient() {
 
   if (status === "loading" || loading || !next) {
     return (
-      <div className="min-h-screen bg-bg grid place-items-center p-4">
-        <p className="text-[14px] text-muted">
-          {x("লোড হচ্ছে…", "Loading…")}
-        </p>
+      <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div aria-hidden className="absolute inset-0 bg-ink/45" />
+        <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 w-full sm:w-[440px]">
+          <p className="text-[14px] text-muted">
+            {x("লোড হচ্ছে…", "Loading…")}
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-bg">
-      <div className="container py-6 md:py-10">
-        <div className="bg-surface border border-line rounded-2xl p-5 md:p-6 grid gap-5">
-          <span className="w-11 h-11 rounded-full bg-accent-s grid place-items-center text-accent">
-            <Icon n="ShieldCheck" s={22} />
-          </span>
-          <TotpChallenge onSuccess={() => router.push(next)} />
-          <p className="flex items-start gap-1.5 text-[13px] text-muted">
-            <Icon n="Smartphone" s={14} c="shrink-0 mt-0.5" />
-            {x(
-              "কোড না পেলে Authenticator অ্যাপে HatBodol অ্যাকাউন্টটি ঠিক আছে কি না দেখুন।",
-              "If you cannot find the code, check the HatBodol account in your Authenticator app.",
-            )}
-          </p>
-          <div>
-            <Btn
-              v="ghost"
-              size="sm"
-              onClick={() => router.push("/listings")}
-            >
-              {x("পরে করব, মার্কেটপ্লেসে যান", "Later, go to the marketplace")}
-            </Btn>
-          </div>
+    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <div aria-hidden className="absolute inset-0 bg-ink/45" />
+      <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-5 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <span className="w-11 h-11 rounded-full bg-accent-s grid place-items-center text-accent">
+          <Icon n="ShieldCheck" s={22} />
+        </span>
+        <TotpChallenge onSuccess={() => router.push(next)} />
+        <p className="flex items-start gap-1.5 text-[13px] text-muted">
+          <Icon n="Smartphone" s={14} c="shrink-0 mt-0.5" />
+          {x(
+            "কোড না পেলে Authenticator অ্যাপে HatBodol অ্যাকাউন্টটি ঠিক আছে কি না দেখুন।",
+            "If you cannot find the code, check the HatBodol account in your Authenticator app.",
+          )}
+        </p>
+        <div>
+          <Btn
+            v="ghost"
+            size="sm"
+            onClick={() => router.push("/listings")}
+          >
+            {x("পরে করব, মার্কেটপ্লেসে যান", "Later, go to the marketplace")}
+          </Btn>
         </div>
       </div>
     </div>

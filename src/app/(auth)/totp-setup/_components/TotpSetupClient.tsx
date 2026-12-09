@@ -130,10 +130,13 @@ export default function TotpSetupClient() {
 
   if (status === "loading" || loading) {
     return (
-      <div className="min-h-screen bg-bg grid place-items-center p-4">
-        <p className="text-[14px] text-muted">
-          {x("লোড হচ্ছে…", "Loading…")}
-        </p>
+      <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div aria-hidden className="absolute inset-0 bg-ink/45" />
+        <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 w-full sm:w-[440px]">
+          <p className="text-[14px] text-muted">
+            {x("লোড হচ্ছে…", "Loading…")}
+          </p>
+        </div>
       </div>
     );
   }
@@ -141,8 +144,9 @@ export default function TotpSetupClient() {
   if (loadError || !setup) {
     if (loadError === "encryption_key") {
       return (
-        <div className="min-h-screen bg-bg">
-          <div className="container py-10 grid gap-3 justify-items-start">
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <div aria-hidden className="absolute inset-0 bg-ink/45" />
+          <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <h1 className="font-serif font-bold text-[22px]">
               {x(
                 "সার্ভারে ENCRYPTION_KEY সেট করা নেই",
@@ -166,8 +170,9 @@ export default function TotpSetupClient() {
       );
     }
     return (
-      <div className="min-h-screen bg-bg">
-        <div className="container py-10 grid gap-3 justify-items-start">
+      <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div aria-hidden className="absolute inset-0 bg-ink/45" />
+        <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px]">
           <p className="text-[15px] text-bad">
             {x(
               "সেটআপ শুরু করা যায়নি। আবার চেষ্টা করুন।",
@@ -183,112 +188,109 @@ export default function TotpSetupClient() {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
-      <div className="container py-6 md:py-10">
-        <div className="grid gap-5">
-          <div className="grid gap-1.5">
-            <span className="w-11 h-11 rounded-full bg-accent-s grid place-items-center text-accent">
-              <Icon n="ShieldCheck" s={22} />
-            </span>
-            <h1 className="font-serif font-bold text-[24px] leading-tight">
-              {x("দুই ধাপের যাচাইকরণ চালু করুন", "Turn on two-step verification")}
-            </h1>
-            <p className="text-[14px] text-muted">
-              {isAdmin
-                ? x(
-                    "অ্যাডমিনদের জন্য এটা বাধ্যতামূলক। Authenticator অ্যাপে কোড দেখে লগইন নিশ্চিত করতে হবে।",
-                    "This is mandatory for admins. You will confirm each login with a code from your Authenticator app.",
-                  )
-                : x(
-                    "আপনার অ্যাকাউন্ট আরও নিরাপদ থাকবে। Authenticator অ্যাপে কোড দেখে লগইন নিশ্চিত করতে হবে।",
-                    "This keeps your account safer. You will confirm login with a code from your Authenticator app.",
-                  )}
+    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <div aria-hidden className="absolute inset-0 bg-ink/45" />
+      <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-5 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="grid gap-1.5">
+          <span className="w-11 h-11 rounded-full bg-accent-s grid place-items-center text-accent">
+            <Icon n="ShieldCheck" s={22} />
+          </span>
+          <h1 className="font-serif font-bold text-[24px] leading-tight">
+            {x("দুই ধাপের যাচাইকরণ চালু করুন", "Turn on two-step verification")}
+          </h1>
+          <p className="text-[14px] text-muted">
+            {isAdmin
+              ? x(
+                  "অ্যাডমিনদের জন্য এটা বাধ্যতামূলক। Authenticator অ্যাপে কোড দেখে লগইন নিশ্চিত করতে হবে।",
+                  "This is mandatory for admins. You will confirm each login with a code from your Authenticator app.",
+                )
+              : x(
+                  "আপনার অ্যাকাউন্ট আরও নিরাপদ থাকবে। Authenticator অ্যাপে কোড দেখে লগইন নিশ্চিত করতে হবে।",
+                  "This keeps your account safer. You will confirm login with a code from your Authenticator app.",
+                )}
+          </p>
+        </div>
+
+        <div className="grid gap-2">
+          <h2 className="font-bold text-[15px]">
+            {x(
+              "ধাপ ১: Authenticator অ্যাপে QR কোডটি স্ক্যান করুন",
+              "Step 1: Scan this QR code in your Authenticator app",
+            )}
+          </h2>
+          <div className="flex justify-center py-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={setup.qrDataUrl}
+              alt={x("TOTP QR কোড", "TOTP QR code")}
+              width={240}
+              height={240}
+              className="rounded-lg border border-line bg-white p-2"
+            />
+          </div>
+          <p className="text-[13px] text-muted text-center">
+            {x(
+              "স্ক্যান না হলে নিচের গোপন কোডটি অ্যাপে হাতে লিখুন। এই কোডটি কাউকে দেবেন না।",
+              "If scanning does not work, type the secret below into the app by hand. Never share this code with anyone.",
+            )}
+          </p>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 min-w-0 px-3 py-2.5 rounded-lg bg-surface2 border border-line text-[14px] tracking-wider break-all">
+              {setup.secret}
+            </code>
+            <Btn
+              v="secondary"
+              size="sm"
+              icon={copied ? "Check" : "Copy"}
+              onClick={copySecret}
+            >
+              {copied
+                ? x("কপি হয়েছে", "Copied")
+                : x("কপি", "Copy")}
+            </Btn>
+          </div>
+        </div>
+
+        <div className="h-px bg-line" />
+
+        <div className="grid gap-2">
+          <h2 className="font-bold text-[15px]">
+            {x(
+              "ধাপ ২: অ্যাপের ৬ সংখ্যার কোডটি দিয়ে যাচাই করুন",
+              "Step 2: Verify with the 6-digit code from the app",
+            )}
+          </h2>
+          <TotpChallenge
+            title={x("কোডটি লিখুন", "Enter the code")}
+            endpoint="verify"
+            onSuccess={() => router.push(next)}
+          />
+        </div>
+
+        {canSkip && (
+          <div className="grid gap-1.5 justify-items-start">
+            <Btn
+              v="ghost"
+              onClick={() =>
+                // ?skippedTotp=1 stops onboarding from showing the
+                // optional setup prompt again right after skipping.
+                router.push(
+                  next === "/onboarding"
+                    ? "/onboarding?skippedTotp=1"
+                    : next,
+                )
+              }
+            >
+              {x("এখন নয়, এড়িয়ে যান", "Skip for now")}
+            </Btn>
+            <p className="text-[13px] text-muted">
+              {x(
+                "পরে প্রোফাইল সেটিংস থেকে যেকোনো সময় চালু করতে পারবেন।",
+                "You can turn it on later from your profile settings.",
+              )}
             </p>
           </div>
-
-          <div className="bg-surface border border-line rounded-2xl p-5 md:p-6 grid gap-5">
-            <div className="grid gap-2">
-              <h2 className="font-bold text-[15px]">
-                {x(
-                  "ধাপ ১: Authenticator অ্যাপে QR কোডটি স্ক্যান করুন",
-                  "Step 1: Scan this QR code in your Authenticator app",
-                )}
-              </h2>
-              <div className="flex justify-center py-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={setup.qrDataUrl}
-                  alt={x("TOTP QR কোড", "TOTP QR code")}
-                  width={240}
-                  height={240}
-                  className="rounded-lg border border-line bg-white p-2"
-                />
-              </div>
-              <p className="text-[13px] text-muted text-center">
-                {x(
-                  "স্ক্যান না হলে নিচের গোপন কোডটি অ্যাপে হাতে লিখুন। এই কোডটি কাউকে দেবেন না।",
-                  "If scanning does not work, type the secret below into the app by hand. Never share this code with anyone.",
-                )}
-              </p>
-              <div className="flex items-center gap-2">
-                <code className="flex-1 min-w-0 px-3 py-2.5 rounded-lg bg-surface2 border border-line text-[14px] tracking-wider break-all">
-                  {setup.secret}
-                </code>
-                <Btn
-                  v="secondary"
-                  size="sm"
-                  icon={copied ? "Check" : "Copy"}
-                  onClick={copySecret}
-                >
-                  {copied
-                    ? x("কপি হয়েছে", "Copied")
-                    : x("কপি", "Copy")}
-                </Btn>
-              </div>
-            </div>
-
-            <div className="h-px bg-line" />
-
-            <div className="grid gap-2">
-              <h2 className="font-bold text-[15px]">
-                {x(
-                  "ধাপ ২: অ্যাপের ৬ সংখ্যার কোডটি দিয়ে যাচাই করুন",
-                  "Step 2: Verify with the 6-digit code from the app",
-                )}
-              </h2>
-              <TotpChallenge
-                title={x("কোডটি লিখুন", "Enter the code")}
-                endpoint="verify"
-                onSuccess={() => router.push(next)}
-              />
-            </div>
-          </div>
-
-          {canSkip && (
-            <div className="grid gap-1.5 justify-items-start">
-              <Btn
-                v="ghost"
-                onClick={() =>
-                  // ?skippedTotp=1 stops onboarding from showing the
-                  // optional setup prompt again right after skipping.
-                  router.push(
-                    next === "/onboarding"
-                      ? "/onboarding?skippedTotp=1"
-                      : next,
-                  )
-                }
-              >
-                {x("এখন নয়, এড়িয়ে যান", "Skip for now")}
-              </Btn>
-              <p className="text-[13px] text-muted">
-                {x(
-                  "পরে প্রোফাইল সেটিংস থেকে যেকোনো সময় চালু করতে পারবেন।",
-                  "You can turn it on later from your profile settings.",
-                )}
-              </p>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

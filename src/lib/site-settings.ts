@@ -200,6 +200,10 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   // payment numbers, or a "not set yet" note when nothing is set.
   donation_payment_bn: "",
   donation_payment_en: "",
+  // Note shown under the "verify payment" button on the support
+  // page (plain text, either language). Empty means no note.
+  donation_verify_note_bn: "",
+  donation_verify_note_en: "",
 };
 
 export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {

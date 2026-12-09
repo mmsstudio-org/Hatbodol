@@ -49,8 +49,18 @@ export function Pagination({
   const to =
     total !== undefined && perPage ? Math.min(page * perPage, total) : null;
 
-  const btn =
-    "min-w-11 h-11 px-3 grid place-items-center rounded-[6px] border border-line bg-surface text-[14px] font-medium hover:bg-surface2 disabled:opacity-45 cursor-pointer";
+  // One background per button on purpose: the base used to carry
+  // bg-surface while the active state appended bg-accent, and two
+  // background-color utilities on one element resolve by stylesheet
+  // order, not class order — so the accent lost and the active page
+  // blended into the background. Idle and active now get exactly
+  // one background each, and the active one is bold with a shadow
+  // so the number stays readable in light and dark themes.
+  const btnBase =
+    "min-w-11 h-11 px-3 grid place-items-center rounded-[6px] border text-[14px] font-medium disabled:opacity-45 cursor-pointer";
+  const btnIdle = "border-line bg-surface hover:bg-surface2";
+  const btnActive =
+    "border-accent bg-accent text-accent-c font-bold shadow-sm hover:bg-accent-h";
 
   return (
     <nav
@@ -61,7 +71,7 @@ export function Pagination({
         type="button"
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
-        className={btn}
+        className={`${btnBase} ${btnIdle}`}
         aria-label={x("আগের পেজ", "Previous page")}
       >
         <Icon n="ChevronLeft" s={18} />
@@ -83,7 +93,7 @@ export function Pagination({
               type="button"
               onClick={() => onChange(p)}
               aria-current={p === page ? "page" : undefined}
-              className={`${btn} ${p === page ? "bg-accent text-accent-c border-accent hover:bg-accent-h" : ""}`}
+              className={`${btnBase} ${p === page ? btnActive : btnIdle}`}
             >
               {p}
             </button>
@@ -95,7 +105,7 @@ export function Pagination({
         type="button"
         disabled={page >= totalPages}
         onClick={() => onChange(page + 1)}
-        className={btn}
+        className={`${btnBase} ${btnIdle}`}
         aria-label={x("পরের পেজ", "Next page")}
       >
         <Icon n="ChevronRight" s={18} />

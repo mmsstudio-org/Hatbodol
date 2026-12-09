@@ -51,6 +51,8 @@ const LABELS: Record<string, [string, string]> = {
   favicon_url: ["ফেভিকন", "Favicon"],
   donation_payment_bn: ["অনুদানের নির্দেশনা (বাংলা)", "Donation payment instructions (Bangla)"],
   donation_payment_en: ["অনুদানের নির্দেশনা (English)", "Donation payment instructions (English)"],
+  donation_verify_note_bn: ["ভেরিফাই নোট (বাংলা)", "Verify note (Bangla)"],
+  donation_verify_note_en: ["ভেরিফাই নোট (English)", "Verify note (English)"],
   donation_payment_methods: ["পেমেন্ট মাধ্যম", "Payment methods"],
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
   telegram_chat_id: ["টেলিগ্রাম চ্যাট আইডি", "Telegram chat ID"],
@@ -124,6 +126,8 @@ const SECTIONS: SettingsSection[] = [
       "donation_payment_methods",
       "donation_payment_bn",
       "donation_payment_en",
+      "donation_verify_note_bn",
+      "donation_verify_note_en",
     ],
   },
   {
@@ -185,7 +189,7 @@ const SECTIONS: SettingsSection[] = [
   },
 ];
 
-const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en"]);
+const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "donation_verify_note_bn", "donation_verify_note_en"]);
 
 /** A stored donation-instruction value as a Tiptap document for the
  *  editor. Stored values are Tiptap JSON; a legacy plain-text value

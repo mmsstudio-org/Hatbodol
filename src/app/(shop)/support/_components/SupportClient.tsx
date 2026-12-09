@@ -1,28 +1,35 @@
-// HatBodol — support page (Batch 2 Step 8).
-// Two columns on desktop: the payment + donor form on the left,
+// HatBodol — support page (payment verify flow).
+// Two columns on desktop: the payment + verify form on the left,
 // motivational info cards on the right. Stacked on mobile. No cost
-// meter, no TrxID, no verification flow anywhere: the page shows
-// the admin-configured payment instructions and the payment numbers
-// that are actually set, then an optional donor form (name +
-// amount, both optional) and the public donor list. Nothing here
-// invents statistics, donor names or amounts; the list is real data
-// from GET /api/donations.
+// meter, no TrxID, no real payment-gateway verification anywhere:
+// the page shows the admin-configured payment methods first, then
+// the how-to-pay instructions, then a verify section where the
+// donor enters the amount and chooses whether to share their name
+// and amount. Sharing a name needs a signed-in account; the saved
+// name is the account name, never free text. The public donor list
+// below is real data from GET /api/donations, 10 per page, and
+// respects each donor's share choices. Nothing here invents
+// statistics, donor names or amounts.
 
 "use client";
 
 import { toast } from "react-toastify";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { isValidTiptapDoc } from "@/lib/blog";
 import { BlogContent } from "@/components/blog/BlogContent";
-import { Btn, Chip, Icon } from "@/components/ui";
+import { Btn, Chip, Icon, LinkBtn } from "@/components/ui";
+import { Pagination } from "@/components/ui/pagination";
 
 interface SupportInfo {
   paymentBn: string | null;
   paymentEn: string | null;
+  verifyNoteBn: string | null;
+  verifyNoteEn: string | null;
   methods: { label: string; number: string; name: string | null }[];
 }
 
@@ -31,6 +38,13 @@ interface Donor {
   name: string | null;
   amount: number | null;
   createdAt: string;
+}
+
+interface DonorsPage {
+  donors: Donor[];
+  page: number;
+  totalPages: number;
+  total: number;
 }
 
 function InfoCard({
@@ -53,24 +67,68 @@ function InfoCard({
   );
 }
 
+/** Two-option segmented choice (never a checkbox). */
+function Segmented({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: boolean; label: string }[];
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-[13px] font-medium">{label}</span>
+      <div
+        role="group"
+        className="flex rounded-lg border border-line bg-surface2 p-1 gap-1"
+      >
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            type="button"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+            className={`flex-1 min-h-11 px-2 rounded-[6px] text-[14px] font-medium leading-snug cursor-pointer ${
+              value === o.value
+                ? "bg-accent text-accent-c"
+                : "text-ink hover:bg-surface"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function SupportClient() {
   const x = useT2();
   const lang = useLang();
   const queryClient = useQueryClient();
+  const { data: session, status: sessionStatus } = useSession();
   const { data: info } = useQuery({
     queryKey: ["support-info"],
     queryFn: () => apiGet<SupportInfo>("/api/support-info").catch(() => null),
   });
+  const [page, setPage] = useState(1);
   const { data: donorsData, isFetching: loadingDonors } = useQuery({
-    queryKey: ["donors"],
+    queryKey: ["donors", page],
     queryFn: () =>
-      apiGet<{ donors: Donor[] }>("/api/donations").then((d) => d.donors),
+      apiGet<DonorsPage>(`/api/donations?page=${page}`).catch(() => null),
   });
-  const donors = donorsData ?? [];
+  const donors = donorsData?.donors ?? [];
+  const totalPages = donorsData?.totalPages ?? 1;
+  const totalDonors = donorsData?.total ?? 0;
 
   const [amount, setAmount] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState("");
-  const [donorName, setDonorName] = useState("");
+  const [shareName, setShareName] = useState(true);
+  const [shareAmount, setShareAmount] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -86,25 +144,37 @@ export default function SupportClient() {
     }
   };
 
-  const finalAmount = customAmount.trim()
-    ? Number(customAmount)
-    : amount;
+  const finalAmount = customAmount.trim() ? Number(customAmount) : amount;
 
-  const submitMutation = useMutation({
-    mutationFn: (body: { donorName?: string; amount?: number }) =>
+  // The name saved and shown is the account name, never free text.
+  const accountName =
+    (session?.user as { firstName?: string | null } | undefined)
+      ?.firstName ||
+    session?.user?.name ||
+    null;
+  const loginRequired = shareName && sessionStatus === "unauthenticated";
+
+  const verifyMutation = useMutation({
+    mutationFn: (body: {
+      amount: number;
+      shareName: boolean;
+      shareAmount: boolean;
+    }) =>
       apiSend("/api/donations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }),
     onSuccess: () => {
-      setDonorName("");
       setAmount(null);
       setCustomAmount("");
+      setShareName(true);
+      setShareAmount(true);
+      setPage(1);
       toast.success(
         x(
-          "ধন্যবাদ! আপনার নাম দাতাদের তালিকায় যোগ হয়েছে।",
-          "Thank you! Your name has been added to the donor list.",
+          "ধন্যবাদ! আপনার অনুদান তালিকায় যোগ হয়েছে।",
+          "Thank you! Your donation has been added to the list.",
         ),
       );
       void queryClient.invalidateQueries({ queryKey: ["donors"] });
@@ -115,20 +185,37 @@ export default function SupportClient() {
       );
     },
   });
-  const submitting = submitMutation.isPending;
+  const submitting = verifyMutation.isPending;
 
-  const submit = () => {
+  const verify = () => {
     setError(null);
     if (
-      finalAmount !== null &&
-      (!Number.isInteger(finalAmount) || finalAmount < 1)
+      finalAmount === null ||
+      !Number.isInteger(finalAmount) ||
+      finalAmount < 1 ||
+      finalAmount > 100000
     ) {
-      setError(x("সঠিক পরিমাণ দিন, অথবা খালি রাখুন।", "Enter a valid amount, or leave it empty."));
+      setError(
+        x(
+          "অনুদানের পরিমাণ দিন (১ থেকে ১,০০,০০০ টাকার মধ্যে)।",
+          "Enter the donated amount (between ৳1 and ৳100,000).",
+        ),
+      );
       return;
     }
-    submitMutation.mutate({
-      donorName: donorName.trim() || undefined,
-      amount: finalAmount ?? undefined,
+    if (shareName && !session?.user?.id) {
+      setError(
+        x(
+          "নাম জানাতে চাইলে প্রথমে লগইন করুন।",
+          "Please sign in first if you want to share your name.",
+        ),
+      );
+      return;
+    }
+    verifyMutation.mutate({
+      amount: finalAmount,
+      shareName,
+      shareAmount,
     });
   };
 
@@ -157,6 +244,11 @@ export default function SupportClient() {
     }
   })();
   const methods = info?.methods ?? [];
+  const verifyNote = info
+    ? lang === "bn"
+      ? info.verifyNoteBn ?? info.verifyNoteEn
+      : info.verifyNoteEn ?? info.verifyNoteBn
+    : null;
 
   return (
     <div className="container py-4 md:py-6">
@@ -174,7 +266,8 @@ export default function SupportClient() {
             </p>
           </div>
 
-          {/* Payment instructions + methods, exactly as the admin set them. */}
+          {/* Payment methods first, then the how-to-pay instructions,
+              exactly as the admin set them. */}
           <div className="bg-surface border border-line rounded-lg overflow-hidden">
             <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-line">
               <span className="w-10 h-10 rounded-lg bg-accent-s text-accent grid place-items-center shrink-0">
@@ -190,22 +283,6 @@ export default function SupportClient() {
               </div>
             </div>
             <div className="p-4 grid gap-3">
-              {paymentDoc ? (
-                <div className="blog-article text-[14px] text-muted leading-relaxed">
-                  <BlogContent content={paymentDoc} />
-                </div>
-              ) : paymentText ? (
-                <p className="text-muted leading-relaxed whitespace-pre-line text-[14px]">
-                  {paymentText}
-                </p>
-              ) : (
-                <p className="text-muted leading-relaxed text-[14px]">
-                  {x(
-                    "নিচের নম্বরে পাঠিয়ে দিলেই হবে।",
-                    "Just send to one of the numbers below.",
-                  )}
-                </p>
-              )}
               {methods.length > 0 ? (
                 <ul className="grid gap-2">
                   {methods.map((m) => (
@@ -248,25 +325,47 @@ export default function SupportClient() {
                   )}
                 </p>
               )}
+              {paymentDoc ? (
+                <div className="blog-article text-[14px] text-muted leading-relaxed">
+                  <BlogContent content={paymentDoc} />
+                </div>
+              ) : paymentText ? (
+                <p className="text-muted leading-relaxed whitespace-pre-line text-[14px]">
+                  {paymentText}
+                </p>
+              ) : (
+                <p className="text-muted leading-relaxed text-[14px]">
+                  {x(
+                    "নিচের নম্বরে পাঠিয়ে দিলেই হবে।",
+                    "Just send to one of the numbers below.",
+                  )}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Optional donor record: name + amount, both optional. */}
+          {/* Payment verify: amount is required; the donor chooses
+              whether to share their name and amount. Sharing a name
+              needs a signed-in account, and the account name is
+              what gets saved. No real payment-gateway check happens
+              here; the record is saved for the public list. */}
           <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
             <div>
               <b className="text-[15px]">
-                {x("অনুদান দিয়ে থাকলে জানান (ঐচ্ছিক)", "Let us know if you donated (optional)")}
+                {x("অনুদান দিয়ে থাকলে ভেরিফাই করুন", "Verify your payment")}
               </b>
               <p className="text-[13px] text-muted mt-1 leading-relaxed">
                 {x(
-                  "নাম ও পরিমাণ দুটোই ঐচ্ছিক। শুধু নাম দিলেও হবে, কিছু না দিলেও হবে। আপনার নাম নিচের দাতাদের তালিকায় দেখা যাবে।",
-                  "Both name and amount are optional. Just a name is fine, and so is neither. Your name will appear in the donor list below.",
+                  "পেমেন্ট পাঠিয়ে থাকলে পরিমাণ লিখে ভেরিফাই করুন। নাম ও পরিমাণ প্রকাশ করবেন কি না, সেটা আপনার ইচ্ছা।",
+                  "If you have sent the payment, enter the amount and verify it. Whether your name and amount appear publicly is up to you.",
                 )}
               </p>
             </div>
 
             <div>
-              <p className="text-[13px] font-medium mb-2">{x("পরিমাণ (ঐচ্ছিক)", "Amount (optional)")}</p>
+              <p className="text-[13px] font-medium mb-2">
+                {x("পরিমাণ (আবশ্যক)", "Amount (required)")}
+              </p>
               <div className="flex gap-2 flex-wrap items-center">
                 {[10, 20, 50, 100].map((a) => (
                   <Chip
@@ -282,7 +381,9 @@ export default function SupportClient() {
                 ))}
                 <input
                   value={customAmount}
-                  onChange={(e) => setCustomAmount(e.target.value.replace(/[^0-9]/g, ""))}
+                  onChange={(e) =>
+                    setCustomAmount(e.target.value.replace(/[^0-9]/g, ""))
+                  }
                   placeholder={x("অন্য পরিমাণ", "Other amount")}
                   inputMode="numeric"
                   className="h-10 w-32 px-3 rounded-full bg-surface border border-line outline-none text-[14px] focus:border-accent"
@@ -290,17 +391,58 @@ export default function SupportClient() {
               </div>
             </div>
 
-            <label className="grid gap-1">
-              <span className="text-[13px] font-medium">
-                {x("আপনার নাম (ঐচ্ছিক)", "Your name (optional)")}
-              </span>
-              <input
-                value={donorName}
-                onChange={(e) => setDonorName(e.target.value)}
-                placeholder={x("নাম না দিলে “নাম প্রকাশে অনিচ্ছুক” দেখাবে", "Leave empty to appear as anonymous")}
-                className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
-              />
-            </label>
+            <Segmented
+              label={x("নাম প্রকাশ", "Name sharing")}
+              value={shareName}
+              onChange={setShareName}
+              options={[
+                {
+                  value: true,
+                  label: x("আমি নাম জানাতে ইচ্ছুক", "I want to share my name"),
+                },
+                {
+                  value: false,
+                  label: x("নাম জানাতে অনিচ্ছুক", "I prefer to stay anonymous"),
+                },
+              ]}
+            />
+
+            {shareName && session?.user?.id && accountName ? (
+              <p className="text-[13px] text-muted">
+                {x("নাম হিসেবে দেখাবে", "It will show as")}:{" "}
+                <b className="text-ink">{accountName}</b>
+              </p>
+            ) : null}
+
+            {loginRequired ? (
+              <div className="rounded-lg bg-surface2 border border-line px-4 py-3 grid gap-2">
+                <p className="text-[14px] leading-relaxed">
+                  {x(
+                    "নাম জানাতে চাইলে প্রথমে লগইন করুন। লগইন ছাড়া নাম ছাড়াই ভেরিফাই করা যাবে।",
+                    "To share your name, please sign in first. Without signing in you can still verify anonymously.",
+                  )}
+                </p>
+                <LinkBtn href="/login?next=/support" v="secondary" size="sm">
+                  {x("লগইন করুন", "Sign in")}
+                </LinkBtn>
+              </div>
+            ) : null}
+
+            <Segmented
+              label={x("পরিমাণ প্রকাশ", "Amount sharing")}
+              value={shareAmount}
+              onChange={setShareAmount}
+              options={[
+                {
+                  value: true,
+                  label: x("পরিমাণ দেখানো হোক", "Show the amount"),
+                },
+                {
+                  value: false,
+                  label: x("পরিমাণ লুকানো থাকুক", "Keep the amount hidden"),
+                },
+              ]}
+            />
 
             {error && (
               <p className="px-4 py-3 rounded-lg bg-bad-s border border-bad/40 text-[14px]">
@@ -308,12 +450,24 @@ export default function SupportClient() {
               </p>
             )}
 
-            <Btn full st={submitting ? "disabled" : "default"} onClick={() => void submit()}>
-              {submitting ? x("জমা হচ্ছে…", "Submitting…") : x("তালিকায় নাম যোগ করুন", "Add my name to the list")}
+            <Btn
+              full
+              st={submitting || loginRequired ? "disabled" : "default"}
+              onClick={() => void verify()}
+            >
+              {submitting
+                ? x("ভেরিফাই হচ্ছে…", "Verifying…")
+                : x("পেমেন্ট ভেরিফাই করুন", "Verify payment")}
             </Btn>
+
+            {verifyNote ? (
+              <p className="text-[13px] text-muted leading-relaxed whitespace-pre-line">
+                {verifyNote}
+              </p>
+            ) : null}
           </div>
 
-          {/* Public donor list: real records only. */}
+          {/* Public donor list: real records only, 10 per page. */}
           <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
             <b className="text-[15px]">{x("যারা সহায়তা করেছেন", "People who supported us")}</b>
             {loadingDonors && donors.length === 0 ? (
@@ -347,6 +501,13 @@ export default function SupportClient() {
                 ))}
               </ul>
             )}
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              total={totalDonors}
+              perPage={10}
+              onChange={setPage}
+            />
           </div>
         </div>
 

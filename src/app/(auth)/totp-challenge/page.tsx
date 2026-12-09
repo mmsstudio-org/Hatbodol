@@ -8,8 +8,11 @@ export default function TotpChallengePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-bg grid place-items-center p-4">
-          <p className="text-[14px] text-muted">লোড হচ্ছে…</p>
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <div aria-hidden className="absolute inset-0 bg-ink/45" />
+          <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 w-full sm:w-[440px]">
+            <p className="text-[14px] text-muted">লোড হচ্ছে…</p>
+          </div>
         </div>
       }
     >

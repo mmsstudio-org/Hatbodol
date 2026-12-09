@@ -481,6 +481,13 @@ model Donation {
   senderNumber String?
   trxId       String?        @unique
   amount      Int?
+  // Payment-verify flow: the donor chooses whether their name and
+  // amount appear on the public list. Defaults true so rows saved
+  // before the flags existed keep showing as before. The admin
+  // donations API reads the real values straight from the DB and
+  // never applies these flags.
+  shareName   Boolean        @default(true)
+  shareAmount Boolean        @default(true)
   status      DonationStatus @default(PENDING)
   verifiedAt  DateTime?
   verifiedById String?

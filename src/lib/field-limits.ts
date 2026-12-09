@@ -26,6 +26,8 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   // is generous; the methods list is one JSON string too.
   donation_payment_bn: 20000,
   donation_payment_en: 20000,
+  donation_verify_note_bn: 500,
+  donation_verify_note_en: 500,
   donation_payment_methods: 5000,
   telegram_bot_token: 200,
   telegram_chat_id: 64,
