@@ -38,7 +38,7 @@ export default function SiteFooter() {
       links: [
         { href: "/#about", label: ["আমাদের সম্পর্কে", "About us"] },
         { href: "/#how", label: ["কীভাবে কাজ করে", "How it works"] },
-        { href: "/#safety", label: ["নিরাপত্তা", "Safety"] },
+        { href: "/safety", label: ["নিরাপত্তা", "Safety"] },
         { href: "/support", label: ["সহায়তা করুন", "Support us"] },
         { href: "/blog", label: ["ব্লগ", "Blog"] },
         { href: "/privacy", label: ["গোপনীয়তা নীতি", "Privacy Policy"] },

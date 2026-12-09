@@ -58,18 +58,32 @@ export default function LandingHero() {
             </div>
           </div>
 
-          {/* Featured listing preview */}
+          {/* Featured listing preview: static hero books, no price
+              (Batch 2 Step 8), each floating up and down on a
+              staggered delay so they drift out of phase. */}
           <div className="relative mx-auto w-full max-w-[420px]">
             <div className="absolute -inset-3 rounded-2xl bg-accent-s/60 blur-2xl" aria-hidden />
             <div className="relative grid gap-3">
               <div className="grid grid-cols-2 gap-3">
-                {featured.slice(0, 2).map((l) => (
-                  <ListingCard key={l.id} d={l} href={`/listing/${l.id}`} />
+                {featured.slice(0, 2).map((l, i) => (
+                  <div
+                    key={l.id}
+                    className="hero-float"
+                    style={{ animationDelay: `${i * 0.7}s` }}
+                  >
+                    <ListingCard d={l} href={`/listing/${l.id}`} hidePrice />
+                  </div>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-3">
-                {featured.slice(2, 4).map((l) => (
-                  <ListingCard key={l.id} d={l} href={`/listing/${l.id}`} />
+                {featured.slice(2, 4).map((l, i) => (
+                  <div
+                    key={l.id}
+                    className="hero-float"
+                    style={{ animationDelay: `${(i + 2) * 0.7}s` }}
+                  >
+                    <ListingCard d={l} href={`/listing/${l.id}`} hidePrice />
+                  </div>
                 ))}
               </div>
               <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-ink text-bg text-[12px] font-medium px-3 h-8 rounded-full shadow-lg whitespace-nowrap">

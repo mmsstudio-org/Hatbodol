@@ -51,12 +51,15 @@ export function ListingCard({
   status,
   fav: initialFav,
   href,
+  hidePrice,
 }: {
   d: L;
   list?: boolean;
   status?: string;
   fav?: boolean;
   href?: string;
+  /** Home hero only (Batch 2 Step 8): the hero books show no price. */
+  hidePrice?: boolean;
 }) {
   const x = useT2();
   const bi = useBi();
@@ -129,7 +132,7 @@ export function ListingCard({
           <Chip kind="category">{bi(d.cat)}</Chip>
           <Cond k={d.c} />
         </div>
-        <Price p={d.p} o={d.o} />
+        {!hidePrice && <Price p={d.p} o={d.o} />}
         <div className="flex items-center justify-between text-[12px] text-muted mt-auto pt-1.5 border-t border-dashed border-line">
           <span className="inline-flex items-center gap-1">
             <Icon n="MapPin" s={13} />

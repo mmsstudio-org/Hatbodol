@@ -475,9 +475,12 @@ model Donation {
   donorId     String?
   donor       User?          @relation("DonorDonations", fields: [donorId], references: [id])
   senderName  String?
-  senderNumber String
-  trxId       String         @unique
-  amount      Int // taka
+  // Batch 2 Step 8: no verification flow any more. A donor record is
+  // just an optional name + optional amount, so the old payment
+  // fields are all nullable now (old rows keep their values).
+  senderNumber String?
+  trxId       String?        @unique
+  amount      Int?
   status      DonationStatus @default(PENDING)
   verifiedAt  DateTime?
   verifiedById String?

@@ -7,8 +7,6 @@
 // old file. Purge Cache clears the 7-day settings cache. Character
 // limits come from the central map in src/lib/field-limits.ts and
 // show as a live counter under each input.
-// Step 8 adds donation fields (Nagad number, payment text) to the
-// Donations card below; no donation fields are added here.
 
 "use client";
 
@@ -49,8 +47,12 @@ const LABELS: Record<string, [string, string]> = {
   monthly_cost_bdt: ["মাসিক খরচ (৳)", "Monthly cost (৳)"],
   support_note_bn: ["সাপোর্ট নোট (বাংলা)", "Support note (Bangla)"],
   support_note_en: ["সাপোর্ট নোট (English)", "Support note (English)"],
+  donation_payment_bn: ["অনুদানের নির্দেশনা (বাংলা)", "Donation payment instructions (Bangla)"],
+  donation_payment_en: ["অনুদানের নির্দেশনা (English)", "Donation payment instructions (English)"],
   bkash_number: ["বিকাশ নম্বর", "bKash number"],
   bkash_account_name: ["বিকাশ অ্যাকাউন্টের নাম", "bKash account name"],
+  nagad_number: ["নগদ নম্বর", "Nagad number"],
+  nagad_account_name: ["নগদ অ্যাকাউন্টের নাম", "Nagad account name"],
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
   telegram_chat_id: ["টেলিগ্রাম চ্যাট আইডি", "Telegram chat ID"],
   telegram_channel_id: ["টেলিগ্রাম চ্যানেল আইডি", "Telegram channel ID"],
@@ -77,8 +79,8 @@ const LABELS: Record<string, [string, string]> = {
 };
 
 // Every setting key lives in exactly one card. The Donations card
-// holds the existing bKash fields plus the monthly cost and support
-// notes; Step 8 adds the Nagad number and payment text here.
+// holds the bKash + Nagad numbers, the payment instructions text,
+// the monthly cost setting and the support notes.
 const SECTIONS: SettingsSection[] = [
   {
     id: "identity",
@@ -111,6 +113,10 @@ const SECTIONS: SettingsSection[] = [
     keys: [
       "bkash_number",
       "bkash_account_name",
+      "nagad_number",
+      "nagad_account_name",
+      "donation_payment_bn",
+      "donation_payment_en",
       "monthly_cost_bdt",
       "support_note_bn",
       "support_note_en",
@@ -165,7 +171,7 @@ const SECTIONS: SettingsSection[] = [
   },
 ];
 
-const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "support_note_bn", "support_note_en"]);
+const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "support_note_bn", "support_note_en", "donation_payment_bn", "donation_payment_en"]);
 const COLOR_KEYS = new Set(["colour_accent", "colour_bg"]);
 
 function fieldLabel(key: string, x: (bn: string, en: string) => string) {

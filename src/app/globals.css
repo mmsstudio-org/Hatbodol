@@ -95,6 +95,29 @@
   background-size: 100% 32px;
 }
 
+/* Home hero books: a slow, smooth float up and down. Each card gets
+ * its own animation-delay inline (staggered), so they drift out of
+ * phase instead of bobbing in unison. Respects reduced motion. */
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.hero-float {
+  animation: hero-float 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-float {
+    animation: none;
+  }
+}
+
 /* Blog article + Tiptap editor body: plain Tiptap/ProseMirror output
  * (h2/h3, lists, quotes, links, images) styled in the design system.
  * Used by the admin editor and the public article page. */

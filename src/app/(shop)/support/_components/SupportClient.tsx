@@ -1,3 +1,13 @@
+// HatBodol — support page (Batch 2 Step 8).
+// Two columns on desktop: the payment + donor form on the left,
+// motivational info cards on the right. Stacked on mobile. No cost
+// meter, no TrxID, no verification flow anywhere: the page shows
+// the admin-configured payment instructions and the payment numbers
+// that are actually set, then an optional donor form (name +
+// amount, both optional) and the public donor list. Nothing here
+// invents statistics, donor names or amounts; the list is real data
+// from GET /api/donations.
+
 "use client";
 
 import { toast } from "react-toastify";
@@ -9,10 +19,39 @@ import { useT2, useLang, num } from "@/lib/i18n";
 import { Btn, Chip, Icon } from "@/components/ui";
 
 interface SupportInfo {
-  monthlyCost: number;
-  collected: number;
+  paymentBn: string | null;
+  paymentEn: string | null;
   bkashNumber: string | null;
   bkashAccountName: string | null;
+  nagadNumber: string | null;
+  nagadAccountName: string | null;
+}
+
+interface Donor {
+  id: string;
+  name: string | null;
+  amount: number | null;
+  createdAt: string;
+}
+
+function InfoCard({
+  icon,
+  title,
+  text,
+}: {
+  icon: string;
+  title: string;
+  text: string;
+}) {
+  return (
+    <div className="bg-surface border border-line rounded-lg p-4 grid gap-2 content-start">
+      <span className="w-11 h-11 rounded-lg bg-accent-s text-accent grid place-items-center">
+        <Icon n={icon} s={22} />
+      </span>
+      <div className="font-semibold text-[15px]">{title}</div>
+      <p className="text-[14px] text-muted leading-relaxed">{text}</p>
+    </div>
+  );
 }
 
 export default function SupportClient() {
@@ -23,46 +62,40 @@ export default function SupportClient() {
     queryKey: ["support-info"],
     queryFn: () => apiGet<SupportInfo>("/api/support-info").catch(() => null),
   });
-  const [amount, setAmount] = useState(20);
+  const { data: donorsData, isFetching: loadingDonors } = useQuery({
+    queryKey: ["donors"],
+    queryFn: () =>
+      apiGet<{ donors: Donor[] }>("/api/donations").then((d) => d.donors),
+  });
+  const donors = donorsData ?? [];
+
+  const [amount, setAmount] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState("");
-  const [senderNumber, setSenderNumber] = useState("");
-  const [senderName, setSenderName] = useState("");
-  const [trx, setTrx] = useState("");
+  const [donorName, setDonorName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const finalAmount = customAmount.trim()
     ? Number(customAmount)
     : amount;
 
-  const trxError =
-    trx.length > 0 && trx.trim().length !== 10
-      ? x("ট্রানজেকশন আইডি ১০ অক্ষরের হতে হবে", "TrxID must be 10 characters")
-      : undefined;
-
   const submitMutation = useMutation({
-    mutationFn: (body: {
-      senderNumber: string;
-      senderName?: string;
-      trxId: string;
-      amount: number;
-    }) =>
+    mutationFn: (body: { donorName?: string; amount?: number }) =>
       apiSend("/api/donations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }),
     onSuccess: () => {
-      setTrx("");
-      setSenderNumber("");
-      setSenderName("");
+      setDonorName("");
+      setAmount(null);
       setCustomAmount("");
       toast.success(
         x(
-          "ধন্যবাদ! প্রশাসক যাচাই করলে আপনার অনুদান মোটে যোগ হবে।",
-          "Thank you! Your donation will be added to the total after an admin verifies it.",
+          "ধন্যবাদ! আপনার নাম দাতাদের তালিকায় যোগ হয়েছে।",
+          "Thank you! Your name has been added to the donor list.",
         ),
       );
-      void queryClient.invalidateQueries({ queryKey: ["support-info"] });
+      void queryClient.invalidateQueries({ queryKey: ["donors"] });
     },
     onError: (e) => {
       setError(
@@ -74,200 +107,242 @@ export default function SupportClient() {
 
   const submit = () => {
     setError(null);
-    if (!info?.bkashNumber) {
-      setError(x("বিকাশ নম্বর এখনো নির্ধারণ করা হয়নি।", "The bKash number is not set yet."));
-      return;
-    }
-    if (!Number.isInteger(finalAmount) || finalAmount < 10) {
-      setError(x("কমপক্ষে ৳১০ অনুদান দিন।", "Donate at least ৳10."));
-      return;
-    }
-    if (trx.trim().length !== 10) {
-      setError(x("সঠিক ট্রানজেকশন আইডি দিন।", "Enter the correct TrxID."));
-      return;
-    }
-    if (!senderNumber.trim()) {
-      setError(x("আপনার বিকাশ নম্বর দিন।", "Enter your bKash number."));
+    if (
+      finalAmount !== null &&
+      (!Number.isInteger(finalAmount) || finalAmount < 1)
+    ) {
+      setError(x("সঠিক পরিমাণ দিন, অথবা খালি রাখুন।", "Enter a valid amount, or leave it empty."));
       return;
     }
     submitMutation.mutate({
-      senderNumber: senderNumber.trim(),
-      senderName: senderName.trim() || undefined,
-      trxId: trx.trim(),
-      amount: finalAmount,
+      donorName: donorName.trim() || undefined,
+      amount: finalAmount ?? undefined,
     });
   };
 
   const t = (n: number) => (lang === "bn" ? num(n, "bn") : String(n));
-  const pct =
-    info && info.monthlyCost > 0
-      ? Math.min(100, Math.round((info.collected / info.monthlyCost) * 100))
-      : 0;
+  const when = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+
+  const paymentText = info
+    ? lang === "bn"
+      ? info.paymentBn ?? info.paymentEn
+      : info.paymentEn ?? info.paymentBn
+    : null;
+  const numbers = [
+    info?.bkashNumber
+      ? {
+          label: x("বিকাশ", "bKash"),
+          value: info.bkashNumber,
+          name: info.bkashAccountName,
+        }
+      : null,
+    info?.nagadNumber
+      ? {
+          label: x("নগদ", "Nagad"),
+          value: info.nagadNumber,
+          name: info.nagadAccountName,
+        }
+      : null,
+  ].filter((n): n is { label: string; value: string; name: string | null } => n !== null);
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="grid gap-4">
-        <div>
-          <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
-            {x("হাতবদলকে সহায়তা করুন", "Support HatBodol")}
-          </h1>
-          <p className="text-[14px] text-muted mt-1">
-            {x(
-              "হাতবদল সম্পূর্ণ বিনামূল্যে, কোনো কমিশন নেই। সার্ভার ও ডোমেইনের খরচ মেটাতে চাইলে স্বেচ্ছায় অনুদান দিতে পারেন। অনুদান দিলে কোনো বাড়তি সুবিধা পাওয়া যায় না।",
-              "HatBodol is completely free, with no commission. If you like, you can donate voluntarily towards the server and domain costs. A donation buys no extra benefit.",
-            )}
-          </p>
-        </div>
-
-        <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
-          {info ? (
-            <>
-              <div className="font-semibold">
-                {x(
-                  `এই মাসের খরচ ৳${t(info.monthlyCost)}, সংগ্রহ ৳${t(info.collected)}`,
-                  `This month: cost ৳${info.monthlyCost}, raised ৳${info.collected}`,
-                )}
-              </div>
-              <div className="h-3 bg-line rounded-full overflow-hidden">
-                <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
-              </div>
-              <div className="text-[12px] text-muted">
-                {pct}% {x("সংগৃহীত", "raised")} ·{" "}
-                {x(
-                  "শুধু যাচাইকৃত অনুদান গণনায় আসে।",
-                  "Only verified donations count.",
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
-          )}
-        </div>
-
-        <div className="bg-surface border border-line rounded-lg p-4 grid gap-2 text-[14px]">
-          <b>{x("বিকাশ নির্দেশনা", "bKash steps")}</b>
-          {info?.bkashNumber ? (
-            <>
-              <div>
-                {x("১. বিকাশ → সেন্ড মানি", "1. bKash → Send Money")} ·{" "}
-                <span className="font-mono font-semibold">{info.bkashNumber}</span>
-                {info.bkashAccountName ? ` (${info.bkashAccountName})` : ""}
-              </div>
-              <div>
-                {x(
-                  "২. পরিমাণ দিন, রেফারেন্সে “হাতবদল” লিখুন",
-                  "2. Enter the amount, write “HatBodol” as the reference",
-                )}
-              </div>
-              <div>{x("৩. নিচে ট্রানজেকশন আইডি দিন", "3. Enter the TrxID below")}</div>
-            </>
-          ) : (
-            <p className="text-muted">
+      <div className="grid gap-4 lg:grid-cols-[1fr_360px] lg:items-start">
+        <div className="grid gap-4 content-start">
+          <div>
+            <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
+              {x("হাতবদলকে সহায়তা করুন", "Support HatBodol")}
+            </h1>
+            <p className="text-[14px] text-muted mt-1 leading-relaxed">
               {x(
-                "বিকাশ নম্বর এখনো নির্ধারণ করা হয়নি। প্রশাসক সাইট সেটিংস থেকে নম্বরটি দিলে এখানে দেখা যাবে।",
-                "The bKash number is not set yet. It will appear here once an admin adds it in Site Settings.",
+                "হাতবদল সম্পূর্ণ বিনামূল্যে, কোনো কমিশন নেই। সার্ভার ও ডোমেইনের খরচ মেটাতে চাইলে স্বেচ্ছায় অনুদান দিতে পারেন। অনুদান দিলে কোনো বাড়তি সুবিধা পাওয়া যায় না।",
+                "HatBodol is completely free, with no commission. If you like, you can donate voluntarily towards the server and domain costs. A donation buys no extra benefit.",
               )}
             </p>
-          )}
-        </div>
+          </div>
 
-        <div>
-          <p className="text-[13px] font-medium mb-2">{x("পরিমাণ", "Amount")}</p>
-          <div className="flex gap-2 flex-wrap items-center">
-            {[10, 20, 50, 100].map((a) => (
-              <Chip
-                key={a}
-                on={customAmount.trim() === "" && amount === a}
-                onClick={() => {
-                  setAmount(a);
-                  setCustomAmount("");
-                }}
-              >
-                ৳{t(a)}
-              </Chip>
-            ))}
-            <input
-              value={customAmount}
-              onChange={(e) => setCustomAmount(e.target.value.replace(/[^0-9]/g, ""))}
-              placeholder={x("অন্য পরিমাণ", "Other amount")}
-              inputMode="numeric"
-              className="h-10 w-32 px-3 rounded-full bg-surface border border-line outline-none text-[14px] focus:border-accent"
-            />
+          {/* Payment instructions + numbers, exactly as the admin set them. */}
+          <div className="bg-surface border border-line rounded-lg p-4 grid gap-2 text-[14px]">
+            <b>{x("কীভাবে অনুদান দেবেন", "How to donate")}</b>
+            {paymentText ? (
+              <p className="text-muted leading-relaxed whitespace-pre-line">
+                {paymentText}
+              </p>
+            ) : (
+              <p className="text-muted leading-relaxed">
+                {x(
+                  "নিচের নম্বরে পাঠিয়ে দিলেই হবে।",
+                  "Just send to one of the numbers below.",
+                )}
+              </p>
+            )}
+            {numbers.length > 0 ? (
+              <div className="grid gap-2 mt-1">
+                {numbers.map((n) => (
+                  <div
+                    key={n.label}
+                    className="flex items-center gap-2 flex-wrap rounded-lg bg-surface2 border border-line px-3 py-2"
+                  >
+                    <span className="font-semibold">{n.label}</span>
+                    <span className="font-mono font-semibold text-[15px]">
+                      {n.value}
+                    </span>
+                    {n.name ? (
+                      <span className="text-muted text-[13px]">({n.name})</span>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted">
+                {x(
+                  "পেমেন্ট নম্বর এখনো নির্ধারণ করা হয়নি। প্রশাসক সাইট সেটিংস থেকে নম্বর দিলে এখানে দেখা যাবে।",
+                  "No payment number is set yet. It will appear here once an admin adds it in Site Settings.",
+                )}
+              </p>
+            )}
+          </div>
+
+          {/* Optional donor record: name + amount, both optional. */}
+          <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+            <div>
+              <b className="text-[15px]">
+                {x("অনুদান দিয়ে থাকলে জানান (ঐচ্ছিক)", "Let us know if you donated (optional)")}
+              </b>
+              <p className="text-[13px] text-muted mt-1 leading-relaxed">
+                {x(
+                  "নাম ও পরিমাণ দুটোই ঐচ্ছিক। শুধু নাম দিলেও হবে, কিছু না দিলেও হবে। আপনার নাম নিচের দাতাদের তালিকায় দেখা যাবে।",
+                  "Both name and amount are optional. Just a name is fine, and so is neither. Your name will appear in the donor list below.",
+                )}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[13px] font-medium mb-2">{x("পরিমাণ (ঐচ্ছিক)", "Amount (optional)")}</p>
+              <div className="flex gap-2 flex-wrap items-center">
+                {[10, 20, 50, 100].map((a) => (
+                  <Chip
+                    key={a}
+                    on={customAmount.trim() === "" && amount === a}
+                    onClick={() => {
+                      setAmount(amount === a ? null : a);
+                      setCustomAmount("");
+                    }}
+                  >
+                    ৳{t(a)}
+                  </Chip>
+                ))}
+                <input
+                  value={customAmount}
+                  onChange={(e) => setCustomAmount(e.target.value.replace(/[^0-9]/g, ""))}
+                  placeholder={x("অন্য পরিমাণ", "Other amount")}
+                  inputMode="numeric"
+                  className="h-10 w-32 px-3 rounded-full bg-surface border border-line outline-none text-[14px] focus:border-accent"
+                />
+              </div>
+            </div>
+
+            <label className="grid gap-1">
+              <span className="text-[13px] font-medium">
+                {x("আপনার নাম (ঐচ্ছিক)", "Your name (optional)")}
+              </span>
+              <input
+                value={donorName}
+                onChange={(e) => setDonorName(e.target.value)}
+                placeholder={x("নাম না দিলে “নাম প্রকাশে অনিচ্ছুক” দেখাবে", "Leave empty to appear as anonymous")}
+                className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+              />
+            </label>
+
+            {error && (
+              <p className="px-4 py-3 rounded-lg bg-bad-s border border-bad/40 text-[14px]">
+                {error}
+              </p>
+            )}
+
+            <Btn full st={submitting ? "disabled" : "default"} onClick={() => void submit()}>
+              {submitting ? x("জমা হচ্ছে…", "Submitting…") : x("তালিকায় নাম যোগ করুন", "Add my name to the list")}
+            </Btn>
+          </div>
+
+          {/* Public donor list: real records only. */}
+          <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+            <b className="text-[15px]">{x("যারা সহায়তা করেছেন", "People who supported us")}</b>
+            {loadingDonors && donors.length === 0 ? (
+              <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
+            ) : donors.length === 0 ? (
+              <p className="text-[14px] text-muted">
+                {x(
+                  "এখনো কেউ নাম জানাননি। প্রথম নামটি আপনার হতে পারে।",
+                  "Nobody has shared their name yet. The first one could be yours.",
+                )}
+              </p>
+            ) : (
+              <ul className="grid gap-2">
+                {donors.map((d) => (
+                  <li
+                    key={d.id}
+                    className="flex items-center justify-between gap-2 border-b border-dashed border-line pb-2 last:border-0 last:pb-0"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-medium text-[14px] block truncate">
+                        {d.name ?? x("নাম প্রকাশে অনিচ্ছুক", "Anonymous")}
+                      </span>
+                      <span className="text-[12px] text-muted">{when(d.createdAt)}</span>
+                    </span>
+                    <span className="font-serif font-bold text-[15px] shrink-0">
+                      {d.amount !== null
+                        ? `৳${t(d.amount)}`
+                        : x("পরিমাণ জানানো হয়নি", "Amount not shared")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
-        <label className="grid gap-1">
-          <span className="text-[13px] font-medium">
-            {x("আপনার নাম (ঐচ্ছিক)", "Your name (optional)")}
-          </span>
-          <input
-            value={senderName}
-            onChange={(e) => setSenderName(e.target.value)}
-            className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
-          />
-        </label>
-
-        <label className="grid gap-1">
-          <span className="text-[13px] font-medium">
-            {x("আপনার বিকাশ নম্বর", "Your bKash number")}
-          </span>
-          <input
-            value={senderNumber}
-            onChange={(e) => setSenderNumber(e.target.value)}
-            placeholder="01XXXXXXXXX"
-            inputMode="tel"
-            className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
-          />
-        </label>
-
-        <label className="grid gap-1">
-          <span className="text-[13px] font-medium">
-            {x("ট্রানজেকশন আইডি", "TrxID")}
-          </span>
-          <input
-            value={trx}
-            onChange={(e) => setTrx(e.target.value.toUpperCase())}
-            placeholder="9H4K2LMQ1A"
-            className={`w-full h-11 px-3 rounded-lg bg-surface border outline-none text-[15px] ${
-              trxError ? "border-bad" : "border-line focus:border-accent"
-            }`}
-          />
-          {trxError && (
-            <span className="flex items-center gap-1 text-[13px] text-bad">
-              <Icon n="CircleAlert" s={14} />
-              {trxError}
-            </span>
-          )}
-        </label>
-
-        {error && (
-          <p className="px-4 py-3 rounded-lg bg-bad-s border border-bad/40 text-[14px]">
-            {error}
-          </p>
-        )}
-
-        <Btn full st={submitting ? "disabled" : "default"} onClick={() => void submit()}>
-          {submitting ? x("জমা হচ্ছে…", "Submitting…") : x("জমা দিন", "Submit")}
-        </Btn>
-
-        <div className="bg-surface border border-line rounded-lg p-4 grid gap-2 text-[14px]">
-          <b>{x("যাচাই কীভাবে হয়", "How verification works")}</b>
-          <p className="text-muted leading-relaxed">
-            {x(
-              "জমা দেওয়ার পর আপনার অনুদান প্রশাসকের যাচাইয়ের অপেক্ষায় থাকে। প্রশাসক বিকাশের ট্রানজেকশন আইডি মিলিয়ে দেখেন; যাচাই হলে তবেই তা উপরের মোটে যোগ হয়। ভুল বা ইতিমধ্যে জমা দেওয়া ট্রানজেকশন আইডি বাতিল করা হয়।",
-              "After you submit, your donation waits for an admin to verify it. The admin checks the bKash transaction ID; only then is it added to the total above. Wrong or already-submitted transaction IDs are rejected.",
+        {/* Right column on desktop: motivational info, no invented numbers. */}
+        <aside className="grid gap-4 content-start">
+          <InfoCard
+            icon="Heart"
+            title={x("ছাত্রছাত্রীদের পাশে ছাত্রছাত্রী", "Students beside students")}
+            text={x(
+              "একজনের পড়া শেষ হওয়া বই আরেকজনের পড়া শুরু হওয়ার বই। হাতবদল সেই হাত বদলের জায়গাটা ধরে রাখে, যাতে ভালো বই ফেলে না থেকে নতুন হাতে পৌঁছে যায়।",
+              "One student's finished book is another student's next book. HatBodol keeps that handover going, so good books reach new hands instead of gathering dust.",
             )}
-          </p>
-          <p className="text-muted leading-relaxed">
-            {x(
-              "অনুদান নিয়ে কোনো প্রশ্ন থাকলে বা ভুল তথ্য জমা দিয়ে থাকলে সাইটের ভেতরে রিপোর্ট করুন; প্রশাসক দেখবেন।",
-              "If you have a question about a donation, or submitted wrong details, report from inside the site and an admin will look into it.",
+          />
+          <InfoCard
+            icon="BookOpen"
+            title={x("বই হাত বদলায়, খরচ নয়", "Books change hands, not costs")}
+            text={x(
+              "এখানে বই কেনাবেচায় কোনো কমিশন নেই, কোনো লুকানো চার্জ নেই। প্ল্যাটফর্মটা ফ্রি, আর ফ্রি রাখার জন্যই স্বেচ্ছায় সহায়তা চাওয়া হয়।",
+              "There is no commission and no hidden charge on buying or selling books here. The platform is free, and voluntary support is what keeps it free.",
             )}
-          </p>
-        </div>
+          />
+          <InfoCard
+            icon="HandCoins"
+            title={x("ছোট সহায়তা, বড় ভরসা", "Small support, real backing")}
+            text={x(
+              "অনুদান সম্পূর্ণ স্বেচ্ছায়, আর যেকোনো পরিমাণই যথেষ্ট। কেউ বেশি দিলে বাড়তি সুবিধা পায় না, কেউ কম দিলেও কম মর্যাদা পায় না।",
+              "Every donation is fully voluntary, and any amount counts. Nobody gets extra benefits for giving more, and nobody is worth less for giving little.",
+            )}
+          />
+          <InfoCard
+            icon="ShieldCheck"
+            title={x("খোলা তালিকা, পরিষ্কার হিসাব", "An open list, a clear record")}
+            text={x(
+              "যারা নাম জানিয়েছেন, তাদের নাম এই পাতায় সবার জন্য খোলা থাকে। সহায়তা দেওয়া আর জানানো, দুটোই আপনার ইচ্ছার ওপর।",
+              "Everyone who shares their name appears openly on this page. Giving, and letting others know, are both entirely up to you.",
+            )}
+          />
+        </aside>
       </div>
-
-      
     </div>
   );
 }

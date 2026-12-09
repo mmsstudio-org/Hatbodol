@@ -1,21 +1,15 @@
-// HatBodol — one donation row, real donation data.
+// HatBodol — one donor row. No verify / reject actions any more
+// (Batch 2 Step 8): the row just shows who gave, how much, and
+// when. Old rows still show their TrxID / sender number when
+// present; new rows have neither.
 
 "use client";
 
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Badge, Btn } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
 import type { DonationItem } from "./AdminDonations";
 
-export default function DonationRow({
-  donation,
-  onVerify,
-  onReject,
-}: {
-  donation: DonationItem;
-  onVerify: (id: string) => void;
-  onReject: (id: string) => void;
-}) {
+export default function DonationRow({ donation }: { donation: DonationItem }) {
   const x = useT2();
   const lang = useLang();
   const when = new Date(donation.createdAt).toLocaleString(
@@ -27,33 +21,25 @@ export default function DonationRow({
     <Card className="flex items-center gap-3 flex-wrap">
       <div className="flex-1 min-w-0">
         <div className="font-semibold">
-          {donation.senderName || donation.donorName || donation.senderNumber}
+          {donation.senderName ||
+            donation.donorName ||
+            x("নাম প্রকাশে অনিচ্ছুক", "Anonymous")}
         </div>
-        <div className="text-[12px] text-muted font-mono">{donation.trxId}</div>
-        <div className="text-[12px] text-muted">{donation.senderNumber}</div>
+        {donation.trxId && (
+          <div className="text-[12px] text-muted font-mono">{donation.trxId}</div>
+        )}
+        {donation.senderNumber && (
+          <div className="text-[12px] text-muted">{donation.senderNumber}</div>
+        )}
       </div>
       <div className="text-right">
         <div className="font-serif font-bold">
-          ৳{lang === "bn" ? num(donation.amount, "bn") : donation.amount}
+          {donation.amount !== null
+            ? `৳${lang === "bn" ? num(donation.amount, "bn") : donation.amount}`
+            : x("পরিমাণ জানানো হয়নি", "Amount not shared")}
         </div>
         <div className="text-[12px] text-muted">{when}</div>
       </div>
-      {donation.status === "PENDING" ? (
-        <div className="flex gap-2">
-          <Btn size="sm" onClick={() => onVerify(donation.id)}>
-            {x("যাচাই", "Verify")}
-          </Btn>
-          <Btn size="sm" v="secondary" onClick={() => onReject(donation.id)}>
-            {x("বাতিল", "Reject")}
-          </Btn>
-        </div>
-      ) : donation.status === "VERIFIED" ? (
-        <Badge t="ok" icon="Check">
-          {x("যাচাইকৃত", "Verified")}
-        </Badge>
-      ) : (
-        <Badge t="mute">{x("বাতিল", "Rejected")}</Badge>
-      )}
     </Card>
   );
 }

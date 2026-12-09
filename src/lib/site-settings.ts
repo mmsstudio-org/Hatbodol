@@ -195,12 +195,20 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   monthly_cost_bdt: 1200,
   support_note_bn: "হাতবদল ফ্রি। চাইলে বিকাশে সাপোর্ট করতে পারেন।",
   support_note_en: "HatBodol is free. You can support us via bKash if you like.",
+  // Donation payment instructions (Batch 2 Step 8): the exact text
+  // the admin writes here is what the support page shows, so donors
+  // can pay and leave. Empty means the support page shows only the
+  // payment numbers, or a "not set yet" note when nothing is set.
+  donation_payment_bn: "",
+  donation_payment_en: "",
 };
 
 export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
-  // Donations (bKash, manual + TrxID)
+  // Donations (bKash / Nagad, manual, no verification — Batch 2 Step 8)
   bkash_number: "",
   bkash_account_name: "",
+  nagad_number: "",
+  nagad_account_name: "",
   // Telegram (bot is created later; token/chat/channel are set here)
   telegram_bot_token: "",
   telegram_chat_id: "",

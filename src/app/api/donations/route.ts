@@ -1,15 +1,48 @@
-// HatBodol — donation submission (Phase 5).
-// POST /api/donations { senderNumber, trxId, amount, senderName? } —
-//   anyone can submit (donorId is linked when signed in). Creates a
-//   PENDING donation for admin verification; nothing is marked
-//   collected until an admin verifies it.
+// HatBodol — public donor list + optional donor record
+// (Batch 2 Step 8, replaces the old TrxID verification flow).
+// GET /api/donations — the public donor list: who gave how much.
+//   Names are shown as given, or as anonymous when none was given;
+//   amounts only when the donor gave one. No phone numbers, no
+//   TrxIDs, nothing private ever leaves this endpoint. Newest first,
+//   capped at 50. Reading search params keeps the route dynamic.
+// POST /api/donations { donorName?, amount? } — anyone may record
+//   that they donated. Both fields are optional: an anonymous donor
+//   with no amount is still a valid record. Nothing is verified,
+//   nothing waits for approval; the record goes straight onto the
+//   public list. donorId is linked when signed in.
 
 import { auth } from "@/auth";
 import db from "@/lib/db";
-import { normalizePhone } from "@/lib/phone";
 
 function err(message: string, status: number) {
   return Response.json({ error: message }, { status });
+}
+
+export async function GET(request: Request) {
+  void new URL(request.url).searchParams.get("t");
+  const rows = await db.donation.findMany({
+    include: {
+      donor: { select: { firstName: true, name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
+  return Response.json({
+    donors: (
+      rows as {
+        id: string;
+        senderName: string | null;
+        amount: number | null;
+        createdAt: Date;
+        donor: { firstName: string | null; name: string | null } | null;
+      }[]
+    ).map((d) => ({
+      id: d.id,
+      name: d.senderName || d.donor?.firstName || d.donor?.name || null,
+      amount: d.amount,
+      createdAt: d.createdAt.toISOString(),
+    })),
+  });
 }
 
 export async function POST(request: Request) {
@@ -20,41 +53,34 @@ export async function POST(request: Request) {
   } catch {
     return err("Invalid JSON", 400);
   }
-  const senderNumber = normalizePhone(
-    typeof body.senderNumber === "string" ? body.senderNumber : "",
-  );
-  const trxId =
-    typeof body.trxId === "string" ? body.trxId.trim().toUpperCase() : "";
-  const amount = Number(body.amount);
-  const senderName =
-    typeof body.senderName === "string"
-      ? body.senderName.trim().slice(0, 100)
+  const donorName =
+    typeof body.donorName === "string"
+      ? body.donorName.trim().slice(0, 100) || null
       : null;
-  if (!senderNumber) return err("Valid bKash number is required", 400);
-  if (!/^[A-Z0-9]{10}$/.test(trxId)) {
-    return err("TrxID must be 10 characters", 400);
-  }
-  if (!Number.isInteger(amount) || amount < 10 || amount > 100000) {
-    return err("Amount must be between ৳10 and ৳100,000", 400);
+  const rawAmount = body.amount;
+  const amount =
+    rawAmount === null || rawAmount === undefined || rawAmount === ""
+      ? null
+      : Number(rawAmount);
+  if (amount !== null && (!Number.isInteger(amount) || amount < 1 || amount > 100000)) {
+    return err("Amount must be between ৳1 and ৳100,000", 400);
   }
   try {
     const created = await db.donation.create({
       data: {
         donorId: session?.user?.id ?? null,
-        senderName: senderName || null,
-        senderNumber,
-        trxId,
+        senderName: donorName,
+        senderNumber: null,
+        trxId: null,
         amount,
-        status: "PENDING",
+        // No verification step exists any more; the record is the
+        // public list entry itself.
+        status: "VERIFIED",
       },
-      select: { id: true, trxId: true, amount: true },
+      select: { id: true, amount: true },
     });
     return Response.json({ ok: true, donation: created }, { status: 201 });
-  } catch (e) {
-    const msg = (e as Error).message ?? "";
-    if (msg.includes("Unique constraint") || msg.includes("trxId")) {
-      return err("This TrxID was already submitted", 409);
-    }
-    return err("Could not submit the donation", 500);
+  } catch {
+    return err("Could not record the donation", 500);
   }
 }

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui";
 import { ACCOUNT, NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
+import { isModuleOn, useModules } from "@/lib/modules-client";
 import BrandLogo from "./BrandLogo";
 
 export default function MobileDrawer({
@@ -35,6 +36,13 @@ export default function MobileDrawer({
   const isActive = useIsActive();
   const { data: session } = useSession();
   const [q, setQ] = useState("");
+  // Same module gating as the desktop nav: module entries appear
+  // only when their flag is ON, so the drawer never leaks an OFF
+  // module. Safety is footer-only and is not in NAV at all.
+  const modules = useModules();
+  const visibleNav = NAV.filter(
+    (n) => !n.module || isModuleOn(modules, n.module),
+  );
 
   if (!open) return null;
 
@@ -102,7 +110,7 @@ export default function MobileDrawer({
           </div>
 
           <nav className="grid gap-0.5">
-            {NAV.map((n) => (
+            {visibleNav.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}

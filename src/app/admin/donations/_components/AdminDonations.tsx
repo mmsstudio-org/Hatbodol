@@ -1,191 +1,98 @@
-// HatBodol — donation verification, wired to the real database.
-// Pending donations first; verify stamps verifiedAt and notifies
-// the donor. The public meter reads the monthly cost setting and
-// this month's verified total; publishing saves the monthly cost.
+// HatBodol — donor list, no verify actions (Batch 2 Step 8).
+// The verification flow is gone, so there are no verify / reject
+// buttons and no monthly meter. Just the list, with search and
+// pagination. Old rows still show their TrxID / sender number when
+// present; new rows have neither.
 
 "use client";
 
-import { toast } from "react-toastify";
-
-import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGet, apiSend } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Chip, Pagination } from "@/components/ui";
+import { Pagination } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import DonationRow from "./DonationRow";
-import PublicMeter from "./PublicMeter";
 
 export interface DonationItem {
   id: string;
   senderName: string | null;
-  senderNumber: string;
-  trxId: string;
-  amount: number;
+  senderNumber: string | null;
+  trxId: string | null;
+  amount: number | null;
   status: string;
-  note: string | null;
   createdAt: string;
-  verifiedAt: string | null;
   donorName: string | null;
-  verifiedByName: string | null;
 }
 
 const PER_PAGE = 10;
 
 export default function AdminDonations() {
   const x = useT2();
-  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState(0);
-  const [cost, setCost] = useState("1200");
+  const [typedQ, setTypedQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
 
-  const statusParam =
-    statusFilter === 0 ? "all" : statusFilter === 1 ? "PENDING" : statusFilter === 2 ? "VERIFIED" : "REJECTED";
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(typedQ.trim()), 400);
+    return () => clearTimeout(t);
+  }, [typedQ]);
 
+  const qParam = debouncedQ ? `&q=${encodeURIComponent(debouncedQ)}` : "";
   const { data, isFetching: loading } = useQuery({
-    queryKey: ["admin", "donations", statusParam, page],
+    queryKey: ["admin", "donations", debouncedQ, page],
     queryFn: () =>
       apiGet<{
         items: DonationItem[];
         total: number;
         totalPages: number;
-        collectedThisMonth: number;
-        monthlyCost: number;
-      }>(`/api/admin/donations?status=${statusParam}&page=${page}&perPage=${PER_PAGE}`),
+      }>(`/api/admin/donations?page=${page}&perPage=${PER_PAGE}${qParam}`),
   });
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
-  const collected = data?.collectedThisMonth ?? 0;
-  // Prefill the cost input once from the saved setting.
-  const costPrefilled = useRef(false);
-  useEffect(() => {
-    if (data && !costPrefilled.current) {
-      costPrefilled.current = true;
-      setCost(String(data.monthlyCost));
-    }
-  }, [data]);
-
-  const reload = () => {
-    void queryClient.invalidateQueries({ queryKey: ["admin", "donations"] });
-  };
-
-  const setStatusMutation = useMutation({
-    mutationFn: (values: { id: string; status: "VERIFIED" | "REJECTED" }) =>
-      apiSend(`/api/admin/donations/${values.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: values.status }),
-      }),
-    onSuccess: (_d, values) => {
-      toast.success(
-        values.status === "VERIFIED"
-          ? x("যাচাইকৃত", "Verified")
-          : x("বাতিল", "Rejected"),
-      );
-      reload();
-    },
-    onError: () => {
-      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
-    },
-  });
-
-  const setStatus = (id: string, status: "VERIFIED" | "REJECTED") => {
-    setStatusMutation.mutate({ id, status });
-  };
-
-  const publishCostMutation = useMutation({
-    mutationFn: (n: number) =>
-      apiSend("/api/admin/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ segment: "BASIC", key: "monthly_cost_bdt", value: n }),
-      }),
-    onSuccess: () => {
-      toast.success(x("প্রকাশ করা হয়েছে", "Published"));
-    },
-    onError: () => {
-      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
-    },
-  });
-
-  const publishCost = () => {
-    const n = Number(cost);
-    if (!Number.isInteger(n) || n < 0) {
-      toast.error(x("সঠিক অঙ্ক দিন।", "Enter a valid amount."));
-      return;
-    }
-    publishCostMutation.mutate(n);
-  };
-
-  const c = Number(cost) || 0;
-  const pct = c > 0 ? Math.min(100, Math.round((collected / c) * 100)) : 0;
 
   return (
     <div>
       <AdminTitle
-        title={x("অনুদান যাচাই", "Donation Verification")}
-        sub={x("বিকাশ ট্রানজেকশন যাচাই করুন", "Verify bKash transactions")}
+        title={x("অনুদান", "Donations")}
+        sub={x("যারা সহায়তা জানিয়েছেন", "People who recorded a donation")}
       />
 
-      <div className="flex gap-2 flex-wrap mb-4">
-        {[x("সব", "All"), x("অপেক্ষমাণ", "Pending"), x("যাচাইকৃত", "Verified"), x("বাতিল", "Rejected")].map(
-          (label, i) => (
-            <Chip
-              key={label}
-              on={statusFilter === i}
-              onClick={() => {
-                setStatusFilter(i);
-                setPage(1);
-              }}
-            >
-              {label}
-            </Chip>
-          ),
-        )}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-        <div className="grid gap-3 content-start">
-          {loading ? (
-            <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
-          ) : items.length === 0 ? (
-            <Card className="text-center py-10 text-muted">
-              {x("কোনো অনুদান নেই", "No donations")}
-            </Card>
-          ) : (
-            items.map((d) => (
-              <DonationRow
-                key={d.id}
-                donation={d}
-                onVerify={(id) => setStatus(id, "VERIFIED")}
-                onReject={(id) => setStatus(id, "REJECTED")}
-              />
-            ))
-          )}
-          <div className="mt-1">
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              total={total}
-              perPage={PER_PAGE}
-              onChange={(p) => {
-                setPage(p);
-              }}
-            />
-          </div>
-        </div>
-
-        <PublicMeter
-          cost={cost}
-          collected={String(collected)}
-          pct={pct}
-          onCostChange={setCost}
-          onPublish={publishCost}
+      <div className="mb-4">
+        <input
+          value={typedQ}
+          onChange={(e) => {
+            setTypedQ(e.target.value);
+            setPage(1);
+          }}
+          placeholder={x("নাম, নম্বর বা ট্রানজেকশন আইডি খুঁজুন", "Search name, number or TrxID")}
+          className="w-full max-w-md h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
         />
       </div>
 
-      
+      <div className="grid gap-3 content-start">
+        {loading ? (
+          <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+        ) : items.length === 0 ? (
+          <Card className="text-center py-10 text-muted">
+            {x("কোনো অনুদান নেই", "No donations")}
+          </Card>
+        ) : (
+          items.map((d) => <DonationRow key={d.id} donation={d} />)
+        )}
+        <div className="mt-1">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            perPage={PER_PAGE}
+            onChange={(p) => {
+              setPage(p);
+            }}
+          />
+        </div>
+      </div>
     </div>
   );
 }
