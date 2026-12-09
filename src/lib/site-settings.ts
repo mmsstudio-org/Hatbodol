@@ -102,6 +102,35 @@ export async function getSetting<T>(
   return row.value as T;
 }
 
+/** Read the phone-verification toggle (TECHNICAL setting, default OFF). */
+export async function isPhoneVerificationRequired(): Promise<boolean> {
+  return getSetting<boolean>(
+    "TECHNICAL",
+    "phone_verification_required",
+    false,
+  );
+}
+
+/** Write one setting value (upsert) and purge the settings cache. */
+export async function setSettingValue(
+  segment: SettingSegment,
+  key: string,
+  value: unknown,
+  updatedById?: string | null,
+): Promise<void> {
+  await db.siteSetting.upsert({
+    where: { segment_key: { segment, key } },
+    update: { value: value as never, updatedById: updatedById ?? null },
+    create: {
+      segment,
+      key,
+      value: value as never,
+      updatedById: updatedById ?? null,
+    },
+  });
+  purgeSettingsCache();
+}
+
 /** Public (non-secret) BASIC settings for the landing page and shells. */
 export async function getPublicSettings(): Promise<Record<string, unknown>> {
   const all = await getAllSettings();
@@ -159,4 +188,9 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   upload_max_height: 1600,
   upload_max_bytes: 2097152,
   upload_max_photos: 4,
+  // Phone numbers: when ON, a saved phone must be verified before it
+  // counts as verified (L1). When OFF (default), a saved phone just
+  // works. SMS OTP comes later, when an SMS provider is configured;
+  // until then an admin marks a phone verified manually.
+  phone_verification_required: false,
 };

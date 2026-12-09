@@ -4,13 +4,18 @@ import Link from "next/link";
 import { useT2 } from "@/lib/i18n";
 import { NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
+import { isModuleOn, useModules } from "@/lib/modules-client";
 
 export default function DesktopLinks() {
   const x = useT2();
   const isActive = useIsActive();
+  const modules = useModules();
+  const visible = NAV.filter(
+    (n) => !n.module || isModuleOn(modules, n.module),
+  );
   return (
     <nav className="hidden lg:flex items-center text-[14px] gap-0.5 whitespace-nowrap">
-      {NAV.map((n) => (
+      {visible.map((n) => (
         <Link
           key={n.href}
           href={n.href}

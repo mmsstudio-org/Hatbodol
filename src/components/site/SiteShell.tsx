@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Suspense, useState, type ReactNode } from "react";
+import { useSession } from "next-auth/react";
 import { useT2 } from "@/lib/i18n";
 import { Icon, LinkBtn } from "@/components/ui";
 import DesktopLinks from "./DesktopLinks";
@@ -14,6 +15,9 @@ import BrandLogo from "./BrandLogo";
 export default function SiteShell({ children }: { children: ReactNode }) {
   const x = useT2();
   const [drawer, setDrawer] = useState(false);
+  const { data: session } = useSession();
+  const role = (session?.user as { role?: string } | undefined)?.role;
+  const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -37,6 +41,17 @@ export default function SiteShell({ children }: { children: ReactNode }) {
           <LinkBtn href="/post" icon="Plus" size="md" className="shrink-0">
             {x("পোস্ট করুন", "Post")}
           </LinkBtn>
+          {isAdmin && (
+            <LinkBtn
+              href="/admin"
+              icon="LayoutDashboard"
+              size="md"
+              v="secondary"
+              className="shrink-0"
+            >
+              {x("অ্যাডমিন", "Admin")}
+            </LinkBtn>
+          )}
           <ProfileMenu />
         </div>
       </header>

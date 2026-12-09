@@ -19,11 +19,33 @@ export const Tx = ({ bn, en }: { bn: string; en?: string }) => {
   return <>{fix(l === "bn" || !en ? bn : en, l)}</>;
 };
 
-export const Avatar = ({ n, s = 36 }: { n: string; s?: number }) => (
-  <span
-    style={{ width: s, height: s }}
-    className="rounded-full bg-accent-s text-accent grid place-items-center font-semibold shrink-0 text-[14px]"
-  >
-    {n[0]}
-  </span>
-);
+// Shows the user's photo when one exists (Google profile photo),
+// otherwise the first letter of the name, as before.
+export const Avatar = ({
+  n,
+  s = 36,
+  img,
+}: {
+  n: string;
+  s?: number;
+  img?: string | null;
+}) =>
+  img ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={img}
+      alt=""
+      width={s}
+      height={s}
+      style={{ width: s, height: s }}
+      className="rounded-full object-cover shrink-0"
+      referrerPolicy="no-referrer"
+    />
+  ) : (
+    <span
+      style={{ width: s, height: s }}
+      className="rounded-full bg-accent-s text-accent grid place-items-center font-semibold shrink-0 text-[14px]"
+    >
+      {n[0]}
+    </span>
+  );

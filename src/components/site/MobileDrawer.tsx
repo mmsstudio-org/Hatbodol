@@ -42,6 +42,7 @@ export default function MobileDrawer({
     | {
         name?: string | null;
         email?: string | null;
+        image?: string | null;
         firstName?: string | null;
         role?: string;
         verificationLevel?: string;
@@ -49,6 +50,7 @@ export default function MobileDrawer({
     | undefined;
   const signedIn = Boolean(user);
   const displayName = user?.firstName || user?.name || "?";
+  const photo = user?.image ?? null;
   const verifLevel =
     user?.verificationLevel === "L2" ? 2 : user?.verificationLevel === "L1" ? 1 : 0;
   const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
@@ -154,7 +156,7 @@ export default function MobileDrawer({
           {signedIn ? (
             <>
               <div className="flex items-center gap-2 px-1">
-                <Avatar n={displayName} s={36} />
+                <Avatar n={displayName} s={36} img={photo} />
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-[14px] truncate">
                     {displayName}

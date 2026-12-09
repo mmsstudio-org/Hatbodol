@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Badge, Btn, Chip, Icon, Pagination, Verif } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import PhoneVerificationToggle from "./PhoneVerificationToggle";
 
 interface Row {
   id: string;
@@ -87,6 +88,8 @@ export default function AdminUsers() {
           </div>
         }
       />
+
+      <PhoneVerificationToggle />
 
       <div className="flex gap-2 flex-wrap mb-4">
         {FILTERS.map(([k, label]) => (

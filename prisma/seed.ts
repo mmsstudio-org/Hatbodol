@@ -5,7 +5,9 @@
 // prisma/seed-data/bangladeshLocationsData.ts down to Upazila (8 divisions,
 // 64 districts, 534 upazilas) plus manual areas, limits, module flags
 // (Books locked ON, everything else OFF), and default Site Settings.
-// Locations are managed from Admin > Areas after seeding.
+// Locations are managed from Admin > Areas after seeding. Every
+// address node seeds INACTIVE by default (user decision, 9 Dec 2026);
+// an admin turns ON only the areas where the service launches.
 
 import db from "../src/lib/db";
 import { BANGLADESH_LOCATIONS_DATA } from "./seed-data/bangladeshLocationsData";
@@ -29,13 +31,13 @@ async function seedAddresses() {
   for (const [di, div] of byNameEn(BANGLADESH_LOCATIONS_DATA).entries()) {
     const division = await db.addressNode.upsert({
       where: { slug: div.id },
-      update: { nameBn: div.nameBn, nameEn: div.name, isEnabled: div.allowed ?? true, sortOrder: di },
+      update: { nameBn: div.nameBn, nameEn: div.name, sortOrder: di },
       create: {
         level: "DIVISION",
         nameBn: div.nameBn,
         nameEn: div.name,
         slug: div.id,
-        isEnabled: div.allowed ?? true,
+        isEnabled: false,
         sortOrder: di,
       },
     });
@@ -43,14 +45,14 @@ async function seedAddresses() {
     for (const [dii, dist] of byNameEn(div.districts).entries()) {
       const district = await db.addressNode.upsert({
         where: { slug: dist.id },
-        update: { nameBn: dist.nameBn, nameEn: dist.name, isEnabled: dist.allowed ?? true, sortOrder: dii },
+        update: { nameBn: dist.nameBn, nameEn: dist.name, sortOrder: dii },
         create: {
           level: "DISTRICT",
           nameBn: dist.nameBn,
           nameEn: dist.name,
           slug: dist.id,
           parentId: division.id,
-          isEnabled: dist.allowed ?? true,
+          isEnabled: false,
           sortOrder: dii,
         },
       });
@@ -58,14 +60,14 @@ async function seedAddresses() {
       for (const [ui, up] of byNameEn(dist.upazilas).entries()) {
         await db.addressNode.upsert({
           where: { slug: up.id },
-          update: { nameBn: up.nameBn, nameEn: up.name, isEnabled: up.allowed ?? true, sortOrder: ui },
+          update: { nameBn: up.nameBn, nameEn: up.name, sortOrder: ui },
           create: {
             level: "UPAZILA",
             nameBn: up.nameBn,
             nameEn: up.name,
             slug: up.id,
             parentId: district.id,
-            isEnabled: up.allowed ?? true,
+            isEnabled: false,
             sortOrder: ui,
           },
         });
@@ -98,6 +100,7 @@ async function seedAddresses() {
           nameEn: en,
           slug,
           parentId: sadar.id,
+          isEnabled: false,
           sortOrder: i,
         },
       });
@@ -128,9 +131,10 @@ async function main() {
 // Address tree: the full Bangladesh dataset from
 // prisma/seed-data/bangladeshLocationsData.ts, seeded only to Upazila level
 // (8 divisions, 64 districts, 534 upazilas = 606 nodes), plus the
-// manually defined launch areas. `allowed` in the file becomes
-// isEnabled. Idempotent upserts by slug (= the file's id), safe to
-// re-run.
+// manually defined launch areas. The file's `allowed` field is
+// ignored on purpose: every node seeds INACTIVE (user decision,
+// 9 Dec 2026) and an admin turns areas ON where the service launches.
+// Idempotent upserts by slug (= the file's id), safe to re-run.
   const addressCount = await seedAddresses();
 
   // Limits (from the design prompt)
@@ -164,6 +168,7 @@ async function main() {
     ["household_items", "গৃহস্থালি জিনিস", "Household Items", false, false],
     ["giveaway", "ফ্রি দিচ্ছি", "Giveaway", false, false],
     ["book_swap", "বই অদলবদল", "Book Swap", false, false],
+    ["mess_leaving_bundle", "মেস ছাড়ছি", "Mess Leaving Bundle", false, false],
   ] as const;
   for (const [key, bn, en, enabled, locked] of modules) {
     await db.moduleFlag.upsert({

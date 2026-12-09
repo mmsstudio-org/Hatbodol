@@ -11,7 +11,7 @@ export default function LandingCatalog() {
   const lang = useLang();
   const n = (v: number) => num(v, lang);
 
-  const featured: L[] = LISTINGS.filter((l) => l.status === "active").slice(0, 4);
+  const featured: L[] = LISTINGS.filter((l) => l.status === "active").slice(0, 6);
 
   const sections = CATEGORIES.filter((c) => c.key !== "all");
   const sectionCount = (label: [string, string]) =>
@@ -69,7 +69,7 @@ export default function LandingCatalog() {
               <Icon n="ArrowRight" s={16} />
             </Link>
           </div>
-          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <div className="mt-6 grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
             {featured.map((l) => (
               <ListingCard key={l.id} d={l} href={`/listing/${l.id}`} />
             ))}

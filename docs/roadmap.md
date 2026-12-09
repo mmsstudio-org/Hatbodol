@@ -1,0 +1,144 @@
+# HatBodol Roadmap (Draft, approval pending)
+
+User asked for a phase-by-phase plan on 9 Dec 2026. Nothing in this doc is
+built yet. Work starts only after the user approves the phases below.
+
+## User decisions (9 Dec 2026, after the draft)
+
+- Phone number: users can add a phone number. Verification is an admin
+  panel toggle (Site Setting `phone_verification_required`, default
+  OFF). Toggle OFF: phone works without verification. Toggle ON: phone
+  must be verified. Phone numbers are unique: one phone binds to one
+  account. If someone uses another person's number, a report option
+  exists (Report reason `phone_misuse`); from Admin Panel the admin can
+  unbind the number ("Remove phone number"). SMS OTP comes later when
+  an SMS provider is configured; until then an admin marks a phone
+  verified manually.
+- NO 18+ requirement anywhere. A 17-year-old college student can buy
+  a book. The `isAdultDeclared` field exists in the schema but no code
+  enforces any age gate.
+- Every future module is a separate section with its own route, the
+  same way listings hold old books.
+- Post offices: NOT used, never coming back as a level. Post-office
+  data STAYS in the seed dataset file (user decision); it is simply
+  never seeded and never shown.
+- 7th module flag: mess-leaving bundle ("মেস ছাড়ছি").
+- Homepage columns: NOT 4. Smart decision: mobile 2 columns, desktop
+  3 columns, 6 items per section (2 rows), responsive, minimal.
+- Privacy Policy and Terms pages must be beautiful and professional.
+- The user approves once; Muse then works phase by phase without
+  asking permission, pushes everything when done, and fixes later
+  if problems appear. Onboarding polish is pending the user's
+  screenshot.
+
+## Current state (9 Dec 2026)
+
+- 30 screens exist (18 user + 12 admin). DB-backed so far: login,
+  onboarding, home nav session, Admin Areas, MCP Keys. Everything else is
+  static or mock data.
+- Module flags already seeded: books (locked ON), new_books, mess_seats,
+  household_items, giveaway, book_swap (all OFF). Missing flag: mess-leaving
+  bundle (to be added as 7th flag).
+- No public user profile page, no 404 page, no offline page, no Site
+  Settings page, no Blog pages yet.
+
+## Phase 1: Foundation fixes — DONE (9 Dec 2026, pushed to muse)
+
+1. Seed: every address node defaults to INACTIVE (isEnabled false).
+   Admin activates areas manually where the service launches.
+2. Seed dataset file: post-office data STAYS in the file (user
+   decision, 9 Dec 2026). It is never seeded and never shown.
+3. Module flag enforcement, one helper for the whole site: nav, home,
+   post flow, search, API. Flag OFF means the module disappears from
+   the entire website. Books stays locked ON. 7th flag:
+   mess-leaving bundle. GET /api/modules is dynamic (searchParams)
+   so flags never freeze at build time.
+4. Header shows the logged-in user's Google profile photo (ProfileMenu
+   and MobileDrawer avatar), not a generic icon.
+5. Homepage minimal: mobile 2 columns, desktop 3 columns, 6 items
+   per section (2 rows of 3).
+6. Admin panel link highlighted in the header for Admin and Super Admin.
+7. Audit log: pagination + Clean History button (7 / 15 / 30 / 60 days).
+   GET /api/admin/audit (Admin+, kind/range filters), DELETE Super
+   Admin only, writes one audit.clean entry.
+8. Phone number: unique binding, admin verification toggle, report
+   option for misuse (reason phone_misuse), admin unbind ("Remove phone
+   number"). No 18+. SMS OTP later (Phase 6); admin marks verified
+   manually meanwhile.
+9. Alert and notice texts rewritten, Bangla first. (Light pass in
+   Phase 1: phone/settings/audit copy; full polish in Phase 5.)
+
+## Phase 2: Used books end-to-end (primary feature, DB-backed)
+
+Pages: Listings feed, Listing detail (Active / Reserved / Sold),
+Post flow (5 steps), My Listings, Proposals + reserve flow (72h),
+Notifications, Profile, public user profile /user/[id] (new).
+
+- Real DB data everywhere, filters, search, pagination.
+- Post flow: image upload (R2 / Neon Object Storage) or Google Drive
+  link, optional YouTube video.
+- Book cover fallback: if the user uploads no photo (or the photo is
+  bad), show a generated cover with the book title on it. An uploaded
+  photo always wins over the generated cover.
+- Public profile: anyone can see a user's posts; admin can deactivate
+  any post from the Users list.
+
+## Phase 3: Admin core (DB-backed)
+
+Pages: Dashboard (real, accurate numbers), Review, Reports, Users,
+Listings, Donations (bKash TrxID verify), Limits, Modules, Areas
+(done), Audit (done in Phase 1), Site Settings (new, Basic + Technical),
+MCP Keys (done).
+
+- Dashboard shows real counts only, nothing invented.
+- Users: search, open public profile, see that user's posts, deactivate
+  any post, change role, suspend.
+- Site Settings: titles, headlines, colours, logo and favicon upload
+  (old file deleted on replace), SMTP, Telegram, storage, bKash,
+  Purge Cache button. Super Admin only.
+
+## Phase 4: Future modules (build fully, flag OFF)
+
+New Books, Mess Seats, Household Items, Mess-leaving Bundle, Giveaway
+(free), Book Swap. Each gets list + detail pages reusing the post flow.
+
+- All built and tested, but hidden everywhere until the flag turns ON.
+- Mess Seats: gender tag mandatory, L1 phone verified + 18+ for home
+  visits, exact address hidden until owner accepts.
+- Giveaway: its own section/route, free items and free books.
+- Book Swap: shows which book the user wants in exchange for which book.
+
+## Phase 5: Content and legal
+
+- Blog: list + article pages, admin management, rich text editor.
+- Privacy Policy and Terms pages, professionally written in Bangla.
+- Safety and Support pages polished, Bangla first.
+
+## Phase 6: Integrations and launch
+
+- Telegram bot: pending post notification to channel/group with
+  Approve and Decline buttons, backend callback, message update.
+- Neon Object Storage configured in Site Settings (S3 compatible).
+- 404 page + offline page.
+- Vercel deploy check, MCP tools extended (blog, etc.).
+
+## DB reset command (for the user, on his Mac)
+
+```bash
+npx prisma db push --force-reset
+npm run db:seed
+```
+
+First command drops all tables and data and recreates the schema.
+Second command seeds fresh data. After Phase 1, the seed creates all
+areas as inactive.
+
+## Open questions for the user
+
+None open. All questions from the draft were answered on 9 Dec 2026
+(see "User decisions" above). Remaining unknowns are implementation
+details, not user decisions:
+- SMS provider for phone OTP is not configured yet. When the
+  verification toggle is ON and no SMS provider is set, an admin marks
+  a phone verified manually from Admin > Users. SMS OTP is a Phase 6
+  integration task.

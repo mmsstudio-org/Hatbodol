@@ -1,9 +1,11 @@
 export type Bi = [string, string];
 
-export const NAV: { href: string; icon: string; label: Bi }[] = [
+// `module` gates a nav entry behind a module flag. No module means
+// the entry is always shown (Home, Books, Safety, Support).
+export const NAV: { href: string; icon: string; label: Bi; module?: string }[] = [
   { href: "/", icon: "House", label: ["হোম", "Home"] },
   { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
-  { href: "/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"] },
+  { href: "/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], module: "new_books" },
   { href: "/safety", icon: "ShieldCheck", label: ["নিরাপত্তা", "Safety"] },
   { href: "/support", icon: "HandCoins", label: ["সহায়তা", "Support"] },
 ];
