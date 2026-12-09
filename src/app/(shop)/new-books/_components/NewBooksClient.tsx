@@ -13,7 +13,6 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { BookCover, Chip, Icon, Pagination, Price } from "@/components/ui";
-import SiteFooter from "@/components/site/SiteFooter";
 import NewBooksHero from "./NewBooksHero";
 import NotifyInterest from "./NotifyInterest";
 
@@ -208,10 +207,6 @@ export default function NewBooksClient() {
         onContactChange={setContact}
         onNotify={(msg: string) => toast.success(msg)}
       />
-
-      <SiteFooter />
-
-      
     </div>
   );
 }

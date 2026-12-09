@@ -1,19 +1,33 @@
 export type Bi = [string, string];
 
-// `module` gates a nav entry behind a module flag. No module means
-// the entry is always shown (Home, Books, Support). Safety is NOT in
-// any nav (Batch 2 Step 8): it lives in the footer only. Blog is
-// reachable from the footer, not the nav, so the bar stays minimal.
-export const NAV: { href: string; icon: string; label: Bi; module?: string }[] = [
+// Primary desktop links: always shown, no module gating.
+// Blog, Support and Safety all live in the nav now (user, 9 Dec
+// 2026); Safety also stays in the footer.
+export const NAV: { href: string; icon: string; label: Bi }[] = [
   { href: "/", icon: "House", label: ["হোম", "Home"] },
   { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
+  { href: "/blog", icon: "Newspaper", label: ["ব্লগ", "Blog"] },
+  { href: "/support", icon: "HandCoins", label: ["সহায়তা", "Support"] },
+  { href: "/safety", icon: "ShieldCheck", label: ["নিরাপত্তা", "Safety"] },
+];
+
+// Module entries: shown in the "Modules" dropdown on desktop and in
+// the mobile drawer. `module` gates an entry behind its flag; no
+// module means always shown (Books). Free Books is the giveaway
+// module; the rest appear only when their flag is ON.
+export const MODULES: {
+  href: string;
+  icon: string;
+  label: Bi;
+  module?: string;
+}[] = [
+  { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
   { href: "/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], module: "new_books" },
+  { href: "/giveaway", icon: "Gift", label: ["ফ্রি বই", "Free Books"], module: "giveaway" },
   { href: "/mess-seats", icon: "BedDouble", label: ["মেস সিট", "Mess Seats"], module: "mess_seats" },
   { href: "/household", icon: "Armchair", label: ["গৃহস্থালি", "Household"], module: "household_items" },
   { href: "/mess-leaving", icon: "Package", label: ["মেস ছাড়ছি", "Mess Leaving"], module: "mess_leaving_bundle" },
-  { href: "/giveaway", icon: "Gift", label: ["ফ্রি দিচ্ছি", "Giveaway"], module: "giveaway" },
   { href: "/book-swap", icon: "ArrowLeftRight", label: ["বই অদলবদল", "Book Swap"], module: "book_swap" },
-  { href: "/support", icon: "HandCoins", label: ["সহায়তা", "Support"] },
 ];
 
 export const ACCOUNT: { href: string; icon: string; label: Bi }[] = [

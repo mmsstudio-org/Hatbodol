@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { useSession } from "next-auth/react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Icon, LangToggle, ThemeSwitcher } from "@/components/ui";
@@ -89,14 +89,72 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const active = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
+  // Mobile drawer gestures: swipe in from the left screen edge to
+  // open, drag the panel left (or swipe) to close, Escape closes
+  // too. Touch handlers never preventDefault, so page scrolling
+  // keeps working; only a horizontal swipe starting at the very
+  // left edge opens the drawer.
+  const edgeStart = useRef<{ x: number; y: number } | null>(null);
+  const dragRef = useRef(0);
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open ]);
+
+  const onRootTouchStart = (e: TouchEvent) => {
+    if (open) return;
+    const t = e.touches[0];
+    if (t.clientX <= 24) {
+      edgeStart.current = { x: t.clientX, y: t.clientY };
+    }
+  };
+  const onRootTouchEnd = (e: TouchEvent) => {
+    const s = edgeStart.current;
+    edgeStart.current = null;
+    if (!s || open) return;
+    const t = e.changedTouches[0];
+    if (t.clientX - s.x > 60 && Math.abs(t.clientY - s.y) < 50) {
+      setOpen(true);
+    }
+  };
+  const onPanelTouchStart = (e: TouchEvent) => {
+    edgeStart.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    };
+    setDragging(true);
+  };
+  const onPanelTouchMove = (e: TouchEvent) => {
+    const s = edgeStart.current;
+    if (!s) return;
+    const dx = Math.min(0, e.touches[0].clientX - s.x);
+    dragRef.current = dx;
+    setDragX(dx);
+  };
+  const onPanelTouchEnd = () => {
+    setDragging(false);
+    if (dragRef.current < -80) setOpen(false);
+    dragRef.current = 0;
+    setDragX(0);
+  };
+
+  // The nav is the only scrolling part of the sidebar: header and
+  // footer stay fixed while the nav list scrolls internally.
   const nav = (onClick?: () => void) => (
-    <nav className="p-2 grid gap-0.5">
+    <nav className="flex-1 min-h-0 overflow-y-auto p-2 grid gap-0.5 content-start">
       {ADMIN_NAV.filter((n) => !n.superOnly || isSuperAdmin).map((n) => (
         <Link
           key={n.href}
           href={n.href}
           onClick={onClick}
-          className={`h-11 px-3 rounded-[6px] flex items-center gap-3 text-[14px] ${
+          className={`h-11 px-3 rounded-[6px] flex items-center gap-3 text-[14px] shrink-0 ${
             active(n.href)
               ? "bg-accent-s text-accent font-semibold"
               : "text-ink hover:bg-surface2"
@@ -125,17 +183,23 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex bg-bg">
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:flex w-60 shrink-0 bg-surface border-r border-line flex-col">
-        <div className="h-16 px-4 flex items-center gap-3 border-b border-line">
+    <div
+      className="min-h-screen flex bg-bg"
+      onTouchStart={onRootTouchStart}
+      onTouchEnd={onRootTouchEnd}
+    >
+      {/* Desktop sidebar: fixed to the viewport (sticky, full
+          height). Header and footer stay in place; only the nav
+          list scrolls internally. */}
+      <aside className="hidden lg:flex w-60 shrink-0 bg-surface border-r border-line flex-col lg:sticky lg:top-0 lg:h-screen">
+        <div className="h-16 px-4 flex items-center gap-3 border-b border-line shrink-0">
           <BrandLogo size={36} />
           <span className="text-[11px] text-muted">
             {x("প্রশাসন", "Admin")}
           </span>
         </div>
         {nav()}
-        <div className="mt-auto p-3 border-t border-line grid gap-2">
+        <div className="shrink-0 p-3 border-t border-line grid gap-2">
           <Link
             href="/listings"
             className="h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
@@ -172,7 +236,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Mobile drawer: slide-in panel, swipeable. Drag it left to
+          close (it follows the finger), tap the backdrop, press
+          Escape, or swipe in from the left screen edge to open. */}
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
@@ -181,8 +247,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-ink/45"
           />
-          <div className="absolute inset-y-0 left-0 w-72 bg-surface border-r border-line shadow-xl flex flex-col">
-            <div className="h-14 px-4 flex items-center justify-between border-b border-line">
+          <div
+            className={`absolute inset-y-0 left-0 w-72 bg-surface border-r border-line shadow-xl flex flex-col ${
+              dragging ? "" : "transition-transform duration-200"
+            }`}
+            style={
+              dragX !== 0 ? { transform: `translateX(${dragX}px)` } : undefined
+            }
+            onTouchStart={onPanelTouchStart}
+            onTouchMove={onPanelTouchMove}
+            onTouchEnd={onPanelTouchEnd}
+          >
+            <div className="h-14 px-4 flex items-center justify-between border-b border-line shrink-0">
               <BrandLogo size={32} />
               <button
                 type="button"
@@ -193,7 +269,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               </button>
             </div>
             {nav(() => setOpen(false))}
-            <div className="mt-auto p-3 border-t border-line">
+            <div className="shrink-0 p-3 border-t border-line">
               <Link
                 href="/listings"
                 className="h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"

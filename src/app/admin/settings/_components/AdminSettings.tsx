@@ -16,8 +16,11 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { settingLimit } from "@/lib/field-limits";
-import { Banner, Btn, Icon } from "@/components/ui";
+import { isValidTiptapDoc } from "@/lib/blog";
+import { Banner, Btn, Icon, Switch } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import RichTextEditor from "@/app/admin/blog/_components/RichTextEditor";
+import DonationMethodsEditor from "./DonationMethodsEditor";
 
 interface SettingRow {
   key: string;
@@ -30,6 +33,8 @@ interface SettingsSection {
   id: string;
   titleBn: string;
   titleEn: string;
+  descBn: string;
+  descEn: string;
   keys: string[];
 }
 
@@ -44,15 +49,9 @@ const LABELS: Record<string, [string, string]> = {
   colour_bg: ["পটভূমির রং", "Background colour"],
   logo_url: ["লোগো", "Logo"],
   favicon_url: ["ফেভিকন", "Favicon"],
-  monthly_cost_bdt: ["মাসিক খরচ (৳)", "Monthly cost (৳)"],
-  support_note_bn: ["সাপোর্ট নোট (বাংলা)", "Support note (Bangla)"],
-  support_note_en: ["সাপোর্ট নোট (English)", "Support note (English)"],
   donation_payment_bn: ["অনুদানের নির্দেশনা (বাংলা)", "Donation payment instructions (Bangla)"],
   donation_payment_en: ["অনুদানের নির্দেশনা (English)", "Donation payment instructions (English)"],
-  bkash_number: ["বিকাশ নম্বর", "bKash number"],
-  bkash_account_name: ["বিকাশ অ্যাকাউন্টের নাম", "bKash account name"],
-  nagad_number: ["নগদ নম্বর", "Nagad number"],
-  nagad_account_name: ["নগদ অ্যাকাউন্টের নাম", "Nagad account name"],
+  donation_payment_methods: ["পেমেন্ট মাধ্যম", "Payment methods"],
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
   telegram_chat_id: ["টেলিগ্রাম চ্যাট আইডি", "Telegram chat ID"],
   telegram_channel_id: ["টেলিগ্রাম চ্যানেল আইডি", "Telegram channel ID"],
@@ -79,53 +78,60 @@ const LABELS: Record<string, [string, string]> = {
 };
 
 // Every setting key lives in exactly one card. The Donations card
-// holds the bKash + Nagad numbers, the payment instructions text,
-// the monthly cost setting and the support notes.
+// holds the dynamic payment methods list and the rich-text payment
+// instructions. Each card has a one-line description so the admin
+// knows what the section controls before touching a field.
 const SECTIONS: SettingsSection[] = [
   {
     id: "identity",
     titleBn: "সাইট পরিচয়",
     titleEn: "Site identity",
+    descBn: "সাইটের নাম ও ট্যাগলাইন — হোমপেজ ও ব্রাউজার ট্যাবে দেখায়",
+    descEn: "Site name and tagline, shown on the homepage and browser tab",
     keys: ["site_title_bn", "site_title_en", "tagline_bn", "tagline_en"],
   },
   {
     id: "homepage",
     titleBn: "হোমপেজ",
     titleEn: "Homepage",
+    descBn: "হোমপেজের মূল শিরোনাম",
+    descEn: "The main headline on the homepage",
     keys: ["hero_headline_bn", "hero_headline_en"],
   },
   {
     id: "colours",
     titleBn: "রং",
     titleEn: "Colours",
+    descBn: "সাইটের মূল রং",
+    descEn: "The site's main colours",
     keys: ["colour_accent", "colour_bg"],
   },
   {
     id: "logo",
     titleBn: "লোগো / ফেভিকন",
     titleEn: "Logo / Favicon",
+    descBn: "লোগো ও ফেভিকন — আপলোড করলে পুরনো ফাইল মুছে যাবে",
+    descEn: "Logo and favicon — uploading replaces the old file",
     keys: ["logo_url", "favicon_url"],
   },
   {
     id: "donations",
     titleBn: "ডোনেশন",
     titleEn: "Donations",
+    descBn: "অনুদানের মাধ্যম ও নির্দেশনা — সাপোর্ট পাতায় যা দেখাবে",
+    descEn: "Payment methods and instructions, as shown on the support page",
     keys: [
-      "bkash_number",
-      "bkash_account_name",
-      "nagad_number",
-      "nagad_account_name",
+      "donation_payment_methods",
       "donation_payment_bn",
       "donation_payment_en",
-      "monthly_cost_bdt",
-      "support_note_bn",
-      "support_note_en",
     ],
   },
   {
     id: "telegram",
     titleBn: "টেলিগ্রাম",
     titleEn: "Telegram",
+    descBn: "Telegram বট — অনুমোদনের মেসেজ ও বাটন",
+    descEn: "Telegram bot for approval messages and buttons",
     keys: [
       "telegram_bot_token",
       "telegram_chat_id",
@@ -137,12 +143,16 @@ const SECTIONS: SettingsSection[] = [
     id: "smtp",
     titleBn: "SMTP",
     titleEn: "SMTP",
+    descBn: "ইমেইল পাঠানোর সার্ভার সেটিংস",
+    descEn: "Mail server settings for outgoing email",
     keys: ["smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from"],
   },
   {
     id: "storage",
     titleBn: "স্টোরেজ",
     titleEn: "Storage",
+    descBn: "ছবি আপলোডের স্টোরেজ (S3 সামঞ্জস্যপূর্ণ)",
+    descEn: "Image upload storage (S3-compatible)",
     keys: [
       "storage_provider",
       "storage_endpoint",
@@ -161,17 +171,45 @@ const SECTIONS: SettingsSection[] = [
     id: "phone",
     titleBn: "ফোন",
     titleEn: "Phone",
+    descBn: "ফোন নম্বর যাচাইয়ের নিয়ম",
+    descEn: "Phone number verification rules",
     keys: ["phone_verification_required"],
   },
   {
     id: "twofa",
     titleBn: "দুই ধাপের যাচাইকরণ",
     titleEn: "Two-step verification",
+    descBn: "দুই ধাপের যাচাইকরণ — ব্যবহারকারীদের জন্য",
+    descEn: "Two-step verification for users",
     keys: ["two_factor_for_users", "two_factor_users_required"],
   },
 ];
 
-const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "support_note_bn", "support_note_en", "donation_payment_bn", "donation_payment_en"]);
+const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en"]);
+
+/** A stored donation-instruction value as a Tiptap document for the
+ *  editor. Stored values are Tiptap JSON; a legacy plain-text value
+ *  becomes one paragraph so nothing the admin wrote before is lost. */
+function richTextFromStored(value: string): Record<string, unknown> {
+  if (!value) {
+    return { type: "doc", content: [{ type: "paragraph" }] };
+  }
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (isValidTiptapDoc(parsed)) return parsed;
+  } catch {
+    // Not JSON: fall through to the plain-text paragraph below.
+  }
+  return {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: value }],
+      },
+    ],
+  };
+}
 const COLOR_KEYS = new Set(["colour_accent", "colour_bg"]);
 
 function fieldLabel(key: string, x: (bn: string, en: string) => string) {
@@ -194,8 +232,14 @@ export default function AdminSettings() {
   const [purging, setPurging] = useState(false);
   const [testingStorage, setTestingStorage] = useState(false);
   const [storageTest, setStorageTest] = useState<string | null>(null);
+  const [testingTelegram, setTestingTelegram] = useState(false);
+  const [telegramTest, setTelegramTest] = useState<string | null>(null);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  // Per-field eye state for secret inputs (SMTP password, storage
+  // secret key, Telegram token…): masked by default, real value on
+  // tap. Never persisted anywhere.
+  const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -231,7 +275,10 @@ export default function AdminSettings() {
   const valueOf = (row: SettingRow): string | number | boolean => {
     const edit = edits[`${row.segment}:${row.key}`];
     if (edit !== undefined) return edit;
-    if (row.isSecret) return "";
+    // Secrets come back decrypted from the API (Super Admin only),
+    // so a set value shows as dots in its password input, never
+    // blank. An unset secret comes back "" and shows the "not set
+    // yet" placeholder instead.
     return row.value ?? "";
   };
 
@@ -320,6 +367,28 @@ export default function AdminSettings() {
       .finally(() => setTestingStorage(false));
   };
 
+  const testTelegram = () => {
+    setTestingTelegram(true);
+    setTelegramTest(null);
+    fetch("/api/admin/settings/telegram-test", { method: "POST" })
+      .then(async (res) => {
+        const d = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          error?: string;
+        } | null;
+        if (!res.ok) throw new Error(d?.error ?? "test failed");
+        setTelegramTest(x("টেস্ট মেসেজ পাঠানো হয়েছে", "Test message sent"));
+        toast.success(x("টেস্ট মেসেজ পাঠানো হয়েছে", "Test message sent"));
+      })
+      .catch((e: unknown) => {
+        const msg =
+          e instanceof Error ? e.message : x("টেস্ট হয়নি। আবার চেষ্টা করুন।", "Test failed. Try again.");
+        setTelegramTest(msg);
+        toast.error(msg);
+      })
+      .finally(() => setTestingTelegram(false));
+  };
+
   const uploadAsset = (row: SettingRow, file: File) => {
     setUploadingKey(row.key);
     const form = new FormData();
@@ -345,19 +414,48 @@ export default function AdminSettings() {
   const renderField = (row: SettingRow) => {
     const id = `${row.segment}:${row.key}`;
     const v = valueOf(row);
+    if (row.key === "donation_payment_methods") {
+      return (
+        <div key={row.key}>
+          <DonationMethodsEditor
+            value={String(v)}
+            onChange={(json) =>
+              setEdits((prev) => ({ ...prev, [id]: json }))
+            }
+          />
+        </div>
+      );
+    }
+    if (row.key === "donation_payment_bn" || row.key === "donation_payment_en") {
+      return (
+        <div key={row.key} className="grid gap-1">
+          <span className="text-[13px] font-medium">
+            {fieldLabel(row.key, x)}
+          </span>
+          <RichTextEditor
+            initialContent={richTextFromStored(String(v))}
+            onChange={(doc) =>
+              setEdits((prev) => ({ ...prev, [id]: JSON.stringify(doc) }))
+            }
+          />
+          <span className="text-[12px] text-muted">
+            {x(
+              "সাপোর্ট পাতায় এই লেখাটিই দেখাবে।",
+              "This text is what the support page shows.",
+            )}
+          </span>
+        </div>
+      );
+    }
     if (typeof row.value === "boolean" || row.key === "phone_verification_required") {
       return (
-        <label key={row.key} className="flex items-center gap-3 py-2">
-          <input
-            type="checkbox"
-            checked={Boolean(v)}
-            onChange={(e) =>
-              setEdits((prev) => ({ ...prev, [id]: e.target.checked }))
-            }
-            className="w-5 h-5 accent-[#1F5A44]"
-          />
+        <div key={row.key} className="flex items-center justify-between gap-3 py-1">
           <span className="text-[14px] font-medium">{fieldLabel(row.key, x)}</span>
-        </label>
+          <Switch
+            on={Boolean(v)}
+            onChange={(val) => setEdits((prev) => ({ ...prev, [id]: val }))}
+          />
+        </div>
       );
     }
     if (row.key === "storage_provider") {
@@ -446,34 +544,64 @@ export default function AdminSettings() {
         </div>
       );
     }
+    // Secret fields (SMTP password, storage secret key, Telegram
+    // token…): password-type input so a set value renders as dots,
+    // never blank, with an eye button to reveal the real value.
+    // An unset secret shows an empty input with a "not set yet"
+    // placeholder. Only changed values are sent on save.
+    const secret = row.isSecret;
+    const shown = showSecrets[row.key] ?? false;
+    const secretValue = displayOf(row);
     return (
       <label key={row.key} className="grid gap-1">
         <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
-        <input
-          value={displayOf(row)}
-          type={typeof row.value === "number" ? "number" : row.isSecret ? "password" : "text"}
-          maxLength={typeof row.value === "number" ? undefined : maxLengthOf(row.key)}
-          autoComplete="off"
-          placeholder={
-            row.isSecret
-              ? typeof row.value === "string" && row.value
-                ? String(row.value)
-                : x("খালি রাখলে আগেরটাই থাকবে", "Leave empty to keep the stored value")
-              : undefined
-          }
-          onChange={(e) => {
-            const raw = e.target.value;
-            const parsed =
-              typeof row.value === "number"
-                ? raw === ""
-                  ? 0
-                  : Number(raw)
-                : raw;
-            setEdits((prev) => ({ ...prev, [id]: parsed }));
-          }}
-          className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
-        />
-        {typeof row.value !== "number" && counter(row.key, displayOf(row))}
+        <span className="flex gap-2 items-center">
+          <input
+            value={secretValue}
+            type={
+              secret
+                ? shown
+                  ? "text"
+                  : "password"
+                : typeof row.value === "number"
+                  ? "number"
+                  : "text"
+            }
+            maxLength={typeof row.value === "number" ? undefined : maxLengthOf(row.key)}
+            autoComplete="off"
+            placeholder={
+              secret && !secretValue
+                ? x("এখনো সেট করা হয়নি", "Not set yet")
+                : undefined
+            }
+            onChange={(e) => {
+              const raw = e.target.value;
+              const parsed =
+                typeof row.value === "number"
+                  ? raw === ""
+                    ? 0
+                    : Number(raw)
+                  : raw;
+              setEdits((prev) => ({ ...prev, [id]: parsed }));
+            }}
+            className="flex-1 min-w-0 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+          />
+          {secret && (
+            <button
+              type="button"
+              aria-label={
+                shown ? x("লুকান", "Hide value") : x("দেখুন", "Show value")
+              }
+              onClick={() =>
+                setShowSecrets((prev) => ({ ...prev, [row.key]: !shown }))
+              }
+              className="w-11 h-11 shrink-0 grid place-items-center rounded-lg border border-line bg-surface hover:bg-surface2 cursor-pointer"
+            >
+              <Icon n={shown ? "EyeOff" : "Eye"} s={18} />
+            </button>
+          )}
+        </span>
+        {typeof row.value !== "number" && counter(row.key, secretValue)}
       </label>
     );
   };
@@ -543,8 +671,13 @@ export default function AdminSettings() {
         {SECTIONS.map((section) => (
           <div key={section.id} id={`settings-${section.id}`} className="scroll-mt-24">
             <Card className="grid gap-3 content-start h-full">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <b>{x(section.titleBn, section.titleEn)}</b>
+              <div className="flex items-start justify-between gap-2 flex-wrap">
+                <span className="grid gap-0.5">
+                  <b>{x(section.titleBn, section.titleEn)}</b>
+                  <span className="text-[12.5px] text-muted">
+                    {x(section.descBn, section.descEn)}
+                  </span>
+                </span>
                 <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection(section)}>
                   {x("সংরক্ষণ", "Save")}
                 </Btn>
@@ -565,6 +698,32 @@ export default function AdminSettings() {
                   {storageTest && (
                     <span className="text-[13px] text-muted break-words">{storageTest}</span>
                   )}
+                </div>
+              )}
+              {section.id === "telegram" && (
+                <div className="grid gap-1.5">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Send"
+                      st={testingTelegram ? "disabled" : "default"}
+                      onClick={testTelegram}
+                    >
+                      {testingTelegram
+                        ? x("পাঠানো হচ্ছে…", "Sending…")
+                        : x("টেস্ট মেসেজ পাঠান", "Send test message")}
+                    </Btn>
+                    {telegramTest && (
+                      <span className="text-[13px] text-muted break-words">{telegramTest}</span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "অনুমোদন / প্রত্যাখ্যান বাটনসহ একটি টেস্ট মেসেজ যাবে। বাটন চাপলে কোনো বিজ্ঞাপন বদলাবে না।",
+                      "Sends a test message with Approve / Decline buttons. Tapping them changes no listing.",
+                    )}
+                  </p>
                 </div>
               )}
               {section.keys.map((key) => {

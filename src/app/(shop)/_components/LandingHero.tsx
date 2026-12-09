@@ -1,15 +1,30 @@
 "use client";
 
+import Link from "next/link";
 import { useLang, useT2, num } from "@/lib/i18n";
-import { LISTINGS, SITE_STATS } from "@/lib/data";
-import { Badge, Icon, LinkBtn, ListingCard, type L } from "@/components/ui";
+import { CATEGORIES, SITE_STATS } from "@/lib/data";
+import { Badge, BookCover, Icon, LinkBtn } from "@/components/ui";
+
+// The four hot categories shown as floating cards in the hero.
+// Each card links to the listings feed filtered by that category
+// (a category filter, never a book search). Keys match the seeded
+// categories in prisma/seed.ts.
+const HERO_CATEGORIES: { key: string; icon: string }[] = [
+  { key: "hsc", icon: "BookMarked" },
+  { key: "university", icon: "Library" },
+  { key: "bcs", icon: "Award" },
+  { key: "fiction", icon: "BookOpen" },
+];
 
 export default function LandingHero() {
   const x = useT2();
   const lang = useLang();
   const n = (v: number) => num(v, lang);
 
-  const featured: L[] = LISTINGS.filter((l) => l.status === "active").slice(0, 4);
+  const categories = HERO_CATEGORIES.map((h) => ({
+    ...h,
+    label: CATEGORIES.find((c) => c.key === h.key)?.label ?? [h.key, h.key],
+  }));
 
   return (
     <>
@@ -58,37 +73,70 @@ export default function LandingHero() {
             </div>
           </div>
 
-          {/* Featured listing preview: static hero books, no price
-              (Batch 2 Step 8), each floating up and down on a
-              staggered delay so they drift out of phase. */}
+          {/* Category cards: design only, no price. Each card floats
+              up and down on a staggered delay so they drift out of
+              phase, and links to the listings feed for that
+              category. */}
           <div className="relative mx-auto w-full max-w-[420px]">
             <div className="absolute -inset-3 rounded-2xl bg-accent-s/60 blur-2xl" aria-hidden />
             <div className="relative grid gap-3">
               <div className="grid grid-cols-2 gap-3">
-                {featured.slice(0, 2).map((l, i) => (
+                {categories.slice(0, 2).map((c, i) => (
                   <div
-                    key={l.id}
+                    key={c.key}
                     className="hero-float"
                     style={{ animationDelay: `${i * 0.7}s` }}
                   >
-                    <ListingCard d={l} href={`/listing/${l.id}`} hidePrice />
+                    <Link
+                      href={`/listings?category=${c.key}`}
+                      className="block bg-surface border border-line rounded-lg overflow-hidden hover:border-accent transition-colors"
+                    >
+                      <div className="h-28 md:h-32">
+                        <BookCover title={x(c.label[0], c.label[1])} />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="flex items-center gap-1.5 font-semibold text-[14px] min-w-0">
+                          <Icon n={c.icon} s={16} c="text-accent shrink-0" />
+                          <span className="truncate">
+                            {x(c.label[0], c.label[1])}
+                          </span>
+                        </span>
+                        <Icon n="ArrowRight" s={16} c="text-accent shrink-0" />
+                      </div>
+                    </Link>
                   </div>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-3">
-                {featured.slice(2, 4).map((l, i) => (
+                {categories.slice(2, 4).map((c, i) => (
                   <div
-                    key={l.id}
+                    key={c.key}
                     className="hero-float"
                     style={{ animationDelay: `${(i + 2) * 0.7}s` }}
                   >
-                    <ListingCard d={l} href={`/listing/${l.id}`} hidePrice />
+                    <Link
+                      href={`/listings?category=${c.key}`}
+                      className="block bg-surface border border-line rounded-lg overflow-hidden hover:border-accent transition-colors"
+                    >
+                      <div className="h-28 md:h-32">
+                        <BookCover title={x(c.label[0], c.label[1])} />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="flex items-center gap-1.5 font-semibold text-[14px] min-w-0">
+                          <Icon n={c.icon} s={16} c="text-accent shrink-0" />
+                          <span className="truncate">
+                            {x(c.label[0], c.label[1])}
+                          </span>
+                        </span>
+                        <Icon n="ArrowRight" s={16} c="text-accent shrink-0" />
+                      </div>
+                    </Link>
                   </div>
                 ))}
               </div>
               <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-ink text-bg text-[12px] font-medium px-3 h-8 rounded-full shadow-lg whitespace-nowrap">
                 <Icon n="Flame" s={14} />
-                {x("এখনই পাওয়া যাচ্ছে", "Available right now")}
+                {x("জনপ্রিয় ৪ ক্যাটাগরি", "4 popular categories")}
               </div>
             </div>
           </div>

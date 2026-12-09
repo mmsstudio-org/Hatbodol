@@ -1,6 +1,6 @@
 // HatBodol — send proposal modal. The buyer picks an offer price,
 // a meetup point, a preferred time, a short note and an optional
-// contact. The risk checkbox must be ticked before sending.
+// contact. The risk switch must be on before sending.
 
 "use client";
 
@@ -13,6 +13,7 @@ import {
   Icon,
   NativeSelect,
   P,
+  Switch,
 } from "@/components/ui";
 import { useT2, useLang, type Bi } from "@/lib/i18n";
 
@@ -175,18 +176,15 @@ export default function ProposalModal({
             />
           </Field>
 
-          <label className="flex items-center gap-2 min-h-[44px] cursor-pointer text-[14px]">
-            <input
-              type="checkbox"
-              checked={risk}
-              onChange={(e) => setRisk(e.target.checked)}
-              className="w-5 h-5 accent-[var(--accent)]"
-            />
-            {x(
-              "ঝুঁকি বুঝেছি: সামনে দেখে নগদে নেব, অগ্রিম দেব না",
-              "I understand: inspect and pay cash, no advance",
-            )}
-          </label>
+          <div className="flex items-center gap-3 min-h-[44px] text-[14px]">
+            <Switch on={risk} onChange={setRisk} />
+            <span>
+              {x(
+                "ঝুঁকি বুঝেছি: সামনে দেখে নগদে নেব, অগ্রিম দেব না",
+                "I understand: inspect and pay cash, no advance",
+              )}
+            </span>
+          </div>
 
           {error && (
             <p className="text-[13px] text-bad">{error}</p>

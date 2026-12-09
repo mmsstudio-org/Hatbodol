@@ -168,6 +168,60 @@ export async function notifyListingForReview(
   }
 }
 
+/** Send a TEST message with the same Approve / Decline buttons as a
+ *  real pending-post notification, clearly labelled as a test, so
+ *  the admin can verify the bot, the formatting and the buttons end
+ *  to end. The buttons carry listing id "test"; the webhook answers
+ *  them without touching any listing. Returns the message id, or
+ *  null when Telegram is unconfigured or unreachable. */
+export async function sendTelegramTest(): Promise<number | null> {
+  try {
+    const cfg = await getTelegramConfig();
+    const target = telegramTargetChat(cfg);
+    if (!cfg.token || !target) return null;
+    const text = [
+      "টেস্ট মেসেজ — হাতবদল Telegram বট",
+      "",
+      "এটা একটি পরীক্ষামূলক মেসেজ। নিচের বাটন দুটো আসল বিজ্ঞাপন",
+      "অনুমোদনের বাটনের মতোই কাজ করে কিনা যাচাই করুন। কোনো",
+      "বিজ্ঞাপন বদলাবে না।",
+      "",
+      "শিরোনাম: (টেস্ট) উদাহরণ বই",
+      "দাম: ৳০",
+      "এলাকা: ময়মনসিংহ",
+    ].join("\n");
+    return await sendTelegramMessage(target, text, {
+      inline_keyboard: [
+        [
+          {
+            text: "অনুমোদন করুন",
+            callback_data: "approve:test",
+          },
+          {
+            text: "প্রত্যাখ্যান করুন",
+            callback_data: "decline:test",
+          },
+        ],
+      ],
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** The test message, rewritten after a button tap, so the channel
+ *  shows the button round-trip worked. No listing is ever touched. */
+export function testDecisionText(approved: boolean): string {
+  return [
+    "টেস্ট মেসেজ — বাটন যাচাই সম্পন্ন",
+    "",
+    approved
+      ? "চাপা হয়েছে: অনুমোদন করুন"
+      : "চাপা হয়েছে: প্রত্যাখ্যান করুন",
+    "কোনো বিজ্ঞাপন বদলায়নি।",
+  ].join("\n");
+}
+
 /** The review message, rewritten after a decision, so the channel
  *  shows what happened to the listing. */
 export function reviewDecisionText(

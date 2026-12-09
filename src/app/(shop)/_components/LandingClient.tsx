@@ -1,6 +1,5 @@
 "use client";
 
-import SiteFooter from "@/components/site/SiteFooter";
 import LandingHero from "./LandingHero";
 import LandingFeatures from "./LandingFeatures";
 import LandingHow from "./LandingHow";
@@ -19,7 +18,6 @@ export default function LandingClient() {
       <LandingAbout />
       <LandingSafety />
       <LandingPromos />
-      <SiteFooter />
     </div>
   );
 }

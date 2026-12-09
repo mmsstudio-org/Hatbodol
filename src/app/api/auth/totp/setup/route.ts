@@ -24,7 +24,20 @@ export async function POST() {
     return Response.json({ error: "User not found" }, { status: 404 });
   }
   const secret = generateTotpSecret();
-  await storeTotpSecret(user.id, secret);
+  try {
+    await storeTotpSecret(user.id, secret);
+  } catch (err) {
+    // A missing or malformed ENCRYPTION_KEY is a server setup problem,
+    // not a user error: return a clean JSON error so the setup screen
+    // can tell the admin exactly what to fix instead of a bare 500.
+    if (err instanceof Error && err.message.includes("ENCRYPTION_KEY")) {
+      return Response.json(
+        { error: "encryption_key" },
+        { status: 500 },
+      );
+    }
+    throw err;
+  }
   const url = totpAuthUrl(secret, user.email ?? "HatBodol");
   const qrDataUrl = await QRCode.toDataURL(url, {
     margin: 1,

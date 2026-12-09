@@ -42,7 +42,12 @@ export default function TotpSetupClient() {
   const [canSkip, setCanSkip] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  // "encryption_key" means the server has no valid ENCRYPTION_KEY:
+  // the setup screen shows the fix instead of a generic failure.
+  // "generic" is any other start failure.
+  const [loadError, setLoadError] = useState<
+    "encryption_key" | "generic" | null
+  >(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -77,9 +82,18 @@ export default function TotpSetupClient() {
         );
         return fetch("/api/auth/totp/setup", { method: "POST" });
       })
-      .then((res) => {
+      .then(async (res) => {
         if (!res || cancelled) return;
-        if (!res.ok) throw new Error("setup failed");
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as {
+            error?: string;
+          } | null;
+          throw new Error(
+            body?.error === "encryption_key"
+              ? "encryption_key"
+              : "setup failed",
+          );
+        }
         return res.json() as Promise<{
           qrDataUrl: string;
           secret: string;
@@ -90,9 +104,13 @@ export default function TotpSetupClient() {
         setSetup({ qrDataUrl: d.qrDataUrl, secret: d.secret });
         setLoading(false);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (cancelled) return;
-        setLoadError(true);
+        setLoadError(
+          err instanceof Error && err.message === "encryption_key"
+            ? "encryption_key"
+            : "generic",
+        );
         setLoading(false);
       });
     return () => {
@@ -121,6 +139,32 @@ export default function TotpSetupClient() {
   }
 
   if (loadError || !setup) {
+    if (loadError === "encryption_key") {
+      return (
+        <div className="min-h-screen bg-bg">
+          <div className="container py-10 grid gap-3 justify-items-start">
+            <h1 className="font-serif font-bold text-[22px]">
+              {x(
+                "সার্ভারে ENCRYPTION_KEY সেট করা নেই",
+                "ENCRYPTION_KEY is not set on the server",
+              )}
+            </h1>
+            <p className="text-[14px] text-muted">
+              {x(
+                "দুই ধাপের যাচাইকরণের গোপন কোড সংরক্ষণ করতে ৬৪ অক্ষরের একটি ENCRYPTION_KEY লাগে। এটি ছাড়া সেটআপ শুরু করা যাবে না। টার্মিনালে এই কমান্ডটি চালান, তারপর আউটপুটটি .env.local-এ ENCRYPTION_KEY হিসেবে বসিয়ে dev server restart করুন। একবার বসানোর পর এটি আর বদলাবেন না।",
+                "Two-step verification needs a 64-character ENCRYPTION_KEY to store its secret. Without it setup cannot start. Run this command in the terminal, paste the output as ENCRYPTION_KEY in .env.local, then restart the dev server. Once set, never change it.",
+              )}
+            </p>
+            <code className="px-3 py-2.5 rounded-lg bg-surface2 border border-line text-[14px] tracking-wide">
+              openssl rand -hex 32
+            </code>
+            <Btn v="secondary" onClick={() => router.refresh()}>
+              {x("আবার চেষ্টা করুন", "Try again")}
+            </Btn>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-bg">
         <div className="container py-10 grid gap-3 justify-items-start">

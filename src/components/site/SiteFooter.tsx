@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { useT2, num } from "@/lib/i18n";
 import { COMPANY } from "@/lib/data";
 import { Icon } from "@/components/ui";
@@ -11,6 +12,11 @@ const START_YEAR = 2026;
 
 export default function SiteFooter() {
   const x = useT2();
+  // The Admin footer link is only useful for admins; guests and
+  // plain users never see it.
+  const { data: session } = useSession();
+  const role = (session?.user as { role?: string } | undefined)?.role;
+  const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
 
   // Copyright range: static founding year through the current year.
   // Read on the client after mount so prerendering stays deterministic.
@@ -29,7 +35,7 @@ export default function SiteFooter() {
       links: [
         { href: "/listings", label: ["পুরনো বই", "Used books"] },
         { href: "/post", label: ["বই পোস্ট করুন", "Post a book"] },
-        { href: "/new-books", label: ["নতুন বই (শীঘ্রই)", "New books (soon)"] },
+        { href: "/new-books", label: ["নতুন বই", "New books"] },
         { href: "/my-listings", label: ["আমার বিজ্ঞাপন", "My listings"] },
       ],
     },
@@ -91,15 +97,17 @@ export default function SiteFooter() {
               <div className="font-semibold text-[14px]">
                 {x(col.title[0], col.title[1])}
               </div>
-              {col.links.map((l) => (
-                <Link
-                  key={l.href + l.label[0]}
-                  href={l.href}
-                  className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
-                >
-                  {x(l.label[0], l.label[1])}
-                </Link>
-              ))}
+              {col.links
+                .filter((l) => l.href !== "/admin" || isAdmin)
+                .map((l) => (
+                  <Link
+                    key={l.href + l.label[0]}
+                    href={l.href}
+                    className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
+                  >
+                    {x(l.label[0], l.label[1])}
+                  </Link>
+                ))}
             </div>
           ))}
         </div>

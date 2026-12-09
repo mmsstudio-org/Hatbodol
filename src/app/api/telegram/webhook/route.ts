@@ -17,6 +17,7 @@ import {
   getTelegramConfig,
   reviewDecisionText,
   telegramTargetChat,
+  testDecisionText,
   type ReviewListing,
 } from "@/lib/telegram";
 
@@ -62,6 +63,27 @@ export async function POST(request: Request) {
   if (!listingId) {
     await answerTelegramCallback(query.id, "বিজ্ঞাপন পাওয়া যায়নি");
     return Response.json({ ok: true });
+  }
+
+  // Test message buttons (listing id "test", sent from the Site
+  // Settings test button): answer + rewrite the message so the
+  // admin sees the round-trip worked, and touch NO listing, NO
+  // notification and NO audit row.
+  if (listingId === "test") {
+    const target = telegramTargetChat(cfg);
+    const messageId = query.message?.message_id;
+    if (target && messageId) {
+      await editTelegramMessage(
+        target,
+        messageId,
+        testDecisionText(approved),
+      );
+    }
+    await answerTelegramCallback(
+      query.id,
+      "টেস্ট বাটন কাজ করছে — কোনো বিজ্ঞাপন বদলায়নি",
+    );
+    return Response.json({ ok: true, test: true });
   }
 
   const listing = (await db.listing.findUnique({

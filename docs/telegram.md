@@ -77,6 +77,14 @@ curl "https://api.telegram.org/bot<token>/getWebhookInfo"
 
 ## 5. Test
 
+0. **Quick check first:** in Admin > Site Settings > Telegram, press
+   **টেস্ট মেসেজ পাঠান** (Send test message). A test message with
+   the same Approve / Decline buttons lands in the channel/group.
+   Tapping either button answers "টেস্ট বাটন কাজ করছে" and rewrites
+   the message — it changes NO listing, notification or audit row.
+   If the button is missing or the send fails, the token or the
+   chat / channel ID is wrong.
+
 1. Post a listing as a normal (not trusted) user, so it lands in
    REVIEW. Trusted users (2+ confirmed deals) go live at once and
    are never announced.

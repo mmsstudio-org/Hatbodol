@@ -85,47 +85,6 @@ export const Switch = ({
   );
 };
 
-export const Check = ({
-  label,
-  on,
-  st = "default",
-}: {
-  label: string;
-  on?: boolean;
-  st?: St;
-}) => {
-  const [v, setV] = useState(!!on);
-  return (
-    <label
-      role="checkbox"
-      aria-checked={v}
-      onClick={(e) => {
-        e.preventDefault();
-        setV((prev) => !prev);
-      }}
-      className={cx(
-        "flex items-center gap-2 min-h-[44px] cursor-pointer",
-        st === "disabled" && "opacity-45",
-      )}
-    >
-      <span
-        className={cx(
-          "w-5 h-5 shrink-0 rounded-[4px] border grid place-items-center",
-          v
-            ? "bg-accent border-accent text-accent-c"
-            : st === "error"
-              ? "border-bad"
-              : "border-muted bg-surface",
-          ring(st),
-        )}
-      >
-        {v && <Icon n="Check" s={14} />}
-      </span>
-      <span className="text-[15px]">{label}</span>
-    </label>
-  );
-};
-
 export const Radio = ({
   label,
   on,

@@ -10,6 +10,7 @@ import SearchForm from "./SearchForm";
 import ProfileMenu from "./ProfileMenu";
 import MobileBottomNav from "./MobileBottomNav";
 import MobileDrawer from "./MobileDrawer";
+import SiteFooter from "./SiteFooter";
 import BrandLogo from "./BrandLogo";
 import TotpAccountGate from "@/components/auth/TotpAccountGate";
 
@@ -39,9 +40,11 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             <Icon n="Bell" />
             <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-bad" />
           </Link>
-          <LinkBtn href="/post" icon="Plus" size="md" className="shrink-0">
-            {x("পোস্ট করুন", "Post")}
-          </LinkBtn>
+          {session && (
+            <LinkBtn href="/post" icon="Plus" size="md" className="shrink-0">
+              {x("পোস্ট করুন", "Post")}
+            </LinkBtn>
+          )}
           {isAdmin && (
             <LinkBtn
               href="/admin"
@@ -88,7 +91,18 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 pb-20 lg:pb-0">{children}</main>
+      <main className="flex-1">{children}</main>
+
+      {/* The public footer lives here, so every public screen in
+          the shop layout gets it: home, listings, detail, profile,
+          my listings, proposals, blog, support, safety and every
+          module page. The bottom padding keeps the footer clear of
+          the fixed mobile bottom nav. Admin pages use AdminShell
+          (no public footer); login / onboarding keep their minimal
+          layout without it. */}
+      <div className="pb-20 lg:pb-0">
+        <SiteFooter />
+      </div>
 
       <TotpAccountGate />
 

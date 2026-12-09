@@ -16,15 +16,14 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
+import { isValidTiptapDoc } from "@/lib/blog";
+import { BlogContent } from "@/components/blog/BlogContent";
 import { Btn, Chip, Icon } from "@/components/ui";
 
 interface SupportInfo {
   paymentBn: string | null;
   paymentEn: string | null;
-  bkashNumber: string | null;
-  bkashAccountName: string | null;
-  nagadNumber: string | null;
-  nagadAccountName: string | null;
+  methods: { label: string; number: string; name: string | null }[];
 }
 
 interface Donor {
@@ -73,6 +72,19 @@ export default function SupportClient() {
   const [customAmount, setCustomAmount] = useState("");
   const [donorName, setDonorName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const copyNumber = (label: string, value: string) => {
+    const done = () => {
+      setCopied(label);
+      setTimeout(() => setCopied((c) => (c === label ? null : c)), 2000);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(value).then(done, done);
+    } else {
+      done();
+    }
+  };
 
   const finalAmount = customAmount.trim()
     ? Number(customAmount)
@@ -133,22 +145,18 @@ export default function SupportClient() {
       ? info.paymentBn ?? info.paymentEn
       : info.paymentEn ?? info.paymentBn
     : null;
-  const numbers = [
-    info?.bkashNumber
-      ? {
-          label: x("বিকাশ", "bKash"),
-          value: info.bkashNumber,
-          name: info.bkashAccountName,
-        }
-      : null,
-    info?.nagadNumber
-      ? {
-          label: x("নগদ", "Nagad"),
-          value: info.nagadNumber,
-          name: info.nagadAccountName,
-        }
-      : null,
-  ].filter((n): n is { label: string; value: string; name: string | null } => n !== null);
+  // The instructions are stored as Tiptap JSON (rich text). A legacy
+  // plain-text value renders as a plain paragraph instead.
+  const paymentDoc = (() => {
+    if (!paymentText) return null;
+    try {
+      const parsed: unknown = JSON.parse(paymentText);
+      return isValidTiptapDoc(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  })();
+  const methods = info?.methods ?? [];
 
   return (
     <div className="container py-4 md:py-6">
@@ -166,46 +174,81 @@ export default function SupportClient() {
             </p>
           </div>
 
-          {/* Payment instructions + numbers, exactly as the admin set them. */}
-          <div className="bg-surface border border-line rounded-lg p-4 grid gap-2 text-[14px]">
-            <b>{x("কীভাবে অনুদান দেবেন", "How to donate")}</b>
-            {paymentText ? (
-              <p className="text-muted leading-relaxed whitespace-pre-line">
-                {paymentText}
-              </p>
-            ) : (
-              <p className="text-muted leading-relaxed">
-                {x(
-                  "নিচের নম্বরে পাঠিয়ে দিলেই হবে।",
-                  "Just send to one of the numbers below.",
-                )}
-              </p>
-            )}
-            {numbers.length > 0 ? (
-              <div className="grid gap-2 mt-1">
-                {numbers.map((n) => (
-                  <div
-                    key={n.label}
-                    className="flex items-center gap-2 flex-wrap rounded-lg bg-surface2 border border-line px-3 py-2"
-                  >
-                    <span className="font-semibold">{n.label}</span>
-                    <span className="font-mono font-semibold text-[15px]">
-                      {n.value}
-                    </span>
-                    {n.name ? (
-                      <span className="text-muted text-[13px]">({n.name})</span>
-                    ) : null}
-                  </div>
-                ))}
+          {/* Payment instructions + methods, exactly as the admin set them. */}
+          <div className="bg-surface border border-line rounded-lg overflow-hidden">
+            <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-line">
+              <span className="w-10 h-10 rounded-lg bg-accent-s text-accent grid place-items-center shrink-0">
+                <Icon n="HandCoins" s={20} />
+              </span>
+              <div>
+                <b className="text-[15px] block">
+                  {x("কীভাবে অনুদান দেবেন", "How to donate")}
+                </b>
+                <span className="text-[12.5px] text-muted">
+                  {x("নিচের যেকোনো মাধ্যমে পাঠিয়ে দিলেই হবে", "Send through any method below")}
+                </span>
               </div>
-            ) : (
-              <p className="text-muted">
-                {x(
-                  "পেমেন্ট নম্বর এখনো নির্ধারণ করা হয়নি। প্রশাসক সাইট সেটিংস থেকে নম্বর দিলে এখানে দেখা যাবে।",
-                  "No payment number is set yet. It will appear here once an admin adds it in Site Settings.",
-                )}
-              </p>
-            )}
+            </div>
+            <div className="p-4 grid gap-3">
+              {paymentDoc ? (
+                <div className="blog-article text-[14px] text-muted leading-relaxed">
+                  <BlogContent content={paymentDoc} />
+                </div>
+              ) : paymentText ? (
+                <p className="text-muted leading-relaxed whitespace-pre-line text-[14px]">
+                  {paymentText}
+                </p>
+              ) : (
+                <p className="text-muted leading-relaxed text-[14px]">
+                  {x(
+                    "নিচের নম্বরে পাঠিয়ে দিলেই হবে।",
+                    "Just send to one of the numbers below.",
+                  )}
+                </p>
+              )}
+              {methods.length > 0 ? (
+                <ul className="grid gap-2">
+                  {methods.map((m) => (
+                    <li
+                      key={m.label}
+                      className="flex items-center gap-3 rounded-lg bg-surface2 border border-line px-3 py-2.5"
+                    >
+                      <span className="rounded-full bg-accent-s text-accent text-[12.5px] font-semibold px-2.5 h-7 grid place-items-center shrink-0">
+                        {m.label}
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="font-mono font-semibold text-[15px] block truncate">
+                          {m.number}
+                        </span>
+                        {m.name ? (
+                          <span className="text-muted text-[12.5px] block truncate">
+                            {m.name}
+                          </span>
+                        ) : null}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyNumber(m.label, m.number)}
+                        aria-label={x("নম্বর কপি করুন", "Copy number")}
+                        className="h-9 px-3 rounded-[6px] border border-line bg-surface inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-surface2 shrink-0 cursor-pointer"
+                      >
+                        <Icon n={copied === m.label ? "Check" : "Copy"} s={15} />
+                        {copied === m.label
+                          ? x("কপি হয়েছে", "Copied")
+                          : x("কপি", "Copy")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted text-[14px]">
+                  {x(
+                    "পেমেন্ট নম্বর এখনো নির্ধারণ করা হয়নি। প্রশাসক সাইট সেটিংস থেকে নম্বর দিলে এখানে দেখা যাবে।",
+                    "No payment number is set yet. It will appear here once an admin adds it in Site Settings.",
+                  )}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Optional donor record: name + amount, both optional. */}

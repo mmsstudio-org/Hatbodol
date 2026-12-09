@@ -19,7 +19,7 @@ import {
   ThemeSwitcher,
   Verif,
 } from "@/components/ui";
-import { ACCOUNT, NAV } from "./nav-config";
+import { ACCOUNT, MODULES, NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 import BrandLogo from "./BrandLogo";
@@ -36,12 +36,12 @@ export default function MobileDrawer({
   const isActive = useIsActive();
   const { data: session } = useSession();
   const [q, setQ] = useState("");
-  // Same module gating as the desktop nav: module entries appear
-  // only when their flag is ON, so the drawer never leaks an OFF
-  // module. Safety is footer-only and is not in NAV at all.
+  // Same module gating as the desktop nav dropdown: module entries
+  // appear only when their flag is ON, so the drawer never leaks an
+  // OFF module.
   const modules = useModules();
-  const visibleNav = NAV.filter(
-    (n) => !n.module || isModuleOn(modules, n.module),
+  const visibleModules = MODULES.filter(
+    (m) => !m.module || isModuleOn(modules, m.module),
   );
 
   if (!open) return null;
@@ -84,7 +84,7 @@ export default function MobileDrawer({
         onClick={onClose}
         className="absolute inset-0 bg-ink/45"
       />
-      <div className="absolute inset-y-0 right-0 w-[86%] bg-surface border-l border-line shadow-xl flex flex-col">
+      <div className="absolute inset-y-0 left-0 w-[86%] bg-surface border-r border-line shadow-xl flex flex-col">
         <div className="h-14 px-4 flex items-center justify-between border-b border-line shrink-0">
           <BrandLogo size={34} />
           <button
@@ -110,7 +110,7 @@ export default function MobileDrawer({
           </div>
 
           <nav className="grid gap-0.5">
-            {visibleNav.map((n) => (
+            {NAV.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
@@ -126,6 +126,27 @@ export default function MobileDrawer({
               </Link>
             ))}
           </nav>
+
+          <div className="border-t border-line pt-2 grid gap-0.5">
+            <div className="px-3 text-[12px] font-semibold text-muted uppercase tracking-wide">
+              {x("মডিউল", "Modules")}
+            </div>
+            {visibleModules.map((m) => (
+              <Link
+                key={m.href}
+                href={m.href}
+                onClick={onClose}
+                className={`min-h-11 px-3 rounded-[6px] flex items-center gap-3 text-[15px] ${
+                  isActive(m.href)
+                    ? "bg-accent-s text-accent font-semibold"
+                    : "hover:bg-surface2"
+                }`}
+              >
+                <Icon n={m.icon} s={18} />
+                <span className="flex-1">{x(m.label[0], m.label[1])}</span>
+              </Link>
+            ))}
+          </div>
 
           <div className="border-t border-line pt-2 grid gap-0.5">
             <div className="px-3 text-[12px] font-semibold text-muted uppercase tracking-wide">

@@ -5,7 +5,7 @@
 "use client";
 
 import { useT2 } from "@/lib/i18n";
-import { Banner, Field, ListingCard, type Listing } from "@/components/ui";
+import { Banner, Field, ListingCard, Switch, type Listing } from "@/components/ui";
 
 export default function ReviewStep({
   preview,
@@ -48,15 +48,10 @@ export default function ReviewStep({
           "As a new user your post will be reviewed.",
         )}
       </Banner>
-      <label className="flex items-center gap-2 min-h-[44px] cursor-pointer text-[14px]">
-        <input
-          type="checkbox"
-          checked={agreed}
-          onChange={(e) => setAgreed(e.target.checked)}
-          className="w-5 h-5 accent-[var(--accent)]"
-        />
-        {x("নিয়ম মানছি", "I accept the rules")}
-      </label>
+      <div className="flex items-center gap-3 min-h-[44px] text-[14px]">
+        <Switch on={agreed} onChange={setAgreed} />
+        <span>{x("নিয়ম মানছি", "I accept the rules")}</span>
+      </div>
     </>
   );
 }

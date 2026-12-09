@@ -162,6 +162,21 @@ export default function ProfileMenu() {
                   <Icon n="ShieldCheck" s={14} c="text-accent" />
                   {x("কোনো অগ্রিম পেমেন্ট নেই", "No advance payment")}
                 </div>
+
+                <div className="border-t border-line pt-2 grid gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-muted uppercase tracking-wide">
+                      {x("ভাষা", "Language")}
+                    </span>
+                    <LangToggle />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-muted uppercase tracking-wide">
+                      {x("থিম", "Theme")}
+                    </span>
+                    <ThemeSwitcher />
+                  </div>
+                </div>
               </div>
             )}
           </div>

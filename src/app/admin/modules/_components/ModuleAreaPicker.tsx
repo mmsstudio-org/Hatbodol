@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Icon } from "@/components/ui";
+import { Btn, Icon, Switch } from "@/components/ui";
 
 interface AreaOpt {
   id: string;
@@ -97,18 +97,16 @@ export default function ModuleAreaPicker({ moduleKey }: { moduleKey: string }) {
           ) : (
             <div className="grid gap-1 max-h-44 overflow-y-auto pr-1">
               {areas.map((a) => (
-                <label
+                <div
                   key={a.id}
-                  className="flex items-center gap-2 text-[14px] cursor-pointer"
+                  className="flex items-center gap-3 text-[14px] py-0.5"
                 >
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(a.id)}
+                  <Switch
+                    on={selected.includes(a.id)}
                     onChange={() => toggle(a.id)}
-                    className="w-4 h-4 accent-[#1F5A44]"
                   />
-                  {x(a.nameBn, a.nameEn)}
-                </label>
+                  <span>{x(a.nameBn, a.nameEn)}</span>
+                </div>
               ))}
             </div>
           )}

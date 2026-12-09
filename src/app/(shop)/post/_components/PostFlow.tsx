@@ -214,7 +214,7 @@ export default function PostFlow() {
             {x("পোস্ট করতে সাইন ইন করুন", "Sign in to post a book")}
           </h1>
           <Link
-            href="/login"
+            href="/login?next=%2Fpost"
             className="inline-flex items-center h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold"
           >
             {x("সাইন ইন", "Sign in")}

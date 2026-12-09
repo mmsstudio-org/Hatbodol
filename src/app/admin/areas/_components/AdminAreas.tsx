@@ -543,18 +543,15 @@ export default function AdminAreas() {
                 : x(" মুছে ফেললে আর ফেরত আসবে না।", " This cannot be undone.")}
             </p>
             {del.childrenCount > 0 && (
-              <label className="flex items-center gap-2 text-[14px] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={delForce}
-                  onChange={(e) => setDelForce(e.target.checked)}
-                  className="w-4 h-4 accent-[var(--accent)]"
-                />
-                {x(
-                  `ভেতরের ${del.childrenCount}টি এলাকাসহ সব মুছে ফেলুন`,
-                  `Delete everything inside too (${del.childrenCount})`,
-                )}
-              </label>
+              <div className="flex items-center gap-3 text-[14px]">
+                <Switch on={delForce} onChange={setDelForce} />
+                <span>
+                  {x(
+                    `ভেতরের ${del.childrenCount}টি এলাকাসহ সব মুছে ফেলুন`,
+                    `Delete everything inside too (${del.childrenCount})`,
+                  )}
+                </span>
+              </div>
             )}
             <div className="flex gap-2 justify-end">
               <Btn v="secondary" onClick={() => setDel(null)}>

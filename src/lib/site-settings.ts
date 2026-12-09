@@ -192,23 +192,27 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   colour_bg: "#FAF7F0",
   logo_url: "/logo.png",
   favicon_url: "/favicon.ico",
-  monthly_cost_bdt: 1200,
-  support_note_bn: "হাতবদল ফ্রি। চাইলে বিকাশে সাপোর্ট করতে পারেন।",
-  support_note_en: "HatBodol is free. You can support us via bKash if you like.",
   // Donation payment instructions (Batch 2 Step 8): the exact text
   // the admin writes here is what the support page shows, so donors
-  // can pay and leave. Empty means the support page shows only the
+  // can pay and leave. Stored as Tiptap JSON (rich text) since the
+  // donations rework; a legacy plain-text value still renders as a
+  // plain paragraph. Empty means the support page shows only the
   // payment numbers, or a "not set yet" note when nothing is set.
   donation_payment_bn: "",
   donation_payment_en: "",
 };
 
 export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
-  // Donations (bKash / Nagad, manual, no verification — Batch 2 Step 8)
-  bkash_number: "",
-  bkash_account_name: "",
-  nagad_number: "",
-  nagad_account_name: "",
+  // Donations (manual, no verification — Batch 2 Step 8). The
+  // payment methods are a dynamic list [{ label, number, name? }]
+  // stored as one JSON setting; the support page shows only entries
+  // with a number. The old fixed bkash_number / nagad_number keys
+  // are gone: existing values migrate into the list once (see
+  // src/lib/donation-methods.ts) and are then cleared.
+  donation_payment_methods: JSON.stringify([
+    { label: "bKash", number: "" },
+    { label: "Nagad", number: "" },
+  ]),
   // Telegram (bot is created later; token/chat/channel are set here)
   telegram_bot_token: "",
   telegram_chat_id: "",

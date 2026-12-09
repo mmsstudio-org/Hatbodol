@@ -1,10 +1,15 @@
 // HatBodol — site settings API. Super Admin only, both routes.
 // GET /api/admin/settings — every BASIC + TECHNICAL setting. Secret
-//   values come back masked (••••), never in plain text.
+//   values come back DECRYPTED (this route is Super Admin only), so
+//   the UI shows dots for a set value and reveals it with the eye
+//   button; an unset secret comes back "". If decryption fails
+//   (wrong ENCRYPTION_KEY) a set secret falls back to its masked
+//   form, so it never looks empty.
 // PATCH /api/admin/settings { segment, key, value } — writes one
 //   setting. Secrets are encrypted at rest; an empty secret value
 //   means "leave the stored value unchanged". Audit-logged.
 
+import { decryptSecret, isEncrypted } from "@/lib/encryption";
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { settingLimit } from "@/lib/field-limits";
@@ -25,17 +30,27 @@ export async function GET() {
     keys.map((key) => {
       const row = all[`${segment}:${key}`];
       const secret = isSecretKey(key);
-      const raw = row?.value ?? null;
-      return {
-        key,
-        segment,
-        isSecret: secret,
-        value: secret
-          ? raw === null || raw === ""
-            ? ""
-            : maskSecret(raw)
-          : raw,
-      };
+      // The value column is Prisma Json; in practice settings hold
+      // a string, number or boolean.
+      const raw = (row?.value ?? null) as
+        | string
+        | number
+        | boolean
+        | null;
+      let value: string | number | boolean | null = raw;
+      if (secret) {
+        if (raw === null || raw === "") {
+          value = "";
+        } else {
+          const s = String(raw);
+          try {
+            value = isEncrypted(s) ? decryptSecret(s) : s;
+          } catch {
+            value = maskSecret(s);
+          }
+        }
+      }
+      return { key, segment, isSecret: secret, value };
     });
   return Response.json({
     basic: shape(BASIC_KEYS, "BASIC"),

@@ -30,6 +30,14 @@ Fill in ONLY these secrets in `.env.local`:
 - `CRON_SECRET` — `openssl rand -base64 32`
 - `ENCRYPTION_KEY` — `openssl rand -hex 32`
 
+> ENCRYPTION_KEY must be a REAL 64-hex key. The value in
+> `.env.example` is intentionally empty: a placeholder word fails the
+> 64-hex check. Without a valid key, TOTP setup fails with HTTP 500
+> (the setup screen now says so plainly) and every encrypted Site
+> Settings secret (SMTP password, Telegram token, storage keys) fails
+> too. Set it once and never change it afterwards: changing it makes
+> previously encrypted stored secrets undecryptable.
+
 Everything else (SMTP, Telegram, storage, bKash, site copy, colours)
 is configured from Site Settings after the first login.
 

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useT, useT2 } from "@/lib/i18n";
-import { Icon } from "@/components/ui";
+import { Icon, Switch } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
 import GoogleButton from "./GoogleButton";
 
@@ -99,10 +99,25 @@ export default function LoginClient() {
     }
     setLoading(true);
     setAuthError(null);
-    // Real Google sign-in. On success NextAuth redirects to /onboarding.
-    // If it returns instead of redirecting, the sign-in failed.
-    await signIn("google", { callbackUrl: "/onboarding" });
+    // Real Google sign-in, without the default full-page redirect.
+    // With redirect:true the awaited promise resolves right after
+    // navigation is kicked off, so an unconditional error after the
+    // await painted "sign-in failed" whenever navigation was slow,
+    // even though sign-in was proceeding fine. With redirect:false
+    // we get a real result: an error to show, or a URL to go to.
+    const res = await signIn("google", {
+      callbackUrl: "/onboarding",
+      redirect: false,
+    });
     setLoading(false);
+    if (res?.error) {
+      setAuthError(errorMessage(res.error, x));
+      return;
+    }
+    if (res?.url) {
+      router.push(res.url);
+      return;
+    }
     setAuthError(
       x(
         "Google লগইন করা যায়নি। আবার চেষ্টা করুন।",
@@ -192,25 +207,15 @@ export default function LoginClient() {
 
             {/* Consent */}
             <div className="flex items-start gap-2.5">
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={agreed}
-                aria-label={x("শর্তাবলি মেনে নিন", "Accept the terms")}
-                onClick={() => {
-                  setAgreed((v) => !v);
-                  setErr(false);
-                }}
-                className={`mt-0.5 w-5 h-5 shrink-0 rounded-[4px] border grid place-items-center cursor-pointer transition-colors ${
-                  agreed
-                    ? "bg-accent border-accent text-accent-c"
-                    : err
-                      ? "border-bad bg-surface"
-                      : "border-muted bg-surface"
-                }`}
-              >
-                {agreed && <Icon n="Check" s={14} />}
-              </button>
+              <span className="mt-0.5 shrink-0">
+                <Switch
+                  on={agreed}
+                  onChange={(v) => {
+                    setAgreed(v);
+                    setErr(false);
+                  }}
+                />
+              </span>
               <p className="text-[13px] text-muted leading-snug">
                 {x("আমি ", "I agree to the ")}
                 <Link
