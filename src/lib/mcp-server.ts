@@ -10,6 +10,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import db from "@/lib/db";
 import {
+  blogSlug,
+  isValidTiptapDoc,
+  toBlogCard,
+  type BlogPostRow,
+} from "@/lib/blog";
+import {
   createLocation,
   deleteLocation,
   listLocationChildren,
@@ -191,5 +197,171 @@ export function createMcpServer(keyName: string): McpServer {
     },
   );
 
+  server.tool(
+    "blog_post_list",
+    "List blog posts, newest first. status 'published' (default) lists only public posts; 'draft' only drafts; 'all' both. Returns cards with slug, titles, excerpt, category, tags, author and reading time.",
+    {
+      status: z.enum(["published", "draft", "all"]).optional().default("published"),
+      limit: z.number().int().min(1).max(50).optional().default(10),
+    },
+    async ({ status, limit }) => {
+      try {
+        const where: Record<string, unknown> = {};
+        if (status !== "all") where.status = status.toUpperCase();
+        const rows = (await db.blogPost.findMany({
+          where,
+          include: { author: { select: { name: true, firstName: true } } },
+          orderBy: { createdAt: "desc" },
+          take: limit,
+        })) as BlogPostRow[];
+        return text({
+          count: rows.length,
+          posts: rows.map(toBlogCard),
+        });
+      } catch (e) {
+        return err(e instanceof Error ? e.message : "List failed");
+      }
+    },
+  );
+
+  server.tool(
+    "blog_post_create",
+    "Create a blog post. titleBn, excerpt, category and a Tiptap JSON content document ({ type: 'doc', content: [...] }) are required. slug is auto-made from the title when omitted. status defaults to DRAFT; publishing is explicit (see blog_post_publish). The post is authored by the first Super Admin, since an MCP key is not a user.",
+    {
+      titleBn: z.string().describe("Title in Bangla, e.g. 'বই কেনার আগে যা দেখবেন'"),
+      titleEn: z.string().optional().describe("Title in English"),
+      excerpt: z.string().describe("Short summary, up to 500 characters"),
+      content: z.unknown().describe("Tiptap JSON document: { type: 'doc', content: [...] }"),
+      category: z.string().describe("Free-text category, e.g. 'গাইড' or 'নিরাপত্তা'"),
+      tags: z.array(z.string()).optional().default([]).describe("Up to 10 tags"),
+      coverImageUrl: z.string().optional().describe("Public https URL of the cover image"),
+      slug: z.string().optional().describe("URL slug. Auto-made from the title when omitted."),
+      status: z.enum(["DRAFT", "PUBLISHED"]).optional().default("DRAFT"),
+    },
+    async ({ titleBn, titleEn, excerpt, content, category, tags, coverImageUrl, slug, status }) => {
+      try {
+        const cleanTitle = titleBn.trim().slice(0, 200);
+        if (!cleanTitle) return err("titleBn is required");
+        const cleanExcerpt = excerpt.trim().slice(0, 500);
+        if (!cleanExcerpt) return err("excerpt is required");
+        const cleanCategory = category.trim().slice(0, 60);
+        if (!cleanCategory) return err("category is required");
+        if (!isValidTiptapDoc(content)) {
+          return err("content must be a Tiptap document: { type: 'doc', content: [...] }");
+        }
+        const cleanTags = (tags ?? [])
+          .map((t) => t.trim().slice(0, 40))
+          .filter(Boolean)
+          .slice(0, 10);
+        const cleanCover =
+          coverImageUrl && /^https?:\/\//.test(coverImageUrl.trim())
+            ? coverImageUrl.trim().slice(0, 1000)
+            : null;
+        const authorId = await mcpBlogAuthorId();
+        if (!authorId) {
+          return err("No Super Admin user exists yet; sign in once so a post has an author");
+        }
+        const base = slug?.trim()
+          ? slug.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "blog-post"
+          : blogSlug(cleanTitle, titleEn?.trim() || null);
+        const finalSlug = await uniqueBlogSlug(base);
+        const created = (await db.blogPost.create({
+          data: {
+            slug: finalSlug,
+            titleBn: cleanTitle,
+            titleEn: titleEn?.trim().slice(0, 200) || null,
+            excerpt: cleanExcerpt,
+            content: content as never,
+            coverImageUrl: cleanCover,
+            category: cleanCategory,
+            tags: cleanTags,
+            status: status as never,
+            authorId,
+            publishedAt: status === "PUBLISHED" ? new Date() : null,
+          },
+          include: { author: { select: { name: true, firstName: true } } },
+        })) as BlogPostRow;
+        await db.auditLog.create({
+          data: {
+            actorId: null,
+            action: "blog.create",
+            entityType: "BlogPost",
+            entityId: created.id,
+            details: { mcpKey: keyName, slug: finalSlug },
+          },
+        });
+        return text({ ok: true, post: toBlogCard(created) });
+      } catch (e) {
+        return err(e instanceof Error ? e.message : "Create failed");
+      }
+    },
+  );
+
+  server.tool(
+    "blog_post_publish",
+    "Publish or unpublish a blog post by slug. publish=true (default) makes it public and sets publishedAt on first publish; publish=false returns it to DRAFT. Editing a published post never changes its status.",
+    {
+      slug: z.string().describe("Slug of the post"),
+      publish: z.boolean().optional().default(true).describe("true to publish, false to unpublish"),
+    },
+    async ({ slug, publish }) => {
+      try {
+        const post = (await db.blogPost.findUnique({
+          where: { slug },
+          include: { author: { select: { name: true, firstName: true } } },
+        })) as BlogPostRow | null;
+        if (!post) return err(`No blog post with slug '${slug}'`);
+        const target = publish ? "PUBLISHED" : "DRAFT";
+        if (post.status === target) {
+          return text({ ok: true, already: true, post: toBlogCard(post) });
+        }
+        const updated = (await db.blogPost.update({
+          where: { id: post.id },
+          data: publish
+            ? { status: "PUBLISHED", publishedAt: post.publishedAt ?? new Date() }
+            : { status: "DRAFT" },
+          include: { author: { select: { name: true, firstName: true } } },
+        })) as BlogPostRow;
+        await db.auditLog.create({
+          data: {
+            actorId: null,
+            action: publish ? "blog.publish" : "blog.unpublish",
+            entityType: "BlogPost",
+            entityId: post.id,
+            details: { mcpKey: keyName, slug },
+          },
+        });
+        return text({ ok: true, post: toBlogCard(updated) });
+      } catch (e) {
+        return err(e instanceof Error ? e.message : "Publish failed");
+      }
+    },
+  );
+
   return server;
+}
+
+/** MCP keys are not users, so a blog post created through MCP is
+ *  authored by the first Super Admin (the site owner). */
+async function mcpBlogAuthorId(): Promise<string | null> {
+  const admin = await db.user.findFirst({
+    where: { role: "SUPER_ADMIN" as never },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  return (admin as { id: string } | null)?.id ?? null;
+}
+
+/** First free slug: base, base-2, base-3, ... */
+async function uniqueBlogSlug(base: string): Promise<string> {
+  let slug = base;
+  let n = 2;
+  for (;;) {
+    const existing = (await db.blogPost.findUnique({
+      where: { slug },
+      select: { id: true },
+    })) as { id: string } | null;
+    if (!existing) return slug;
+    slug = `${base}-${n++}`;
+  }
 }

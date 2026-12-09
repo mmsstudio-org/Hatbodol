@@ -2,9 +2,10 @@
 
 Model Context Protocol server for HatBodol, built on the official
 `@modelcontextprotocol/sdk` (1.32.2). Tools start with locations
-and grow from here. The MCP server and the admin REST API share
-one service (`src/lib/location-admin.ts`), so both paths validate,
-renumber (A-Z) and audit exactly the same way.
+and grow from here: locations, then blog posts. The MCP server and
+the admin REST API share one service (`src/lib/location-admin.ts`),
+so both paths validate, renumber (A-Z) and audit exactly the same
+way.
 
 ## Endpoint
 
@@ -47,6 +48,9 @@ key name as the actor (`details.mcpKey`).
 | `location_update` | Rename (`nameBn` / `nameEn`) and/or toggle (`isEnabled`) a location by slug. Toggling a parent OFF hides its whole subtree everywhere until it is on again. Returns the affected descendant count. |
 | `location_toggle` | Enable/disable by slug. Same as `location_update` with only `isEnabled`, kept as its own tool for one-call toggling. |
 | `location_delete` | Delete by slug. Refuses when it has children (the error reports how many) unless `force: true`, which deletes the whole subtree. A Division deletes its districts, upazilas and areas. |
+| `blog_post_list` | List blog posts, newest first. `status`: `published` (default), `draft` or `all`. `limit` 1–50 (default 10). Returns cards with slug, titles, excerpt, category, tags, author and reading time. |
+| `blog_post_create` | Create a blog post. `titleBn`, `excerpt`, `category` and `content` (Tiptap JSON: `{ type: 'doc', content: [...] }`) are required. `titleEn`, `tags` (up to 10), `coverImageUrl`, `slug` are optional. `status` defaults to `DRAFT`. The post is authored by the first Super Admin, since an MCP key is not a user. |
+| `blog_post_publish` | Publish or unpublish a post by slug. `publish: true` (default) makes it public and sets `publishedAt` on first publish; `publish: false` returns it to DRAFT. |
 
 ## Example — Claude Desktop config
 
@@ -95,12 +99,23 @@ npx @modelcontextprotocol/inspector
 # connect to http://localhost:3000/api/mcp?key=hb_mcp_...
 ```
 
+## Blog notes
+
+Blog tools follow the same rules as the admin blog UI: a new post
+is a DRAFT until explicitly published, publishing is a separate
+action, and editing a published post never changes its status.
+Mutations are audit-logged with the key name as the actor
+(`details.mcpKey`). Creating a post needs a Super Admin user to
+exist (the first one to sign in becomes Super Admin), because a
+post needs an author and an MCP key is not a user.
+
 ## Files
 
 - `src/app/api/mcp/route.ts` — endpoint, auth, web-standard transport
 - `src/lib/mcp-server.ts` — the server and its tools
 - `src/lib/mcp-keys.ts` — key generation, hashing, validation
 - `src/lib/location-admin.ts` — shared location service
+- `src/lib/blog.ts` — blog helpers (slug, Tiptap validation, cards)
 - `src/app/api/admin/mcp-keys/route.ts` and `[id]/route.ts` — key management API
 - `src/app/admin/mcp-keys/` — admin UI (Super Admin only)
-- `prisma/schema.prisma` — `McpApiKey` model
+- `prisma/schema.prisma` — `McpApiKey` and `BlogPost` models

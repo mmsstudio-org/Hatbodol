@@ -176,6 +176,10 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   telegram_bot_token: "",
   telegram_chat_id: "",
   telegram_channel_id: "",
+  // Secret Telegram sends with the webhook (X-Telegram-Bot-Api-Secret-Token
+  // header or ?secret=). Empty means the webhook accepts without
+  // verification; set it once the bot exists (see docs/telegram.md).
+  telegram_webhook_secret: "",
   // SMTP (all mail goes through these settings, never env)
   smtp_host: "",
   smtp_port: 587,

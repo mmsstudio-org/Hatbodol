@@ -172,13 +172,61 @@ New Books, Mess Seats, Household Items, Mess-leaving Bundle, Giveaway
 - Verified: tsc clean, lint clean, build passes (new routes
   dynamic, new pages present).
 
-## Phase 6: Integrations and launch
+## Phase 6: Integrations and launch — DONE (9 Dec 2026, pushed to muse)
 
 - Telegram bot: pending post notification to channel/group with
   Approve and Decline buttons, backend callback, message update.
+  `src/lib/telegram.ts` (Bot API calls; silent no-op when no token
+  is configured, so posting never breaks), webhook
+  POST /api/telegram/webhook (approve -> ACTIVE, decline ->
+  REJECTED, seller notified, audit-logged as
+  `listing.telegram_approve` / `listing.telegram_decline`; verified
+  with `telegram_webhook_secret` from Site Settings when set, via
+  `?secret=` or the `X-Telegram-Bot-Api-Secret-Token` header).
+  POST /api/listings notifies only REVIEW listings (trusted users
+  go live at once and are never announced). The bot does not exist
+  yet — exact setup steps in `docs/telegram.md`.
 - Neon Object Storage configured in Site Settings (S3 compatible).
-- 404 page + offline page.
-- Vercel deploy check, MCP tools extended (blog, etc.).
+  Storage test added: POST /api/admin/settings/storage-test
+  (Super Admin only) does a tiny put + delete and returns ok/error
+  honestly; "Test storage connection" button in Site Settings >
+  Technical. No provider is hardcoded: Neon Object Storage and
+  Cloudflare R2 both work through the same settings.
+- 404 page (`src/app/not-found.tsx`, professional Bangla, home +
+  listings links) + offline page (`src/app/offline/page.tsx`,
+  Bangla message + retry button). A service worker is out of
+  scope — the offline page is reached from links/bookmarks when
+  offline, not by interception.
+- Vercel deploy check: `vercel.json` hourly expire-reservations
+  cron is still valid; `docs/deploy.md` lists the exact env vars
+  (DATABASE_URL, DIRECT_URL, NEXTAUTH_URL, NEXTAUTH_SECRET,
+  GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, CRON_SECRET,
+  ENCRYPTION_KEY — nothing else) plus deploy steps (push muse,
+  merge to main, Vercel auto-deploys, postinstall runs prisma
+  generate). Nothing was deployed from here.
+- MCP tools extended with blog tools, same key auth as the
+  location tools: `blog_post_list` (published/draft/all),
+  `blog_post_create` (title, optional slug, Tiptap JSON content,
+  DRAFT default), `blog_post_publish` (publish or unpublish by
+  slug). Location tools untouched. Documented in `docs/mcp.md`.
+  Blog posts created through MCP are authored by the first Super
+  Admin, since an MCP key is not a user.
+
+### What remains for the user
+
+- Create the Telegram bot with @BotFather, paste the token + chat /
+  channel IDs + webhook secret into Site Settings > Technical, and
+  set the webhook (steps in `docs/telegram.md`).
+- Configure storage keys in Site Settings > Technical and run the
+  connection test there.
+- On his Mac: `git pull origin muse`, `npm install`,
+  `npx prisma db push`, `npm run db:seed`, `npm run dev`, then test
+  login, posting, Telegram approve/decline, storage upload, and the
+  MCP blog tools.
+- Merge `muse` to `main` and deploy on Vercel (steps in
+  `docs/deploy.md`).
+- SMS OTP for phone verification is still unconfigured (no provider
+  yet); an admin marks phones verified manually meanwhile.
 
 ## DB reset command (for the user, on his Mac)
 

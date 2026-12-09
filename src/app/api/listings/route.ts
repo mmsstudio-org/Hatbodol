@@ -21,6 +21,7 @@ import { getWeeklyPostsLeft } from "@/lib/limits";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { toListingCard } from "@/lib/shop";
+import { notifyListingForReview } from "@/lib/telegram";
 import {
   isModuleEnabled,
   moduleMetaByKey,
@@ -288,7 +289,24 @@ export async function POST(request: Request) {
       youtubeVideoId: youtubeVideoIdValue,
       images,
     });
-    const c = created as { id: string; slug: string; status: string };
+    const c = created as {
+      id: string;
+      slug: string;
+      status: string;
+      area: { nameBn: string } | null;
+    };
+    // A listing waiting for review is announced to the Telegram
+    // channel/group with Approve / Decline buttons. Fire-and-forget:
+    // Telegram never breaks posting, and a listing that goes live at
+    // once (trusted user) is never announced.
+    if (c.status === "REVIEW") {
+      void notifyListingForReview({
+        id: c.id,
+        title,
+        price: effectivePrice,
+        areaName: c.area?.nameBn ?? "",
+      });
+    }
     return Response.json(
       { ok: true, id: c.id, slug: c.slug, status: c.status },
       { status: 201 },

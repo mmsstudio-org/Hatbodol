@@ -116,6 +116,43 @@ export async function deleteObject(key: string): Promise<void> {
   );
 }
 
+/** Test the configured storage with a tiny put + delete. Returns
+ *  ok/error honestly: unconfigured storage, a wrong endpoint, bad
+ *  keys or a missing bucket all come back as { ok: false } with the
+ *  provider's message, never a fake success. The test object is
+ *  deleted again immediately. */
+export async function testStorageConnection(): Promise<{
+  ok: boolean;
+  message: string;
+}> {
+  if (!(await isStorageConfigured())) {
+    return {
+      ok: false,
+      message:
+        "Storage is not configured yet. Fill in the endpoint, bucket and keys in Site Settings > Technical.",
+    };
+  }
+  const key = `__hatbodol_test__/${Date.now()}.txt`;
+  try {
+    await uploadObject({
+      key,
+      body: Buffer.from("hatbodol-storage-test", "utf8"),
+      contentType: "text/plain",
+    });
+    await deleteObject(key);
+    const c = await getStorageConfig();
+    return {
+      ok: true,
+      message: `Connection OK — wrote and deleted a test object in bucket "${c.bucket}" (${c.provider}).`,
+    };
+  } catch (e) {
+    return {
+      ok: false,
+      message: e instanceof Error ? e.message : "Connection failed",
+    };
+  }
+}
+
 /** Extract the object key from one of our public URLs, or null. */
 export async function keyFromPublicUrl(url: string): Promise<string | null> {
   const c = await getStorageConfig();

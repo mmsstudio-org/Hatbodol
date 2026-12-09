@@ -40,6 +40,7 @@ const LABELS: Record<string, [string, string]> = {
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
   telegram_chat_id: ["টেলিগ্রাম চ্যাট আইডি", "Telegram chat ID"],
   telegram_channel_id: ["টেলিগ্রাম চ্যানেল আইডি", "Telegram channel ID"],
+  telegram_webhook_secret: ["টেলিগ্রাম ওয়েবহুক সিক্রেট", "Telegram webhook secret"],
   smtp_host: ["SMTP হোস্ট", "SMTP host"],
   smtp_port: ["SMTP পোর্ট", "SMTP port"],
   smtp_user: ["SMTP ব্যবহারকারী", "SMTP user"],
@@ -79,6 +80,8 @@ export default function AdminSettings() {
   const [edits, setEdits] = useState<Record<string, string | number | boolean>>({});
   const [saving, setSaving] = useState(false);
   const [purging, setPurging] = useState(false);
+  const [testingStorage, setTestingStorage] = useState(false);
+  const [storageTest, setStorageTest] = useState<string | null>(null);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -175,6 +178,21 @@ export default function AdminSettings() {
       })
       .catch(fail)
       .finally(() => setPurging(false));
+  };
+
+  const testStorage = () => {
+    setTestingStorage(true);
+    setStorageTest(null);
+    fetch("/api/admin/settings/storage-test", { method: "POST" })
+      .then(async (res) => {
+        const d = (await res.json()) as { ok?: boolean; message?: string };
+        if (!res.ok) throw new Error("test failed");
+        setStorageTest(
+          d.message ?? (d.ok ? x("সংযোগ ঠিক আছে", "Connection OK") : x("সংযোগ হয়নি", "Connection failed")),
+        );
+      })
+      .catch(() => setStorageTest(x("পরীক্ষা হয়নি। আবার চেষ্টা করুন।", "Test failed. Try again.")))
+      .finally(() => setTestingStorage(false));
   };
 
   const uploadAsset = (row: SettingRow, file: File) => {
@@ -385,6 +403,22 @@ export default function AdminSettings() {
               "Secrets (tokens, keys, passwords) are stored encrypted. Leave empty to keep the stored value.",
             )}
           </Banner>
+          <div className="flex items-center gap-3 flex-wrap">
+            <Btn
+              v="secondary"
+              size="sm"
+              icon="Wifi"
+              st={testingStorage ? "disabled" : "default"}
+              onClick={testStorage}
+            >
+              {testingStorage
+                ? x("পরীক্ষা চলছে…", "Testing…")
+                : x("স্টোরেজ সংযোগ পরীক্ষা করুন", "Test storage connection")}
+            </Btn>
+            {storageTest && (
+              <span className="text-[13px] text-muted break-words">{storageTest}</span>
+            )}
+          </div>
           {technical.map(renderField)}
         </Card>
       </div>

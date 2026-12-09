@@ -1,0 +1,79 @@
+# HatBodol Deploy — Vercel
+
+HatBodol deploys on Vercel from the `main` branch. Work happens on
+the `muse` branch; the user reviews, merges `muse` into `main`, and
+Vercel auto-deploys. Nothing in this doc deploys anything by itself.
+
+## Environment variables (Vercel only)
+
+`.env` holds **only** these eight values. Everything else (SMTP,
+Telegram, storage, bKash, site copy, colours, logo) comes from Site
+Settings in the database — never add them as env vars.
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres pooled connection URL |
+| `DIRECT_URL` | Neon Postgres direct connection URL (no pooler) |
+| `NEXTAUTH_URL` | The production URL, e.g. `https://hatbodol.app` |
+| `NEXTAUTH_SECRET` | Random secret for NextAuth sessions |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `CRON_SECRET` | Shared secret for `/api/cron/*` (Bearer token) |
+| `ENCRYPTION_KEY` | 64 hex chars (32 bytes) for secrets stored in Site Settings |
+
+Generate `NEXTAUTH_SECRET` and `CRON_SECRET` with
+`openssl rand -hex 32`, and `ENCRYPTION_KEY` with
+`openssl rand -hex 32` (64 hex chars). Generate `ENCRYPTION_KEY`
+once and never rotate it without re-encrypting stored secrets.
+
+Google Cloud Console: add the production URL as an authorised
+redirect URI, `https://<domain>/api/auth/callback/google`, next to
+the local `http://localhost:3000/api/auth/callback/google`.
+
+## Deploy steps
+
+1. Push work to the `muse` branch.
+2. Review, then merge `muse` into `main` (pull request or fast-forward).
+3. Vercel auto-deploys `main`. The `postinstall` script runs
+   `prisma generate`, so the Prisma client is built during deploy.
+4. Confirm the deploy in the Vercel dashboard, then open the site
+   and sign in with Google (the first user becomes Super Admin).
+
+## Cron
+
+`vercel.json` schedules one hourly job:
+
+```json
+{ "crons": [{ "path": "/api/cron/expire-reservations", "schedule": "0 * * * *" }] }
+```
+
+Every hour it expires reservations older than 72 hours (they become
+ASSUMED_SOLD). The route requires
+`Authorization: Bearer <CRON_SECRET>`; Vercel Cron sends its own
+header, so set `CRON_SECRET` in Vercel and the route accepts it.
+The route is a plain Route Handler (dynamic by default); do not add
+`export const dynamic = "force-dynamic"` or
+`export const runtime = "nodejs"` — both are incompatible with
+`cacheComponents`.
+
+## Database
+
+The database is a separate Neon Postgres database for HatBodol
+only. Schema changes are applied with `npx prisma db push` from a
+machine that can reach Neon (the user's Mac) — never `prisma
+migrate`; this project has no migration files, by rule. After a
+schema change, run `npm run db:seed` only for a fresh database
+(it reseeds settings, categories, locations and flags).
+
+## After the first deploy
+
+1. Sign in with Google (first user = Super Admin).
+2. Admin > Site Settings: fill in the Technical settings — storage
+   (Neon Object Storage or Cloudflare R2) and test it with the
+   "Test storage connection" button, Telegram bot (see
+   `docs/telegram.md`), bKash number.
+3. Admin > Areas: enable the areas where the service launches
+   (all areas seed as INACTIVE).
+4. Admin > MCP Keys: create a key if an MCP client is used.
+5. Post a test listing as a normal user, approve it from Admin >
+   Review (and from Telegram, once the bot is set up).
