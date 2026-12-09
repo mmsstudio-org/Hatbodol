@@ -1,24 +1,50 @@
+// HatBodol — seller card. Public view shows only the first name,
+// verification level and confirmed deals. Never a phone or address.
+
 "use client";
 
-import { Avatar, Verif, type Listing } from "@/components/ui";
+import Link from "next/link";
+import { Avatar, Verif } from "@/components/ui";
 import { useT2, useLang } from "@/lib/i18n";
 
-export default function SellerCard({ d }: { d: Listing }) {
+function levelNum(level: string): 0 | 1 | 2 {
+  if (level === "L2") return 2;
+  if (level === "L1") return 1;
+  return 0;
+}
+
+export default function SellerCard({
+  sellerId,
+  name,
+  firstName,
+  deals,
+  level,
+}: {
+  sellerId: string;
+  name: string | null;
+  firstName: string | null;
+  deals: number;
+  level: string;
+}) {
   const x = useT2();
   const lang = useLang();
+  const display = firstName ?? name ?? x("বিক্রেতা", "Seller");
 
   return (
-    <div className="bg-surface border border-line rounded-lg p-4 flex items-center gap-3">
-      <Avatar n={x(d.sellerName[0], d.sellerName[1])} s={48} />
+    <Link
+      href={`/user/${sellerId}`}
+      className="bg-surface border border-line rounded-lg p-4 flex items-center gap-3 hover:border-accent"
+    >
+      <Avatar n={display} s={48} />
       <div className="flex-1">
-        <b>{x(d.sellerName[0], d.sellerName[1])}</b>
+        <b>{display}</b>
         <div className="text-[13px] text-muted">
           {lang === "bn"
-            ? `${d.sellerDeals}টি নিশ্চিত লেনদেন`
-            : `${d.sellerDeals} confirmed deals`}
+            ? `${deals}টি নিশ্চিত লেনদেন`
+            : `${deals} confirmed deals`}
         </div>
       </div>
-      <Verif lv={d.sellerLevel} />
-    </div>
+      <Verif lv={levelNum(level)} />
+    </Link>
   );
 }

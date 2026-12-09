@@ -1,20 +1,42 @@
+// HatBodol — listings feed, wired to the real database.
+// GET /api/listings (8 per page) with category / area / search /
+// condition / max-price / sort filters. Categories and areas come
+// from the database too; nothing here is hard-coded sample data.
+
 "use client";
 
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
 import { useT2, useLang } from "@/lib/i18n";
-import { CATEGORIES, LISTINGS } from "@/lib/data";
 import {
   Btn,
   Chip,
   Icon,
   NativeSelect,
   Segmented,
-  type L,
 } from "@/components/ui";
+import { cardToL, type ApiListingCard } from "@/lib/shop";
 import FiltersPanel from "./FiltersPanel";
 import ListingsResults from "./ListingsResults";
 import { numBn, type Cond, type Sort, type View } from "./shared";
+
+interface CategoryOpt {
+  key: string;
+  labelBn: string;
+  labelEn: string;
+}
+interface AreaOpt {
+  id: string;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+}
+
+interface FeedResponse {
+  items: ApiListingCard[];
+  total: number;
+  totalPages: number;
+}
 
 export default function ListingsClient() {
   const x = useT2();
@@ -22,85 +44,167 @@ export default function ListingsClient() {
   const params = useSearchParams();
 
   const [typed, setTyped] = useState<string | null>(null);
-  const query = (typed ?? params.get("q") ?? "").trim().toLowerCase();
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const query = (typed ?? params.get("q") ?? "").trim();
   const [category, setCategory] = useState(
     () => params.get("category") ?? "all",
   );
   const [conditions, setConditions] = useState<Cond[]>([]);
   const [maxPrice, setMaxPrice] = useState(1200);
   const [area, setArea] = useState("all");
-  const [nearby, setNearby] = useState(false);
   const [sort, setSort] = useState<Sort>("newest");
   const [view, setView] = useState<View>("grid");
   const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
 
-  const toggleCondition = (c: Cond) =>
+  const [items, setItems] = useState<ApiListingCard[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [categories, setCategories] = useState<CategoryOpt[]>([]);
+  const [areas, setAreas] = useState<AreaOpt[]>([]);
+  const [postsLeft, setPostsLeft] = useState<{
+    used: number;
+    limit: number;
+    left: number;
+  } | null>(null);
+
+  // Debounce the search box so typing does not refetch on every keystroke.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(query), 400);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  // Filter options (categories + areas) load once.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/categories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setCategories(d.categories as CategoryOpt[]);
+      })
+      .catch(() => undefined);
+    fetch("/api/areas")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setAreas(d.areas as AreaOpt[]);
+      })
+      .catch(() => undefined);
+    // Weekly posts left is a nice-to-have; signed-out users get 401.
+    fetch("/api/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setPostsLeft(d.weeklyPosts as { used: number; limit: number; left: number });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Feed load. setState only inside the fetch callbacks, guarded by
+  // `cancelled`. Loading is switched on by the filter actions below.
+  useEffect(() => {
+    let cancelled = false;
+    const sp = new URLSearchParams({
+      page: String(page),
+      sort: sort === "price-asc" ? "price_asc" : sort === "price-desc" ? "price_desc" : "newest",
+    });
+    if (debouncedQ) sp.set("q", debouncedQ);
+    if (category !== "all") sp.set("category", category);
+    if (area !== "all") sp.set("area", area);
+    if (conditions.length === 1) {
+      sp.set(
+        "condition",
+        conditions[0] === "new" ? "NEW" : conditions[0] === "fair" ? "FAIR" : "GOOD",
+      );
+    }
+    if (maxPrice < 1200) sp.set("maxPrice", String(maxPrice));
+    fetch(`/api/listings?${sp.toString()}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("load failed");
+        return res.json();
+      })
+      .then((d) => {
+        if (cancelled) return;
+        const data = d as FeedResponse;
+        setItems(data.items);
+        setTotal(data.total);
+        setTotalPages(Math.max(1, data.totalPages));
+        setLoading(false);
+        setLoadError(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setItems([]);
+        setTotal(0);
+        setTotalPages(1);
+        setLoading(false);
+        setLoadError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedQ, category, area, conditions, maxPrice, sort, page]);
+
+  const toggleCondition = (c: Cond) => {
+    setLoading(true);
+    setPage(1);
     setConditions((prev) =>
       prev.includes(c) ? prev.filter((v) => v !== c) : [...prev, c],
     );
+  };
 
   const clearFilters = () => {
+    setLoading(true);
+    setPage(1);
     setConditions([]);
     setMaxPrice(1200);
     setArea("all");
-    setNearby(false);
     setCategory("all");
   };
 
-  const catLabel = CATEGORIES.find((c) => c.key === category)?.label[1];
-
-  const NEARBY: Record<string, string[]> = {
-    Kachijhuli: ["Ganginarpar", "Charpara"],
-    "BAU Campus": ["Maskanda", "Medical College"],
-    "Town Hall": ["Maskanda", "Kachijhuli"],
+  const changeCategory = (c: string) => {
+    setLoading(true);
+    setPage(1);
+    setCategory(c);
   };
 
-  let results: L[] = LISTINGS.filter((l) => {
-    if (category !== "all" && l.cat[1] !== catLabel) return false;
-    if (conditions.length && !conditions.includes(l.c)) return false;
-    if (l.p > maxPrice) return false;
-    if (area !== "all") {
-      const allowed = [area, ...(nearby ? (NEARBY[area] ?? []) : [])];
-      if (!allowed.includes(l.area[1])) return false;
-    }
-    if (query) {
-      const hay = `${l.t} ${l.a} ${l.cat[0]} ${l.cat[1]} ${l.area[0]} ${l.area[1]}`.toLowerCase();
-      if (!hay.includes(query)) return false;
-    }
-    return true;
-  });
-
-  results = [...results].sort((a, b) => {
-    if (sort === "price-asc") return a.p - b.p;
-    if (sort === "price-desc") return b.p - a.p;
-    return 0;
-  });
-
-  const perPage = 8;
-  const pages = Math.max(1, Math.ceil(results.length / perPage));
-  const current = Math.min(page, pages);
-  const visible = results.slice((current - 1) * perPage, current * perPage);
-
   const activeFilterCount =
-    conditions.length +
-    (maxPrice < 1200 ? 1 : 0) +
-    (area !== "all" ? 1 : 0) +
-    (nearby ? 1 : 0);
+    conditions.length + (maxPrice < 1200 ? 1 : 0) + (area !== "all" ? 1 : 0);
 
   const filters = (
     <FiltersPanel
       conditions={conditions}
       toggleCondition={toggleCondition}
       maxPrice={maxPrice}
-      setMaxPrice={setMaxPrice}
+      setMaxPrice={(n) => {
+        setLoading(true);
+        setPage(1);
+        setMaxPrice(n);
+      }}
       area={area}
-      setArea={setArea}
-      nearby={nearby}
-      setNearby={setNearby}
+      setArea={(a) => {
+        setLoading(true);
+        setPage(1);
+        setArea(a);
+      }}
+      areas={areas}
       onClear={clearFilters}
     />
   );
+
+  const visible = items.map(cardToL);
+  const postsText =
+    postsLeft === null
+      ? null
+      : lang === "bn"
+        ? `এই সপ্তাহে ${numBn(postsLeft.left)}/${numBn(postsLeft.limit)}টি পোস্ট বাকি`
+        : `${postsLeft.left}/${postsLeft.limit} posts left this week`;
 
   return (
     <div className="container">
@@ -119,12 +223,10 @@ export default function ListingsClient() {
                 {x("কাচিঝুলি ও কাছাকাছি বই", "Books near Kachijhuli")}
               </h1>
               <div className="text-[14px] text-muted">
-                {lang === "bn" ? numBn(results.length) : results.length}{" "}
-                {x("টি বিজ্ঞাপন", "listings")} ·{" "}
-                {x(
-                  "এই সপ্তাহে ৩/৫টি পোস্ট বাকি",
-                  "3/5 posts left this week",
-                )}
+                {loading
+                  ? x("লোড হচ্ছে", "Loading")
+                  : `${lang === "bn" ? numBn(total) : total} ${x("টি বিজ্ঞাপন", "listings")}`}
+                {postsText ? ` · ${postsText}` : ""}
               </div>
             </div>
             <div className="hidden sm:flex items-center gap-2">
@@ -136,7 +238,11 @@ export default function ListingsClient() {
               <NativeSelect
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}
-                onChange={(v) => setSort(v as Sort)}
+                onChange={(v) => {
+                  setLoading(true);
+                  setPage(1);
+                  setSort(v as Sort);
+                }}
                 className="w-40"
                 options={[
                   { value: "newest", label: x("নতুন আগে", "Newest") },
@@ -171,16 +277,16 @@ export default function ListingsClient() {
           </div>
 
           <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-            {CATEGORIES.map((c) => (
+            <Chip on={category === "all"} onClick={() => changeCategory("all")}>
+              {x("সব", "All")}
+            </Chip>
+            {categories.map((c) => (
               <Chip
                 key={c.key}
                 on={category === c.key}
-                onClick={() => {
-                  setCategory(c.key);
-                  setPage(1);
-                }}
+                onClick={() => changeCategory(c.key)}
               >
-                {x(c.label[0], c.label[1])}
+                {x(c.labelBn, c.labelEn)}
               </Chip>
             ))}
           </div>
@@ -203,7 +309,11 @@ export default function ListingsClient() {
               <NativeSelect
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}
-                onChange={(v) => setSort(v as Sort)}
+                onChange={(v) => {
+                  setLoading(true);
+                  setPage(1);
+                  setSort(v as Sort);
+                }}
                 options={[
                   { value: "newest", label: x("নতুন আগে", "Newest") },
                   { value: "price-asc", label: x("দাম: কম", "Price: low") },
@@ -219,29 +329,49 @@ export default function ListingsClient() {
               <Icon n={view === "grid" ? "List" : "Grid"} s={14} />
               {view === "grid" ? x("লিস্ট", "List") : x("গ্রিড", "Grid")}
             </button>
-            <span className="ml-auto text-[12px] text-muted hidden sm:inline">
-              {x("+২ কাছাকাছি এলাকা", "+2 nearby areas")}
-            </span>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 text-[13px] bg-surface2 rounded-lg px-3 py-2">
-            <Icon n="PenLine" s={16} />
-            {x(
-              "এই সপ্তাহে ৩/৫টি পোস্ট বাকি",
-              "3/5 posts left this week",
-            )}
-          </div>
+          {postsText && (
+            <div className="mt-4 flex items-center gap-2 text-[13px] bg-surface2 rounded-lg px-3 py-2">
+              <Icon n="PenLine" s={16} />
+              {postsText}
+            </div>
+          )}
 
-          <ListingsResults
-            visible={visible}
-            view={view}
-            pages={pages}
-            current={current}
-            total={results.length}
-            perPage={perPage}
-            onPage={setPage}
-            onClear={clearFilters}
-          />
+          {loadError ? (
+            <div className="mt-6 border border-dashed border-line rounded-lg p-8 text-center grid gap-2 justify-items-center bg-surface">
+              <div className="font-serif font-bold text-[17px]">
+                {x("তালিকা লোড হয়নি", "Listings did not load")}
+              </div>
+              <p className="text-[14px] text-muted">
+                {x("আবার চেষ্টা করুন।", "Please try again.")}
+              </p>
+              <Btn
+                size="sm"
+                v="secondary"
+                onClick={() => {
+                  setLoading(true);
+                  setPage(1);
+                }}
+              >
+                {x("আবার চেষ্টা", "Retry")}
+              </Btn>
+            </div>
+          ) : (
+            <ListingsResults
+              visible={visible}
+              view={view}
+              pages={totalPages}
+              current={page}
+              total={total}
+              perPage={8}
+              onPage={(p) => {
+                setLoading(true);
+                setPage(p);
+              }}
+              onClear={clearFilters}
+            />
+          )}
         </div>
       </section>
 

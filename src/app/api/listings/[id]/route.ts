@@ -1,0 +1,126 @@
+// HatBodol — listing detail.
+// GET /api/listings/[id] — id or slug. Public for ACTIVE listings; the
+// seller and the reserved buyer can also see their own RESERVED /
+// REVIEW / SOLD listing. Seller phone is revealed ONLY to the
+// accepted / reserved buyer. Proposals are included only for the
+// seller. Reading search params keeps the route dynamic.
+
+import { auth } from "@/auth";
+import db from "@/lib/db";
+import {
+  getListingById,
+  getPublicListings,
+  bumpViewCount,
+} from "@/lib/listings";
+import {
+  statusLower,
+  toListingCard,
+  toProposalMini,
+  type ApiListingDetail,
+} from "@/lib/shop";
+
+function err(message: string, status: number) {
+  return Response.json({ error: message }, { status });
+}
+
+export async function GET(
+  request: Request,
+  props: { params: Promise<{ id: string }> },
+) {
+  void new URL(request.url).searchParams.get("all");
+  const { id } = await props.params;
+  const session = await auth();
+  const viewerId = session?.user?.id ?? null;
+
+  let row = await getListingById(id);
+  if (!row) {
+    const bySlug = await db.listing.findUnique({ where: { slug: id } });
+    if (bySlug) row = await getListingById((bySlug as { id: string }).id);
+  }
+  if (!row) return err("Listing not found", 404);
+  const l = row as {
+    id: string;
+    status: string;
+    sellerId: string;
+    seller: {
+      id: string;
+      name: string | null;
+      firstName: string | null;
+      phone: string | null;
+      verificationLevel: string;
+      confirmedDeals: number;
+    };
+    reservedProposalId: string | null;
+    reservedUntil: Date | null;
+    images: { url: string; source: string }[];
+    proposals: never[];
+    description: string;
+    edition: string | null;
+    youtubeVideoId: string | null;
+    viewCount: number;
+  };
+
+  const isOwn = viewerId === l.sellerId;
+  const isReservedBuyer = Boolean(
+    viewerId &&
+      l.reservedProposalId &&
+      l.proposals.some(
+        (p) =>
+          (p as { id: string; buyerId: string; status: string }).id ===
+            l.reservedProposalId &&
+          (p as { buyerId: string }).buyerId === viewerId,
+      ),
+  );
+  const isAcceptedBuyer = Boolean(
+    viewerId &&
+      l.proposals.some(
+        (p) =>
+          (p as { buyerId: string; status: string }).buyerId === viewerId &&
+          ((p as { status: string }).status === "ACCEPTED" ||
+            (p as { status: string }).status === "RESERVED"),
+      ),
+  );
+  if (l.status !== "ACTIVE" && !isOwn && !isReservedBuyer && !isAcceptedBuyer) {
+    return err("Listing not found", 404);
+  }
+
+  const card = toListingCard(row as never);
+  const myProposal = viewerId
+    ? (l.proposals as never[]).find(
+        (p) => (p as { buyerId: string }).buyerId === viewerId,
+      )
+    : null;
+
+  const similar = await getPublicListings(
+    { categoryKey: card.categoryKey },
+    1,
+    5,
+  );
+  const detail: ApiListingDetail = {
+    ...card,
+    description: l.description,
+    edition: l.edition,
+    youtubeVideoId: l.youtubeVideoId,
+    viewCount: l.viewCount,
+    images: l.images.map((i) => ({ url: i.url, source: i.source })),
+    reservedUntil: l.reservedUntil ? l.reservedUntil.toISOString() : null,
+    reservedProposalId: l.reservedProposalId,
+    isOwn,
+    isReservedBuyer: isReservedBuyer || isAcceptedBuyer,
+    sellerPhone:
+      isReservedBuyer || isAcceptedBuyer ? (l.seller.phone ?? null) : null,
+    myProposal: myProposal
+      ? toProposalMini(myProposal as never)
+      : null,
+    proposals: isOwn
+      ? (l.proposals as never[]).map((p) => toProposalMini(p as never))
+      : [],
+    similar: (similar.items as never[])
+      .map((s) => toListingCard(s as never))
+      .filter((s) => s.id !== l.id)
+      .slice(0, 4),
+  };
+
+  if (!isOwn) void bumpViewCount(l.id);
+  return Response.json({ listing: detail, status: statusLower(l.status) });
+}

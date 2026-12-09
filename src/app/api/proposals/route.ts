@@ -1,0 +1,156 @@
+// HatBodol — proposals.
+// GET /api/proposals?box=sent|received&status=&page= — signed in.
+// POST /api/proposals — buyer sends a proposal. Daily + active
+// proposal limits apply (see src/lib/limits.ts).
+
+import { auth } from "@/auth";
+import db from "@/lib/db";
+import {
+  sendProposal,
+  getProposalsPaged,
+  type ProposalBox,
+} from "@/lib/proposals";
+import { getUserLimit, getActiveProposalsCount } from "@/lib/limits";
+import { statusLower, type ApiProposal } from "@/lib/shop";
+
+function err(message: string, status: number) {
+  return Response.json({ error: message }, { status });
+}
+
+function toApiProposal(
+  row: Record<string, unknown>,
+  viewerId: string,
+): ApiProposal {
+  const listing = row.listing as Record<string, unknown>;
+  const seller = listing.seller as Record<string, unknown>;
+  const buyer = row.buyer as Record<string, unknown>;
+  const images = listing.images as { url: string }[];
+  const status = String(row.status);
+  const revealed =
+    viewerId === String(row.buyerId) &&
+    (status === "ACCEPTED" || status === "RESERVED");
+  return {
+    id: String(row.id),
+    listingId: String(row.listingId),
+    listingTitle: String(listing.title),
+    listingPrice: Number(listing.price),
+    listingCoverUrl: images[0]?.url ?? null,
+    listingStatus: statusLower(String(listing.status)),
+    listingSlug: String(listing.slug),
+    buyerId: String(row.buyerId),
+    buyerName: (buyer.name as string | null) ?? null,
+    buyerLevel: String(buyer.verificationLevel),
+    buyerDeals: Number(buyer.confirmedDeals ?? 0),
+    sellerId: String(listing.sellerId),
+    sellerName: (seller.name as string | null) ?? null,
+    sellerLevel: String(seller.verificationLevel),
+    sellerDeals: Number(seller.confirmedDeals ?? 0),
+    sellerPhone: revealed ? ((seller.phone as string | null) ?? null) : null,
+    offerPrice: Number(row.offerPrice),
+    meetupPoint: String(row.meetupPoint),
+    preferredTime: String(row.preferredTime),
+    note: String(row.note),
+    contact: (row.contact as string | null) ?? null,
+    status,
+    createdAt: (row.createdAt as Date).toISOString(),
+    reservedUntil:
+      listing.reservedUntil instanceof Date
+        ? listing.reservedUntil.toISOString()
+        : null,
+  };
+}
+
+export async function GET(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) return err("Unauthorized", 401);
+  const sp = new URL(request.url).searchParams;
+  const box: ProposalBox =
+    sp.get("box") === "received" ? "received" : "sent";
+  const status = sp.get("status") ?? undefined;
+  const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
+  const userId = session.user.id;
+  const result = await getProposalsPaged(
+    userId,
+    box,
+    status,
+    page,
+    10,
+  );
+  return Response.json({
+    items: (result.items as Record<string, unknown>[]).map((r) =>
+      toApiProposal(r, userId),
+    ),
+    total: result.total,
+    page: result.page,
+    perPage: result.perPage,
+    totalPages: result.totalPages,
+  });
+}
+
+export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) return err("Unauthorized", 401);
+  const userId = session.user.id;
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return err("Invalid JSON", 400);
+  }
+  const listingId =
+    typeof body.listingId === "string" ? body.listingId : "";
+  const offerPrice = Number(body.offerPrice);
+  const meetupPoint =
+    typeof body.meetupPoint === "string" ? body.meetupPoint.trim() : "";
+  const preferredTime =
+    typeof body.preferredTime === "string" ? body.preferredTime.trim() : "";
+  const note = typeof body.note === "string" ? body.note.trim() : "";
+  const contact =
+    typeof body.contact === "string" && body.contact.trim()
+      ? body.contact.trim()
+      : undefined;
+  const riskUnderstood = body.riskUnderstood === true;
+
+  if (!listingId) return err("Listing is required", 400);
+  if (!Number.isFinite(offerPrice) || offerPrice <= 0) {
+    return err("Offer price is required", 400);
+  }
+  if (!meetupPoint) return err("Meetup point is required", 400);
+  if (!preferredTime) return err("Preferred time is required", 400);
+  if (!note || note.length > 500) return err("Note is required", 400);
+  if (!riskUnderstood) return err("Please confirm you understand the risks", 400);
+
+  const dailyLimit = (await getUserLimit(userId, "daily_proposals")) ?? 10;
+  const today = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const sentToday = await db.proposal.count({
+    where: { buyerId: userId, createdAt: { gte: today } },
+  });
+  if (sentToday >= dailyLimit) {
+    return err("Daily proposal limit reached", 429);
+  }
+  const activeLimit = (await getUserLimit(userId, "active_proposals")) ?? 10;
+  const active = await getActiveProposalsCount(userId);
+  if (active >= activeLimit) {
+    return err("Too many active proposals", 429);
+  }
+
+  try {
+    const created = await sendProposal({
+      listingId,
+      buyerId: userId,
+      offerPrice,
+      meetupPoint,
+      preferredTime,
+      note,
+      contact,
+      riskUnderstood,
+    });
+    return Response.json(
+      { ok: true, id: (created as { id: string }).id },
+      { status: 201 },
+    );
+  } catch (e) {
+    return err((e as Error).message || "Could not send proposal", 400);
+  }
+}

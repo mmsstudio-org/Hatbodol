@@ -14,6 +14,7 @@ export * from "./choice";
 export * from "./location";
 export * from "./badges";
 export * from "./book";
+export * from "./BookCover";
 export * from "./listing";
 export * from "./tabs";
 export * from "./feedback";

@@ -1,22 +1,37 @@
+// HatBodol — post flow, step 4: area. The cascade reports the chosen
+// AREA slug upward; the post is rejected server-side unless that area
+// is effectively enabled.
+
 "use client";
 
 import { useT2 } from "@/lib/i18n";
 import { CascadeLocation } from "@/components/ui";
 
-export default function LocationStep() {
+export default function LocationStep({
+  onAreaChange,
+  areaSlug,
+}: {
+  onAreaChange: (slug: string) => void;
+  areaSlug: string;
+}) {
   const x = useT2();
   return (
     <>
       <h2 className="font-serif font-bold text-[20px]">
         {x("এলাকা", "Location")}
       </h2>
-      <CascadeLocation />
+      <CascadeLocation onAreaChange={onAreaChange} />
       <p className="text-[13px] text-muted">
         {x(
           "শুধু এলাকা দেখানো হবে, নির্দিষ্ট ঠিকানা নয়।",
           "Only the area is shown, not your exact address.",
         )}
       </p>
+      {areaSlug && (
+        <p className="text-[13px] text-accent">
+          {x("নির্বাচিত এলাকা", "Selected area")}: {areaSlug}
+        </p>
+      )}
     </>
   );
 }

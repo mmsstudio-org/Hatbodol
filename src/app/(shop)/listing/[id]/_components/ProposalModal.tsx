@@ -1,15 +1,18 @@
+// HatBodol — send proposal modal. The buyer picks an offer price,
+// a meetup point, a preferred time, a short note and an optional
+// contact. The risk checkbox must be ticked before sending.
+
 "use client";
 
+import { useState } from "react";
 import {
-  Book,
+  BookCover,
   Btn,
-  Check,
   Chip,
   Field,
   Icon,
   NativeSelect,
   P,
-  type Listing,
 } from "@/components/ui";
 import { useT2, useLang, type Bi } from "@/lib/i18n";
 
@@ -20,8 +23,16 @@ const MEETUPS: Bi[] = [
   ["টাউন হল", "Town Hall"],
 ];
 
+const TIMES: [string, Bi][] = [
+  ["today-6", ["আজ সন্ধ্যা ৬টা", "Today 6pm"]],
+  ["tomorrow-4", ["কাল বিকাল ৪টা", "Tomorrow 4pm"]],
+  ["sat-10", ["শনিবার সকাল ১০টা", "Saturday 10am"]],
+];
+
 export default function ProposalModal({
-  d,
+  title,
+  price,
+  coverUrl,
   offer,
   setOffer,
   time,
@@ -32,10 +43,14 @@ export default function ProposalModal({
   setNote,
   contact,
   setContact,
+  sending,
+  error,
   onClose,
   onSend,
 }: {
-  d: Listing;
+  title: string;
+  price: number;
+  coverUrl: string | null;
   offer: string;
   setOffer: (v: string) => void;
   time: string;
@@ -46,12 +61,15 @@ export default function ProposalModal({
   setNote: (v: string) => void;
   contact: string;
   setContact: (v: string) => void;
+  sending: boolean;
+  error: string | null;
   onClose: () => void;
-  onSend: () => void;
+  onSend: (meetupLabel: string, timeLabel: string, risk: boolean) => void;
 }) {
   const x = useT2();
   const lang = useLang();
   const bi = (b: Bi) => x(b[0], b[1]);
+  const [risk, setRisk] = useState(false);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
@@ -79,12 +97,17 @@ export default function ProposalModal({
         <div className="p-5 grid gap-4">
           <div className="flex gap-3 items-center bg-surface2 rounded-lg p-2">
             <div className="w-14 h-10 rounded overflow-hidden shrink-0">
-              <Book title="" i={d.i} small />
+              {coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={coverUrl} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <BookCover title={title} small />
+              )}
             </div>
             <div className="text-[13px] min-w-0">
-              <div className="truncate font-medium">{d.t}</div>
+              <div className="truncate font-medium">{title}</div>
               <div className="font-serif font-bold">
-                ৳<P v={d.p} />
+                ৳<P v={price} />
               </div>
             </div>
           </div>
@@ -103,11 +126,10 @@ export default function ProposalModal({
               <NativeSelect
                 value={time}
                 onChange={setTime}
-                options={[
-                  { value: "today-6", label: x("আজ সন্ধ্যা ৬টা", "Today 6pm") },
-                  { value: "tomorrow-4", label: x("কাল বিকাল ৪টা", "Tomorrow 4pm") },
-                  { value: "sat-10", label: x("শনিবার সকাল ১০টা", "Saturday 10am") },
-                ]}
+                options={TIMES.map(([v, label]) => ({
+                  value: v,
+                  label: x(label[0], label[1]),
+                }))}
               />
             </Field>
           </div>
@@ -153,16 +175,38 @@ export default function ProposalModal({
             />
           </Field>
 
-          <Check
-            on
-            label={x(
+          <label className="flex items-center gap-2 min-h-[44px] cursor-pointer text-[14px]">
+            <input
+              type="checkbox"
+              checked={risk}
+              onChange={(e) => setRisk(e.target.checked)}
+              className="w-5 h-5 accent-[var(--accent)]"
+            />
+            {x(
               "ঝুঁকি বুঝেছি: সামনে দেখে নগদে নেব, অগ্রিম দেব না",
               "I understand: inspect and pay cash, no advance",
             )}
-          />
+          </label>
 
-          <Btn full size="lg" onClick={onSend}>
-            {x("পাঠান", "Send")}
+          {error && (
+            <p className="text-[13px] text-bad">{error}</p>
+          )}
+
+          <Btn
+            full
+            size="lg"
+            st={sending || !risk ? "disabled" : "default"}
+            onClick={() =>
+              !sending &&
+              risk &&
+              onSend(
+                bi(MEETUPS[meetup]),
+                bi(TIMES.find(([v]) => v === time)?.[1] ?? TIMES[1][1]),
+                risk,
+              )
+            }
+          >
+            {sending ? x("পাঠানো হচ্ছে", "Sending") : x("পাঠান", "Send")}
           </Btn>
         </div>
       </div>

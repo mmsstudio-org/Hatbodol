@@ -98,3 +98,109 @@ export async function restoreUser(userId: string, actorId: string) {
   });
   return updated;
 }
+
+/** Public profile data: no email, no phone, no address. */
+export async function getPublicProfile(userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      firstName: true,
+      image: true,
+      verificationLevel: true,
+      confirmedDeals: true,
+      supporter: true,
+      createdAt: true,
+      area: { select: { nameBn: true, nameEn: true } },
+      _count: {
+        select: {
+          listings: { where: { status: "ACTIVE" } },
+        },
+      },
+    },
+  });
+  if (!user) return null;
+  const u = user as {
+    id: string;
+    name: string | null;
+    firstName: string | null;
+    image: string | null;
+    verificationLevel: string;
+    confirmedDeals: number;
+    supporter: boolean;
+    createdAt: Date;
+    area: { nameBn: string; nameEn: string } | null;
+    _count: { listings: number };
+  };
+  const sold = await db.listing.count({
+    where: { sellerId: userId, status: "SOLD" },
+  });
+  return {
+    id: u.id,
+    name: u.name,
+    firstName: u.firstName,
+    image: u.image,
+    verificationLevel: u.verificationLevel,
+    confirmedDeals: u.confirmedDeals,
+    supporter: u.supporter,
+    createdAt: u.createdAt.toISOString(),
+    areaBn: u.area?.nameBn ?? null,
+    areaEn: u.area?.nameEn ?? null,
+    activeListings: u._count.listings,
+    soldListings: sold,
+  };
+}
+
+/** Own profile: real user row plus deal counts for the stats cards. */
+export async function getMyProfile(userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      firstName: true,
+      email: true,
+      image: true,
+      phone: true,
+      phoneVerifiedAt: true,
+      idVerifiedAt: true,
+      verificationLevel: true,
+      role: true,
+      supporter: true,
+      confirmedDeals: true,
+      createdAt: true,
+      area: { select: { nameBn: true, nameEn: true } },
+    },
+  });
+  if (!user) return null;
+  const [sold, bought, favorites] = await Promise.all([
+    db.listing.count({ where: { sellerId: userId, status: "SOLD" } }),
+    db.proposal.count({ where: { buyerId: userId, status: "DONE" } }),
+    db.favorite.findMany({
+      where: { userId },
+      include: {
+        listing: {
+          include: {
+            category: true,
+            area: true,
+            seller: {
+              select: {
+                id: true,
+                name: true,
+                firstName: true,
+                verificationLevel: true,
+                confirmedDeals: true,
+              },
+            },
+            images: { orderBy: { sortOrder: "asc" }, take: 1 },
+            _count: { select: { proposals: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 6,
+    }),
+  ]);
+  return { user, sold, bought, favorites };
+}

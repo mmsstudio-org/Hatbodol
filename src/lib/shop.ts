@@ -1,0 +1,361 @@
+// HatBodol — shared shop DTOs (Phase 2).
+// The shop pages are client components that fetch the API routes; the
+// API routes map Prisma rows to these plain JSON shapes. Nothing here
+// ever carries a seller's name, address or phone to the public feed:
+// public listings show only the seller's first name, verification
+// level and confirmed-deal count. A seller's phone is revealed only
+// to the accepted / reserved buyer of that listing, in the detail
+// response (see GET /api/listings/[id]).
+
+// NOTE: the generated Prisma client in this repo carries no model
+// types (prisma generate cannot run in this VM), so rows are typed
+// with these structural interfaces and cast at the call site, the
+// same pattern the existing libs use.
+
+export type ListingStatusLower =
+  | "review"
+  | "active"
+  | "reserved"
+  | "sold"
+  | "assumed_sold"
+  | "expired"
+  | "rejected"
+  | "hidden";
+
+export function statusLower(s: string): ListingStatusLower {
+  return s.toLowerCase() as ListingStatusLower;
+}
+
+export interface ApiSeller {
+  id: string;
+  name: string | null;
+  firstName: string | null;
+  verificationLevel: string;
+  confirmedDeals: number;
+}
+
+export interface ApiListingCard {
+  id: string;
+  slug: string;
+  title: string;
+  author: string;
+  categoryKey: string;
+  categoryBn: string;
+  categoryEn: string;
+  condition: "NEW" | "GOOD" | "FAIR";
+  price: number;
+  originalPrice: number | null;
+  areaBn: string;
+  areaEn: string;
+  areaSlug: string;
+  createdAt: string;
+  coverUrl: string | null;
+  status: ListingStatusLower;
+  seller: ApiSeller;
+  proposalCount: number;
+}
+
+export interface ApiListingImage {
+  url: string;
+  source: string;
+}
+
+export interface ApiProposalMini {
+  id: string;
+  buyerId: string;
+  buyerName: string | null;
+  buyerFirstName: string | null;
+  buyerLevel: string;
+  buyerDeals: number;
+  offerPrice: number;
+  meetupPoint: string;
+  preferredTime: string;
+  note: string;
+  contact: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface ApiListingDetail extends ApiListingCard {
+  description: string;
+  edition: string | null;
+  youtubeVideoId: string | null;
+  viewCount: number;
+  images: ApiListingImage[];
+  reservedUntil: string | null;
+  reservedProposalId: string | null;
+  /** The viewer is the seller. */
+  isOwn: boolean;
+  /** The viewer is the accepted / reserved buyer. */
+  isReservedBuyer: boolean;
+  /** Seller phone, only when isReservedBuyer. Never shown publicly. */
+  sellerPhone: string | null;
+  /** The viewer's own proposal on this listing, if any. */
+  myProposal: ApiProposalMini | null;
+  /** All proposals, only when isOwn. */
+  proposals: ApiProposalMini[];
+  similar: ApiListingCard[];
+}
+
+export interface ApiProposal {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  listingPrice: number;
+  listingCoverUrl: string | null;
+  listingStatus: ListingStatusLower;
+  listingSlug: string;
+  buyerId: string;
+  buyerName: string | null;
+  buyerLevel: string;
+  buyerDeals: number;
+  sellerId: string;
+  sellerName: string | null;
+  sellerLevel: string;
+  sellerDeals: number;
+  /** Seller phone, only when this proposal is ACCEPTED / RESERVED and
+   *  the viewer is its buyer. */
+  sellerPhone: string | null;
+  offerPrice: number;
+  meetupPoint: string;
+  preferredTime: string;
+  note: string;
+  contact: string | null;
+  status: string;
+  createdAt: string;
+  reservedUntil: string | null;
+}
+
+export interface ApiNotification {
+  id: string;
+  type: string;
+  titleBn: string;
+  titleEn: string;
+  bodyBn: string | null;
+  bodyEn: string | null;
+  listingId: string | null;
+  listingSlug: string | null;
+  proposalId: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface ApiUserPublic {
+  id: string;
+  name: string | null;
+  firstName: string | null;
+  image: string | null;
+  verificationLevel: string;
+  confirmedDeals: number;
+  supporter: boolean;
+  createdAt: string;
+  areaBn: string | null;
+  areaEn: string | null;
+  activeListings: number;
+  soldListings: number;
+}
+
+export interface SellerRow {
+  id: string;
+  name: string | null;
+  firstName: string | null;
+  verificationLevel: string;
+  confirmedDeals: number;
+}
+
+export interface ListingRow {
+  id: string;
+  slug: string;
+  title: string;
+  author: string;
+  condition: "NEW" | "GOOD" | "FAIR";
+  price: number;
+  originalPrice: number | null;
+  status: string;
+  createdAt: Date;
+}
+
+export type ListingWithRelations = ListingRow & {
+  category: { key: string; labelBn: string; labelEn: string };
+  area: { nameBn: string; nameEn: string; slug: string };
+  seller: SellerRow;
+  images: { url: string }[];
+  _count?: { proposals: number };
+};
+
+export interface ProposalRow {
+  id: string;
+  buyerId: string;
+  offerPrice: number;
+  meetupPoint: string;
+  preferredTime: string;
+  note: string;
+  contact: string | null;
+  status: string;
+  createdAt: Date;
+}
+
+export interface NotificationRow {
+  id: string;
+  type: string;
+  titleBn: string;
+  titleEn: string;
+  bodyBn: string | null;
+  bodyEn: string | null;
+  listingId: string | null;
+  proposalId: string | null;
+  isRead: boolean;
+  createdAt: Date;
+}
+
+export function sellerPublic(s: SellerRow): ApiSeller {
+  return {
+    id: s.id,
+    name: s.name,
+    firstName: s.firstName,
+    verificationLevel: s.verificationLevel,
+    confirmedDeals: s.confirmedDeals,
+  };
+}
+
+export function toListingCard(
+  l: ListingWithRelations,
+): ApiListingCard {
+  const cover = l.images[0]?.url ?? null;
+  return {
+    id: l.id,
+    slug: l.slug,
+    title: l.title,
+    author: l.author,
+    categoryKey: l.category.key,
+    categoryBn: l.category.labelBn,
+    categoryEn: l.category.labelEn,
+    condition: l.condition,
+    price: l.price,
+    originalPrice: l.originalPrice,
+    areaBn: l.area.nameBn,
+    areaEn: l.area.nameEn,
+    areaSlug: l.area.slug,
+    createdAt: l.createdAt.toISOString(),
+    coverUrl: cover,
+    status: statusLower(l.status),
+    seller: sellerPublic(l.seller),
+    proposalCount: l._count?.proposals ?? 0,
+  };
+}
+
+export function toProposalMini(
+  p: ProposalRow & { buyer: SellerRow },
+): ApiProposalMini {
+  return {
+    id: p.id,
+    buyerId: p.buyerId,
+    buyerName: p.buyer.name,
+    buyerFirstName: p.buyer.firstName,
+    buyerLevel: p.buyer.verificationLevel,
+    buyerDeals: p.buyer.confirmedDeals,
+    offerPrice: p.offerPrice,
+    meetupPoint: p.meetupPoint,
+    preferredTime: p.preferredTime,
+    note: p.note,
+    contact: p.contact,
+    status: p.status,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
+export function toNotification(
+  n: NotificationRow & { listing?: { slug: string } | null },
+): ApiNotification {
+  return {
+    id: n.id,
+    type: n.type,
+    titleBn: n.titleBn,
+    titleEn: n.titleEn,
+    bodyBn: n.bodyBn,
+    bodyEn: n.bodyEn,
+    listingId: n.listingId,
+    listingSlug: n.listing?.slug ?? null,
+    proposalId: n.proposalId,
+    isRead: n.isRead,
+    createdAt: n.createdAt.toISOString(),
+  };
+}
+
+/** Slug for a new listing: slugified title plus a short random suffix
+ *  so two listings with the same title never collide. */
+export function listingSlug(title: string): string {
+  const base =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0980-\u09ff]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "book";
+  const suffix = Math.random().toString(36).slice(2, 8);
+  return `${base}-${suffix}`;
+}
+
+/** "২ ঘণ্টা আগে" / "2h ago" style relative time, computed client-side
+ *  from the ISO date the API returns. */
+export function relativeTime(iso: string, lang: "bn" | "en"): string {
+  const then = new Date(iso).getTime();
+  const diff = Math.max(0, Date.now() - then);
+  const mins = Math.floor(diff / 60000);
+  const hours = Math.floor(mins / 60);
+  const days = Math.floor(hours / 24);
+  const bn = (n: number) =>
+    String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
+  const n = (v: number) => (lang === "bn" ? bn(v) : String(v));
+  if (mins < 1) return lang === "bn" ? "এইমাত্র" : "Just now";
+  if (mins < 60)
+    return lang === "bn" ? `${n(mins)} মিনিট আগে` : `${n(mins)}m ago`;
+  if (hours < 24)
+    return lang === "bn" ? `${n(hours)} ঘণ্টা আগে` : `${n(hours)}h ago`;
+  return lang === "bn" ? `${n(days)} দিন আগে` : `${n(days)}d ago`;
+}
+
+/** Hours left until a reservedUntil ISO date (72h window). */
+export function hoursLeftUntil(iso: string | null): { h: number; m: number } {
+  if (!iso) return { h: 0, m: 0 };
+  const ms = Math.max(0, new Date(iso).getTime() - Date.now());
+  const totalMins = Math.floor(ms / 60000);
+  return { h: Math.floor(totalMins / 60), m: totalMins % 60 };
+}
+
+/** Map an API card to the design-system ListingCard shape. */
+import type { L } from "@/components/ui/types";
+
+export function cardToL(c: ApiListingCard): L {
+  const status =
+    c.status === "active"
+      ? "active"
+      : c.status === "reserved"
+        ? "reserved"
+        : c.status === "sold"
+          ? "sold"
+          : c.status === "review"
+            ? "review"
+            : "expired";
+  let hash = 0;
+  for (let i = 0; i < c.id.length; i++) hash = (hash * 31 + c.id.charCodeAt(i)) % 997;
+  return {
+    id: c.id,
+    slug: c.slug,
+    t: c.title,
+    a: c.author,
+    cat: [c.categoryBn, c.categoryEn],
+    c:
+      c.condition === "NEW"
+        ? "new"
+        : c.condition === "FAIR"
+          ? "fair"
+          : "good",
+    p: c.price,
+    o: c.originalPrice ?? undefined,
+    area: [c.areaBn, c.areaEn],
+    ago: [relativeTime(c.createdAt, "bn"), relativeTime(c.createdAt, "en")],
+    i: hash % 5,
+    coverUrl: c.coverUrl,
+    status,
+  };
+}

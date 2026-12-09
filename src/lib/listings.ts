@@ -185,9 +185,35 @@ export async function markListingSold(listingId: string, userId: string) {
   if (!isSeller && !isReservedBuyer) {
     throw new Error("Only the seller or the reserved buyer can mark it sold");
   }
-  return db.listing.update({
-    where: { id: listingId },
-    data: { status: "SOLD", soldAt: new Date() },
+  // Marking sold completes the deal: the reserved proposal becomes
+  // DONE and both sides gain one confirmed deal (which is what
+  // promotes a user to trusted after 2 deals).
+  const reservedId = l.reservedProposalId;
+  return db.$transaction(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async (tx: any) => {
+    const updated = await tx.listing.update({
+      where: { id: listingId },
+      data: { status: "SOLD", soldAt: new Date() },
+    });
+    if (reservedId) {
+      const proposal = await tx.proposal.findUnique({ where: { id: reservedId } });
+      if (proposal) {
+        await tx.proposal.update({
+          where: { id: reservedId },
+          data: { status: "DONE", completedAt: new Date() },
+        });
+        await tx.user.update({
+          where: { id: l.sellerId },
+          data: { confirmedDeals: { increment: 1 } },
+        });
+        await tx.user.update({
+          where: { id: (proposal as { buyerId: string }).buyerId },
+          data: { confirmedDeals: { increment: 1 } },
+        });
+      }
+    }
+    return updated;
   });
 }
 
@@ -237,4 +263,189 @@ export async function expireReservedListings(): Promise<number> {
     });
   }
   return expired.length;
+}
+
+/** Full detail row: seller phone is included here on purpose, but the
+ *  API route only reveals it to the accepted / reserved buyer. */
+export async function getListingById(id: string) {
+  return db.listing.findUnique({
+    where: { id },
+    include: {
+      category: true,
+      area: true,
+      seller: {
+        select: {
+          id: true,
+          name: true,
+          firstName: true,
+          phone: true,
+          verificationLevel: true,
+          confirmedDeals: true,
+        },
+      },
+      images: { orderBy: { sortOrder: "asc" } },
+      proposals: {
+        include: {
+          buyer: {
+            select: {
+              id: true,
+              name: true,
+              firstName: true,
+              verificationLevel: true,
+              confirmedDeals: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+}
+
+export async function bumpViewCount(id: string) {
+  await db.listing.update({
+    where: { id },
+    data: { viewCount: { increment: 1 } },
+  }).catch(() => undefined);
+}
+
+export interface CreateListingInput {
+  sellerId: string;
+  title: string;
+  author: string;
+  categoryKey: string;
+  edition?: string;
+  condition: "NEW" | "GOOD" | "FAIR";
+  price: number;
+  originalPrice?: number;
+  description: string;
+  areaId: string;
+  youtubeVideoId?: string;
+  images: { url: string; source: "UPLOAD" | "DRIVE"; storageKey?: string }[];
+}
+
+/** Creates a listing in REVIEW. Trusted users (2+ confirmed deals)
+ *  go live at once; everyone else waits for admin review. */
+export async function createListing(input: CreateListingInput) {
+  const category = await db.category.findUnique({
+    where: { key: input.categoryKey },
+  });
+  if (!category) throw new Error("Unknown category");
+  const { listingSlug } = await import("@/lib/shop");
+  const slug = listingSlug(input.title);
+  const seller = await db.user.findUnique({
+    where: { id: input.sellerId },
+    select: { confirmedDeals: true },
+  });
+  const trusted = (seller as { confirmedDeals: number } | null)?.confirmedDeals
+    ? ((seller as { confirmedDeals: number }).confirmedDeals >= 2)
+    : false;
+  return db.listing.create({
+    data: {
+      slug,
+      sellerId: input.sellerId,
+      title: input.title,
+      author: input.author,
+      categoryId: (category as { id: string }).id,
+      edition: input.edition || null,
+      condition: input.condition,
+      price: input.price,
+      originalPrice: input.originalPrice || null,
+      description: input.description,
+      status: trusted ? "ACTIVE" : "REVIEW",
+      areaId: input.areaId,
+      youtubeVideoId: input.youtubeVideoId || null,
+      publishedAt: trusted ? new Date() : null,
+      images: {
+        create: input.images.map((img, i) => ({
+          url: img.url,
+          source: img.source,
+          storageKey: img.storageKey ?? null,
+          storageProvider: img.source === "DRIVE" ? "drive" : null,
+          isCover: i === 0,
+          sortOrder: i,
+        })),
+      },
+    },
+    include: { category: true, area: true },
+  });
+}
+
+const MY_TABS = {
+  active: ["ACTIVE"],
+  reserved: ["RESERVED"],
+  sold: ["SOLD"],
+  review: ["REVIEW", "REJECTED"],
+  assumed: ["ASSUMED_SOLD", "EXPIRED"],
+} as const;
+
+export type MyListingsTab = keyof typeof MY_TABS;
+
+/** Paged my-listings with per-tab counts, for /api/my-listings. */
+export async function getMyListingsPaged(
+  sellerId: string,
+  tab: MyListingsTab = "active",
+  page = 1,
+  perPage = 10,
+) {
+  const statuses = MY_TABS[tab];
+  const where = { sellerId, status: { in: statuses as never } };
+  const [items, total, counts] = await Promise.all([
+    db.listing.findMany({
+      where,
+      include: {
+        category: true,
+        area: true,
+        seller: { select: sellerSelect },
+        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        proposals: {
+          include: { buyer: { select: sellerSelect } },
+          orderBy: { createdAt: "desc" },
+        },
+        _count: { select: { proposals: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.listing.count({ where }),
+    Promise.all(
+      (Object.keys(MY_TABS) as MyListingsTab[]).map((t) =>
+        db.listing.count({
+          where: { sellerId, status: { in: MY_TABS[t] as never } },
+        }),
+      ),
+    ).then((arr) =>
+      Object.fromEntries(
+        (Object.keys(MY_TABS) as MyListingsTab[]).map((t, i) => [t, arr[i]]),
+      ) as Record<MyListingsTab, number>,
+    ),
+  ]);
+  return { items, total, page, perPage, totalPages: Math.ceil(total / perPage), counts };
+}
+
+/** Public profile feed: only ACTIVE listings, newest first. */
+export async function getUserActiveListings(
+  sellerId: string,
+  page = 1,
+  perPage = 8,
+) {
+  const where = { sellerId, status: "ACTIVE" as never };
+  const [items, total] = await Promise.all([
+    db.listing.findMany({
+      where,
+      include: {
+        category: true,
+        area: true,
+        seller: { select: sellerSelect },
+        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        _count: { select: { proposals: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.listing.count({ where }),
+  ]);
+  return { items, total, page, perPage, totalPages: Math.ceil(total / perPage) };
 }

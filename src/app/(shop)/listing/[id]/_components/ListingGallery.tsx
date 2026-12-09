@@ -1,27 +1,47 @@
+// HatBodol — listing gallery. Uploaded photos win; with no photos
+// the generated cover is shown instead.
+
 "use client";
 
-import { Book, Icon, P, type Listing } from "@/components/ui";
+import { BookCover, Icon, P } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
 
 export default function ListingGallery({
-  d,
+  title,
+  author,
+  images,
   slide,
   setSlide,
   fav,
   onToggleFav,
+  description,
 }: {
-  d: Listing;
+  title: string;
+  author: string;
+  images: { url: string; source: string }[];
   slide: number;
   setSlide: (i: number) => void;
   fav: boolean;
   onToggleFav: () => void;
+  description: string;
 }) {
   const x = useT2();
+  const count = Math.max(1, images.length);
+  const current = Math.min(slide, count - 1);
 
   return (
     <div className="grid gap-3">
       <div className="relative aspect-[4/3] rounded-lg overflow-hidden border border-line">
-        <Book title={d.t} i={slide} />
+        {images.length > 0 ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={images[current].url}
+            alt={title}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <BookCover title={title} author={author} />
+        )}
         <button
           type="button"
           aria-label={x("পছন্দ", "Favourite")}
@@ -31,26 +51,29 @@ export default function ListingGallery({
           <Icon n="Heart" s={18} c={fav ? "fill-bad text-bad" : ""} />
         </button>
         <span className="absolute bottom-3 right-3 text-[12px] bg-ink text-bg px-2 rounded-full">
-          <P v={slide + 1} />/<P v={4} />
+          <P v={current + 1} />/<P v={count} />
         </span>
       </div>
-      <div className="grid grid-cols-4 gap-2">
-        {[0, 1, 2, 3].map((i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => setSlide(i)}
-            className={`aspect-[4/3] rounded-lg overflow-hidden border cursor-pointer ${
-              slide === i ? "border-accent border-2" : "border-line"
-            }`}
-          >
-            <Book title="" i={i} small />
-          </button>
-        ))}
-      </div>
+      {images.length > 1 && (
+        <div className="grid grid-cols-4 gap-2">
+          {images.map((img, i) => (
+            <button
+              key={img.url}
+              type="button"
+              onClick={() => setSlide(i)}
+              className={`aspect-[4/3] rounded-lg overflow-hidden border cursor-pointer ${
+                current === i ? "border-accent border-2" : "border-line"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img.url} alt="" className="w-full h-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="bg-surface border border-line rounded-lg p-4 hidden lg:block">
         <h3 className="font-semibold mb-1">{x("বিবরণ", "Description")}</h3>
-        <p className="text-[15px] text-muted">{x(d.desc[0], d.desc[1])}</p>
+        <p className="text-[15px] text-muted">{description}</p>
       </div>
     </div>
   );

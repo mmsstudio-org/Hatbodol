@@ -1,32 +1,80 @@
+// HatBodol — post flow (5 steps), wired to the real database.
+// Creates a Listing in REVIEW (trusted users go live at once).
+// Photos are optional: no photo means a generated cover from the
+// title. The weekly post limit is enforced server-side and shown here.
+
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
 import { useT2, type Bi } from "@/lib/i18n";
-import { CATEGORIES, LISTINGS } from "@/lib/data";
 import { Btn, ListingCard, type Listing } from "@/components/ui";
+import { numBn } from "@/app/(shop)/listings/_components/shared";
 import StepperHeader from "./StepperHeader";
-import PhotoStep from "./PhotoStep";
+import PhotoStep, { type PostPhoto } from "./PhotoStep";
 import DetailsStep, { type Cond } from "./DetailsStep";
 import PriceStep from "./PriceStep";
 import LocationStep from "./LocationStep";
 import ReviewStep from "./ReviewStep";
 import PostDone from "./PostDone";
 
+interface CategoryOpt {
+  key: string;
+  labelBn: string;
+  labelEn: string;
+}
+
 export default function PostFlow() {
   const x = useT2();
+  const { data: session, status } = useSession();
   const [step, setStep] = useState(1);
   const [done, setDone] = useState(false);
-  const [photos, setPhotos] = useState(2);
-  const [title, setTitle] = useState("HSC পদার্থবিজ্ঞান ১ম পত্র");
-  const [author, setAuthor] = useState("ড. শাহজাহান তপন");
-  const [category, setCategory] = useState("hsc");
-  const [edition, setEdition] = useState("2022");
+  const [photos, setPhotos] = useState<PostPhoto[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState<CategoryOpt[]>([]);
+  const [edition, setEdition] = useState("");
   const [cond, setCond] = useState<Cond>("good");
-  const [desc, setDesc] = useState(
-    "কোনো পাতা ছেঁড়া নেই। কয়েকটি পাতায় পেন্সিলের দাগ আছে।",
-  );
-  const [price, setPrice] = useState("350");
-  const [original, setOriginal] = useState("850");
+  const [desc, setDesc] = useState("");
+  const [price, setPrice] = useState("");
+  const [original, setOriginal] = useState("");
+  const [areaSlug, setAreaSlug] = useState("");
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [postsLeft, setPostsLeft] = useState<{
+    used: number;
+    limit: number;
+    left: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/categories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        const cats = d.categories as CategoryOpt[];
+        setCategories(cats);
+        if (cats[0]) setCategory(cats[0].key);
+      })
+      .catch(() => undefined);
+    fetch("/api/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setPostsLeft(d.weeklyPosts as { used: number; limit: number; left: number });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const steps: Bi[] = [
     ["ছবি", "Photos"],
@@ -38,27 +86,118 @@ export default function PostFlow() {
 
   const priceN = Number(price) || 0;
   const originalN = Number(original) || 0;
-  const cat = CATEGORIES.find((c) => c.key === category) ?? CATEGORIES[2];
+  const cat = categories.find((c) => c.key === category) ?? categories[0];
 
   const phoneDetected = /\d{5,}/.test(desc.replace(/[০-৯]+/g, ""));
 
   const preview: Listing = {
-    ...LISTINGS[0],
-    t: title || LISTINGS[0].t,
-    a: author || LISTINGS[0].a,
-    cat: cat.label,
+    id: "preview",
+    t: title || x("বইয়ের নাম", "Book title"),
+    a: author || x("লেখক", "Author"),
+    cat: cat ? [cat.labelBn, cat.labelEn] : ["", ""],
     c: cond,
-    p: priceN || 0,
+    p: priceN,
     o: originalN || undefined,
+    area: [areaSlug || x("এলাকা", "Area"), areaSlug || "Area"],
+    ago: ["এখনই", "Just now"],
+    i: 0,
+    coverUrl: photos[0]?.url ?? null,
+    status: "review",
+    desc: [desc, desc],
+    edition: [edition, edition],
+    sellerName: ["", ""],
+    sellerDeals: 0,
+    sellerLevel: 0,
+  };
+
+  const stepValid = () => {
+    if (step === 2) {
+      return Boolean(title.trim() && author.trim() && category && desc.trim() && !phoneDetected);
+    }
+    if (step === 3) return priceN > 0;
+    if (step === 4) return Boolean(areaSlug);
+    if (step === 5) return agreed;
+    return true;
+  };
+
+  const submit = () => {
+    if (!session?.user?.id) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    fetch("/api/listings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: title.trim(),
+        author: author.trim(),
+        categoryKey: category,
+        edition: edition.trim() || undefined,
+        condition: cond === "new" ? "NEW" : cond === "fair" ? "FAIR" : "GOOD",
+        price: priceN,
+        originalPrice: originalN || undefined,
+        description: desc.trim(),
+        areaSlug,
+        youtubeUrl: youtubeUrl.trim() || undefined,
+        images: photos.map((p) => ({
+          url: p.url,
+          source: p.source,
+          storageKey: p.storageKey,
+        })),
+      }),
+    })
+      .then((res) =>
+        res.json().then((d) => ({ ok: res.ok, data: d as { error?: string } })),
+      )
+      .then(({ ok, data }) => {
+        setSubmitting(false);
+        if (!ok) {
+          setSubmitError(
+            data.error ?? x("পোস্ট জমা হয়নি", "Post could not be submitted"),
+          );
+          return;
+        }
+        setDone(true);
+      })
+      .catch(() => {
+        setSubmitting(false);
+        setSubmitError(x("পোস্ট জমা হয়নি", "Post could not be submitted"));
+      });
   };
 
   if (done) {
     return <PostDone />;
   }
 
+  if (status === "unauthenticated") {
+    return (
+      <div className="container py-16">
+        <div className="grid gap-4 justify-items-center text-center">
+          <h1 className="font-serif font-bold text-[22px]">
+            {x("পোস্ট করতে সাইন ইন করুন", "Sign in to post a book")}
+          </h1>
+          <Link
+            href="/login"
+            className="inline-flex items-center h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold"
+          >
+            {x("সাইন ইন", "Sign in")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const form = (
     <div className="grid gap-4">
-      {step === 1 && <PhotoStep photos={photos} setPhotos={setPhotos} />}
+      {step === 1 && (
+        <PhotoStep
+          photos={photos}
+          onPhotos={setPhotos}
+          uploading={uploading}
+          setUploading={setUploading}
+          uploadError={uploadError}
+          setUploadError={setUploadError}
+        />
+      )}
 
       {step === 2 && (
         <DetailsStep
@@ -75,6 +214,7 @@ export default function PostFlow() {
           desc={desc}
           setDesc={setDesc}
           phoneDetected={phoneDetected}
+          categories={categories}
         />
       )}
 
@@ -87,18 +227,38 @@ export default function PostFlow() {
         />
       )}
 
-      {step === 4 && <LocationStep />}
+      {step === 4 && (
+        <LocationStep onAreaChange={setAreaSlug} areaSlug={areaSlug} />
+      )}
 
-      {step === 5 && <ReviewStep preview={preview} />}
+      {step === 5 && (
+        <ReviewStep
+          preview={preview}
+          youtubeUrl={youtubeUrl}
+          setYoutubeUrl={setYoutubeUrl}
+          areaSlug={areaSlug}
+          agreed={agreed}
+          setAgreed={setAgreed}
+        />
+      )}
+
+      {submitError && <p className="text-[13px] text-bad">{submitError}</p>}
     </div>
   );
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="max-w-[1000px]">
+      <div>
         <h1 className="font-serif font-bold text-[24px] md:text-[28px] mb-4">
           {x("পোস্ট করুন", "Post a book")}
         </h1>
+        {postsLeft !== null && (
+          <p className="text-[13px] text-muted mb-4">
+            {x("এই সপ্তাহে", "This week")}{" "}
+            {numBn(postsLeft.left)}/{numBn(postsLeft.limit)}{" "}
+            {x("টি পোস্ট বাকি", "posts left")}
+          </p>
+        )}
 
         <StepperHeader steps={steps} step={step} />
 
@@ -123,8 +283,20 @@ export default function PostFlow() {
           >
             {x("আগের", "Back")}
           </Btn>
-          <Btn full onClick={() => (step < 5 ? setStep(step + 1) : setDone(true))}>
-            {step === 5 ? x("জমা দিন", "Submit") : x("পরের ধাপ", "Next")}
+          <Btn
+            full
+            st={!stepValid() || submitting || uploading ? "disabled" : "default"}
+            onClick={() => {
+              if (!stepValid() || submitting || uploading) return;
+              if (step < 5) setStep(step + 1);
+              else submit();
+            }}
+          >
+            {step === 5
+              ? submitting
+                ? x("জমা হচ্ছে", "Submitting")
+                : x("জমা দিন", "Submit")
+              : x("পরের ধাপ", "Next")}
           </Btn>
         </div>
       </div>

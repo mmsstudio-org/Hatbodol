@@ -1,25 +1,50 @@
+// HatBodol — listing specs, from the real listing row.
+
 "use client";
 
 import type { ReactNode } from "react";
-import { Cond, Icon, type Listing } from "@/components/ui";
-import { useT2, type Bi } from "@/lib/i18n";
+import { Cond, Icon } from "@/components/ui";
+import { useT2, useLang } from "@/lib/i18n";
+import { relativeTime } from "@/lib/shop";
 
-export default function ListingSpecs({ d }: { d: Listing }) {
+export default function ListingSpecs({
+  categoryBn,
+  categoryEn,
+  edition,
+  condition,
+  areaBn,
+  areaEn,
+  createdAt,
+}: {
+  categoryBn: string;
+  categoryEn: string;
+  edition: string | null;
+  condition: "NEW" | "GOOD" | "FAIR";
+  areaBn: string;
+  areaEn: string;
+  createdAt: string;
+}) {
   const x = useT2();
-  const bi = (b: Bi) => x(b[0], b[1]);
+  const lang = useLang();
 
   const specs: [string, ReactNode][] = [
-    [x("শ্রেণি / পরীক্ষা", "Class / Exam"), x(d.cat[0], d.cat[1])],
-    [x("সংস্করণ", "Edition"), x(d.edition[0], d.edition[1])],
-    [x("অবস্থা", "Condition"), <Cond key="c" k={d.c} />],
+    [x("শ্রেণি / পরীক্ষা", "Class / Exam"), x(categoryBn, categoryEn)],
+    [x("সংস্করণ", "Edition"), edition ?? "—"],
+    [
+      x("অবস্থা", "Condition"),
+      <Cond
+        key="c"
+        k={condition === "NEW" ? "new" : condition === "FAIR" ? "fair" : "good"}
+      />,
+    ],
     [
       x("এলাকা", "Area"),
       <span key="a" className="inline-flex items-center gap-1">
         <Icon n="MapPin" s={14} />
-        {bi(d.area)}
+        {x(areaBn, areaEn)}
       </span>,
     ],
-    [x("পোস্ট", "Posted"), bi(d.ago)],
+    [x("পোস্ট", "Posted"), relativeTime(createdAt, lang)],
   ];
 
   return (

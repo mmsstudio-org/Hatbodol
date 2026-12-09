@@ -1,3 +1,6 @@
+// HatBodol — my listings tabs: active, reserved, sold, review,
+// assumed-sold / expired.
+
 "use client";
 
 import { useT2 } from "@/lib/i18n";
@@ -20,6 +23,7 @@ export default function MyListingsTabs({
         x("সক্রিয়", "Active"),
         x("রিজার্ভড", "Reserved"),
         x("বিক্রি হয়েছে", "Sold"),
+        x("পর্যালোচনায়", "In review"),
         x("মেয়াদ শেষ", "Expired"),
       ]}
       active={tab}

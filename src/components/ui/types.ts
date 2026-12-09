@@ -13,6 +13,10 @@ export interface L {
   area: Bi;
   ago: Bi;
   i: number;
+  /** Uploaded cover photo URL. When absent, the generated cover wins. */
+  coverUrl?: string | null;
+  /** URL slug, for pretty detail links. Falls back to id. */
+  slug?: string;
   status: "active" | "reserved" | "sold" | "expired" | "review";
 }
 

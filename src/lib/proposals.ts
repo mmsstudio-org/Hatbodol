@@ -124,3 +124,92 @@ export async function acceptProposal(proposalId: string, sellerId: string) {
   });
   return updated;
 }
+
+/** Seller declines a pending proposal. The buyer is notified. */
+export async function rejectProposal(proposalId: string, sellerId: string) {
+  const proposal = await db.proposal.findUnique({
+    where: { id: proposalId },
+    include: { listing: true },
+  });
+  if (!proposal) throw new Error("Proposal not found");
+  const p = proposal as { listingId: string; buyerId: string; status: string };
+  const listing = (proposal as { listing: { sellerId: string } }).listing;
+  if (listing.sellerId !== sellerId) {
+    throw new Error("Only the seller can decline a proposal");
+  }
+  if (p.status !== "PENDING") {
+    throw new Error("Only a pending proposal can be declined");
+  }
+  const updated = await db.proposal.update({
+    where: { id: proposalId },
+    data: { status: "DECLINED" },
+  });
+  await db.notification.create({
+    data: {
+      userId: p.buyerId,
+      type: "REPORT_UPDATE",
+      titleBn: "আপনার প্রস্তাব গৃহীত হয়নি",
+      titleEn: "Your proposal was not accepted",
+      listingId: p.listingId,
+      proposalId,
+    },
+  });
+  return updated;
+}
+
+export type ProposalBox = "sent" | "received";
+
+/** Paged proposals: sent = I am the buyer; received = on my listings. */
+export async function getProposalsPaged(
+  userId: string,
+  box: ProposalBox,
+  status?: string | string[],
+  page = 1,
+  perPage = 10,
+) {
+  const where: Record<string, unknown> =
+    box === "sent"
+      ? { buyerId: userId }
+      : { listing: { sellerId: userId } };
+  if (Array.isArray(status)) {
+    where.status = { in: status as never };
+  } else if (status) {
+    where.status = status as never;
+  }
+  const [items, total] = await Promise.all([
+    db.proposal.findMany({
+      where,
+      include: {
+        listing: {
+          include: {
+            images: { orderBy: { sortOrder: "asc" }, take: 1 },
+            seller: {
+              select: {
+                id: true,
+                firstName: true,
+                name: true,
+                phone: true,
+                verificationLevel: true,
+                confirmedDeals: true,
+              },
+            },
+          },
+        },
+        buyer: {
+          select: {
+            id: true,
+            firstName: true,
+            name: true,
+            verificationLevel: true,
+            confirmedDeals: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.proposal.count({ where }),
+  ]);
+  return { items, total, page, perPage, totalPages: Math.ceil(total / perPage) };
+}

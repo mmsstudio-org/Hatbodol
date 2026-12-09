@@ -13,7 +13,7 @@ export default function SimilarListings({ items }: { items: L[] }) {
       </h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         {items.map((l: L) => (
-          <ListingCard key={l.id} d={l} href={`/listing/${l.id}`} />
+          <ListingCard key={l.id} d={l} href={`/listing/${l.slug ?? l.id}`} />
         ))}
       </div>
     </section>

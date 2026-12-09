@@ -59,7 +59,7 @@ export default function ListingsResults({
               d={l}
               list={view === "list"}
               fav={l.id === "class-9-math"}
-              href={`/listing/${l.id}`}
+              href={`/listing/${l.slug ?? l.id}`}
               status={l.status !== "active" ? l.status : undefined}
             />
           ))}

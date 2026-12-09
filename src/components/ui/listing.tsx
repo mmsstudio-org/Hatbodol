@@ -6,7 +6,7 @@ import { useLang, useT2, useBi, num } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
 import { cx, P } from "./base";
 import { Badge, Cond, Status } from "./badges";
-import { Book } from "./book";
+import { BookCover } from "./BookCover";
 import { Chip } from "./choice";
 import type { L } from "./types";
 
@@ -81,10 +81,26 @@ export function ListingCard({
       >
         {href ? (
           <Link href={href} className="block w-full h-full">
-            <Book title={d.t} i={d.i} small={list} />
+            {d.coverUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={d.coverUrl}
+                alt={d.t}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <BookCover title={d.t} author={d.a} small={list} />
+            )}
           </Link>
+        ) : d.coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={d.coverUrl}
+            alt={d.t}
+            className="w-full h-full object-cover"
+          />
         ) : (
-          <Book title={d.t} i={d.i} small={list} />
+          <BookCover title={d.t} author={d.a} small={list} />
         )}
         <button
           type="button"

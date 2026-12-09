@@ -1,63 +1,193 @@
+// HatBodol — post flow, step 1: photos.
+// Upload (optimised in the browser first, then POST /api/uploads) or
+// a Google Drive share link. Photos are optional: with no photo the
+// listing shows a generated cover from the book title.
+
 "use client";
 
+import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
-import { Book, Icon } from "@/components/ui";
+import { BookCover, Icon } from "@/components/ui";
+import { driveDirectUrl } from "@/lib/media";
+
+export interface PostPhoto {
+  url: string;
+  source: "upload" | "drive";
+  storageKey?: string;
+}
 
 export default function PhotoStep({
   photos,
-  setPhotos,
+  onPhotos,
+  uploading,
+  setUploading,
+  uploadError,
+  setUploadError,
 }: {
-  photos: number;
-  setPhotos: (n: number) => void;
+  photos: PostPhoto[];
+  onPhotos: (p: PostPhoto[]) => void;
+  uploading: boolean;
+  setUploading: (b: boolean) => void;
+  uploadError: string | null;
+  setUploadError: (s: string | null) => void;
 }) {
   const x = useT2();
+  const [driveLink, setDriveLink] = useState("");
+
+  const addFile = (file: File | undefined) => {
+    if (!file) return;
+    if (photos.length >= 4) {
+      setUploadError(x("সর্বোচ্চ ৪টি ছবি", "Maximum 4 photos"));
+      return;
+    }
+    setUploading(true);
+    setUploadError(null);
+    import("@/lib/media")
+      .then((m) => m.optimiseImageFile(file))
+      .then((optimised) => {
+        const form = new FormData();
+        form.append("file", optimised);
+        return fetch("/api/uploads", { method: "POST", body: form });
+      })
+      .then((res) =>
+        res.json().then((d) => ({ ok: res.ok, data: d as { url?: string; storageKey?: string; error?: string } })),
+      )
+      .then(({ ok, data }) => {
+        setUploading(false);
+        if (!ok || !data.url) {
+          setUploadError(
+            data.error ?? x("ছবি আপলোড হয়নি", "Photo upload failed"),
+          );
+          return;
+        }
+        onPhotos([
+          ...photos,
+          { url: data.url, source: "upload", storageKey: data.storageKey },
+        ]);
+      })
+      .catch(() => {
+        setUploading(false);
+        setUploadError(x("ছবি আপলোড হয়নি", "Photo upload failed"));
+      });
+  };
+
+  const addDrive = () => {
+    const direct = driveDirectUrl(driveLink);
+    if (!direct) {
+      setUploadError(x("সঠিক Google Drive লিংক দিন", "Enter a valid Google Drive link"));
+      return;
+    }
+    if (photos.length >= 4) {
+      setUploadError(x("সর্বোচ্চ ৪টি ছবি", "Maximum 4 photos"));
+      return;
+    }
+    setUploadError(null);
+    onPhotos([...photos, { url: direct, source: "drive" }]);
+    setDriveLink("");
+  };
+
   return (
     <>
       <h2 className="font-serif font-bold text-[20px]">
         {x("বইয়ের ছবি", "Photos")}
       </h2>
       <div className="grid grid-cols-4 gap-2">
-        {[0, 1, 2, 3].map((i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => setPhotos(i < photos ? i : i + 1)}
-            className={`aspect-square rounded-lg overflow-hidden relative border cursor-pointer ${
-              i < photos
-                ? "border-line"
-                : "border-dashed border-muted grid place-items-center text-muted"
-            }`}
+        {photos.map((p, i) => (
+          <div
+            key={p.url}
+            className="aspect-square rounded-lg overflow-hidden relative border border-line"
           >
-            {i < photos ? (
-              <>
-                <Book
-                  title={[x("পদার্থ", "Physics"), x("পেছন", "Back")][i] || ""}
-                  i={i}
-                  small
-                />
-                {i === 0 && (
-                  <span className="absolute bottom-0 inset-x-0 text-[10px] bg-accent text-accent-c text-center">
-                    {x("কভার", "Cover")}
-                  </span>
-                )}
-              </>
-            ) : (
-              <span className="grid justify-items-center">
-                <Icon n="ImagePlus" />
-                <span className="text-[10px]">
-                  {x("যোগ করুন", "Add")}
-                </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.url} alt="" className="w-full h-full object-cover" />
+            {i === 0 && (
+              <span className="absolute bottom-0 inset-x-0 text-[10px] bg-accent text-accent-c text-center">
+                {x("কভার", "Cover")}
               </span>
             )}
-          </button>
+            <button
+              type="button"
+              aria-label={x("সরান", "Remove")}
+              onClick={() => onPhotos(photos.filter((_, j) => j !== i))}
+              className="absolute top-1 right-1 w-6 h-6 rounded-full bg-ink/70 text-bg grid place-items-center cursor-pointer"
+            >
+              <Icon n="X" s={14} />
+            </button>
+          </div>
         ))}
+        {photos.length < 4 && (
+          <label
+            className={`aspect-square rounded-lg overflow-hidden relative border border-dashed border-muted grid place-items-center text-muted cursor-pointer ${
+              uploading ? "opacity-50" : ""
+            }`}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              disabled={uploading}
+              onChange={(e) => {
+                addFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <span className="grid justify-items-center">
+              <Icon n="ImagePlus" />
+              <span className="text-[10px]">
+                {uploading ? x("আপলোড হচ্ছে", "Uploading") : x("যোগ করুন", "Add")}
+              </span>
+            </span>
+          </label>
+        )}
       </div>
       <p className="text-[13px] text-muted">
         {x(
-          "প্রথম ছবিটি কভার হবে। কভার, ভেতরের পাতা ও পেছন তুলুন।",
-          "The first photo is the cover. Add front, inside and back.",
+          "প্রথম ছবিটি কভার হবে। কভার, ভেতরের পাতা ও পেছন তুলুন। ছবি না দিলেও চলবে, শিরোনাম থেকে কভার বানানো হবে।",
+          "The first photo is the cover. Add front, inside and back. No photo is fine too, a cover is generated from the title.",
         )}
       </p>
+
+      <div>
+        <div className="text-[13px] font-medium mb-1">
+          {x("অথবা Google Drive লিংক", "Or a Google Drive link")}
+        </div>
+        <div className="flex gap-2">
+          <input
+            value={driveLink}
+            onChange={(e) => setDriveLink(e.target.value)}
+            placeholder="https://drive.google.com/file/d/..."
+            className="flex-1 min-w-0 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+          />
+          <button
+            type="button"
+            onClick={addDrive}
+            className="h-11 px-4 rounded-[6px] border border-line font-semibold cursor-pointer"
+          >
+            {x("যোগ করুন", "Add")}
+          </button>
+        </div>
+        <p className="text-[12px] text-muted mt-1">
+          {x(
+            "Drive ছবি যেমন আছে তেমনই দেখাবে, অপটিমাইজ করা হবে না।",
+            "Drive photos are shown as-is, without optimisation.",
+          )}
+        </p>
+      </div>
+
+      {photos.length === 0 && (
+        <div className="flex gap-3 items-center bg-surface2 rounded-lg p-3">
+          <div className="w-14 h-10 rounded overflow-hidden shrink-0">
+            <BookCover title={x("বইয়ের কভার", "Book cover")} small />
+          </div>
+          <p className="text-[13px] text-muted">
+            {x(
+              "ছবি না দিলে শিরোনাম থেকে এমন কভার বানানো হবে।",
+              "Without a photo, a cover like this is generated from the title.",
+            )}
+          </p>
+        </div>
+      )}
+
+      {uploadError && <p className="text-[13px] text-bad">{uploadError}</p>}
     </>
   );
 }

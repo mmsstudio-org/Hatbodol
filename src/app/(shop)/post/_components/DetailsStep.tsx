@@ -1,7 +1,6 @@
 "use client";
 
 import { useT2, type Bi } from "@/lib/i18n";
-import { CATEGORIES } from "@/lib/data";
 import { Chip, Field, NativeSelect, P } from "@/components/ui";
 
 export type Cond = "new" | "good" | "fair";
@@ -26,6 +25,7 @@ export default function DetailsStep({
   desc,
   setDesc,
   phoneDetected,
+  categories,
 }: {
   title: string;
   setTitle: (v: string) => void;
@@ -40,6 +40,7 @@ export default function DetailsStep({
   desc: string;
   setDesc: (v: string) => void;
   phoneDetected: boolean;
+  categories: { key: string; labelBn: string; labelEn: string }[];
 }) {
   const x = useT2();
   return (
@@ -66,9 +67,9 @@ export default function DetailsStep({
           <NativeSelect
             value={category}
             onChange={setCategory}
-            options={CATEGORIES.filter((c) => c.key !== "all").map((c) => ({
+            options={categories.map((c) => ({
               value: c.key,
-              label: x(c.label[0], c.label[1]),
+              label: x(c.labelBn, c.labelEn),
             }))}
           />
         </Field>

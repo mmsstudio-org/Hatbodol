@@ -1,9 +1,18 @@
+// HatBodol — feed filters. Areas come from the database
+// (effectively-enabled AREA nodes), never from a static list.
+
 "use client";
 
 import { useT2, useLang, type Bi } from "@/lib/i18n";
-import { AREAS } from "@/lib/data";
-import { Chip, Switch } from "@/components/ui";
+import { Chip } from "@/components/ui";
 import { COND_LABEL, numBn, type Cond } from "./shared";
+
+export interface AreaOpt {
+  id: string;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+}
 
 export default function FiltersPanel({
   conditions,
@@ -12,8 +21,7 @@ export default function FiltersPanel({
   setMaxPrice,
   area,
   setArea,
-  nearby,
-  setNearby,
+  areas,
   onClear,
 }: {
   conditions: Cond[];
@@ -22,8 +30,7 @@ export default function FiltersPanel({
   setMaxPrice: (n: number) => void;
   area: string;
   setArea: (a: string) => void;
-  nearby: boolean;
-  setNearby: (b: boolean) => void;
+  areas: AreaOpt[];
   onClear: () => void;
 }) {
   const x = useT2();
@@ -83,28 +90,16 @@ export default function FiltersPanel({
           <Chip on={area === "all"} onClick={() => setArea("all")}>
             {x("সব এলাকা", "All areas")}
           </Chip>
-          {AREAS.map((a) => (
+          {areas.map((a) => (
             <Chip
-              key={a[1]}
-              on={area === a[1]}
-              onClick={() => setArea(a[1])}
+              key={a.slug}
+              on={area === a.slug}
+              onClick={() => setArea(a.slug)}
             >
-              {bi(a)}
+              {x(a.nameBn, a.nameEn)}
             </Chip>
           ))}
         </div>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="text-[14px] font-medium">
-            {x("কাছাকাছি এলাকা", "Nearby areas")}
-          </div>
-          <div className="text-[12px] text-muted">
-            {x("গাঙ্গিনারপাড়, চরপাড়া", "Ganginarpar, Charpara")}
-          </div>
-        </div>
-        <Switch on={nearby} onChange={setNearby} />
       </div>
     </div>
   );

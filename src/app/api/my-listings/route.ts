@@ -1,0 +1,51 @@
+// HatBodol — my listings, paged by tab.
+// GET /api/my-listings?tab=active|reserved|sold|review|assumed&page=
+
+import { auth } from "@/auth";
+import { getMyListingsPaged, type MyListingsTab } from "@/lib/listings";
+import { toListingCard, toProposalMini } from "@/lib/shop";
+
+const TABS: MyListingsTab[] = ["active", "reserved", "sold", "review", "assumed"];
+
+export async function GET(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const sp = new URL(request.url).searchParams;
+  const tabRaw = sp.get("tab") ?? "active";
+  const tab: MyListingsTab = (TABS as string[]).includes(tabRaw)
+    ? (tabRaw as MyListingsTab)
+    : "active";
+  const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
+  const result = await getMyListingsPaged(session.user.id, tab, page, 10);
+  return Response.json({
+    items: (result.items as never[]).map((l) => {
+      const row = l as {
+        proposals: never[];
+        reservedProposalId: string | null;
+        reservedUntil: Date | null;
+      };
+      const reservedProposal = row.reservedProposalId
+        ? row.proposals.find(
+            (p) => (p as { id: string }).id === row.reservedProposalId,
+          )
+        : null;
+      return {
+        ...toListingCard(l as never),
+        reservedUntil: row.reservedUntil
+          ? row.reservedUntil.toISOString()
+          : null,
+        reservedProposal: reservedProposal
+          ? toProposalMini(reservedProposal as never)
+          : null,
+        proposals: row.proposals.map((p) => toProposalMini(p as never)),
+      };
+    }),
+    total: result.total,
+    page: result.page,
+    perPage: result.perPage,
+    totalPages: result.totalPages,
+    counts: result.counts,
+  });
+}
