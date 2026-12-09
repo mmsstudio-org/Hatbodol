@@ -1,9 +1,12 @@
-// HatBodol — admin donor list (Batch 2 Step 8).
+// HatBodol — admin donor list (Batch 2 Step 8, Fix batch 3).
 // GET /api/admin/donations?q=&page= — Admin / Super Admin. The
 // verification flow is gone: no status filter, no monthly verified
 // total, no monthly cost. Just the donor records, newest first,
 // with search (name / number / TrxID, for old rows that still have
-// them) and pagination.
+// them) and pagination. The response carries the TrxID and the
+// donor's account email (via the donor relation) so the admin panel
+// can show who each record belongs to; email never leaves the
+// admin API.
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
@@ -55,6 +58,7 @@ export async function GET(request: Request) {
       status: d.status,
       createdAt: d.createdAt.toISOString(),
       donorName: d.donor?.firstName || d.donor?.name || d.donor?.email || null,
+      donorEmail: d.donor?.email ?? null,
     })),
     total,
     page,

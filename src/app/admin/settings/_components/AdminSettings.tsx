@@ -57,6 +57,8 @@ const LABELS: Record<string, [string, string]> = {
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
   telegram_chat_id: ["টেলিগ্রাম চ্যাট আইডি", "Telegram chat ID"],
   telegram_channel_id: ["টেলিগ্রাম চ্যানেল আইডি", "Telegram channel ID"],
+  telegram_channel_enabled: ["চ্যানেলে বিজ্ঞাপন পোস্ট করুন", "Post listings to the channel"],
+  telegram_webhook_url: ["ওয়েবহুক URL", "Webhook URL"],
   telegram_webhook_secret: ["টেলিগ্রাম ওয়েবহুক সিক্রেট", "Telegram webhook secret"],
   smtp_host: ["SMTP হোস্ট", "SMTP host"],
   smtp_port: ["SMTP পোর্ট", "SMTP port"],
@@ -140,6 +142,8 @@ const SECTIONS: SettingsSection[] = [
       "telegram_bot_token",
       "telegram_chat_id",
       "telegram_channel_id",
+      "telegram_channel_enabled",
+      "telegram_webhook_url",
       "telegram_webhook_secret",
     ],
   },
@@ -221,6 +225,13 @@ function fieldLabel(key: string, x: (bn: string, en: string) => string) {
   return l ? x(l[0], l[1]) : key;
 }
 
+interface TelegramWebhookStatus {
+  url: string | null;
+  pending_update_count: number | null;
+  last_error_message: string | null;
+  default_url: string | null;
+}
+
 export default function AdminSettings() {
   const x = useT2();
   const lang = useLang();
@@ -238,6 +249,10 @@ export default function AdminSettings() {
   const [storageTest, setStorageTest] = useState<string | null>(null);
   const [testingTelegram, setTestingTelegram] = useState(false);
   const [telegramTest, setTelegramTest] = useState<string | null>(null);
+  const [webhookStatus, setWebhookStatus] =
+    useState<TelegramWebhookStatus | null>(null);
+  const [settingWebhook, setSettingWebhook] = useState(false);
+  const [webhookSet, setWebhookSet] = useState<string | null>(null);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   // Per-field eye state for secret inputs (SMTP password, storage
@@ -273,6 +288,53 @@ export default function AdminSettings() {
       cancelled = true;
     };
   }, [status, refreshKey]);
+
+  // Current Telegram webhook state (getWebhookInfo), loaded when
+  // this section renders. Its default_url prefills the webhook URL
+  // field while the stored setting is empty.
+  const loadWebhookStatus = () => {
+    fetch("/api/admin/settings/telegram-webhook-status")
+      .then((res) => {
+        if (!res.ok) throw new Error("status failed");
+        return res.json();
+      })
+      .then((d) => {
+        setWebhookStatus(d as TelegramWebhookStatus);
+      })
+      .catch(() => undefined);
+  };
+
+  useEffect(() => {
+    if (status !== "authenticated" || !isSuperAdmin) return;
+    let cancelled = false;
+    fetch("/api/admin/settings/telegram-webhook-status")
+      .then((res) => {
+        if (!res.ok) throw new Error("status failed");
+        return res.json();
+      })
+      .then((d) => {
+        if (cancelled) return;
+        setWebhookStatus(d as TelegramWebhookStatus);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [status, isSuperAdmin, refreshKey]);
+
+  /** The webhook URL the "Set webhook" button sends: an unsaved
+   *  edit first, then the stored setting, then the server default
+   *  (NEXTAUTH_URL + /api/telegram/webhook). */
+  const webhookUrlValue = (): string => {
+    const edit = edits["TECHNICAL:telegram_webhook_url"];
+    if (typeof edit === "string" && edit) return edit;
+    const row = [...basic, ...technical].find(
+      (r) => r.key === "telegram_webhook_url",
+    );
+    const stored = typeof row?.value === "string" ? row.value : "";
+    if (stored) return stored;
+    return webhookStatus?.default_url ?? "";
+  };
 
   const fail = () => toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
 
@@ -393,6 +455,34 @@ export default function AdminSettings() {
       .finally(() => setTestingTelegram(false));
   };
 
+  const setWebhook = () => {
+    setSettingWebhook(true);
+    setWebhookSet(null);
+    fetch("/api/admin/settings/telegram-set-webhook", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: webhookUrlValue() }),
+    })
+      .then(async (res) => {
+        const d = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          error?: string;
+        } | null;
+        if (!res.ok) throw new Error(d?.error ?? "set failed");
+        setWebhookSet(x("ওয়েবহুক সেট হয়েছে", "Webhook set"));
+        toast.success(x("ওয়েবহুক সেট হয়েছে", "Webhook set"));
+        loadWebhookStatus();
+        setRefreshKey((k) => k + 1);
+      })
+      .catch((e: unknown) => {
+        const msg =
+          e instanceof Error ? e.message : x("ওয়েবহুক সেট হয়নি। আবার চেষ্টা করুন।", "Webhook was not set. Try again.");
+        setWebhookSet(msg);
+        toast.error(msg);
+      })
+      .finally(() => setSettingWebhook(false));
+  };
+
   const uploadAsset = (row: SettingRow, file: File) => {
     setUploadingKey(row.key);
     const form = new FormData();
@@ -451,7 +541,32 @@ export default function AdminSettings() {
         </div>
       );
     }
-    if (typeof row.value === "boolean" || row.key === "phone_verification_required") {
+    // Webhook URL: while the stored setting is empty, prefill with
+    // the server default (NEXTAUTH_URL + /api/telegram/webhook) so
+    // the admin can press "Set webhook" without typing anything.
+    // The prefill is display-only: nothing is saved until the admin
+    // edits the field or presses "Set webhook".
+    if (row.key === "telegram_webhook_url") {
+      const shown = webhookUrlValue();
+      return (
+        <label key={row.key} className="grid gap-1">
+          <span className="text-[13px] font-medium">
+            {fieldLabel(row.key, x)}
+          </span>
+          <input
+            value={shown}
+            maxLength={maxLengthOf(row.key)}
+            onChange={(e) =>
+              setEdits((prev) => ({ ...prev, [id]: e.target.value }))
+            }
+            placeholder="https://…/api/telegram/webhook"
+            className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+          />
+          {counter(row.key, shown)}
+        </label>
+      );
+    }
+    if (typeof row.value === "boolean" || row.key === "phone_verification_required" || row.key === "telegram_channel_enabled") {
       return (
         <div key={row.key} className="flex items-center justify-between gap-3 py-1">
           <span className="text-[14px] font-medium">{fieldLabel(row.key, x)}</span>
@@ -728,6 +843,50 @@ export default function AdminSettings() {
                       "Sends a test message with Approve / Decline buttons. Tapping them changes no listing.",
                     )}
                   </p>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Link2"
+                      st={settingWebhook ? "disabled" : "default"}
+                      onClick={setWebhook}
+                    >
+                      {settingWebhook
+                        ? x("সেট হচ্ছে…", "Setting…")
+                        : x("ওয়েবহুক সেট করুন", "Set webhook")}
+                    </Btn>
+                    {webhookSet && (
+                      <span className="text-[13px] text-muted break-words">{webhookSet}</span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-muted">
+                    {webhookStatus === null
+                      ? x("ওয়েবহুক অবস্থা লোড হচ্ছে…", "Loading webhook status…")
+                      : webhookStatus.url
+                        ? x(
+                            `ওয়েবহুক চালু আছে: ${webhookStatus.url}`,
+                            `Webhook is set: ${webhookStatus.url}`,
+                          )
+                        : x("ওয়েবহুক এখনো সেট করা হয়নি।", "Webhook is not set yet.")}
+                  </p>
+                  {webhookStatus !== null &&
+                    webhookStatus.pending_update_count !== null &&
+                    webhookStatus.pending_update_count > 0 && (
+                      <p className="text-[12px] text-muted">
+                        {x(
+                          `অপেক্ষমাণ আপডেট: ${webhookStatus.pending_update_count}টি`,
+                          `Pending updates: ${webhookStatus.pending_update_count}`,
+                        )}
+                      </p>
+                    )}
+                  {webhookStatus?.last_error_message && (
+                    <p className="text-[12px] text-muted break-words">
+                      {x(
+                        `শেষ ত্রুটি: ${webhookStatus.last_error_message}`,
+                        `Last error: ${webhookStatus.last_error_message}`,
+                      )}
+                    </p>
+                  )}
                 </div>
               )}
               {section.keys.map((key) => {

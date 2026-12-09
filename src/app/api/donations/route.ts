@@ -1,20 +1,25 @@
-// HatBodol — public donor list + payment-verify record.
+// HatBodol — public donor list + TrxID payment-verify record.
 // GET /api/donations?page= — the public donor list, 10 per page,
-// newest first, capped at the latest 50 records. The share flags
-// are applied HERE, in the public response only: a donor who chose
+// newest first, capped at the latest 50 records. The shareName flag
+// is applied HERE, in the public response only: a donor who chose
 // not to share their name shows as null (the page renders
-// "নাম প্রকাশে অনিচ্ছুক"), and a hidden amount shows as null.
-// No phone numbers, no TrxIDs, nothing private ever leaves this
-// endpoint. The admin donations API reads DB rows directly and
-// keeps the real name + amount.
-// POST /api/donations { amount, shareName, shareAmount } — records
-//   a payment-verify entry. Amount is REQUIRED (integer 1–100000).
-//   When shareName is true the caller must be signed in (401
-//   otherwise) and the saved name is the account name, never a
-//   free-text name. When false, no name is saved. donorId is linked
-//   when signed in. No real payment-gateway verification happens
-//   here; the record goes straight onto the public list with
-//   status VERIFIED, and a verification API is integrated later.
+// "নাম প্রকাশে অনিচ্ছুক"). Amount shows ONLY when the record has
+// one (legacy rows from before the TrxID flow); new records never
+// carry an amount. No phone numbers, no TrxIDs, no emails, nothing
+// private ever leaves this endpoint. The admin donations API reads
+// DB rows directly and keeps the real name + TrxID + donor email.
+// POST /api/donations { trxId, shareName } — records a
+//   payment-verify entry. The ONLY thing asked is the TrxID
+//   (trimmed, uppercased, at least 6 characters). Amount is never
+//   asked and never read from the body. When shareName is true the
+//   caller must be signed in (401 otherwise) and the saved name is
+//   the account name, never a free-text name; donorId is linked.
+//   When false, the record is fully anonymous: donorId null and
+//   senderName null, even if the caller is signed in. A TrxID that
+//   was already used returns a clear 400, not a bare 500. No real
+//   payment-gateway verification happens here; the record goes
+//   straight onto the public list with status VERIFIED, and a
+//   verification API is integrated later.
 
 import { auth } from "@/auth";
 import db from "@/lib/db";
@@ -51,7 +56,6 @@ export async function GET(request: Request) {
         senderName: string | null;
         amount: number | null;
         shareName: boolean;
-        shareAmount: boolean;
         createdAt: Date;
         donor: { firstName: string | null; name: string | null } | null;
       }[]
@@ -60,7 +64,7 @@ export async function GET(request: Request) {
       name: d.shareName
         ? d.senderName || d.donor?.firstName || d.donor?.name || null
         : null,
-      amount: d.shareAmount ? d.amount : null,
+      amount: d.amount ?? null,
       createdAt: d.createdAt.toISOString(),
     })),
     page,
@@ -77,48 +81,67 @@ export async function POST(request: Request) {
   } catch {
     return err("Invalid JSON", 400);
   }
-  const rawAmount = body.amount;
-  const amount =
-    rawAmount === null || rawAmount === undefined || rawAmount === ""
-      ? null
-      : Number(rawAmount);
-  if (amount === null || !Number.isInteger(amount) || amount < 1 || amount > 100000) {
-    return err("Amount is required and must be between ৳1 and ৳100,000", 400);
+  const trxId =
+    typeof body.trxId === "string"
+      ? body.trxId.replace(/\s+/g, "").toUpperCase()
+      : "";
+  if (trxId.length < 6) {
+    return err(
+      "TrxID দিন (কমপক্ষে ৬ অক্ষর) / Enter the TrxID (at least 6 characters)",
+      400,
+    );
   }
-  const shareName = body.shareName !== false;
-  const shareAmount = body.shareAmount !== false;
+  const shareName = body.shareName === true;
   if (shareName && !session?.user?.id) {
-    return err("Please sign in to share your name", 401);
+    return err("নাম জানাতে চাইলে প্রথমে লগইন করুন / Please sign in to share your name", 401);
   }
   // The saved name is the account name, never free text. Anonymous
-  // records save no name at all.
+  // records save no name and no user link at all.
   const accountName = session?.user
     ? (session.user as { firstName?: string | null }).firstName ||
       session.user.name ||
       null
     : null;
   const senderName = shareName ? accountName : null;
+  const donorId = shareName ? session?.user?.id ?? null : null;
+  // TrxID is @unique: a friendly 400 beats a bare 500, and the
+  // pre-check keeps the common duplicate path out of the catch.
+  const existing = await db.donation.findUnique({ where: { trxId } });
+  if (existing) {
+    return err(
+      "এই TrxID দিয়ে আগেই ভেরিফাই করা হয়েছে / This TrxID has already been verified",
+      400,
+    );
+  }
   try {
     const created = await db.donation.create({
       // shareName / shareAmount are in prisma/schema.prisma; the
       // generated client in this VM predates them, so the data
       // object is cast the same way other libs cast new fields.
       data: {
-        donorId: session?.user?.id ?? null,
+        donorId,
         senderName,
         senderNumber: null,
-        trxId: null,
-        amount,
+        trxId,
+        amount: null,
         shareName,
-        shareAmount,
+        shareAmount: true,
         // No verification step exists yet; the record is the
         // public list entry itself.
         status: "VERIFIED",
       } as never,
-      select: { id: true, amount: true },
+      select: { id: true, trxId: true },
     });
     return Response.json({ ok: true, donation: created }, { status: 201 });
-  } catch {
+  } catch (e) {
+    // Race with the pre-check above: the same unique constraint.
+    const code = (e as { code?: unknown } | null)?.code;
+    if (code === "P2002") {
+      return err(
+        "এই TrxID দিয়ে আগেই ভেরিফাই করা হয়েছে / This TrxID has already been verified",
+        400,
+      );
+    }
     return err("Could not record the donation", 500);
   }
 }

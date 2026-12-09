@@ -6,7 +6,8 @@
 // break the listing flow: every call is wrapped in try/catch and
 // returns false instead of throwing.
 
-import { getSecretSetting, getSetting } from "@/lib/site-settings";
+import db from "@/lib/db";
+import { getSecretSetting, getSetting, toBool } from "@/lib/site-settings";
 
 export interface TelegramConfig {
   token: string;
@@ -43,8 +44,43 @@ export function bnDigits(value: string | number): string {
 
 interface TelegramApiResult {
   ok: boolean;
-  result?: { message_id?: number };
+  result?: {
+    message_id?: number;
+    url?: string;
+    pending_update_count?: number;
+    last_error_message?: string;
+  };
   description?: string;
+}
+
+/** Public site URL for "দেখুন" links. A `site_url` TECHNICAL
+ *  setting wins when someone adds one; otherwise NEXTAUTH_URL.
+ *  Returns "" when neither is set, so callers omit the button
+ *  instead of building a broken link. */
+export async function getSiteUrl(): Promise<string> {
+  try {
+    const fromSetting = await getSetting<string>(
+      "TECHNICAL",
+      "site_url",
+      "",
+    );
+    if (fromSetting.trim()) return fromSetting.trim().replace(/\/+$/, "");
+  } catch {
+    // Fall through to the env value below.
+  }
+  return (process.env.NEXTAUTH_URL ?? "").trim().replace(/\/+$/, "");
+}
+
+/** Default webhook URL: site URL + the webhook path, or "" when
+ *  no site URL is known. */
+export async function getDefaultWebhookUrl(): Promise<string> {
+  const siteUrl = await getSiteUrl();
+  return siteUrl ? `${siteUrl}/api/telegram/webhook` : "";
+}
+
+/** One "দেখুন" URL button, as its own keyboard row. */
+function viewButtonRow(url: string): Record<string, unknown>[] {
+  return [{ text: "দেখুন", url }];
 }
 
 async function telegramCall(
@@ -82,6 +118,30 @@ export async function sendTelegramMessage(
     const data = await telegramCall(cfg.token, "sendMessage", {
       chat_id: chatId,
       text,
+      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+    });
+    if (!data.ok) return null;
+    return data.result?.message_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Send a photo with a caption. Returns the Telegram message id,
+ *  or null when nothing was sent. */
+export async function sendTelegramPhoto(
+  chatId: string,
+  photoUrl: string,
+  caption: string,
+  replyMarkup?: Record<string, unknown>,
+): Promise<number | null> {
+  const cfg = await getTelegramConfig();
+  if (!cfg.token || !chatId) return null;
+  try {
+    const data = await telegramCall(cfg.token, "sendPhoto", {
+      chat_id: chatId,
+      photo: photoUrl,
+      caption,
       ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
     });
     if (!data.ok) return null;
@@ -148,19 +208,26 @@ export async function notifyListingForReview(
       `দাম: ৳${bnDigits(listing.price)}`,
       `এলাকা: ${listing.areaName}`,
     ].join("\n");
-    const messageId = await sendTelegramMessage(target, text, {
-      inline_keyboard: [
-        [
-          {
-            text: "অনুমোদন করুন",
-            callback_data: `approve:${listing.id}`,
-          },
-          {
-            text: "প্রত্যাখ্যান করুন",
-            callback_data: `decline:${listing.id}`,
-          },
-        ],
+    const siteUrl = await getSiteUrl();
+    const rows: Record<string, unknown>[][] = [
+      [
+        {
+          text: "অনুমোদন করুন",
+          callback_data: `approve:${listing.id}`,
+        },
+        {
+          text: "প্রত্যাখ্যান করুন",
+          callback_data: `decline:${listing.id}`,
+        },
       ],
+    ];
+    // Second row: "দেখুন" links straight to the listing detail
+    // page. Omitted when no site URL is known, never a broken link.
+    if (siteUrl) {
+      rows.push(viewButtonRow(`${siteUrl}/listing/${listing.id}`));
+    }
+    const messageId = await sendTelegramMessage(target, text, {
+      inline_keyboard: rows,
     });
     return messageId !== null;
   } catch {
@@ -190,19 +257,25 @@ export async function sendTelegramTest(): Promise<number | null> {
       "দাম: ৳০",
       "এলাকা: ময়মনসিংহ",
     ].join("\n");
-    return await sendTelegramMessage(target, text, {
-      inline_keyboard: [
-        [
-          {
-            text: "অনুমোদন করুন",
-            callback_data: "approve:test",
-          },
-          {
-            text: "প্রত্যাখ্যান করুন",
-            callback_data: "decline:test",
-          },
-        ],
+    const siteUrl = await getSiteUrl();
+    const rows: Record<string, unknown>[][] = [
+      [
+        {
+          text: "অনুমোদন করুন",
+          callback_data: "approve:test",
+        },
+        {
+          text: "প্রত্যাখ্যান করুন",
+          callback_data: "decline:test",
+        },
       ],
+    ];
+    // A test has no listing, so "দেখুন" links to the site home.
+    if (siteUrl) {
+      rows.push(viewButtonRow(siteUrl));
+    }
+    return await sendTelegramMessage(target, text, {
+      inline_keyboard: rows,
     });
   } catch {
     return null;
@@ -237,4 +310,151 @@ export function reviewDecisionText(
     `দাম: ৳${bnDigits(listing.price)}`,
     `এলাকা: ${listing.areaName}`,
   ].join("\n");
+}
+
+/** Post an approved (ACTIVE) listing to the configured Telegram
+ *  channel. PUBLIC info only: photo, title, description, price
+ *  and a "দেখুন" button. No seller name, phone or address, ever.
+ *  Returns false silently (never throws) when the channel toggle
+ *  is OFF, no channel ID or token is set, the listing is not
+ *  ACTIVE, or Telegram is unreachable — approval must never break
+ *  because of this. A photo is used only when its URL is absolute
+ *  (Telegram cannot fetch a relative URL); otherwise the post is
+ *  a text message with the same button. */
+export async function postListingToChannel(
+  listingId: string,
+): Promise<boolean> {
+  try {
+    const cfg = await getTelegramConfig();
+    if (!cfg.token || !cfg.channelId) return false;
+    const enabled = toBool(
+      await getSetting<unknown>(
+        "TECHNICAL",
+        "telegram_channel_enabled",
+        false,
+      ),
+    );
+    if (!enabled) return false;
+    const listing = (await db.listing.findUnique({
+      where: { id: listingId },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        price: true,
+        status: true,
+        images: {
+          orderBy: { sortOrder: "asc" },
+          take: 1,
+          select: { url: true },
+        },
+      },
+    })) as
+      | {
+          id: string;
+          title: string;
+          description: string;
+          price: number;
+          status: string;
+          images: { url: string }[];
+        }
+      | null;
+    if (!listing || listing.status !== "ACTIVE") return false;
+    const desc = listing.description.trim();
+    const shortDesc =
+      desc.length > 300 ? `${desc.slice(0, 300)}…` : desc;
+    const priceLine =
+      listing.price > 0
+        ? `দাম: ৳${bnDigits(listing.price)}`
+        : "দাম: ফ্রি";
+    const captionLines = [
+      "নতুন বিজ্ঞাপন — হাতবদল",
+      "",
+      listing.title,
+    ];
+    if (shortDesc) captionLines.push(shortDesc);
+    captionLines.push(priceLine);
+    const caption = captionLines.join("\n");
+    const siteUrl = await getSiteUrl();
+    const replyMarkup =
+      siteUrl === ""
+        ? undefined
+        : {
+            inline_keyboard: [viewButtonRow(`${siteUrl}/listing/${listing.id}`)],
+          };
+    const photoUrl = listing.images[0]?.url ?? "";
+    const absolutePhoto = /^https?:\/\//i.test(photoUrl) ? photoUrl : "";
+    const messageId = absolutePhoto
+      ? await sendTelegramPhoto(
+          cfg.channelId,
+          absolutePhoto,
+          caption,
+          replyMarkup,
+        )
+      : await sendTelegramMessage(cfg.channelId, caption, replyMarkup);
+    return messageId !== null;
+  } catch {
+    return false;
+  }
+}
+
+export interface TelegramWebhookInfo {
+  url: string | null;
+  pending_update_count: number | null;
+  last_error_message: string | null;
+}
+
+/** Current webhook state from Telegram's getWebhookInfo. Nulls
+ *  when the bot is unconfigured or Telegram cannot be reached. */
+export async function getTelegramWebhookInfo(): Promise<
+  TelegramWebhookInfo & { ok: boolean; description?: string }
+> {
+  const empty: TelegramWebhookInfo = {
+    url: null,
+    pending_update_count: null,
+    last_error_message: null,
+  };
+  try {
+    const cfg = await getTelegramConfig();
+    if (!cfg.token) return { ...empty, ok: false };
+    const data = await telegramCall(cfg.token, "getWebhookInfo", {});
+    if (!data.ok || !data.result) {
+      return {
+        ...empty,
+        ok: false,
+        description: data.description ?? undefined,
+      };
+    }
+    return {
+      url: data.result.url ?? null,
+      pending_update_count: data.result.pending_update_count ?? null,
+      last_error_message: data.result.last_error_message ?? null,
+      ok: true,
+    };
+  } catch {
+    return { ...empty, ok: false };
+  }
+}
+
+/** Register the webhook URL with Telegram, sending the stored
+ *  webhook secret as secret_token when one is set. Returns
+ *  Telegram's ok flag and description; never throws. */
+export async function setTelegramWebhook(
+  url: string,
+): Promise<{ ok: boolean; description?: string }> {
+  try {
+    const cfg = await getTelegramConfig();
+    if (!cfg.token) {
+      return { ok: false, description: "Telegram বট টোকেন সেট করা নেই।" };
+    }
+    const data = await telegramCall(cfg.token, "setWebhook", {
+      url,
+      ...(cfg.webhookSecret
+        ? { secret_token: cfg.webhookSecret }
+        : {}),
+    });
+    return { ok: data.ok, description: data.description };
+  } catch {
+    return { ok: false, description: "Telegram-এ সংযোগ করা যায়নি।" };
+  }
 }

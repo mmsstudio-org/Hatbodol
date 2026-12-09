@@ -5,6 +5,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { postListingToChannel } from "@/lib/telegram";
 import { requireTotpWindow } from "@/lib/totp";
 
 export async function PATCH(
@@ -87,5 +88,10 @@ export async function PATCH(
       details: { reason: reason || null },
     },
   });
+  // Approved listings also go to the Telegram channel (public info
+  // only). Fire-and-forget: a channel failure never breaks approval.
+  if (approved) {
+    void postListingToChannel(id).catch(() => undefined);
+  }
   return Response.json({ ok: true, status: approved ? "ACTIVE" : "REJECTED" });
 }

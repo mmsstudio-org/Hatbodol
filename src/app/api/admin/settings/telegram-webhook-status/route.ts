@@ -1,0 +1,28 @@
+// HatBodol — Telegram webhook status. Super Admin only.
+// GET /api/admin/settings/telegram-webhook-status — calls
+//   Telegram's getWebhookInfo and returns { url,
+//   pending_update_count, last_error_message } (nulls when the bot
+//   is unconfigured or Telegram cannot be reached), plus
+//   default_url (NEXTAUTH_URL + /api/telegram/webhook, or null)
+//   so the settings UI can prefill the webhook URL field.
+
+import { adminSession } from "@/lib/admin-guard";
+import {
+  getDefaultWebhookUrl,
+  getTelegramWebhookInfo,
+} from "@/lib/telegram";
+
+export async function GET() {
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
+  const [info, defaultUrl] = await Promise.all([
+    getTelegramWebhookInfo(),
+    getDefaultWebhookUrl(),
+  ]);
+  return Response.json({
+    url: info.url,
+    pending_update_count: info.pending_update_count,
+    last_error_message: info.last_error_message,
+    default_url: defaultUrl || null,
+  });
+}

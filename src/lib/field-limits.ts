@@ -32,6 +32,7 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   telegram_bot_token: 200,
   telegram_chat_id: 64,
   telegram_channel_id: 64,
+  telegram_webhook_url: 500,
   telegram_webhook_secret: 128,
   smtp_host: 120,
   smtp_user: 120,

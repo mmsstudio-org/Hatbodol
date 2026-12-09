@@ -221,6 +221,16 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   telegram_bot_token: "",
   telegram_chat_id: "",
   telegram_channel_id: "",
+  // Channel posting (Fix batch 3): when ON, an approved listing is
+  // also posted to telegram_channel_id with public info only
+  // (photo, title, description, price, View button). OFF by
+  // default: the channel gets nothing until the admin turns it on.
+  telegram_channel_enabled: false,
+  // One-click webhook setup (Fix batch 3): the URL registered with
+  // Telegram. Empty means the UI prefills NEXTAUTH_URL +
+  // /api/telegram/webhook. Saved by the section Save button, and
+  // also updated by a successful "Set webhook" press.
+  telegram_webhook_url: "",
   // Secret Telegram sends with the webhook (X-Telegram-Bot-Api-Secret-Token
   // header or ?secret=). Empty means the webhook accepts without
   // verification; set it once the bot exists (see docs/telegram.md).

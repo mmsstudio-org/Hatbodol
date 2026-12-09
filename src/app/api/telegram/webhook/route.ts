@@ -15,6 +15,7 @@ import {
   answerTelegramCallback,
   editTelegramMessage,
   getTelegramConfig,
+  postListingToChannel,
   reviewDecisionText,
   telegramTargetChat,
   testDecisionText,
@@ -155,6 +156,12 @@ export async function POST(request: Request) {
       details: { via: "telegram" },
     },
   });
+
+  // Approved listings also go to the Telegram channel (public info
+  // only). Fire-and-forget: a channel failure never breaks approval.
+  if (approved) {
+    void postListingToChannel(listing.id).catch(() => undefined);
+  }
 
   const target = telegramTargetChat(cfg);
   const messageId = query.message?.message_id;

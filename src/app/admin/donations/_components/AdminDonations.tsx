@@ -23,6 +23,7 @@ export interface DonationItem {
   status: string;
   createdAt: string;
   donorName: string | null;
+  donorEmail: string | null;
 }
 
 const PER_PAGE = 10;

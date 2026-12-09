@@ -1,7 +1,8 @@
 // HatBodol — one donor row. No verify / reject actions any more
-// (Batch 2 Step 8): the row just shows who gave, how much, and
-// when. Old rows still show their TrxID / sender number when
-// present; new rows have neither.
+// (Batch 2 Step 8): the row just shows who gave, the TrxID, the
+// donor's account email (admin only, never public), how much when
+// the record has one, and when. New TrxID rows always carry a
+// TrxID; old rows may have a sender number instead.
 
 "use client";
 
@@ -25,19 +26,22 @@ export default function DonationRow({ donation }: { donation: DonationItem }) {
             donation.donorName ||
             x("নাম প্রকাশে অনিচ্ছুক", "Anonymous")}
         </div>
+        {donation.donorEmail && (
+          <div className="text-[12px] text-muted truncate">{donation.donorEmail}</div>
+        )}
         {donation.trxId && (
-          <div className="text-[12px] text-muted font-mono">{donation.trxId}</div>
+          <div className="text-[12px] text-muted font-mono">TrxID: {donation.trxId}</div>
         )}
         {donation.senderNumber && (
           <div className="text-[12px] text-muted">{donation.senderNumber}</div>
         )}
       </div>
       <div className="text-right">
-        <div className="font-serif font-bold">
-          {donation.amount !== null
-            ? `৳${lang === "bn" ? num(donation.amount, "bn") : donation.amount}`
-            : x("পরিমাণ জানানো হয়নি", "Amount not shared")}
-        </div>
+        {donation.amount !== null && (
+          <div className="font-serif font-bold">
+            ৳{lang === "bn" ? num(donation.amount, "bn") : donation.amount}
+          </div>
+        )}
         <div className="text-[12px] text-muted">{when}</div>
       </div>
     </Card>

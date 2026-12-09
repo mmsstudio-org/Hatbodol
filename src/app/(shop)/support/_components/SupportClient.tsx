@@ -1,15 +1,17 @@
-// HatBodol — support page (payment verify flow).
+// HatBodol — support page (TrxID payment verify flow).
 // Two columns on desktop: the payment + verify form on the left,
 // motivational info cards on the right. Stacked on mobile. No cost
-// meter, no TrxID, no real payment-gateway verification anywhere:
-// the page shows the admin-configured payment methods first, then
-// the how-to-pay instructions, then a verify section where the
-// donor enters the amount and chooses whether to share their name
-// and amount. Sharing a name needs a signed-in account; the saved
-// name is the account name, never free text. The public donor list
-// below is real data from GET /api/donations, 10 per page, and
-// respects each donor's share choices. Nothing here invents
-// statistics, donor names or amounts.
+// meter, no real payment-gateway verification anywhere: the page
+// shows the admin-configured payment methods first, then the
+// how-to-pay instructions, then a verify section where the donor
+// enters only the TrxID of the payment they sent. The amount is
+// never asked. One name-sharing toggle decides whether the
+// account name appears on the public list; sharing a name needs a
+// signed-in account, and the saved name is the account name, never
+// free text. The donor's email is never public. The public donor
+// list below is real data from GET /api/donations, 10 per page.
+// An amount shows only on legacy rows that still have one.
+// Nothing here invents statistics, donor names or amounts.
 
 "use client";
 
@@ -22,7 +24,7 @@ import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { isValidTiptapDoc } from "@/lib/blog";
 import { BlogContent } from "@/components/blog/BlogContent";
-import { Btn, Chip, Icon, LinkBtn } from "@/components/ui";
+import { Btn, Icon, LinkBtn, Switch } from "@/components/ui";
 import { Pagination } from "@/components/ui/pagination";
 
 interface SupportInfo {
@@ -67,40 +69,24 @@ function InfoCard({
   );
 }
 
-/** Two-option segmented choice (never a checkbox). */
-function Segmented({
-  label,
-  options,
-  value,
-  onChange,
+/** Shared card header: icon chip + title + subtitle. */
+function SectionHead({
+  icon,
+  title,
+  sub,
 }: {
-  label: string;
-  options: { value: boolean; label: string }[];
-  value: boolean;
-  onChange: (v: boolean) => void;
+  icon: string;
+  title: string;
+  sub: string;
 }) {
   return (
-    <div className="grid gap-1.5">
-      <span className="text-[13px] font-medium">{label}</span>
-      <div
-        role="group"
-        className="flex rounded-lg border border-line bg-surface2 p-1 gap-1"
-      >
-        {options.map((o) => (
-          <button
-            key={String(o.value)}
-            type="button"
-            aria-pressed={value === o.value}
-            onClick={() => onChange(o.value)}
-            className={`flex-1 min-h-11 px-2 rounded-[6px] text-[14px] font-medium leading-snug cursor-pointer ${
-              value === o.value
-                ? "bg-accent text-accent-c"
-                : "text-ink hover:bg-surface"
-            }`}
-          >
-            {o.label}
-          </button>
-        ))}
+    <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-line">
+      <span className="w-10 h-10 rounded-lg bg-accent-s text-accent grid place-items-center shrink-0">
+        <Icon n={icon} s={20} />
+      </span>
+      <div className="min-w-0">
+        <b className="text-[15px] block">{title}</b>
+        <span className="text-[12.5px] text-muted block leading-snug">{sub}</span>
       </div>
     </div>
   );
@@ -125,10 +111,8 @@ export default function SupportClient() {
   const totalPages = donorsData?.totalPages ?? 1;
   const totalDonors = donorsData?.total ?? 0;
 
-  const [amount, setAmount] = useState<number | null>(null);
-  const [customAmount, setCustomAmount] = useState("");
+  const [trxId, setTrxId] = useState("");
   const [shareName, setShareName] = useState(true);
-  const [shareAmount, setShareAmount] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -144,8 +128,6 @@ export default function SupportClient() {
     }
   };
 
-  const finalAmount = customAmount.trim() ? Number(customAmount) : amount;
-
   // The name saved and shown is the account name, never free text.
   const accountName =
     (session?.user as { firstName?: string | null } | undefined)
@@ -155,21 +137,15 @@ export default function SupportClient() {
   const loginRequired = shareName && sessionStatus === "unauthenticated";
 
   const verifyMutation = useMutation({
-    mutationFn: (body: {
-      amount: number;
-      shareName: boolean;
-      shareAmount: boolean;
-    }) =>
+    mutationFn: (body: { trxId: string; shareName: boolean }) =>
       apiSend("/api/donations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }),
     onSuccess: () => {
-      setAmount(null);
-      setCustomAmount("");
+      setTrxId("");
       setShareName(true);
-      setShareAmount(true);
       setPage(1);
       toast.success(
         x(
@@ -189,16 +165,12 @@ export default function SupportClient() {
 
   const verify = () => {
     setError(null);
-    if (
-      finalAmount === null ||
-      !Number.isInteger(finalAmount) ||
-      finalAmount < 1 ||
-      finalAmount > 100000
-    ) {
+    const cleanTrxId = trxId.replace(/\s+/g, "").toUpperCase();
+    if (cleanTrxId.length < 6) {
       setError(
         x(
-          "অনুদানের পরিমাণ দিন (১ থেকে ১,০০,০০০ টাকার মধ্যে)।",
-          "Enter the donated amount (between ৳1 and ৳100,000).",
+          "TrxID দিন (কমপক্ষে ৬ অক্ষর)।",
+          "Enter the TrxID (at least 6 characters).",
         ),
       );
       return;
@@ -212,11 +184,7 @@ export default function SupportClient() {
       );
       return;
     }
-    verifyMutation.mutate({
-      amount: finalAmount,
-      shareName,
-      shareAmount,
-    });
+    verifyMutation.mutate({ trxId: cleanTrxId, shareName });
   };
 
   const t = (n: number) => (lang === "bn" ? num(n, "bn") : String(n));
@@ -268,20 +236,12 @@ export default function SupportClient() {
 
           {/* Payment methods first, then the how-to-pay instructions,
               exactly as the admin set them. */}
-          <div className="bg-surface border border-line rounded-lg overflow-hidden">
-            <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-line">
-              <span className="w-10 h-10 rounded-lg bg-accent-s text-accent grid place-items-center shrink-0">
-                <Icon n="HandCoins" s={20} />
-              </span>
-              <div>
-                <b className="text-[15px] block">
-                  {x("কীভাবে অনুদান দেবেন", "How to donate")}
-                </b>
-                <span className="text-[12.5px] text-muted">
-                  {x("নিচের যেকোনো মাধ্যমে পাঠিয়ে দিলেই হবে", "Send through any method below")}
-                </span>
-              </div>
-            </div>
+          <section className="bg-surface border border-line rounded-lg overflow-hidden">
+            <SectionHead
+              icon="HandCoins"
+              title={x("কীভাবে অনুদান দেবেন", "How to donate")}
+              sub={x("নিচের যেকোনো মাধ্যমে পাঠিয়ে দিলেই হবে", "Send through any method below")}
+            />
             <div className="p-4 grid gap-3">
               {methods.length > 0 ? (
                 <ul className="grid gap-2">
@@ -342,173 +302,157 @@ export default function SupportClient() {
                 </p>
               )}
             </div>
-          </div>
+          </section>
 
-          {/* Payment verify: amount is required; the donor chooses
-              whether to share their name and amount. Sharing a name
-              needs a signed-in account, and the account name is
-              what gets saved. No real payment-gateway check happens
-              here; the record is saved for the public list. */}
-          <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
-            <div>
-              <b className="text-[15px]">
-                {x("অনুদান দিয়ে থাকলে ভেরিফাই করুন", "Verify your payment")}
-              </b>
-              <p className="text-[13px] text-muted mt-1 leading-relaxed">
-                {x(
-                  "পেমেন্ট পাঠিয়ে থাকলে পরিমাণ লিখে ভেরিফাই করুন। নাম ও পরিমাণ প্রকাশ করবেন কি না, সেটা আপনার ইচ্ছা।",
-                  "If you have sent the payment, enter the amount and verify it. Whether your name and amount appear publicly is up to you.",
-                )}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-[13px] font-medium mb-2">
-                {x("পরিমাণ (আবশ্যক)", "Amount (required)")}
-              </p>
-              <div className="flex gap-2 flex-wrap items-center">
-                {[10, 20, 50, 100].map((a) => (
-                  <Chip
-                    key={a}
-                    on={customAmount.trim() === "" && amount === a}
-                    onClick={() => {
-                      setAmount(amount === a ? null : a);
-                      setCustomAmount("");
-                    }}
-                  >
-                    ৳{t(a)}
-                  </Chip>
-                ))}
-                <input
-                  value={customAmount}
-                  onChange={(e) =>
-                    setCustomAmount(e.target.value.replace(/[^0-9]/g, ""))
-                  }
-                  placeholder={x("অন্য পরিমাণ", "Other amount")}
-                  inputMode="numeric"
-                  className="h-10 w-32 px-3 rounded-full bg-surface border border-line outline-none text-[14px] focus:border-accent"
-                />
-              </div>
-            </div>
-
-            <Segmented
-              label={x("নাম প্রকাশ", "Name sharing")}
-              value={shareName}
-              onChange={setShareName}
-              options={[
-                {
-                  value: true,
-                  label: x("আমি নাম জানাতে ইচ্ছুক", "I want to share my name"),
-                },
-                {
-                  value: false,
-                  label: x("নাম জানাতে অনিচ্ছুক", "I prefer to stay anonymous"),
-                },
-              ]}
+          {/* Payment verify: only the TrxID is asked, nothing else.
+              Sharing a name needs a signed-in account, and the
+              account name is what gets saved. Off means fully
+              anonymous, no login needed. No real payment-gateway
+              check happens here; the record is saved for the
+              public list. */}
+          <section className="bg-surface border border-line rounded-lg overflow-hidden">
+            <SectionHead
+              icon="BadgeCheck"
+              title={x("অনুদান দিয়ে থাকলে ভেরিফাই করুন", "Verify your payment")}
+              sub={x("পেমেন্টের TrxID টি দিলেই হবে", "Just enter the TrxID of your payment")}
             />
-
-            {shareName && session?.user?.id && accountName ? (
-              <p className="text-[13px] text-muted">
-                {x("নাম হিসেবে দেখাবে", "It will show as")}:{" "}
-                <b className="text-ink">{accountName}</b>
-              </p>
-            ) : null}
-
-            {loginRequired ? (
-              <div className="rounded-lg bg-surface2 border border-line px-4 py-3 grid gap-2">
-                <p className="text-[14px] leading-relaxed">
+            <div className="p-4 grid gap-4">
+              <div className="grid gap-1.5">
+                <label
+                  htmlFor="support-trxid"
+                  className="text-[13px] font-medium"
+                >
+                  {x("ট্রানজেকশন আইডি (TrxID)", "Transaction ID (TrxID)")}
+                </label>
+                <input
+                  id="support-trxid"
+                  value={trxId}
+                  onChange={(e) =>
+                    setTrxId(e.target.value.replace(/\s+/g, "").toUpperCase())
+                  }
+                  placeholder="9H4K2LMQ1A"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  className="h-11 px-3 rounded-lg bg-surface border border-line outline-none font-mono text-[15px] tracking-wide focus:border-accent"
+                />
+                <p className="text-[12.5px] text-muted leading-relaxed">
                   {x(
-                    "নাম জানাতে চাইলে প্রথমে লগইন করুন। লগইন ছাড়া নাম ছাড়াই ভেরিফাই করা যাবে।",
-                    "To share your name, please sign in first. Without signing in you can still verify anonymously.",
+                    "পেমেন্টের SMS বা রসিদে থাকা TrxID টি লিখুন।",
+                    "Enter the TrxID from your payment SMS or receipt.",
                   )}
                 </p>
-                <LinkBtn href="/login?next=/support" v="secondary" size="sm">
-                  {x("লগইন করুন", "Sign in")}
-                </LinkBtn>
               </div>
-            ) : null}
 
-            <Segmented
-              label={x("পরিমাণ প্রকাশ", "Amount sharing")}
-              value={shareAmount}
-              onChange={setShareAmount}
-              options={[
-                {
-                  value: true,
-                  label: x("পরিমাণ দেখানো হোক", "Show the amount"),
-                },
-                {
-                  value: false,
-                  label: x("পরিমাণ লুকানো থাকুক", "Keep the amount hidden"),
-                },
-              ]}
+              <div className="flex items-start gap-3 rounded-lg bg-surface2 border border-line px-3 py-3">
+                <div className="flex-1 min-w-0">
+                  <span className="text-[14px] font-medium block">
+                    {x("নাম জানাতে ইচ্ছুক", "I want to share my name")}
+                  </span>
+                  <span className="text-[12.5px] text-muted leading-relaxed block mt-0.5">
+                    {x(
+                      "চালু থাকলে আপনার অ্যাকাউন্টের নাম তালিকায় দেখাবে। আপনার ইমেইল কখনো প্রকাশ করা হয় না। বন্ধ থাকলে নাম ছাড়াই ভেরিফাই হবে।",
+                      "When on, your account name appears on the list. Your email is never shown. When off, you verify anonymously.",
+                    )}
+                  </span>
+                  {shareName && session?.user?.id && accountName ? (
+                    <span className="text-[13px] text-muted block mt-1.5">
+                      {x("নাম হিসেবে দেখাবে", "It will show as")}:{" "}
+                      <b className="text-ink">{accountName}</b>
+                    </span>
+                  ) : null}
+                </div>
+                <Switch on={shareName} onChange={setShareName} />
+              </div>
+
+              {loginRequired ? (
+                <div className="rounded-lg bg-surface2 border border-line px-4 py-3 grid gap-2">
+                  <p className="text-[14px] leading-relaxed">
+                    {x(
+                      "নাম জানাতে চাইলে প্রথমে লগইন করুন। লগইন ছাড়া টগলটি বন্ধ রেখে নাম ছাড়াই ভেরিফাই করা যাবে।",
+                      "To share your name, please sign in first. Without signing in, keep the toggle off to verify anonymously.",
+                    )}
+                  </p>
+                  <LinkBtn href="/login?next=/support" v="secondary" size="sm">
+                    {x("লগইন করুন", "Sign in")}
+                  </LinkBtn>
+                </div>
+              ) : null}
+
+              {error && (
+                <p className="px-4 py-3 rounded-lg bg-bad-s border border-bad/40 text-[14px]">
+                  {error}
+                </p>
+              )}
+
+              <Btn
+                full
+                st={submitting || loginRequired ? "disabled" : "default"}
+                onClick={() => void verify()}
+              >
+                {submitting
+                  ? x("ভেরিফাই হচ্ছে…", "Verifying…")
+                  : x("পেমেন্ট ভেরিফাই করুন", "Verify payment")}
+              </Btn>
+
+              {verifyNote ? (
+                <p className="text-[13px] text-muted leading-relaxed whitespace-pre-line">
+                  {verifyNote}
+                </p>
+              ) : null}
+            </div>
+          </section>
+
+          {/* Public donor list: real records only, 10 per page. An
+              amount shows only on legacy rows that still have one;
+              new TrxID rows show name and date only. */}
+          <section className="bg-surface border border-line rounded-lg overflow-hidden">
+            <SectionHead
+              icon="Heart"
+              title={x("যারা সহায়তা করেছেন", "People who supported us")}
+              sub={x("নাম জানিয়েছেন যারা, তাদের তালিকা", "Everyone who chose to share their name")}
             />
-
-            {error && (
-              <p className="px-4 py-3 rounded-lg bg-bad-s border border-bad/40 text-[14px]">
-                {error}
-              </p>
-            )}
-
-            <Btn
-              full
-              st={submitting || loginRequired ? "disabled" : "default"}
-              onClick={() => void verify()}
-            >
-              {submitting
-                ? x("ভেরিফাই হচ্ছে…", "Verifying…")
-                : x("পেমেন্ট ভেরিফাই করুন", "Verify payment")}
-            </Btn>
-
-            {verifyNote ? (
-              <p className="text-[13px] text-muted leading-relaxed whitespace-pre-line">
-                {verifyNote}
-              </p>
-            ) : null}
-          </div>
-
-          {/* Public donor list: real records only, 10 per page. */}
-          <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
-            <b className="text-[15px]">{x("যারা সহায়তা করেছেন", "People who supported us")}</b>
-            {loadingDonors && donors.length === 0 ? (
-              <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
-            ) : donors.length === 0 ? (
-              <p className="text-[14px] text-muted">
-                {x(
-                  "এখনো কেউ নাম জানাননি। প্রথম নামটি আপনার হতে পারে।",
-                  "Nobody has shared their name yet. The first one could be yours.",
-                )}
-              </p>
-            ) : (
-              <ul className="grid gap-2">
-                {donors.map((d) => (
-                  <li
-                    key={d.id}
-                    className="flex items-center justify-between gap-2 border-b border-dashed border-line pb-2 last:border-0 last:pb-0"
-                  >
-                    <span className="min-w-0">
-                      <span className="font-medium text-[14px] block truncate">
-                        {d.name ?? x("নাম প্রকাশে অনিচ্ছুক", "Anonymous")}
+            <div className="p-4 grid gap-3">
+              {loadingDonors && donors.length === 0 ? (
+                <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
+              ) : donors.length === 0 ? (
+                <p className="text-[14px] text-muted">
+                  {x(
+                    "এখনো কেউ নাম জানাননি। প্রথম নামটি আপনার হতে পারে।",
+                    "Nobody has shared their name yet. The first one could be yours.",
+                  )}
+                </p>
+              ) : (
+                <ul className="grid gap-2">
+                  {donors.map((d) => (
+                    <li
+                      key={d.id}
+                      className="flex items-center justify-between gap-2 border-b border-dashed border-line pb-2 last:border-0 last:pb-0"
+                    >
+                      <span className="min-w-0">
+                        <span className="font-medium text-[14px] block truncate">
+                          {d.name ?? x("নাম প্রকাশে অনিচ্ছুক", "Anonymous")}
+                        </span>
+                        <span className="text-[12px] text-muted">{when(d.createdAt)}</span>
                       </span>
-                      <span className="text-[12px] text-muted">{when(d.createdAt)}</span>
-                    </span>
-                    <span className="font-serif font-bold text-[15px] shrink-0">
-                      {d.amount !== null
-                        ? `৳${t(d.amount)}`
-                        : x("পরিমাণ জানানো হয়নি", "Amount not shared")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              total={totalDonors}
-              perPage={10}
-              onChange={setPage}
-            />
-          </div>
+                      {d.amount !== null ? (
+                        <span className="font-serif font-bold text-[15px] shrink-0">
+                          ৳{t(d.amount)}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                total={totalDonors}
+                perPage={10}
+                onChange={setPage}
+              />
+            </div>
+          </section>
         </div>
 
         {/* Right column on desktop: motivational info, no invented numbers. */}

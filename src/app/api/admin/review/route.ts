@@ -6,6 +6,7 @@
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { postListingToChannel } from "@/lib/telegram";
 
 const sellerSelect = {
   id: true,
@@ -116,6 +117,12 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  // Only listings that were REVIEW right now get approved (and
+  // channel-posted below); already-live ids are never re-posted.
+  const pending = await db.listing.findMany({
+    where: { id: { in: ids }, status: "REVIEW" },
+    select: { id: true },
+  });
   const approved = await db.listing.updateMany({
     where: { id: { in: ids }, status: "REVIEW" },
     data: { status: "ACTIVE", publishedAt: new Date() },
@@ -129,5 +136,10 @@ export async function POST(request: Request) {
       details: { ids, approved: approved.count },
     },
   });
+  // Approved listings also go to the Telegram channel (public info
+  // only). Fire-and-forget: a channel failure never breaks approval.
+  for (const row of pending) {
+    void postListingToChannel(row.id).catch(() => undefined);
+  }
   return Response.json({ approved: approved.count });
 }

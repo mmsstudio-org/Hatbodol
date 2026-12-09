@@ -3,10 +3,15 @@
 Approve / decline listings from Telegram. When someone posts a listing
 and it waits for review, the bot sends a message to a Telegram
 channel/group with the title, price and area, plus **অনুমোদন করুন**
-and **প্রত্যাখ্যান করুন** buttons. Tapping a button updates the
+and **প্রত্যাখ্যান করুন** buttons and a **দেখুন** button that opens
+the listing on the site. Tapping a button updates the
 listing in the database, notifies the seller, writes an audit log
 entry (`listing.telegram_approve` / `listing.telegram_decline`) and
 edits the message to show the decision.
+
+When a listing is approved it can also be posted to the Telegram
+channel automatically — see [Channel posting](#6-channel-posting)
+below. That is OFF by default.
 
 The bot does **not** exist yet. Nothing below is live until the
 user creates it. The code is built so it works the moment the
@@ -42,6 +47,8 @@ Admin > Site Settings > Technical (Super Admin only):
 | `telegram_bot_token` | The BotFather token (secret, stored encrypted) |
 | `telegram_channel_id` | The channel ID (`-100…`), or leave empty and use the chat ID |
 | `telegram_chat_id` | The group/private chat ID, if not using a channel |
+| `telegram_channel_enabled` | OFF by default. ON = approved listings are also posted to the channel (section 6) |
+| `telegram_webhook_url` | The webhook URL, prefilled with the site URL + `/api/telegram/webhook` |
 | `telegram_webhook_secret` | Any long random string, e.g. from `openssl rand -hex 32` |
 
 Save, then **Purge cache** in Site Settings so the new values take
@@ -49,8 +56,19 @@ effect immediately (settings are cached for 7 days otherwise).
 
 ## 4. Set the webhook
 
-Tell Telegram where to send button taps. Replace `<domain>` with the
-real domain and `<secret>` with the webhook secret from step 3:
+No Postman or curl needed. In Admin > Site Settings > Telegram,
+the **ওয়েবহুক URL** field is already prefilled with the site URL +
+`/api/telegram/webhook` (edit it if the site lives somewhere else),
+then press **ওয়েবহুক সেট করুন** (Set webhook). The button calls
+Telegram's `setWebhook` with that URL and the webhook secret from
+step 3 (sent as `secret_token`; omitted when the secret is empty),
+and shows a success / failure toast. The same section shows the
+current webhook state from Telegram's `getWebhookInfo`: the URL
+Telegram has, pending updates, and the last error if any.
+
+The manual way still works, if you ever need it. Replace
+`<domain>` with the real domain and `<secret>` with the webhook
+secret from step 3:
 
 ```bash
 curl -X POST "https://api.telegram.org/bot<token>/setWebhook" \
@@ -79,7 +97,8 @@ curl "https://api.telegram.org/bot<token>/getWebhookInfo"
 
 0. **Quick check first:** in Admin > Site Settings > Telegram, press
    **টেস্ট মেসেজ পাঠান** (Send test message). A test message with
-   the same Approve / Decline buttons lands in the channel/group.
+   the same Approve / Decline buttons lands in the channel/group,
+   plus a **দেখুন** button that opens the site home.
    Tapping either button answers "টেস্ট বাটন কাজ করছে" and rewrites
    the message — it changes NO listing, notification or audit row.
    If the button is missing or the send fails, the token or the
@@ -100,6 +119,30 @@ curl "https://api.telegram.org/bot<token>/getWebhookInfo"
 5. Tapping a button on a listing that was already decided answers
    "এই বিজ্ঞাপনের সিদ্ধান্ত আগেই নেওয়া হয়েছে" and changes nothing.
 
+## 6. Channel posting
+
+When a listing is approved and becomes ACTIVE, it can also be
+posted to the configured Telegram channel — but only if the admin
+turns it on: Site Settings > Telegram >
+**চ্যানেলে বিজ্ঞাপন পোস্ট করুন** (`telegram_channel_enabled`,
+default OFF). The channel gets nothing until then.
+
+The post carries PUBLIC info only: the product photo (first
+listing image, when it has a public URL), title, description
+(truncated to ~300 characters), price, and a **দেখুন** button
+linking to the listing. No seller name, phone or address, ever.
+When there is no usable photo URL the post is a text message
+with the same button.
+
+The post is fired from all three approve paths — the Telegram
+Approve button, Admin > Review approve, and bulk approve — and
+is fire-and-forget: a Telegram failure never blocks or breaks
+the approval. It is NOT sent for trusted users whose listings go
+live at once without review. The channel post always goes to
+`telegram_channel_id`; when no channel ID is set, nothing is
+posted. The "দেখুন" button is omitted when no site URL is known
+(`NEXTAUTH_URL`); it never links to a broken address.
+
 ## What happens when Telegram is not set up
 
 - No token: `notifyListingForReview` returns false and posting works
@@ -111,8 +154,18 @@ curl "https://api.telegram.org/bot<token>/getWebhookInfo"
 
 ## Files
 
-- `src/lib/telegram.ts` — Bot API calls, message text, config
+- `src/lib/telegram.ts` — Bot API calls, message text, config,
+  channel posting (`postListingToChannel`), webhook set / status
 - `src/app/api/telegram/webhook/route.ts` — callback handler
+  (also posts approved listings to the channel)
+- `src/app/api/admin/review/[id]/route.ts` and
+  `src/app/api/admin/review/route.ts` — admin approve / bulk
+  approve (also post approved listings to the channel)
+- `src/app/api/admin/settings/telegram-test/route.ts` — test message
+- `src/app/api/admin/settings/telegram-set-webhook/route.ts` —
+  one-click `setWebhook` (Super Admin only)
+- `src/app/api/admin/settings/telegram-webhook-status/route.ts` —
+  `getWebhookInfo` status (Super Admin only)
 - `src/app/api/listings/route.ts` — fires the notification on REVIEW
 - `src/lib/site-settings.ts` — `telegram_*` keys in
   `DEFAULT_TECHNICAL_SETTINGS`
