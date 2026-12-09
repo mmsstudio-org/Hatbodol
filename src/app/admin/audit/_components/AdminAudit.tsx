@@ -7,6 +7,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Btn,
@@ -60,13 +62,10 @@ function detailsText(details: unknown): string {
 export default function AdminAudit() {
   const x = useT2();
   const lang = useLang();
-  const [logs, setLogs] = useState<LogRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [kind, setKind] = useState("all");
   const [range, setRange] = useState("7");
-  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [cleanOpen, setCleanOpen] = useState(false);
   const [cleanDays, setCleanDays] = useState("30");
@@ -74,40 +73,17 @@ export default function AdminAudit() {
   // Set when the clean API answers needTwoFactor: the TOTP modal
   // opens and, after a correct code, retries the same cleanup once.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  // Loads the current filter/page. setState only happens inside the
-  // fetch callbacks, guarded by `cancelled`, and the effect returns a
-  // cleanup — the subscription pattern the lint rule allows.
-  // Loading is switched on by the user actions below, not here.
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      `/api/admin/audit?kind=${kind}&range=${range}&page=${page}&perPage=${PER_PAGE}`,
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as { logs: LogRow[]; total: number; totalPages: number };
-        setLogs(data.logs);
-        setTotal(data.total);
-        setTotalPages(data.totalPages);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLogs([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [kind, range, page, refreshKey]);
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["admin", "audit", kind, range, page],
+    queryFn: () =>
+      apiGet<{ logs: LogRow[]; total: number; totalPages: number }>(
+        `/api/admin/audit?kind=${kind}&range=${range}&page=${page}&perPage=${PER_PAGE}`,
+      ),
+  });
+  const logs = data?.logs ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
 
   useEffect(() => {
     if (!toast) return;
@@ -116,19 +92,16 @@ export default function AdminAudit() {
   }, [toast]);
 
   const changeKind = (k: string) => {
-    setLoading(true);
     setKind(k);
     setPage(1);
   };
 
   const changeRange = (r: string) => {
-    setLoading(true);
     setRange(r);
     setPage(1);
   };
 
   const changePage = (p: number) => {
-    setLoading(true);
     setPage(p);
   };
 
@@ -158,7 +131,7 @@ export default function AdminAudit() {
         ),
       );
       setPage(1);
-      setRefreshKey((k) => k + 1);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "audit"] });
     } catch {
       setToast(
         x("মুছা যায়নি। আবার চেষ্টা করুন।", "Could not clean. Try again."),

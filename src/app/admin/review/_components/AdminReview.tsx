@@ -6,6 +6,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Badge, Btn, Icon, Modal, Pagination, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -41,11 +43,8 @@ const PER_PAGE = 10;
 
 export default function AdminReview() {
   const x = useT2();
-  const [items, setItems] = useState<QueueItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
@@ -55,34 +54,17 @@ export default function AdminReview() {
   // opens and, after a correct code, retries the same reject once.
   // The reason the admin typed stays untouched while it is open.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/admin/review?page=${page}&perPage=${PER_PAGE}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as { items: QueueItem[]; total: number; totalPages: number };
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(data.totalPages);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [page, refreshKey]);
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["admin", "review", page],
+    queryFn: () =>
+      apiGet<{ items: QueueItem[]; total: number; totalPages: number }>(
+        `/api/admin/review?page=${page}&perPage=${PER_PAGE}`,
+      ),
+  });
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
 
   useEffect(() => {
     if (!toast) return;
@@ -91,9 +73,8 @@ export default function AdminReview() {
   }, [toast]);
 
   const reload = () => {
-    setLoading(true);
     setSelected([]);
-    setRefreshKey((k) => k + 1);
+    void queryClient.invalidateQueries({ queryKey: ["admin", "review"] });
   };
 
   const toggle = (id: string) =>
@@ -101,20 +82,30 @@ export default function AdminReview() {
       prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id],
     );
 
+  const approveMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiSend(`/api/admin/review/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve" }),
+      }),
+    onMutate: () => {
+      setBusy(true);
+    },
+    onSuccess: () => {
+      setToast(x("অনুমোদিত হয়েছে", "Approved"));
+      reload();
+    },
+    onError: () => {
+      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+    },
+    onSettled: () => {
+      setBusy(false);
+    },
+  });
+
   const approve = (id: string) => {
-    setBusy(true);
-    fetch(`/api/admin/review/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "approve" }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("approve failed");
-        setToast(x("অনুমোদিত হয়েছে", "Approved"));
-        reload();
-      })
-      .catch(() => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")))
-      .finally(() => setBusy(false));
+    approveMutation.mutate(id);
   };
 
   const doReject = () => {
@@ -140,25 +131,31 @@ export default function AdminReview() {
       .finally(() => setBusy(false));
   };
 
+  const bulkApproveMutation = useMutation({
+    mutationFn: (ids: string[]) =>
+      apiSend<{ approved: number }>("/api/admin/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, action: "approve" }),
+      }),
+    onMutate: () => {
+      setBusy(true);
+    },
+    onSuccess: (d) => {
+      setToast(x(`${d.approved}টি অনুমোদিত হয়েছে`, `${d.approved} approved`));
+      reload();
+    },
+    onError: () => {
+      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+    },
+    onSettled: () => {
+      setBusy(false);
+    },
+  });
+
   const bulkApprove = () => {
     if (selected.length === 0) return;
-    setBusy(true);
-    fetch("/api/admin/review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: selected, action: "approve" }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("bulk failed");
-        return res.json();
-      })
-      .then((d) => {
-        const n = (d as { approved: number }).approved;
-        setToast(x(`${n}টি অনুমোদিত হয়েছে`, `${n} approved`));
-        reload();
-      })
-      .catch(() => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")))
-      .finally(() => setBusy(false));
+    bulkApproveMutation.mutate(selected);
   };
 
   return (
@@ -222,7 +219,6 @@ export default function AdminReview() {
               total={total}
               perPage={PER_PAGE}
               onChange={(p) => {
-                setLoading(true);
                 setPage(p);
               }}
             />

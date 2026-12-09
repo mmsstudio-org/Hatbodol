@@ -5,7 +5,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Icon, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -18,44 +20,34 @@ export default function AdminLimits() {
   const [promo, setPromo] = useState("2");
   const [savedRows, setSavedRows] = useState<LimitRow[]>([]);
   const [savedPromo, setSavedPromo] = useState("2");
-  const [loading, setLoading] = useState(true);
   const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  const { data, isPending: loading } = useQuery({
+    queryKey: ["admin", "limits"],
+    queryFn: () =>
+      apiGet<{
+        rows: { key: string; labelBn: string; labelEn: string; newUserValue: number; trustedUserValue: number }[];
+        trustedDeals: number;
+      }>("/api/admin/limits"),
+  });
+  // Prefill the editable rows once from the loaded config.
+  const limitsLoaded = useRef(false);
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/admin/limits")
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as {
-          rows: { key: string; labelBn: string; labelEn: string; newUserValue: number; trustedUserValue: number }[];
-          trustedDeals: number;
-        };
-        const mapped: LimitRow[] = data.rows.map((r) => ({
-          key: r.key,
-          label: [r.labelBn, r.labelEn],
-          a: r.newUserValue,
-          b: r.trustedUserValue,
-        }));
-        setRows(mapped);
-        setSavedRows(mapped);
-        setPromo(String(data.trustedDeals));
-        setSavedPromo(String(data.trustedDeals));
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (data && !limitsLoaded.current) {
+      limitsLoaded.current = true;
+      const mapped: LimitRow[] = data.rows.map((r) => ({
+        key: r.key,
+        label: [r.labelBn, r.labelEn],
+        a: r.newUserValue,
+        b: r.trustedUserValue,
+      }));
+      setRows(mapped);
+      setSavedRows(mapped);
+      setPromo(String(data.trustedDeals));
+      setSavedPromo(String(data.trustedDeals));
+    }
+  }, [data]);
 
   useEffect(() => {
     if (!toast) return;
@@ -70,34 +62,42 @@ export default function AdminLimits() {
     setDirty(true);
   };
 
+  const saveMutation = useMutation({
+    mutationFn: (values: {
+      rows: { key: string; newUserValue: number; trustedUserValue: number }[];
+      trustedDeals: number;
+    }) =>
+      apiSend("/api/admin/limits", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      }),
+    onSuccess: () => {
+      setSavedRows(rows);
+      setSavedPromo(promo);
+      setDirty(false);
+      setToast(x("সংরক্ষিত", "Saved"));
+    },
+    onError: () => {
+      setToast(x("সংরক্ষণ হয়নি। আবার চেষ্টা করুন।", "Could not save. Try again."));
+    },
+  });
+  const saving = saveMutation.isPending;
+
   const save = () => {
     const trustedDeals = Number(promo);
     if (!Number.isInteger(trustedDeals) || trustedDeals < 0) {
       setToast(x("সঠিক সংখ্যা দিন।", "Enter a valid number."));
       return;
     }
-    setSaving(true);
-    fetch("/api/admin/limits", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        rows: rows.map((r) => ({
-          key: r.key,
-          newUserValue: r.a,
-          trustedUserValue: r.b,
-        })),
-        trustedDeals,
-      }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("save failed");
-        setSavedRows(rows);
-        setSavedPromo(promo);
-        setDirty(false);
-        setToast(x("সংরক্ষিত", "Saved"));
-      })
-      .catch(() => setToast(x("সংরক্ষণ হয়নি। আবার চেষ্টা করুন।", "Could not save. Try again.")))
-      .finally(() => setSaving(false));
+    saveMutation.mutate({
+      rows: rows.map((r) => ({
+        key: r.key,
+        newUserValue: r.a,
+        trustedUserValue: r.b,
+      })),
+      trustedDeals,
+    });
   };
 
   return (

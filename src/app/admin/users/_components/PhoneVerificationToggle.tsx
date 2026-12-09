@@ -6,49 +6,39 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Switch } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
 
 export default function PhoneVerificationToggle() {
   const x = useT2();
-  const [required, setRequired] = useState<boolean | null>(null);
-  const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
   const [msg, setMsg] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetch("/api/admin/settings/phone-verification")
-      .then(async (res) => {
-        if (cancelled || !res.ok) return;
-        const d = (await res.json()) as { required: boolean };
-        setRequired(d.required);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data } = useQuery({
+    queryKey: ["admin", "settings", "phone-verification"],
+    queryFn: () =>
+      apiGet<{ required: boolean }>(
+        "/api/admin/settings/phone-verification",
+      ).catch(() => null),
+  });
+  const required = data?.required ?? null;
 
-  if (required === null) return null;
-
-  const toggle = async (v: boolean) => {
-    setSaving(true);
-    setMsg("");
-    try {
-      const res = await fetch("/api/admin/settings/phone-verification", {
+  const toggleMutation = useMutation({
+    mutationFn: (v: boolean) =>
+      apiSend("/api/admin/settings/phone-verification", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ required: v }),
-      });
-      if (!res.ok) {
-        setMsg(
-          x("বদল করা যায়নি। আবার চেষ্টা করুন।", "Could not change. Try again."),
-        );
-        return;
-      }
-      setRequired(v);
+      }),
+    onSuccess: (_d, v) => {
+      queryClient.setQueryData<{ required: boolean }>(
+        ["admin", "settings", "phone-verification"],
+        { required: v },
+      );
       setMsg(
         v
           ? x(
@@ -60,13 +50,20 @@ export default function PhoneVerificationToggle() {
               "Off: phones work without verification.",
             ),
       );
-    } catch {
+    },
+    onError: () => {
       setMsg(
         x("বদল করা যায়নি। আবার চেষ্টা করুন।", "Could not change. Try again."),
       );
-    } finally {
-      setSaving(false);
-    }
+    },
+  });
+  const saving = toggleMutation.isPending;
+
+  if (required === null) return null;
+
+  const toggle = (v: boolean) => {
+    setMsg("");
+    toggleMutation.mutate(v);
   };
 
   return (

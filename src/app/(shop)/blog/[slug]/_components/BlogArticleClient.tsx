@@ -5,7 +5,8 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import Link from "next/link";
 import { useT2, useLang } from "@/lib/i18n";
 import { Badge } from "@/components/ui";
@@ -15,28 +16,18 @@ import type { ApiBlogPost } from "@/lib/blog";
 export default function BlogArticleClient({ slug }: { slug: string }) {
   const x = useT2();
   const lang = useLang();
-  const [post, setPost] = useState<ApiBlogPost | null>(null);
-  const [missing, setMissing] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/blog/${encodeURIComponent(slug)}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("not found");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        setPost((d as { item: ApiBlogPost }).item);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setMissing(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [slug]);
+  const {
+    data,
+    isPending,
+    isError: missing,
+  } = useQuery({
+    queryKey: ["blog", slug],
+    queryFn: () =>
+      apiGet<{ item: ApiBlogPost }>(
+        `/api/blog/${encodeURIComponent(slug)}`,
+      ).then((d) => d.item),
+  });
+  const post = data ?? null;
 
   if (missing) {
     return (
@@ -54,7 +45,7 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
     );
   }
 
-  if (!post) {
+  if (isPending || !post) {
     return (
       <div className="container py-10">
         <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>

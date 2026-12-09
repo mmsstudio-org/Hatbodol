@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2, useSetLang, useLang } from "@/lib/i18n";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 import {
@@ -24,69 +26,66 @@ export default function SettingsClient() {
   const setLang = useSetLang();
   const [notif, setNotif] = useState({ proposal: true, reserve: true, report: false });
   const [phone, setPhone] = useState("");
-  const [phoneStatus, setPhoneStatus] = useState<PhoneStatus | null>(null);
   const [phoneMsg, setPhoneMsg] = useState("");
-  const [savingPhone, setSavingPhone] = useState(false);
   const modules = useModules();
+  const queryClient = useQueryClient();
 
+  const { data: phoneStatus } = useQuery({
+    queryKey: ["profile", "phone"],
+    queryFn: () => apiGet<PhoneStatus>("/api/profile/phone").catch(() => null),
+  });
+  // Prefill the input once from the saved number.
+  const phonePrefilled = useRef(false);
   useEffect(() => {
-    let cancelled = false;
-    void fetch("/api/profile/phone")
-      .then(async (res) => {
-        if (cancelled || !res.ok) return;
-        const d = (await res.json()) as PhoneStatus;
-        setPhoneStatus(d);
-        if (d.phone) setPhone(d.phone);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (phoneStatus?.phone && !phonePrefilled.current) {
+      phonePrefilled.current = true;
+      setPhone(phoneStatus.phone);
+    }
+  }, [phoneStatus]);
 
-  const savePhone = async () => {
-    setSavingPhone(true);
-    setPhoneMsg("");
-    try {
+  const savePhoneMutation = useMutation({
+    mutationFn: async (value: string) => {
       const res = await fetch("/api/profile/phone", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone: value }),
       });
-      if (res.status === 400) {
+      if (res.status === 400) throw new Error("invalid");
+      if (res.status === 409) throw new Error("used");
+      if (!res.ok) throw new Error("failed");
+      return (await res.json()) as PhoneStatus;
+    },
+    onSuccess: () => {
+      setPhoneMsg(x("ফোন নম্বর সংরক্ষিত হয়েছে।", "Phone number saved."));
+      void queryClient.invalidateQueries({ queryKey: ["profile", "phone"] });
+    },
+    onError: (e) => {
+      if (e.message === "invalid") {
         setPhoneMsg(
           x(
             "সঠিক নম্বর দিন, যেমন 01XXXXXXXXX।",
             "Enter a valid number, like 01XXXXXXXXX.",
           ),
         );
-        return;
-      }
-      if (res.status === 409) {
+      } else if (e.message === "used") {
         setPhoneMsg(
           x(
             "এই নম্বরটি অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে।",
             "This number is already used by another account.",
           ),
         );
-        return;
-      }
-      if (!res.ok) {
+      } else {
         setPhoneMsg(
           x("সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।", "Could not save. Try again."),
         );
-        return;
       }
-      const d = (await res.json()) as PhoneStatus;
-      setPhoneStatus(d);
-      setPhoneMsg(x("ফোন নম্বর সংরক্ষিত হয়েছে।", "Phone number saved."));
-    } catch {
-      setPhoneMsg(
-        x("সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।", "Could not save. Try again."),
-      );
-    } finally {
-      setSavingPhone(false);
-    }
+    },
+  });
+  const savingPhone = savePhoneMutation.isPending;
+
+  const savePhone = () => {
+    setPhoneMsg("");
+    savePhoneMutation.mutate(phone);
   };
 
   return (

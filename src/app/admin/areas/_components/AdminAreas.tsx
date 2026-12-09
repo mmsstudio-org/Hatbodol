@@ -12,6 +12,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Field, Icon, Pagination, Switch } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -56,31 +58,23 @@ export default function AdminAreas() {
   const isSuperAdmin =
     (session?.user as { role?: string } | undefined)?.role ===
     "SUPER_ADMIN";
+  const queryClient = useQueryClient();
   const [parentId, setParentId] = useState<string | null>(null);
-  const [items, setItems] = useState<AreaRow[]>([]);
-  const [breadcrumb, setBreadcrumb] = useState<Crumb[]>([]);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
   const [confirm, setConfirm] = useState<{
     row: AreaRow;
     next: boolean;
     descendants: number;
   } | null>(null);
-  const [toggling, setToggling] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [refresh, setRefresh] = useState(0);
   const [form, setForm] = useState<{
     mode: "create" | "edit";
     row?: AreaRow;
     nameBn: string;
     nameEn: string;
   } | null>(null);
-  const [formBusy, setFormBusy] = useState(false);
   const [formError, setFormError] = useState(false);
   const [del, setDel] = useState<AreaRow | null>(null);
   const [delForce, setDelForce] = useState(false);
@@ -89,6 +83,32 @@ export default function AdminAreas() {
   // opens and, after a correct code, retries this exact delete
   // once. `del` / `delForce` stay untouched while it is open.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
+
+  const areasKey = ["admin", "areas", parentId, page, q] as const;
+  const areasParams = new URLSearchParams({
+    page: String(page),
+    perPage: String(PER_PAGE),
+  });
+  if (parentId) areasParams.set("parentId", parentId);
+  if (q) areasParams.set("q", q);
+  const {
+    data: areasData,
+    isFetching: loading,
+    isError: error,
+  } = useQuery({
+    queryKey: areasKey,
+    queryFn: () =>
+      apiGet<{
+        items: AreaRow[];
+        breadcrumb: Crumb[];
+        totalPages: number;
+        total: number;
+      }>(`/api/admin/areas?${areasParams}`),
+  });
+  const items = areasData?.items ?? [];
+  const breadcrumb = areasData?.breadcrumb ?? [];
+  const totalPages = areasData?.totalPages ?? 1;
+  const total = areasData?.total ?? 0;
 
   // The level a new child gets in the current view. At the root the
   // list shows divisions, so Add creates a DIVISION; inside a
@@ -110,48 +130,55 @@ export default function AdminAreas() {
               ? "SUB_AREA"
               : null;
 
-  const submitForm = async () => {
+  const formMutation = useMutation({
+    mutationFn: (values: { mode: "create" | "edit"; rowId?: string; nameBn: string; nameEn: string }) =>
+      values.mode === "create"
+        ? apiSend("/api/admin/areas", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              parentId,
+              level: addLevel,
+              nameBn: values.nameBn.trim(),
+              nameEn: values.nameEn.trim(),
+            }),
+          })
+        : apiSend(`/api/admin/areas/${values.rowId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              nameBn: values.nameBn.trim(),
+              nameEn: values.nameEn.trim(),
+            }),
+          }),
+    onSuccess: (_d, values) => {
+      setForm(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "areas"] });
+      setToast(
+        values.mode === "create"
+          ? x("যোগ করা হয়েছে", "Added")
+          : x("নাম বদলানো হয়েছে", "Renamed"),
+      );
+    },
+    onError: () => {
+      setFormError(true);
+    },
+  });
+  const formBusy = formMutation.isPending;
+
+  const submitForm = () => {
     if (!form) return;
     if (!form.nameBn.trim() || !form.nameEn.trim()) {
       setFormError(true);
       return;
     }
-    setFormBusy(true);
     setFormError(false);
-    try {
-      const res =
-        form.mode === "create"
-          ? await fetch("/api/admin/areas", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                parentId,
-                level: addLevel,
-                nameBn: form.nameBn.trim(),
-                nameEn: form.nameEn.trim(),
-              }),
-            })
-          : await fetch(`/api/admin/areas/${form.row!.id}`, {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                nameBn: form.nameBn.trim(),
-                nameEn: form.nameEn.trim(),
-              }),
-            });
-      if (!res.ok) throw new Error("save failed");
-      setForm(null);
-      setRefresh((r) => r + 1);
-      setToast(
-        form.mode === "create"
-          ? x("যোগ করা হয়েছে", "Added")
-          : x("নাম বদলানো হয়েছে", "Renamed"),
-      );
-    } catch {
-      setFormError(true);
-    } finally {
-      setFormBusy(false);
-    }
+    formMutation.mutate({
+      mode: form.mode,
+      rowId: form.row?.id,
+      nameBn: form.nameBn,
+      nameEn: form.nameEn,
+    });
   };
 
   const submitDelete = async () => {
@@ -170,7 +197,7 @@ export default function AdminAreas() {
       const data = await res.json();
       setDel(null);
       setDelForce(false);
-      setRefresh((r) => r + 1);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "areas"] });
       setToast(
         x(`${data.deletedCount}টি মুছে ফেলা হয়েছে`, `${data.deletedCount} deleted`),
       );
@@ -182,41 +209,6 @@ export default function AdminAreas() {
     }
   };
 
-  // Loads the current level. setState only happens inside the fetch
-  // callbacks, guarded by `cancelled`, and the effect returns a
-  // cleanup — the subscription pattern the lint rule allows.
-  // Loading is switched on by the user actions (drill / search /
-  // page change), not here.
-  useEffect(() => {
-    let cancelled = false;
-    const params = new URLSearchParams({
-      page: String(page),
-      perPage: String(PER_PAGE),
-    });
-    if (parentId) params.set("parentId", parentId);
-    if (q) params.set("q", q);
-    fetch(`/api/admin/areas?${params}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((data) => {
-        if (cancelled) return;
-        setItems(data.items);
-        setBreadcrumb(data.breadcrumb);
-        setTotalPages(data.totalPages);
-        setTotal(data.total);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setError(true);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [parentId, page, q, refresh]);
 
   const hideToast = useCallback(() => setToast(null), []);
 
@@ -227,53 +219,66 @@ export default function AdminAreas() {
   }, [toast, hideToast]);
 
   const drill = (row: AreaRow) => {
-    setLoading(true);
     setParentId(row.id);
     setPage(1);
   };
 
   const goCrumb = (id: string | null) => {
-    setLoading(true);
     setParentId(id);
     setPage(1);
   };
 
   const submitSearch = () => {
-    setLoading(true);
     setQ(qInput.trim());
     setPage(1);
   };
 
-  const doToggle = async () => {
-    if (!confirm) return;
-    setToggling(true);
-    try {
-      const res = await fetch(`/api/admin/areas/${confirm.row.id}`, {
+  const toggleMutation = useMutation({
+    mutationFn: (values: { row: AreaRow; next: boolean }) =>
+      apiSend<{ descendants: number }>(`/api/admin/areas/${values.row.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isEnabled: confirm.next }),
-      });
-      if (!res.ok) throw new Error("toggle failed");
-      const data = await res.json();
-      setItems((prev) =>
-        prev.map((r) =>
-          r.id === confirm.row.id ? { ...r, isEnabled: confirm.next } : r,
-        ),
+        body: JSON.stringify({ isEnabled: values.next }),
+      }),
+    onSuccess: (data, values) => {
+      queryClient.setQueryData<{
+        items: AreaRow[];
+        breadcrumb: Crumb[];
+        totalPages: number;
+        total: number;
+      }>(areasKey, (old) =>
+        old
+          ? {
+              ...old,
+              items: old.items.map((r) =>
+                r.id === values.row.id
+                  ? { ...r, isEnabled: values.next }
+                  : r,
+              ),
+            }
+          : old,
       );
       setToast(
-        confirm.next
+        values.next
           ? x("এলাকাটি চালু করা হয়েছে", "Area enabled")
           : x(
               `এলাকাটি বন্ধ করা হয়েছে · ${data.descendants}টি ভেতরের এলাকা লুকানো হয়েছে`,
               `Area disabled · ${data.descendants} inner areas hidden`,
             ),
       );
-    } catch {
+    },
+    onError: () => {
       setToast(x("বদল করা যায়নি। আবার চেষ্টা করুন।", "Could not change. Try again."));
-    } finally {
-      setToggling(false);
+    },
+    onSettled: () => {
       setConfirm(null);
-    }
+    },
+  });
+  const toggling = toggleMutation.isPending;
+
+  const doToggle = () => {
+    if (!confirm) return;
+    toggleMutation.mutate({ row: confirm.row, next: confirm.next });
   };
 
   return (
@@ -442,7 +447,6 @@ export default function AdminAreas() {
           total={total}
           perPage={PER_PAGE}
           onChange={(p) => {
-            setLoading(true);
             setPage(p);
           }}
         />

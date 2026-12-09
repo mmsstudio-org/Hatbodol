@@ -5,7 +5,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Chip, Pagination, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -30,54 +32,38 @@ const PER_PAGE = 10;
 
 export default function AdminDonations() {
   const x = useT2();
-  const [items, setItems] = useState<DonationItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [cost, setCost] = useState("1200");
-  const [collected, setCollected] = useState(0);
 
   const statusParam =
     statusFilter === 0 ? "all" : statusFilter === 1 ? "PENDING" : statusFilter === 2 ? "VERIFIED" : "REJECTED";
 
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["admin", "donations", statusParam, page],
+    queryFn: () =>
+      apiGet<{
+        items: DonationItem[];
+        total: number;
+        totalPages: number;
+        collectedThisMonth: number;
+        monthlyCost: number;
+      }>(`/api/admin/donations?status=${statusParam}&page=${page}&perPage=${PER_PAGE}`),
+  });
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
+  const collected = data?.collectedThisMonth ?? 0;
+  // Prefill the cost input once from the saved setting.
+  const costPrefilled = useRef(false);
   useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/admin/donations?status=${statusParam}&page=${page}&perPage=${PER_PAGE}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as {
-          items: DonationItem[];
-          total: number;
-          totalPages: number;
-          collectedThisMonth: number;
-          monthlyCost: number;
-        };
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(data.totalPages);
-        setCollected(data.collectedThisMonth);
-        setCost(String(data.monthlyCost));
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [statusParam, page, refreshKey]);
+    if (data && !costPrefilled.current) {
+      costPrefilled.current = true;
+      setCost(String(data.monthlyCost));
+    }
+  }, [data]);
 
   useEffect(() => {
     if (!toast) return;
@@ -86,29 +72,47 @@ export default function AdminDonations() {
   }, [toast]);
 
   const reload = () => {
-    setLoading(true);
-    setRefreshKey((k) => k + 1);
+    void queryClient.invalidateQueries({ queryKey: ["admin", "donations"] });
   };
 
-  const setStatus = (id: string, status: "VERIFIED" | "REJECTED") => {
-    fetch(`/api/admin/donations/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("verify failed");
-        setToast(
-          status === "VERIFIED"
-            ? x("যাচাইকৃত", "Verified")
-            : x("বাতিল", "Rejected"),
-        );
-        reload();
-      })
-      .catch(() =>
-        setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")),
+  const setStatusMutation = useMutation({
+    mutationFn: (values: { id: string; status: "VERIFIED" | "REJECTED" }) =>
+      apiSend(`/api/admin/donations/${values.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: values.status }),
+      }),
+    onSuccess: (_d, values) => {
+      setToast(
+        values.status === "VERIFIED"
+          ? x("যাচাইকৃত", "Verified")
+          : x("বাতিল", "Rejected"),
       );
+      reload();
+    },
+    onError: () => {
+      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+    },
+  });
+
+  const setStatus = (id: string, status: "VERIFIED" | "REJECTED") => {
+    setStatusMutation.mutate({ id, status });
   };
+
+  const publishCostMutation = useMutation({
+    mutationFn: (n: number) =>
+      apiSend("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ segment: "BASIC", key: "monthly_cost_bdt", value: n }),
+      }),
+    onSuccess: () => {
+      setToast(x("প্রকাশ করা হয়েছে", "Published"));
+    },
+    onError: () => {
+      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+    },
+  });
 
   const publishCost = () => {
     const n = Number(cost);
@@ -116,18 +120,7 @@ export default function AdminDonations() {
       setToast(x("সঠিক অঙ্ক দিন।", "Enter a valid amount."));
       return;
     }
-    fetch("/api/admin/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ segment: "BASIC", key: "monthly_cost_bdt", value: n }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("save failed");
-        setToast(x("প্রকাশ করা হয়েছে", "Published"));
-      })
-      .catch(() =>
-        setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")),
-      );
+    publishCostMutation.mutate(n);
   };
 
   const c = Number(cost) || 0;
@@ -147,7 +140,6 @@ export default function AdminDonations() {
               key={label}
               on={statusFilter === i}
               onClick={() => {
-                setLoading(true);
                 setStatusFilter(i);
                 setPage(1);
               }}
@@ -183,7 +175,6 @@ export default function AdminDonations() {
               total={total}
               perPage={PER_PAGE}
               onChange={(p) => {
-                setLoading(true);
                 setPage(p);
               }}
             />

@@ -7,6 +7,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { BookCover, Chip, Icon, Pagination, Price } from "@/components/ui";
 import SiteFooter from "@/components/site/SiteFooter";
@@ -38,18 +40,39 @@ export default function NewBooksClient() {
   const x = useT2();
   const lang = useLang();
   const [contact, setContact] = useState("");
-  const [sections, setSections] = useState<string[]>([]);
-  const [sectionOpts, setSectionOpts] = useState<SectionOpt[]>([]);
   const [section, setSection] = useState("all");
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [page, setPage] = useState(1);
-  const [books, setBooks] = useState<ApiNewBook[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const { data: categoriesData } = useQuery({
+    queryKey: ["categories"],
+    queryFn: () =>
+      apiGet<{ categories: SectionOpt[] }>("/api/categories").then(
+        (d) => d.categories,
+      ),
+  });
+  const sectionOpts = categoriesData ?? [];
+  const sections = sectionOpts.map((c) => c.key);
+
+  const booksParams = new URLSearchParams({ page: String(page) });
+  if (debouncedQ) booksParams.set("q", debouncedQ);
+  if (section !== "all") booksParams.set("section", section);
+  const {
+    data: booksData,
+    isFetching: loading,
+    isError: loadError,
+  } = useQuery({
+    queryKey: ["new-books", page, debouncedQ, section],
+    queryFn: () =>
+      apiGet<{ items: ApiNewBook[]; total: number; totalPages: number }>(
+        `/api/new-books?${booksParams.toString()}`,
+      ),
+  });
+  const books = booksData?.items ?? [];
+  const total = booksData?.total ?? 0;
+  const totalPages = Math.max(1, booksData?.totalPages ?? 1);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQ(q.trim()), 400);
@@ -61,54 +84,6 @@ export default function NewBooksClient() {
     const t = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(t);
   }, [toast]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/categories")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        const cats = d.categories as SectionOpt[];
-        setSectionOpts(cats);
-        setSections(cats.map((c) => c.key));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    const sp = new URLSearchParams({ page: String(page) });
-    if (debouncedQ) sp.set("q", debouncedQ);
-    if (section !== "all") sp.set("section", section);
-    fetch(`/api/new-books?${sp.toString()}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as { items: ApiNewBook[]; total: number; totalPages: number };
-        setBooks(data.items);
-        setTotal(data.total);
-        setTotalPages(Math.max(1, data.totalPages));
-        setLoading(false);
-        setLoadError(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setBooks([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-        setLoadError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedQ, section, page]);
 
   return (
     <div>
@@ -225,7 +200,6 @@ export default function NewBooksClient() {
               total={total}
               perPage={8}
               onChange={(p) => {
-                setLoading(true);
                 setPage(p);
               }}
             />

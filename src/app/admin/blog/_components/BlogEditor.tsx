@@ -7,6 +7,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -27,7 +29,7 @@ const EMPTY_DOC = {
 export default function BlogEditor({ postId }: { postId?: string }) {
   const x = useT2();
   const router = useRouter();
-  const [loading, setLoading] = useState(!!postId);
+  const queryClient = useQueryClient();
   const [titleBn, setTitleBn] = useState("");
   const [titleEn, setTitleEn] = useState("");
   const [excerpt, setExcerpt] = useState("");
@@ -37,45 +39,48 @@ export default function BlogEditor({ postId }: { postId?: string }) {
   const [driveInput, setDriveInput] = useState("");
   const [content, setContent] = useState<Record<string, unknown>>(EMPTY_DOC);
   const [editorKey, setEditorKey] = useState(0);
-  const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const {
+    data: loadedPost,
+    isPending: loading,
+    isError: loadError,
+  } = useQuery({
+    queryKey: ["admin", "blog", postId],
+    queryFn: () =>
+      apiGet<{ item: ApiBlogCard; content: unknown }>(
+        `/api/admin/blog/${postId}`,
+      ),
+    enabled: !!postId,
+  });
+  // Prefill the editable fields once when the post loads.
+  const postPrefilled = useRef(false);
+  /* eslint-disable react-hooks/set-state-in-effect -- prefilling the
+     form from the loaded post is intentional here. */
   useEffect(() => {
-    if (!postId) return;
-    let cancelled = false;
-    fetch(`/api/admin/blog/${postId}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as { item: ApiBlogCard; content: unknown };
-        setTitleBn(data.item.titleBn);
-        setTitleEn(data.item.titleEn ?? "");
-        setExcerpt(data.item.excerpt);
-        setCategory(data.item.category);
-        setTagsInput(data.item.tags.join(", "));
-        setCoverUrl(data.item.coverImageUrl ?? "");
-        if (isValidTiptapDoc(data.content)) {
-          setContent(data.content);
-        }
-        setEditorKey((k) => k + 1);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setError(x("পোস্টটি লোড হয়নি।", "Could not load the post."));
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [postId, x]);
+    if (loadedPost && !postPrefilled.current) {
+      postPrefilled.current = true;
+      setTitleBn(loadedPost.item.titleBn);
+      setTitleEn(loadedPost.item.titleEn ?? "");
+      setExcerpt(loadedPost.item.excerpt);
+      setCategory(loadedPost.item.category);
+      setTagsInput(loadedPost.item.tags.join(", "));
+      setCoverUrl(loadedPost.item.coverImageUrl ?? "");
+      if (isValidTiptapDoc(loadedPost.content)) {
+        setContent(loadedPost.content);
+      }
+      setEditorKey((k) => k + 1);
+    }
+  }, [loadedPost]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (loadError) setError(x("পোস্টটি লোড হয়নি।", "Could not load the post."));
+  }, [loadError, x]);
 
   useEffect(() => {
     if (!toast) return;
@@ -88,6 +93,31 @@ export default function BlogEditor({ postId }: { postId?: string }) {
     .map((t) => t.trim())
     .filter(Boolean)
     .slice(0, 10);
+
+  const saveMutation = useMutation({
+    mutationFn: (payload: {
+      titleBn: string;
+      titleEn: string | null;
+      excerpt: string;
+      category: string;
+      tags: string[];
+      coverImageUrl: string | null;
+      content: Record<string, unknown>;
+    }) =>
+      apiSend<{ item: ApiBlogCard }>(
+        postId ? `/api/admin/blog/${postId}` : "/api/admin/blog",
+        {
+          method: postId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "blog"] });
+      void queryClient.invalidateQueries({ queryKey: ["blog"] });
+    },
+  });
+  const saving = saveMutation.isPending;
 
   const save = async (): Promise<string | null> => {
     setError(null);
@@ -103,9 +133,8 @@ export default function BlogEditor({ postId }: { postId?: string }) {
       setError(x("বিভাগ দিন।", "Enter a category."));
       return null;
     }
-    setSaving(true);
     try {
-      const payload = {
+      const d = await saveMutation.mutateAsync({
         titleBn: titleBn.trim(),
         titleEn: titleEn.trim() || null,
         excerpt: excerpt.trim(),
@@ -113,41 +142,38 @@ export default function BlogEditor({ postId }: { postId?: string }) {
         tags,
         coverImageUrl: coverUrl.trim() || null,
         content,
-      };
-      const res = await fetch(
-        postId ? `/api/admin/blog/${postId}` : "/api/admin/blog",
-        {
-          method: postId ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-      );
-      const d = (await res.json()) as { item?: ApiBlogCard; error?: string };
-      if (!res.ok || !d.item) {
-        setError(d.error ?? x("সংরক্ষণ হয়নি।", "Could not save."));
-        return null;
-      }
+      });
       setToast(x("খসড়া সংরক্ষিত হয়েছে।", "Draft saved."));
       return d.item.id;
-    } catch {
-      setError(x("সংরক্ষণ হয়নি। আবার চেষ্টা করুন।", "Could not save. Try again."));
+    } catch (e) {
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : x("সংরক্ষণ হয়নি। আবার চেষ্টা করুন।", "Could not save. Try again."),
+      );
       return null;
-    } finally {
-      setSaving(false);
     }
   };
+
+  const publishMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiSend(`/api/admin/blog/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish" }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "blog"] });
+      void queryClient.invalidateQueries({ queryKey: ["blog"] });
+    },
+  });
 
   const publish = async () => {
     const id = postId ?? (await save());
     if (!id) return;
     setPublishing(true);
     try {
-      const res = await fetch(`/api/admin/blog/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "publish" }),
-      });
-      if (!res.ok) throw new Error("publish failed");
+      await publishMutation.mutateAsync(id);
       setToast(x("পোস্টটি প্রকাশিত হয়েছে।", "Post published."));
       router.push("/admin/blog");
     } catch {

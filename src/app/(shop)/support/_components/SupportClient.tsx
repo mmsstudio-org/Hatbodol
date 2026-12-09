@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Btn, Chip, Icon, Toast } from "@/components/ui";
 
@@ -14,35 +16,18 @@ interface SupportInfo {
 export default function SupportClient() {
   const x = useT2();
   const lang = useLang();
-  const [info, setInfo] = useState<SupportInfo | null>(null);
+  const queryClient = useQueryClient();
+  const { data: info } = useQuery({
+    queryKey: ["support-info"],
+    queryFn: () => apiGet<SupportInfo>("/api/support-info").catch(() => null),
+  });
   const [amount, setAmount] = useState(20);
   const [customAmount, setCustomAmount] = useState("");
   const [senderNumber, setSenderNumber] = useState("");
   const [senderName, setSenderName] = useState("");
   const [trx, setTrx] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/support-info")
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        setInfo(d as SupportInfo);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setInfo(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -59,7 +44,40 @@ export default function SupportClient() {
       ? x("ট্রানজেকশন আইডি ১০ অক্ষরের হতে হবে", "TrxID must be 10 characters")
       : undefined;
 
-  const submit = async () => {
+  const submitMutation = useMutation({
+    mutationFn: (body: {
+      senderNumber: string;
+      senderName?: string;
+      trxId: string;
+      amount: number;
+    }) =>
+      apiSend("/api/donations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      setTrx("");
+      setSenderNumber("");
+      setSenderName("");
+      setCustomAmount("");
+      setToast(
+        x(
+          "ধন্যবাদ! প্রশাসক যাচাই করলে আপনার অনুদান মোটে যোগ হবে।",
+          "Thank you! Your donation will be added to the total after an admin verifies it.",
+        ),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["support-info"] });
+    },
+    onError: (e) => {
+      setError(
+        e.message || x("জমা হয়নি। আবার চেষ্টা করুন।", "Could not submit. Try again."),
+      );
+    },
+  });
+  const submitting = submitMutation.isPending;
+
+  const submit = () => {
     setError(null);
     if (!info?.bkashNumber) {
       setError(x("বিকাশ নম্বর এখনো নির্ধারণ করা হয়নি।", "The bKash number is not set yet."));
@@ -77,40 +95,12 @@ export default function SupportClient() {
       setError(x("আপনার বিকাশ নম্বর দিন।", "Enter your bKash number."));
       return;
     }
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/donations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          senderNumber: senderNumber.trim(),
-          senderName: senderName.trim() || undefined,
-          trxId: trx.trim(),
-          amount: finalAmount,
-        }),
-      });
-      const d = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(
-          d.error ?? x("জমা হয়নি। আবার চেষ্টা করুন।", "Could not submit. Try again."),
-        );
-        return;
-      }
-      setTrx("");
-      setSenderNumber("");
-      setSenderName("");
-      setCustomAmount("");
-      setToast(
-        x(
-          "ধন্যবাদ! প্রশাসক যাচাই করলে আপনার অনুদান মোটে যোগ হবে।",
-          "Thank you! Your donation will be added to the total after an admin verifies it.",
-        ),
-      );
-    } catch {
-      setError(x("জমা হয়নি। আবার চেষ্টা করুন।", "Could not submit. Try again."));
-    } finally {
-      setSubmitting(false);
-    }
+    submitMutation.mutate({
+      senderNumber: senderNumber.trim(),
+      senderName: senderName.trim() || undefined,
+      trxId: trx.trim(),
+      amount: finalAmount,
+    });
   };
 
   const t = (n: number) => (lang === "bn" ? num(n, "bn") : String(n));

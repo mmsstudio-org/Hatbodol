@@ -6,6 +6,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Modal, Pagination, Segmented, Toast } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
@@ -38,18 +40,14 @@ const PER_PAGE = 10;
 
 export default function AdminReports() {
   const x = useT2();
+  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState(0);
   const [priorityFilter, setPriorityFilter] = useState(0);
-  const [items, setItems] = useState<ReportItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [resolveId, setResolveId] = useState<string | null>(null);
   const [actionNote, setActionNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
   // Set when the unbind-phone API answers needTwoFactor: the TOTP
   // modal opens and, after a correct code, retries the same unbind
   // once. Hiding a listing never needs it.
@@ -58,34 +56,16 @@ export default function AdminReports() {
   const statusParam = statusFilter === 0 ? "all" : statusFilter === 1 ? "open" : "resolved";
   const priorityParam = priorityFilter === 0 ? "all" : priorityFilter === 1 ? "URGENT" : "NORMAL";
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      `/api/admin/reports?status=${statusParam}&priority=${priorityParam}&page=${page}&perPage=${PER_PAGE}`,
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as { items: ReportItem[]; total: number; totalPages: number };
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(data.totalPages);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [statusParam, priorityParam, page, refreshKey]);
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["admin", "reports", statusParam, priorityParam, page],
+    queryFn: () =>
+      apiGet<{ items: ReportItem[]; total: number; totalPages: number }>(
+        `/api/admin/reports?status=${statusParam}&priority=${priorityParam}&page=${page}&perPage=${PER_PAGE}`,
+      ),
+  });
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
 
   useEffect(() => {
     if (!toast) return;
@@ -94,42 +74,57 @@ export default function AdminReports() {
   }, [toast]);
 
   const reload = () => {
-    setLoading(true);
-    setRefreshKey((k) => k + 1);
+    void queryClient.invalidateQueries({ queryKey: ["admin", "reports"] });
   };
 
   const fail = () => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
 
+  const patchReportMutation = useMutation({
+    mutationFn: (values: { id: string; status: string; actionTaken?: string }) =>
+      apiSend(`/api/admin/reports/${values.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: values.status, actionTaken: values.actionTaken }),
+      }),
+    onMutate: () => {
+      setBusy(true);
+    },
+    onSuccess: () => {
+      setToast(x("সমাধান হয়েছে", "Resolved"));
+      setResolveId(null);
+      setActionNote("");
+      reload();
+    },
+    onError: fail,
+    onSettled: () => {
+      setBusy(false);
+    },
+  });
+
   const patchReport = (id: string, status: string, actionTaken?: string) => {
-    setBusy(true);
-    fetch(`/api/admin/reports/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, actionTaken }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("resolve failed");
-        setToast(x("সমাধান হয়েছে", "Resolved"));
-        setResolveId(null);
-        setActionNote("");
-        reload();
-      })
-      .catch(fail)
-      .finally(() => setBusy(false));
+    patchReportMutation.mutate({ id, status, actionTaken });
   };
 
   const dismiss = (id: string) => patchReport(id, "DISMISSED");
 
+  const hideListingMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiSend(`/api/admin/reports/${id}/hide-listing`, { method: "POST" }),
+    onMutate: () => {
+      setBusy(true);
+    },
+    onSuccess: () => {
+      setToast(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
+      reload();
+    },
+    onError: fail,
+    onSettled: () => {
+      setBusy(false);
+    },
+  });
+
   const hideListing = (id: string) => {
-    setBusy(true);
-    fetch(`/api/admin/reports/${id}/hide-listing`, { method: "POST" })
-      .then((res) => {
-        if (!res.ok) throw new Error("hide failed");
-        setToast(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
-        reload();
-      })
-      .catch(fail)
-      .finally(() => setBusy(false));
+    hideListingMutation.mutate(id);
   };
 
   const unbindPhone = (id: string) => {
@@ -148,21 +143,33 @@ export default function AdminReports() {
       .finally(() => setBusy(false));
   };
 
+  const suspendUserMutation = useMutation({
+    mutationFn: (values: { userId: string; reason: string; reportId: string }) =>
+      apiSend(`/api/admin/users/${values.userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "suspend", reason: values.reason }),
+      }),
+    onMutate: () => {
+      setBusy(true);
+    },
+    onSuccess: (_d, values) => {
+      patchReport(values.reportId, "ACTION_TAKEN", "user suspended");
+    },
+    onError: fail,
+    onSettled: () => {
+      setBusy(false);
+    },
+  });
+
   const suspendUser = (reportId: string) => {
     const report = items.find((r) => r.id === reportId);
     if (!report?.targetUserId) return;
-    setBusy(true);
-    fetch(`/api/admin/users/${report.targetUserId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "suspend", reason: `report ${report.reason}` }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("suspend failed");
-        patchReport(reportId, "ACTION_TAKEN", "user suspended");
-      })
-      .catch(fail)
-      .finally(() => setBusy(false));
+    suspendUserMutation.mutate({
+      userId: report.targetUserId,
+      reason: `report ${report.reason}`,
+      reportId,
+    });
   };
 
   return (
@@ -176,7 +183,6 @@ export default function AdminReports() {
               items={[x("সব", "All"), x("খোলা", "Open"), x("সমাধান", "Resolved")]}
               active={statusFilter}
               onChange={(i) => {
-                setLoading(true);
                 setStatusFilter(i);
                 setPage(1);
               }}
@@ -185,7 +191,6 @@ export default function AdminReports() {
               items={[x("সব", "All"), x("জরুরি", "Urgent"), x("সাধারণ", "Normal")]}
               active={priorityFilter}
               onChange={(i) => {
-                setLoading(true);
                 setPriorityFilter(i);
                 setPage(1);
               }}
@@ -225,7 +230,6 @@ export default function AdminReports() {
               total={total}
               perPage={PER_PAGE}
               onChange={(p) => {
-                setLoading(true);
                 setPage(p);
               }}
             />

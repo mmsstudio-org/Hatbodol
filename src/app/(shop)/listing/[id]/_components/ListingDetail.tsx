@@ -8,9 +8,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Avatar,
@@ -42,9 +44,7 @@ export default function ListingDetail({ id }: { id: string }) {
   const { data: session } = useSession();
   const router = useRouter();
 
-  const [detail, setDetail] = useState<ApiListingDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const queryClient = useQueryClient();
   const [slide, setSlide] = useState(0);
   const [fav, setFav] = useState(false);
   const [modal, setModal] = useState<null | "proposal" | "report">(null);
@@ -54,40 +54,30 @@ export default function ListingDetail({ id }: { id: string }) {
   const [time, setTime] = useState("tomorrow-4");
   const [note, setNote] = useState("");
   const [contact, setContact] = useState("");
-  const [sending, setSending] = useState(false);
   const [proposalError, setProposalError] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState(0);
   const [reportDetails, setReportDetails] = useState("");
   const [reporting, setReporting] = useState(false);
-  const [acting, setActing] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  const load = useCallback(() => {
-    let cancelled = false;
-    fetch(`/api/listings/${encodeURIComponent(id)}`)
-      .then((res) => {
-        if (res.status === 404) throw new Error("not-found");
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        setDetail((d as { listing: ApiListingDetail }).listing);
-        setLoading(false);
-        setNotFound(false);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setLoading(false);
-        setNotFound((e as Error).message === "not-found");
-        setDetail(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  // Shared ["listings", id] key with ModuleDetailClient, so the
+  // detail fetch happens once for both.
+  const {
+    data: detail,
+    isPending: loading,
+    isError,
+  } = useQuery({
+    queryKey: ["listings", id],
+    queryFn: () =>
+      apiGet<{ listing: ApiListingDetail }>(
+        `/api/listings/${encodeURIComponent(id)}`,
+      ).then((d) => d.listing),
+  });
+  // Any load failure shows the same "not found" page as before.
+  const notFound = isError || detail === null;
 
-  useEffect(() => load(), [load, refreshKey]);
+  const invalidateDetail = () => {
+    void queryClient.invalidateQueries({ queryKey: ["listings"] });
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -95,42 +85,46 @@ export default function ListingDetail({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const sendProposalMutation = useMutation({
+    mutationFn: (body: {
+      listingId: string;
+      offerPrice: number;
+      meetupPoint: string;
+      preferredTime: string;
+      note: string;
+      contact?: string;
+      riskUnderstood: boolean;
+    }) =>
+      apiSend("/api/proposals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      setModal(null);
+      setToast(x("প্রস্তাব পাঠানো হয়েছে", "Proposal sent"));
+      invalidateDetail();
+    },
+    onError: (e) => {
+      setProposalError(
+        e.message || x("প্রস্তাব পাঠানো যায়নি", "Proposal could not be sent"),
+      );
+    },
+  });
+  const sending = sendProposalMutation.isPending;
+
   const sendProposal = (meetupLabel: string, timeLabel: string, risk: boolean) => {
     if (!detail) return;
-    setSending(true);
     setProposalError(null);
-    fetch("/api/proposals", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        listingId: detail.id,
-        offerPrice: Number(offer) || 0,
-        meetupPoint: meetupLabel,
-        preferredTime: timeLabel,
-        note,
-        contact: contact.trim() || undefined,
-        riskUnderstood: risk,
-      }),
-    })
-      .then((res) =>
-        res.json().then((d) => ({ ok: res.ok, data: d as { error?: string } })),
-      )
-      .then(({ ok, data }) => {
-        setSending(false);
-        if (!ok) {
-          setProposalError(
-            data.error ?? x("প্রস্তাব পাঠানো যায়নি", "Proposal could not be sent"),
-          );
-          return;
-        }
-        setModal(null);
-        setToast(x("প্রস্তাব পাঠানো হয়েছে", "Proposal sent"));
-        setRefreshKey((k) => k + 1);
-      })
-      .catch(() => {
-        setSending(false);
-        setProposalError(x("প্রস্তাব পাঠানো যায়নি", "Proposal could not be sent"));
-      });
+    sendProposalMutation.mutate({
+      listingId: detail.id,
+      offerPrice: Number(offer) || 0,
+      meetupPoint: meetupLabel,
+      preferredTime: timeLabel,
+      note,
+      contact: contact.trim() || undefined,
+      riskUnderstood: risk,
+    });
   };
 
   const submitReport = () => {
@@ -161,53 +155,54 @@ export default function ListingDetail({ id }: { id: string }) {
       .finally(() => setReporting(false));
   };
 
+  const actOnListingMutation = useMutation({
+    mutationFn: (action: "sold" | "release" | "reactivate") =>
+      apiSend(`/api/listings/${detail?.id}/${action}`, { method: "POST" }),
+    onSuccess: (_d, action) => {
+      setToast(
+        action === "sold"
+          ? x("বিক্রি সম্পন্ন", "Marked as sold")
+          : action === "release"
+            ? x("রিজার্ভ ছেড়ে দেওয়া হয়েছে", "Reservation released")
+            : x("আবার সক্রিয় করা হয়েছে", "Reactivated"),
+      );
+      invalidateDetail();
+    },
+    onError: (e) => {
+      setToast(e.message || x("কাজটি হয়নি", "Action failed"));
+    },
+  });
+
+  const actOnProposalMutation = useMutation({
+    mutationFn: ({
+      proposalId,
+      action,
+    }: {
+      proposalId: string;
+      action: "accept" | "reject";
+    }) => apiSend(`/api/proposals/${proposalId}/${action}`, { method: "POST" }),
+    onSuccess: (_d, { action }) => {
+      setToast(
+        action === "accept"
+          ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
+          : x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined"),
+      );
+      invalidateDetail();
+    },
+    onError: (e) => {
+      setToast(e.message || x("কাজটি হয়নি", "Action failed"));
+    },
+  });
+  const acting =
+    actOnListingMutation.isPending || actOnProposalMutation.isPending;
+
   const actOnListing = (action: "sold" | "release" | "reactivate") => {
     if (!detail) return;
-    setActing(true);
-    fetch(`/api/listings/${detail.id}/${action}`, { method: "POST" })
-      .then((res) => res.json().then((d) => ({ ok: res.ok, data: d as { error?: string } })))
-      .then(({ ok, data }) => {
-        setActing(false);
-        if (!ok) {
-          setToast(data.error ?? x("কাজটি হয়নি", "Action failed"));
-          return;
-        }
-        setToast(
-          action === "sold"
-            ? x("বিক্রি সম্পন্ন", "Marked as sold")
-            : action === "release"
-              ? x("রিজার্ভ ছেড়ে দেওয়া হয়েছে", "Reservation released")
-              : x("আবার সক্রিয় করা হয়েছে", "Reactivated"),
-        );
-        setRefreshKey((k) => k + 1);
-      })
-      .catch(() => {
-        setActing(false);
-        setToast(x("কাজটি হয়নি", "Action failed"));
-      });
+    actOnListingMutation.mutate(action);
   };
 
   const actOnProposal = (proposalId: string, action: "accept" | "reject") => {
-    setActing(true);
-    fetch(`/api/proposals/${proposalId}/${action}`, { method: "POST" })
-      .then((res) => res.json().then((d) => ({ ok: res.ok, data: d as { error?: string } })))
-      .then(({ ok, data }) => {
-        setActing(false);
-        if (!ok) {
-          setToast(data.error ?? x("কাজটি হয়নি", "Action failed"));
-          return;
-        }
-        setToast(
-          action === "accept"
-            ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
-            : x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined"),
-        );
-        setRefreshKey((k) => k + 1);
-      })
-      .catch(() => {
-        setActing(false);
-        setToast(x("কাজটি হয়নি", "Action failed"));
-      });
+    actOnProposalMutation.mutate({ proposalId, action });
   };
 
   if (loading) {

@@ -4,7 +4,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Avatar,
@@ -33,36 +35,21 @@ interface PublicProfileResponse {
 export default function PublicProfileClient({ id }: { id: string }) {
   const x = useT2();
   const lang = useLang();
-  const [data, setData] = useState<PublicProfileResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
   const [page, setPage] = useState(1);
 
-  // setState only inside the fetch callbacks, guarded by `cancelled`.
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/users/${encodeURIComponent(id)}?page=${page}`)
-      .then((res) => {
-        if (res.status === 404) throw new Error("not-found");
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        setData(d as PublicProfileResponse);
-        setLoading(false);
-        setNotFound(false);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setLoading(false);
-        setNotFound((e as Error).message === "not-found");
-        setData(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id, page]);
+  const {
+    data,
+    isFetching: loading,
+    isError,
+  } = useQuery({
+    queryKey: ["users", id, page],
+    queryFn: () =>
+      apiGet<PublicProfileResponse>(
+        `/api/users/${encodeURIComponent(id)}?page=${page}`,
+      ),
+  });
+  // Any load failure shows the same "not found" page as before.
+  const notFound = isError || data === null;
 
   if (loading) {
     return (
@@ -179,7 +166,6 @@ export default function PublicProfileClient({ id }: { id: string }) {
               total={data.total}
               perPage={8}
               onChange={(p) => {
-                setLoading(true);
                 setPage(p);
               }}
             />

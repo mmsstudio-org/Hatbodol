@@ -9,7 +9,8 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Banner, Chip, Icon } from "@/components/ui";
 import type { ApiListingDetail } from "@/lib/shop";
@@ -24,39 +25,25 @@ export default function ModuleDetailClient({
   id: string;
 }) {
   const x = useT2();
-  const [detail, setDetail] = useState<ApiListingDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/listings/${encodeURIComponent(id)}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("not-found");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const listing = (d as { listing: ApiListingDetail }).listing;
-        const meta = moduleMetaByKey(moduleKey);
-        if (!meta || listing.module !== meta.enumValue) {
-          setNotFound(true);
-          setDetail(null);
-        } else {
-          setDetail(listing);
-        }
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-        setNotFound(true);
-        setDetail(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id, moduleKey]);
+  // Shared ["listings", id] key with ListingDetail below, so the
+  // detail fetch happens once for both.
+  const {
+    data: detailData,
+    isPending: loading,
+    isError,
+  } = useQuery({
+    queryKey: ["listings", id],
+    queryFn: () =>
+      apiGet<{ listing: ApiListingDetail }>(
+        `/api/listings/${encodeURIComponent(id)}`,
+      ).then((d) => d.listing),
+  });
+  const meta = moduleMetaByKey(moduleKey);
+  const notFound =
+    isError ||
+    (detailData !== undefined &&
+      (!meta || detailData.module !== meta.enumValue));
+  const detail = notFound ? null : (detailData ?? null);
 
   if (loading) {
     return (

@@ -7,6 +7,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import { Badge, Btn, Chip, Modal, Pagination, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -26,54 +28,32 @@ const FILTERS: [string, [string, string]][] = [
 export default function AdminBlog() {
   const x = useT2();
   const lang = useLang();
-  const [items, setItems] = useState<ApiBlogCard[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("all");
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
-  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiBlogCard | null>(null);
   const [deleting, setDeleting] = useState(false);
   // Set when the delete API answers needTwoFactor: the TOTP modal
   // opens and, after a correct code, retries the same delete once.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      `/api/admin/blog?status=${status}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as {
-          items: ApiBlogCard[];
-          total: number;
-          totalPages: number;
-        };
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(data.totalPages);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [status, q, page, refreshKey]);
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["admin", "blog", status, q, page],
+    queryFn: () =>
+      apiGet<{
+        items: ApiBlogCard[];
+        total: number;
+        totalPages: number;
+      }>(
+        `/api/admin/blog?status=${status}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
+      ),
+  });
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
 
   useEffect(() => {
     if (!toast) return;
@@ -82,38 +62,42 @@ export default function AdminBlog() {
   }, [toast]);
 
   const changeStatus = (s: string) => {
-    setLoading(true);
     setStatus(s);
     setPage(1);
   };
 
   const changePage = (p: number) => {
-    setLoading(true);
     setPage(p);
   };
 
   const search = () => {
-    setLoading(true);
     setQ(qInput.trim());
     setPage(1);
   };
 
-  const act = async (id: string, action: "publish" | "unpublish") => {
-    const res = await fetch(`/api/admin/blog/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    if (!res.ok) {
+  const actMutation = useMutation({
+    mutationFn: (values: { id: string; action: "publish" | "unpublish" }) =>
+      apiSend(`/api/admin/blog/${values.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: values.action }),
+      }),
+    onSuccess: (_d, values) => {
+      setToast(
+        values.action === "publish"
+          ? x("পোস্টটি প্রকাশিত হয়েছে।", "Post published.")
+          : x("পোস্টটি খসড়ায় ফেরত নেওয়া হয়েছে।", "Post moved back to draft."),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["admin", "blog"] });
+      void queryClient.invalidateQueries({ queryKey: ["blog"] });
+    },
+    onError: () => {
       setToast(x("কাজটি হয়নি। আবার চেষ্টা করুন।", "That did not work. Try again."));
-      return;
-    }
-    setToast(
-      action === "publish"
-        ? x("পোস্টটি প্রকাশিত হয়েছে।", "Post published.")
-        : x("পোস্টটি খসড়ায় ফেরত নেওয়া হয়েছে।", "Post moved back to draft."),
-    );
-    setRefreshKey((k) => k + 1);
+    },
+  });
+
+  const act = (id: string, action: "publish" | "unpublish") => {
+    actMutation.mutate({ id, action });
   };
 
   const doDelete = async () => {
@@ -130,7 +114,8 @@ export default function AdminBlog() {
       if (!res.ok) throw new Error("delete failed");
       setDeleteTarget(null);
       setToast(x("পোস্টটি মোছা হয়েছে।", "Post deleted."));
-      setRefreshKey((k) => k + 1);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "blog"] });
+      void queryClient.invalidateQueries({ queryKey: ["blog"] });
     } catch {
       setToast(x("মোছা যায়নি। আবার চেষ্টা করুন।", "Could not delete. Try again."));
     } finally {

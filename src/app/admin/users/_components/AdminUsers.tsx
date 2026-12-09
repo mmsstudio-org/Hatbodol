@@ -9,6 +9,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import {
   Avatar,
@@ -77,55 +79,41 @@ export default function AdminUsers() {
   const x = useT2();
   const lang = useLang();
   const { data: session } = useSession();
+  const queryClient = useQueryClient();
   const isSuperAdmin =
     (session?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN";
-  const [items, setItems] = useState<AdminUserRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
   const [filter, setFilter] = useState("all");
-  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   // Set when the phone-remove API answers needTwoFactor: the TOTP
   // modal opens and, after a correct code, retries the same remove
   // once. Phone verify (PATCH) never needs it.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [posts, setPosts] = useState<UserPostRow[]>([]);
-  const [postsLoading, setPostsLoading] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      `/api/admin/users?q=${encodeURIComponent(q)}&filter=${filter}&page=${page}&perPage=${PER_PAGE}`,
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as { items: AdminUserRow[]; total: number; totalPages: number };
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(data.totalPages);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [q, filter, page, refreshKey]);
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["admin", "users", q, filter, page],
+    queryFn: () =>
+      apiGet<{ items: AdminUserRow[]; total: number; totalPages: number }>(
+        `/api/admin/users?q=${encodeURIComponent(q)}&filter=${filter}&page=${page}&perPage=${PER_PAGE}`,
+      ),
+  });
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
+
+  const { data: postsData, isFetching: postsLoading } = useQuery({
+    queryKey: ["admin", "users", expandedId, "listings"],
+    queryFn: () =>
+      apiGet<{ items: UserPostRow[] }>(
+        `/api/admin/users/${expandedId}/listings?page=1&perPage=10`,
+      ),
+    enabled: expandedId !== null,
+  });
+  const posts = postsData?.items ?? [];
 
   useEffect(() => {
     if (!toast) return;
@@ -134,26 +122,37 @@ export default function AdminUsers() {
   }, [toast]);
 
   const reload = () => {
-    setLoading(true);
-    setRefreshKey((k) => k + 1);
+    void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
   };
 
   const fail = () => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
 
+  const patchUserMutation = useMutation({
+    mutationFn: (values: {
+      id: string;
+      body: Record<string, unknown>;
+      okMsg: string;
+    }) =>
+      apiSend(`/api/admin/users/${values.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values.body),
+      }),
+    onMutate: (values) => {
+      setBusyId(values.id);
+    },
+    onSuccess: (_d, values) => {
+      setToast(values.okMsg);
+      reload();
+    },
+    onError: fail,
+    onSettled: () => {
+      setBusyId(null);
+    },
+  });
+
   const patchUser = (id: string, body: Record<string, unknown>, okMsg: string) => {
-    setBusyId(id);
-    fetch(`/api/admin/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("patch failed");
-        setToast(okMsg);
-        reload();
-      })
-      .catch(fail)
-      .finally(() => setBusyId(null));
+    patchUserMutation.mutate({ id, body, okMsg });
   };
 
   const toggleSuspend = (u: AdminUserRow) =>
@@ -197,41 +196,42 @@ export default function AdminUsers() {
   };
 
   const togglePosts = (u: AdminUserRow) => {
-    if (expandedId === u.id) {
-      setExpandedId(null);
-      return;
-    }
-    setExpandedId(u.id);
-    setPosts([]);
-    setPostsLoading(true);
-    fetch(`/api/admin/users/${u.id}/listings?page=1&perPage=10`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        setPosts((d as { items: UserPostRow[] }).items);
-        setPostsLoading(false);
-      })
-      .catch(() => setPostsLoading(false));
+    setExpandedId(expandedId === u.id ? null : u.id);
   };
 
+  const hidePostMutation = useMutation({
+    mutationFn: (values: { userId: string; listingId: string }) =>
+      apiSend(`/api/admin/users/${values.userId}/listings/${values.listingId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "hide" }),
+      }),
+    onMutate: (values) => {
+      setBusyId(values.listingId);
+    },
+    onSuccess: (_d, values) => {
+      setToast(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
+      queryClient.setQueryData<{ items: UserPostRow[] }>(
+        ["admin", "users", values.userId, "listings"],
+        (old) =>
+          old
+            ? {
+                ...old,
+                items: old.items.map((p) =>
+                  p.id === values.listingId ? { ...p, status: "HIDDEN" } : p,
+                ),
+              }
+            : old,
+      );
+    },
+    onError: fail,
+    onSettled: () => {
+      setBusyId(null);
+    },
+  });
+
   const hidePost = (userId: string, listingId: string) => {
-    setBusyId(listingId);
-    fetch(`/api/admin/users/${userId}/listings/${listingId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "hide" }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("hide failed");
-        setToast(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
-        setPosts((prev) =>
-          prev.map((p) => (p.id === listingId ? { ...p, status: "HIDDEN" } : p)),
-        );
-      })
-      .catch(fail)
-      .finally(() => setBusyId(null));
+    hidePostMutation.mutate({ userId, listingId });
   };
 
   const levelOf = (v: string): 0 | 1 | 2 =>
@@ -246,7 +246,6 @@ export default function AdminUsers() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              setLoading(true);
               setQ(qInput.trim());
               setPage(1);
             }}
@@ -271,7 +270,6 @@ export default function AdminUsers() {
             key={k}
             on={filter === k}
             onClick={() => {
-              setLoading(true);
               setFilter(k);
               setPage(1);
             }}
@@ -424,7 +422,6 @@ export default function AdminUsers() {
           total={total}
           perPage={PER_PAGE}
           onChange={(p) => {
-            setLoading(true);
             setPage(p);
           }}
         />

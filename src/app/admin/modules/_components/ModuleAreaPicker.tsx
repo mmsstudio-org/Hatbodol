@@ -7,7 +7,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Icon } from "@/components/ui";
 
@@ -21,35 +23,28 @@ interface AreaOpt {
 export default function ModuleAreaPicker({ moduleKey }: { moduleKey: string }) {
   const x = useT2();
   const [open, setOpen] = useState(false);
-  const [areas, setAreas] = useState<AreaOpt[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  // Only loads when the admin opens the picker, so the Modules
+  // page stays light.
+  const { data, isSuccess: loaded } = useQuery({
+    queryKey: ["admin", "modules", moduleKey, "areas"],
+    queryFn: () =>
+      apiGet<{ areas: AreaOpt[]; selectedAreaIds: string[] }>(
+        `/api/admin/modules/${moduleKey}/areas`,
+      ),
+    enabled: open,
+  });
+  const areas = data?.areas ?? [];
+  // Prefill the ticked areas once when the list loads.
+  const areasPrefilled = useRef(false);
   useEffect(() => {
-    if (!open || loaded) return;
-    let cancelled = false;
-    fetch(`/api/admin/modules/${moduleKey}/areas`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as { areas: AreaOpt[]; selectedAreaIds: string[] };
-        setAreas(data.areas);
-        setSelected(data.selectedAreaIds);
-        setLoaded(true);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, loaded, moduleKey]);
+    if (data && !areasPrefilled.current) {
+      areasPrefilled.current = true;
+      setSelected(data.selectedAreaIds);
+    }
+  }, [data]);
 
   useEffect(() => {
     if (!saved) return;
@@ -63,19 +58,21 @@ export default function ModuleAreaPicker({ moduleKey }: { moduleKey: string }) {
     );
   };
 
+  const saveMutation = useMutation({
+    mutationFn: (areaIds: string[]) =>
+      apiSend(`/api/admin/modules/${moduleKey}/areas`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ areaIds }),
+      }),
+    onSuccess: () => {
+      setSaved(true);
+    },
+  });
+  const saving = saveMutation.isPending;
+
   const save = () => {
-    setSaving(true);
-    fetch(`/api/admin/modules/${moduleKey}/areas`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ areaIds: selected }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("save failed");
-        setSaving(false);
-        setSaved(true);
-      })
-      .catch(() => setSaving(false));
+    saveMutation.mutate(selected);
   };
 
   return (

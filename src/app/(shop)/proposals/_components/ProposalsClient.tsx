@@ -5,6 +5,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Icon, Pagination, Segmented, Tabs } from "@/components/ui";
 import type { ApiProposal } from "@/lib/shop";
@@ -27,17 +29,11 @@ interface ProposalsResponse {
 
 export default function ProposalsClient() {
   const x = useT2();
+  const queryClient = useQueryClient();
   const [box, setBox] = useState<"sent" | "received">("received");
   const [tab, setTab] = useState(0);
-  const [items, setItems] = useState<ApiProposal[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [acting, setActing] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!toast) return;
@@ -45,69 +41,53 @@ export default function ProposalsClient() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // setState only inside the fetch callbacks, guarded by `cancelled`.
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      `/api/proposals?box=${box}&status=${TAB_STATUS[tab]}&page=${page}&perPage=${PER_PAGE}`,
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as ProposalsResponse;
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(Math.max(1, data.totalPages));
-        setLoading(false);
-        setLoadError(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-        setLoadError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [box, tab, page, refreshKey]);
+  const {
+    data,
+    isFetching: loading,
+    isError: loadError,
+  } = useQuery({
+    queryKey: ["proposals", box, TAB_STATUS[tab], page],
+    queryFn: () =>
+      apiGet<ProposalsResponse>(
+        `/api/proposals?box=${box}&status=${TAB_STATUS[tab]}&page=${page}&perPage=${PER_PAGE}`,
+      ),
+  });
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
+
+  const actMutation = useMutation({
+    mutationFn: (action: Action) => {
+      const url =
+        action.kind === "accept"
+          ? `/api/proposals/${action.proposalId}/accept`
+          : action.kind === "reject"
+            ? `/api/proposals/${action.proposalId}/reject`
+            : `/api/listings/${action.listingId}/${action.kind}`;
+      return apiSend(url, { method: "POST" });
+    },
+    onSuccess: (_d, action) => {
+      setToast(
+        action.kind === "accept"
+          ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
+          : action.kind === "reject"
+            ? x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined")
+            : action.kind === "sold"
+              ? x("বিক্রি সম্পন্ন", "Marked as sold")
+              : x("রিজার্ভ ছেড়ে দেওয়া হয়েছে", "Reservation released"),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-listings"] });
+      void queryClient.invalidateQueries({ queryKey: ["listings"] });
+    },
+    onError: (e) => {
+      setToast(e.message || x("কাজটি হয়নি", "Action failed"));
+    },
+  });
+  const acting = actMutation.isPending;
 
   const onAct = (action: Action) => {
-    setActing(true);
-    const url =
-      action.kind === "accept"
-        ? `/api/proposals/${action.proposalId}/accept`
-        : action.kind === "reject"
-          ? `/api/proposals/${action.proposalId}/reject`
-          : `/api/listings/${action.listingId}/${action.kind}`;
-    fetch(url, { method: "POST" })
-      .then((res) => res.json().then((d) => ({ ok: res.ok, data: d as { error?: string } })))
-      .then(({ ok, data }) => {
-        setActing(false);
-        if (!ok) {
-          setToast(data.error ?? x("কাজটি হয়নি", "Action failed"));
-          return;
-        }
-        setToast(
-          action.kind === "accept"
-            ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
-            : action.kind === "reject"
-              ? x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined")
-              : action.kind === "sold"
-                ? x("বিক্রি সম্পন্ন", "Marked as sold")
-                : x("রিজার্ভ ছেড়ে দেওয়া হয়েছে", "Reservation released"),
-        );
-        setRefreshKey((k) => k + 1);
-      })
-      .catch(() => {
-        setActing(false);
-        setToast(x("কাজটি হয়নি", "Action failed"));
-      });
+    actMutation.mutate(action);
   };
 
   return (
@@ -121,7 +101,6 @@ export default function ProposalsClient() {
           items={[x("আমার কাছে এসেছে", "Received"), x("আমি পাঠিয়েছি", "Sent")]}
           active={box === "received" ? 0 : 1}
           onChange={(i) => {
-            setLoading(true);
             setBox(i === 0 ? "received" : "sent");
             setTab(0);
             setPage(1);
@@ -137,7 +116,6 @@ export default function ProposalsClient() {
         ]}
         active={tab}
         onChange={(i) => {
-          setLoading(true);
           setTab(i);
           setPage(1);
         }}
@@ -186,7 +164,6 @@ export default function ProposalsClient() {
           total={total}
           perPage={PER_PAGE}
           onChange={(p) => {
-            setLoading(true);
             setPage(p);
           }}
         />

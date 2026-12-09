@@ -5,7 +5,9 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Icon, Switch } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -25,11 +27,8 @@ interface McpKey {
 
 export default function McpKeysClient() {
   const x = useT2();
-  const [keys, setKeys] = useState<McpKey[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [forbidden, setForbidden] = useState(false);
+  const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [creating, setCreating] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -38,51 +37,26 @@ export default function McpKeysClient() {
   // opens and, after a correct code, retries the same revoke once.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
+  const {
+    data: keysData,
+    isPending: loading,
+    isError,
+  } = useQuery({
+    queryKey: ["admin", "mcp-keys"],
+    queryFn: async () => {
       const res = await fetch("/api/admin/mcp-keys");
-      if (res.status === 403) {
-        setForbidden(true);
-        return;
-      }
+      if (res.status === 403) return { keys: [], forbidden: true };
       if (!res.ok) throw new Error("load failed");
-      const data = await res.json();
-      setKeys(data.keys);
-    } catch {
-      setToast(x("তালিকা লোড করা যায়নি।", "Could not load the list."));
-    } finally {
-      setLoading(false);
-    }
-  }, [x]);
+      return (await res.json()) as { keys: McpKey[]; forbidden?: boolean };
+    },
+  });
+  const keys = keysData?.keys ?? [];
+  const forbidden = keysData?.forbidden ?? false;
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/admin/mcp-keys")
-      .then((res) => {
-        if (cancelled) return;
-        if (res.status === 403) {
-          setForbidden(true);
-          setLoading(false);
-          return;
-        }
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((data) => {
-        if (cancelled || !data) return;
-        setKeys(data.keys);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setToast(x("তালিকা লোড করা যায়নি।", "Could not load the list."));
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [x]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isError) setToast(x("তালিকা লোড করা যায়নি।", "Could not load the list."));
+  }, [isError, x]);
 
   useEffect(() => {
     if (!toast) return;
@@ -90,42 +64,58 @@ export default function McpKeysClient() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const create = async () => {
-    if (!name.trim()) return;
-    setCreating(true);
-    setNewKey(null);
-    try {
-      const res = await fetch("/api/admin/mcp-keys", {
+  const createMutation = useMutation({
+    mutationFn: (keyName: string) =>
+      apiSend<{ key: string }>("/api/admin/mcp-keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim() }),
-      });
-      if (!res.ok) throw new Error("create failed");
-      const data = await res.json();
+        body: JSON.stringify({ name: keyName }),
+      }),
+    onSuccess: (data) => {
       setNewKey(data.key);
       setName("");
-      void load();
-    } catch {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "mcp-keys"] });
+    },
+    onError: () => {
       setToast(x("Key তৈরি করা যায়নি।", "Could not create the key."));
-    } finally {
-      setCreating(false);
-    }
+    },
+  });
+  const creating = createMutation.isPending;
+
+  const create = () => {
+    if (!name.trim()) return;
+    setNewKey(null);
+    createMutation.mutate(name.trim());
   };
 
-  const toggle = async (key: McpKey) => {
-    try {
-      const res = await fetch(`/api/admin/mcp-keys/${key.id}`, {
+  const toggleMutation = useMutation({
+    mutationFn: (key: McpKey) =>
+      apiSend(`/api/admin/mcp-keys/${key.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isEnabled: !key.isEnabled }),
-      });
-      if (!res.ok) throw new Error("toggle failed");
-      setKeys((prev) =>
-        prev.map((k) => (k.id === key.id ? { ...k, isEnabled: !k.isEnabled } : k)),
+      }),
+    onSuccess: (_d, key) => {
+      queryClient.setQueryData<{ keys: McpKey[]; forbidden?: boolean }>(
+        ["admin", "mcp-keys"],
+        (old) =>
+          old
+            ? {
+                ...old,
+                keys: old.keys.map((k) =>
+                  k.id === key.id ? { ...k, isEnabled: !k.isEnabled } : k,
+                ),
+              }
+            : old,
       );
-    } catch {
+    },
+    onError: () => {
       setToast(x("বদল করা যায়নি।", "Could not change."));
-    }
+    },
+  });
+
+  const toggle = (key: McpKey) => {
+    toggleMutation.mutate(key);
   };
 
   const remove = async () => {
@@ -139,7 +129,7 @@ export default function McpKeysClient() {
         return;
       }
       if (!res.ok) throw new Error("delete failed");
-      setKeys((prev) => prev.filter((k) => k.id !== confirmDelete.id));
+      void queryClient.invalidateQueries({ queryKey: ["admin", "mcp-keys"] });
       setToast(x("Key মুছে ফেলা হয়েছে", "Key deleted"));
     } catch {
       setToast(x("মুছা যায়নি।", "Could not delete."));

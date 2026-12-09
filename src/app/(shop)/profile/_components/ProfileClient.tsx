@@ -5,7 +5,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { signOut } from "next-auth/react";
 import { useT2, useLang } from "@/lib/i18n";
 import {
@@ -50,32 +51,14 @@ function levelNum(level: string): 0 | 1 | 2 {
 export default function ProfileClient() {
   const x = useT2();
   const lang = useLang();
-  const [data, setData] = useState<ProfileResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-
-  // setState only inside the fetch callbacks, guarded by `cancelled`.
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/profile")
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        setData(d as ProfileResponse);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-        setLoadError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const {
+    data,
+    isPending: loading,
+    isError: loadError,
+  } = useQuery({
+    queryKey: ["profile"],
+    queryFn: () => apiGet<ProfileResponse>("/api/profile"),
+  });
 
   if (loading) {
     return (

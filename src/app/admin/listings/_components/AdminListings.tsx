@@ -6,6 +6,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import {
   Badge,
@@ -57,14 +59,11 @@ const PER_PAGE = 10;
 export default function AdminListings() {
   const x = useT2();
   const lang = useLang();
+  const queryClient = useQueryClient();
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
   const [filter, setFilter] = useState("all");
-  const [items, setItems] = useState<AdminListingRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminListingRow | null>(null);
@@ -75,34 +74,17 @@ export default function AdminListings() {
   // once. Hide / unhide never need it.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      `/api/admin/listings?status=${filter}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as { items: AdminListingRow[]; total: number; totalPages: number };
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(data.totalPages);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [q, filter, page]);
+  const listingsKey = ["admin", "listings", filter, q, page] as const;
+  const { data, isFetching: loading } = useQuery({
+    queryKey: listingsKey,
+    queryFn: () =>
+      apiGet<{ items: AdminListingRow[]; total: number; totalPages: number }>(
+        `/api/admin/listings?status=${filter}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
+      ),
+  });
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
 
   useEffect(() => {
     if (!toast) return;
@@ -130,14 +112,26 @@ export default function AdminListings() {
       .then((d) => {
         if (!d) return;
         const status = (d as { status: string }).status;
-        if (status === "DELETED") {
-          setItems((prev) => prev.filter((l) => l.id !== row.id));
-          setTotal((t) => Math.max(0, t - 1));
-        } else {
-          setItems((prev) =>
-            prev.map((l) => (l.id === row.id ? { ...l, status } : l)),
-          );
-        }
+        queryClient.setQueryData<{
+          items: AdminListingRow[];
+          total: number;
+          totalPages: number;
+        }>(listingsKey, (old) => {
+          if (!old) return old;
+          if (status === "DELETED") {
+            return {
+              ...old,
+              items: old.items.filter((l) => l.id !== row.id),
+              total: Math.max(0, old.total - 1),
+            };
+          }
+          return {
+            ...old,
+            items: old.items.map((l) =>
+              l.id === row.id ? { ...l, status } : l,
+            ),
+          };
+        });
         setToast(
           action === "delete"
             ? x("বিজ্ঞাপন মুছে ফেলা হয়েছে", "Listing deleted")
@@ -161,7 +155,6 @@ export default function AdminListings() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              setLoading(true);
               setQ(qInput.trim());
               setPage(1);
             }}
@@ -184,7 +177,6 @@ export default function AdminListings() {
             key={k}
             on={filter === k}
             onClick={() => {
-              setLoading(true);
               setFilter(k);
               setPage(1);
             }}
@@ -267,7 +259,6 @@ export default function AdminListings() {
           total={total}
           perPage={PER_PAGE}
           onChange={(p) => {
-            setLoading(true);
             setPage(p);
           }}
         />

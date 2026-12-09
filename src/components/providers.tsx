@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { SessionProvider } from "next-auth/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LangCtx, SetLangCtx, type Lang } from "@/lib/i18n";
 
 export type Theme = "light" | "dark";
@@ -20,6 +21,20 @@ const ThemeCtx = createContext<{
 export const useTheme = () => useContext(ThemeCtx);
 
 export function Providers({ children }: { children: ReactNode }) {
+  // One QueryClient per browser session: created once in the state
+  // initializer so it is never recreated on re-render.
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 60 * 1000,
+            gcTime: 5 * 60 * 1000,
+            retry: 1,
+          },
+        },
+      }),
+  );
   const [lang, setLangState] = useState<Lang>("bn");
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === "undefined") return "light";
@@ -55,6 +70,7 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [lang]);
 
   return (
+    <QueryClientProvider client={queryClient}>
     <SessionProvider>
     <ThemeCtx.Provider value={{ theme, setTheme }}>
       <LangCtx.Provider value={lang}>
@@ -62,5 +78,6 @@ export function Providers({ children }: { children: ReactNode }) {
       </LangCtx.Provider>
     </ThemeCtx.Provider>
     </SessionProvider>
+    </QueryClientProvider>
   );
 }

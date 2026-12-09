@@ -6,7 +6,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import {
   BarChart,
@@ -47,32 +49,13 @@ export default function AdminDashboard() {
   const x = useT2();
   const lang = useLang();
   const [range, setRange] = useState<7 | 30>(7);
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/admin/dashboard?range=${range}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        setData(d as DashboardData);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [range]);
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["admin", "dashboard", range],
+    queryFn: () => apiGet<DashboardData>(`/api/admin/dashboard?range=${range}`),
+  });
 
   const changeRange = (i: number) => {
-    setLoading(true);
     setRange(i === 1 ? 30 : 7);
   };
 

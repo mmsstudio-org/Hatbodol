@@ -7,6 +7,8 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Btn,
@@ -57,18 +59,29 @@ export default function ListingsClient() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
 
-  const [items, setItems] = useState<ApiListingCard[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [categories, setCategories] = useState<CategoryOpt[]>([]);
-  const [areas, setAreas] = useState<AreaOpt[]>([]);
-  const [postsLeft, setPostsLeft] = useState<{
-    used: number;
-    limit: number;
-    left: number;
-  } | null>(null);
+  const { data: categoriesData } = useQuery({
+    queryKey: ["categories"],
+    queryFn: () =>
+      apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
+        (d) => d.categories,
+      ),
+  });
+  const categories = categoriesData ?? [];
+  const { data: areasData } = useQuery({
+    queryKey: ["areas"],
+    queryFn: () =>
+      apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => d.areas),
+  });
+  const areas = areasData ?? [];
+  // Weekly posts left is a nice-to-have; signed-out users get 401.
+  const { data: profileData } = useQuery({
+    queryKey: ["profile"],
+    queryFn: () =>
+      apiGet<{ weeklyPosts?: { used: number; limit: number; left: number } }>(
+        "/api/profile",
+      ).catch(() => null),
+  });
+  const postsLeft = profileData?.weeklyPosts ?? null;
 
   // Debounce the search box so typing does not refetch on every keystroke.
   useEffect(() => {
@@ -76,83 +89,53 @@ export default function ListingsClient() {
     return () => clearTimeout(t);
   }, [query]);
 
-  // Filter options (categories + areas) load once.
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/categories")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        setCategories(d.categories as CategoryOpt[]);
-      })
-      .catch(() => undefined);
-    fetch("/api/areas")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        setAreas(d.areas as AreaOpt[]);
-      })
-      .catch(() => undefined);
-    // Weekly posts left is a nice-to-have; signed-out users get 401.
-    fetch("/api/profile")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        setPostsLeft(d.weeklyPosts as { used: number; limit: number; left: number });
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Feed load. setState only inside the fetch callbacks, guarded by
-  // `cancelled`. Loading is switched on by the filter actions below.
-  useEffect(() => {
-    let cancelled = false;
-    const sp = new URLSearchParams({
-      page: String(page),
-      sort: sort === "price-asc" ? "price_asc" : sort === "price-desc" ? "price_desc" : "newest",
-    });
-    if (debouncedQ) sp.set("q", debouncedQ);
-    if (category !== "all") sp.set("category", category);
-    if (area !== "all") sp.set("area", area);
-    if (conditions.length === 1) {
-      sp.set(
-        "condition",
-        conditions[0] === "new" ? "NEW" : conditions[0] === "fair" ? "FAIR" : "GOOD",
-      );
-    }
-    if (maxPrice < 1200) sp.set("maxPrice", String(maxPrice));
-    fetch(`/api/listings?${sp.toString()}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as FeedResponse;
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(Math.max(1, data.totalPages));
-        setLoading(false);
-        setLoadError(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-        setLoadError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedQ, category, area, conditions, maxPrice, sort, page]);
+  // Feed query. Cached data stays on screen while a filter change
+  // refetches, so lists feel instant on revisit.
+  const conditionParam =
+    conditions.length === 1 ? conditions[0] : "";
+  const feedParams = new URLSearchParams({
+    page: String(page),
+    sort:
+      sort === "price-asc"
+        ? "price_asc"
+        : sort === "price-desc"
+          ? "price_desc"
+          : "newest",
+  });
+  if (debouncedQ) feedParams.set("q", debouncedQ);
+  if (category !== "all") feedParams.set("category", category);
+  if (area !== "all") feedParams.set("area", area);
+  if (conditionParam) {
+    feedParams.set(
+      "condition",
+      conditionParam === "new" ? "NEW" : conditionParam === "fair" ? "FAIR" : "GOOD",
+    );
+  }
+  if (maxPrice < 1200) feedParams.set("maxPrice", String(maxPrice));
+  const {
+    data: feed,
+    isFetching: loading,
+    isError: loadError,
+    refetch: refetchFeed,
+  } = useQuery({
+    queryKey: [
+      "listings",
+      "books",
+      page,
+      sort,
+      debouncedQ,
+      category,
+      area,
+      conditionParam,
+      maxPrice,
+    ],
+    queryFn: () => apiGet<FeedResponse>(`/api/listings?${feedParams.toString()}`),
+  });
+  const items = feed?.items ?? [];
+  const total = feed?.total ?? 0;
+  const totalPages = Math.max(1, feed?.totalPages ?? 1);
 
   const toggleCondition = (c: Cond) => {
-    setLoading(true);
     setPage(1);
     setConditions((prev) =>
       prev.includes(c) ? prev.filter((v) => v !== c) : [...prev, c],
@@ -160,7 +143,6 @@ export default function ListingsClient() {
   };
 
   const clearFilters = () => {
-    setLoading(true);
     setPage(1);
     setConditions([]);
     setMaxPrice(1200);
@@ -169,7 +151,6 @@ export default function ListingsClient() {
   };
 
   const changeCategory = (c: string) => {
-    setLoading(true);
     setPage(1);
     setCategory(c);
   };
@@ -183,13 +164,11 @@ export default function ListingsClient() {
       toggleCondition={toggleCondition}
       maxPrice={maxPrice}
       setMaxPrice={(n) => {
-        setLoading(true);
         setPage(1);
         setMaxPrice(n);
       }}
       area={area}
       setArea={(a) => {
-        setLoading(true);
         setPage(1);
         setArea(a);
       }}
@@ -239,7 +218,6 @@ export default function ListingsClient() {
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}
                 onChange={(v) => {
-                  setLoading(true);
                   setPage(1);
                   setSort(v as Sort);
                 }}
@@ -310,7 +288,6 @@ export default function ListingsClient() {
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}
                 onChange={(v) => {
-                  setLoading(true);
                   setPage(1);
                   setSort(v as Sort);
                 }}
@@ -350,8 +327,8 @@ export default function ListingsClient() {
                 size="sm"
                 v="secondary"
                 onClick={() => {
-                  setLoading(true);
                   setPage(1);
+                  void refetchFeed();
                 }}
               >
                 {x("আবার চেষ্টা", "Retry")}
@@ -366,7 +343,6 @@ export default function ListingsClient() {
               total={total}
               perPage={8}
               onPage={(p) => {
-                setLoading(true);
                 setPage(p);
               }}
               onClear={clearFilters}

@@ -6,7 +6,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import Link from "next/link";
 import { useT2, useLang } from "@/lib/i18n";
 import { Btn, Chip, Pagination } from "@/components/ui";
@@ -52,64 +54,38 @@ function BlogCover({ title }: { title: string }) {
 export default function BlogListClient() {
   const x = useT2();
   const lang = useLang();
-  const [items, setItems] = useState<ApiBlogCard[]>([]);
-  const [categories, setCategories] = useState<{ category: string; count: number }[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      `/api/blog?q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}&page=${page}`,
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as {
-          items: ApiBlogCard[];
-          total: number;
-          totalPages: number;
-          categories: { category: string; count: number }[];
-        };
-        setItems(data.items);
-        setTotal(data.total);
-        setTotalPages(data.totalPages);
-        setCategories(data.categories);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [q, category, page]);
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["blog", q, category, page],
+    queryFn: () =>
+      apiGet<{
+        items: ApiBlogCard[];
+        total: number;
+        totalPages: number;
+        categories: { category: string; count: number }[];
+      }>(
+        `/api/blog?q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}&page=${page}`,
+      ),
+  });
+  const items = data?.items ?? [];
+  const categories = data?.categories ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
 
   const changeCategory = (c: string) => {
-    setLoading(true);
     setCategory(c);
     setPage(1);
   };
 
   const changePage = (p: number) => {
-    setLoading(true);
     setPage(p);
   };
 
   const search = () => {
-    setLoading(true);
     setQ(qInput.trim());
     setPage(1);
   };

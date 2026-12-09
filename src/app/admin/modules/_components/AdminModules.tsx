@@ -6,6 +6,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Banner, Toast } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
@@ -23,51 +25,33 @@ const ICONS: Record<string, string> = {
 
 export default function AdminModules() {
   const x = useT2();
-  const [mods, setMods] = useState<Mod[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [toast, setToast] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/admin/modules")
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as {
-          modules: {
-            key: string;
-            labelBn: string;
-            labelEn: string;
-            isEnabled: boolean;
-            isLocked: boolean;
-            scope: string;
-            areaCount: number;
-          }[];
-        };
-        setMods(
-          data.modules.map((m) => ({
-            key: m.key,
-            name: [m.labelBn, m.labelEn],
-            icon: ICONS[m.key] ?? "ToggleRight",
-            core: m.isLocked,
-            on: m.isEnabled,
-            scope: m.scope,
-            areaCount: m.areaCount,
-          })),
-        );
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data, isPending: loading } = useQuery({
+    queryKey: ["admin", "modules"],
+    queryFn: () =>
+      apiGet<{
+        modules: {
+          key: string;
+          labelBn: string;
+          labelEn: string;
+          isEnabled: boolean;
+          isLocked: boolean;
+          scope: string;
+          areaCount: number;
+        }[];
+      }>("/api/admin/modules"),
+  });
+  const mods: Mod[] = (data?.modules ?? []).map((m) => ({
+    key: m.key,
+    name: [m.labelBn, m.labelEn],
+    icon: ICONS[m.key] ?? "ToggleRight",
+    core: m.isLocked,
+    on: m.isEnabled,
+    scope: m.scope,
+    areaCount: m.areaCount,
+  }));
 
   useEffect(() => {
     if (!toast) return;
@@ -75,30 +59,55 @@ export default function AdminModules() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const patch = (key: string, body: Record<string, unknown>, okMsg: string) => {
-    fetch(`/api/admin/modules/${key}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("patch failed");
-        return res.json();
-      })
-      .then((d) => {
-        const data = d as { isEnabled: boolean; scope: string };
-        setMods((prev) =>
-          prev.map((m) =>
-            m.key === key
-              ? { ...m, on: data.isEnabled, scope: data.scope }
-              : m,
-          ),
-        );
-        setToast(okMsg);
-      })
-      .catch(() =>
-        setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")),
+  const patchMutation = useMutation({
+    mutationFn: (values: {
+      key: string;
+      body: Record<string, unknown>;
+      okMsg: string;
+    }) =>
+      apiSend<{ isEnabled: boolean; scope: string }>(
+        `/api/admin/modules/${values.key}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(values.body),
+        },
+      ),
+    onSuccess: (data, values) => {
+      queryClient.setQueryData<{
+        modules: {
+          key: string;
+          labelBn: string;
+          labelEn: string;
+          isEnabled: boolean;
+          isLocked: boolean;
+          scope: string;
+          areaCount: number;
+        }[];
+      }>(["admin", "modules"], (old) =>
+        old
+          ? {
+              ...old,
+              modules: old.modules.map((m) =>
+                m.key === values.key
+                  ? { ...m, isEnabled: data.isEnabled, scope: data.scope }
+                  : m,
+              ),
+            }
+          : old,
       );
+      // The public nav / gates read ["modules"], so they pick the
+      // new flag up without a reload.
+      void queryClient.invalidateQueries({ queryKey: ["modules"] });
+      setToast(values.okMsg);
+    },
+    onError: () => {
+      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+    },
+  });
+
+  const patch = (key: string, body: Record<string, unknown>, okMsg: string) => {
+    patchMutation.mutate({ key, body, okMsg });
   };
 
   const setOn = (key: string, on: boolean) => {

@@ -4,7 +4,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import { Btn, Icon, Pagination } from "@/components/ui";
 import { relativeTime, type ApiNotification } from "@/lib/shop";
@@ -31,63 +33,58 @@ interface NotificationsResponse {
 export default function NotificationsClient() {
   const x = useT2();
   const lang = useLang();
-  const [items, setItems] = useState<ApiNotification[]>([]);
-  const [unread, setUnread] = useState(0);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
 
-  // setState only inside the fetch callbacks, guarded by `cancelled`.
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/notifications?page=${page}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("load failed");
-        return res.json();
-      })
-      .then((d) => {
-        if (cancelled) return;
-        const data = d as NotificationsResponse;
-        setItems(data.items);
-        setUnread(data.unread);
-        setTotal(data.total);
-        setTotalPages(Math.max(1, data.totalPages));
-        setLoading(false);
-        setLoadError(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setItems([]);
-        setTotal(0);
-        setTotalPages(1);
-        setLoading(false);
-        setLoadError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [page]);
+  const {
+    data,
+    isFetching: loading,
+    isError: loadError,
+  } = useQuery({
+    queryKey: ["notifications", page],
+    queryFn: () => apiGet<NotificationsResponse>(`/api/notifications?page=${page}`),
+  });
+  const items = data?.items ?? [];
+  const unread = data?.unread ?? 0;
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
+
+  const markReadMutation = useMutation({
+    mutationFn: (body: { id?: string; all?: boolean }) =>
+      apiSend("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch(() => null),
+  });
 
   const markRead = (id: string) => {
-    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-    setUnread((u) => Math.max(0, u - 1));
-    fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    }).catch(() => undefined);
+    // Optimistic local update, same as before; the PATCH is fire-and-forget.
+    queryClient.setQueryData<NotificationsResponse>(
+      ["notifications", page],
+      (old) =>
+        old
+          ? {
+              ...old,
+              items: old.items.map((n) =>
+                n.id === id ? { ...n, isRead: true } : n,
+              ),
+              unread: Math.max(0, old.unread - 1),
+            }
+          : old,
+    );
+    markReadMutation.mutate({ id });
   };
 
   const markAllRead = () => {
-    setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    setUnread(0);
-    fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ all: true }),
-    }).catch(() => undefined);
+    queryClient.setQueryData<NotificationsResponse>(
+      ["notifications", page],
+      (old) =>
+        old
+          ? { ...old, items: old.items.map((n) => ({ ...n, isRead: true })), unread: 0 }
+          : old,
+    );
+    markReadMutation.mutate({ all: true });
   };
 
   return (
@@ -173,7 +170,6 @@ export default function NotificationsClient() {
           total={total}
           perPage={20}
           onChange={(p) => {
-            setLoading(true);
             setPage(p);
           }}
         />

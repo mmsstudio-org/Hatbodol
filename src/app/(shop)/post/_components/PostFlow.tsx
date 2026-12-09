@@ -5,8 +5,11 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
+import { useModules } from "@/lib/modules-client";
 import Link from "next/link";
 import { useT2, type Bi } from "@/lib/i18n";
 import { Btn, Chip, ListingCard, type Listing } from "@/components/ui";
@@ -36,6 +39,7 @@ interface ModuleOpt {
 export default function PostFlow() {
   const x = useT2();
   const { data: session, status } = useSession();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState(1);
   const [done, setDone] = useState(false);
   const [photos, setPhotos] = useState<PostPhoto[]>([]);
@@ -44,15 +48,40 @@ export default function PostFlow() {
   // Phase 4: which module this post belongs to (flag key, "books"
   // by default). Only modules whose flag is ON are offered.
   const [moduleKey, setModuleKey] = useState("books");
-  const [modules, setModules] = useState<ModuleOpt[]>([]);
+  const allModules = useModules();
+  const modules: ModuleOpt[] = (allModules ?? []).filter((m) => m.isEnabled);
   const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
   const [swapWanted, setSwapWanted] = useState("");
   const [bundleText, setBundleText] = useState("");
-  const [userLevel, setUserLevel] = useState("L0");
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [category, setCategory] = useState("");
-  const [categories, setCategories] = useState<CategoryOpt[]>([]);
+  const { data: categoriesData } = useQuery({
+    queryKey: ["categories"],
+    queryFn: () =>
+      apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
+        (d) => d.categories,
+      ),
+  });
+  const categories = categoriesData ?? [];
+  // Prefill the first category once, as before.
+  const categoryPrefilled = useRef(false);
+  useEffect(() => {
+    if (categoriesData?.[0] && !categoryPrefilled.current) {
+      categoryPrefilled.current = true;
+      setCategory(categoriesData[0].key);
+    }
+  }, [categoriesData]);
+  const { data: profileData } = useQuery({
+    queryKey: ["profile"],
+    queryFn: () =>
+      apiGet<{
+        weeklyPosts?: { used: number; limit: number; left: number };
+        user?: { verificationLevel?: string };
+      }>("/api/profile").catch(() => null),
+  });
+  const postsLeft = profileData?.weeklyPosts ?? null;
+  const userLevel = profileData?.user?.verificationLevel ?? "L0";
   const [edition, setEdition] = useState("");
   const [cond, setCond] = useState<Cond>("good");
   const [desc, setDesc] = useState("");
@@ -61,47 +90,7 @@ export default function PostFlow() {
   const [areaSlug, setAreaSlug] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [agreed, setAgreed] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [postsLeft, setPostsLeft] = useState<{
-    used: number;
-    limit: number;
-    left: number;
-  } | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/categories")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        const cats = d.categories as CategoryOpt[];
-        setCategories(cats);
-        if (cats[0]) setCategory(cats[0].key);
-      })
-      .catch(() => undefined);
-    fetch("/api/modules")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        setModules((d.modules as ModuleOpt[]).filter((m) => m.isEnabled));
-      })
-      .catch(() => undefined);
-    fetch("/api/profile")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (cancelled || !d) return;
-        setPostsLeft(d.weeklyPosts as { used: number; limit: number; left: number });
-        setUserLevel(
-          (d.user as { verificationLevel?: string } | undefined)
-            ?.verificationLevel ?? "L0",
-        );
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const steps: Bi[] = [
     ["ছবি", "Photos"],
@@ -163,55 +152,54 @@ export default function PostFlow() {
     return true;
   };
 
+  const submitMutation = useMutation({
+    mutationFn: () =>
+      apiSend("/api/listings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          module: moduleKey,
+          title: title.trim(),
+          author: author.trim() || undefined,
+          categoryKey: moduleKey === "books" ? category : undefined,
+          edition: edition.trim() || undefined,
+          condition: cond === "new" ? "NEW" : cond === "fair" ? "FAIR" : "GOOD",
+          price: moduleKey === "giveaway" ? 0 : priceN,
+          originalPrice: originalN || undefined,
+          description: desc.trim(),
+          areaSlug,
+          youtubeUrl: youtubeUrl.trim() || undefined,
+          gender: gender || undefined,
+          swapWanted: swapWanted.trim() || undefined,
+          bundleItems: bundleText
+            .split("\n")
+            .map((v) => v.trim())
+            .filter(Boolean),
+          images: photos.map((p) => ({
+            url: p.url,
+            source: p.source,
+            storageKey: p.storageKey,
+          })),
+        }),
+      }),
+    onSuccess: () => {
+      setDone(true);
+      void queryClient.invalidateQueries({ queryKey: ["listings"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-listings"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+    onError: (e) => {
+      setSubmitError(
+        e.message || x("পোস্ট জমা হয়নি", "Post could not be submitted"),
+      );
+    },
+  });
+  const submitting = submitMutation.isPending;
+
   const submit = () => {
     if (!session?.user?.id) return;
-    setSubmitting(true);
     setSubmitError(null);
-    fetch("/api/listings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        module: moduleKey,
-        title: title.trim(),
-        author: author.trim() || undefined,
-        categoryKey: moduleKey === "books" ? category : undefined,
-        edition: edition.trim() || undefined,
-        condition: cond === "new" ? "NEW" : cond === "fair" ? "FAIR" : "GOOD",
-        price: moduleKey === "giveaway" ? 0 : priceN,
-        originalPrice: originalN || undefined,
-        description: desc.trim(),
-        areaSlug,
-        youtubeUrl: youtubeUrl.trim() || undefined,
-        gender: gender || undefined,
-        swapWanted: swapWanted.trim() || undefined,
-        bundleItems: bundleText
-          .split("\n")
-          .map((v) => v.trim())
-          .filter(Boolean),
-        images: photos.map((p) => ({
-          url: p.url,
-          source: p.source,
-          storageKey: p.storageKey,
-        })),
-      }),
-    })
-      .then((res) =>
-        res.json().then((d) => ({ ok: res.ok, data: d as { error?: string } })),
-      )
-      .then(({ ok, data }) => {
-        setSubmitting(false);
-        if (!ok) {
-          setSubmitError(
-            data.error ?? x("পোস্ট জমা হয়নি", "Post could not be submitted"),
-          );
-          return;
-        }
-        setDone(true);
-      })
-      .catch(() => {
-        setSubmitting(false);
-        setSubmitError(x("পোস্ট জমা হয়নি", "Post could not be submitted"));
-      });
+    submitMutation.mutate();
   };
 
   if (done) {
