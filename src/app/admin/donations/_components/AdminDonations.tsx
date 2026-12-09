@@ -5,11 +5,13 @@
 
 "use client";
 
+import { toast } from "react-toastify";
+
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Chip, Pagination, Toast } from "@/components/ui";
+import { Chip, Pagination } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import DonationRow from "./DonationRow";
 import PublicMeter from "./PublicMeter";
@@ -35,7 +37,6 @@ export default function AdminDonations() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
   const [cost, setCost] = useState("1200");
 
   const statusParam =
@@ -65,12 +66,6 @@ export default function AdminDonations() {
     }
   }, [data]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(t);
-  }, [toast]);
-
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin", "donations"] });
   };
@@ -83,7 +78,7 @@ export default function AdminDonations() {
         body: JSON.stringify({ status: values.status }),
       }),
     onSuccess: (_d, values) => {
-      setToast(
+      toast.success(
         values.status === "VERIFIED"
           ? x("যাচাইকৃত", "Verified")
           : x("বাতিল", "Rejected"),
@@ -91,7 +86,7 @@ export default function AdminDonations() {
       reload();
     },
     onError: () => {
-      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
     },
   });
 
@@ -107,17 +102,17 @@ export default function AdminDonations() {
         body: JSON.stringify({ segment: "BASIC", key: "monthly_cost_bdt", value: n }),
       }),
     onSuccess: () => {
-      setToast(x("প্রকাশ করা হয়েছে", "Published"));
+      toast.success(x("প্রকাশ করা হয়েছে", "Published"));
     },
     onError: () => {
-      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
     },
   });
 
   const publishCost = () => {
     const n = Number(cost);
     if (!Number.isInteger(n) || n < 0) {
-      setToast(x("সঠিক অঙ্ক দিন।", "Enter a valid amount."));
+      toast.error(x("সঠিক অঙ্ক দিন।", "Enter a valid amount."));
       return;
     }
     publishCostMutation.mutate(n);
@@ -190,11 +185,7 @@ export default function AdminDonations() {
         />
       </div>
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

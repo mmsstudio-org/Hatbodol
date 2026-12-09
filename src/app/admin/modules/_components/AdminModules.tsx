@@ -5,13 +5,20 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Banner, Toast } from "@/components/ui";
+import { Banner, Pagination } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
 import ModuleCard, { type Mod } from "./ModuleCard";
+
+// Only 7 fixed flags, so the API has no paging; the shared
+// Pagination still wires the list the same way as every other
+// admin list (client-side slice, 6 per page).
+const PER_PAGE = 6;
 
 const ICONS: Record<string, string> = {
   books: "BookOpen",
@@ -26,7 +33,7 @@ const ICONS: Record<string, string> = {
 export default function AdminModules() {
   const x = useT2();
   const queryClient = useQueryClient();
-  const [toast, setToast] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   const { data, isPending: loading } = useQuery({
     queryKey: ["admin", "modules"],
@@ -52,12 +59,6 @@ export default function AdminModules() {
     scope: m.scope,
     areaCount: m.areaCount,
   }));
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const patchMutation = useMutation({
     mutationFn: (values: {
@@ -99,16 +100,20 @@ export default function AdminModules() {
       // The public nav / gates read ["modules"], so they pick the
       // new flag up without a reload.
       void queryClient.invalidateQueries({ queryKey: ["modules"] });
-      setToast(values.okMsg);
+      toast.success(values.okMsg);
     },
     onError: () => {
-      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
     },
   });
 
   const patch = (key: string, body: Record<string, unknown>, okMsg: string) => {
     patchMutation.mutate({ key, body, okMsg });
   };
+
+  const totalPages = Math.max(1, Math.ceil(mods.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pagedMods = mods.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   const setOn = (key: string, on: boolean) => {
     const m = mods.find((v) => v.key === key);
@@ -138,11 +143,22 @@ export default function AdminModules() {
       {loading ? (
         <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {mods.map((m) => (
-            <ModuleCard key={m.key} mod={m} onToggle={setOn} onScope={setScope} />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {pagedMods.map((m) => (
+              <ModuleCard key={m.key} mod={m} onToggle={setOn} onScope={setScope} />
+            ))}
+          </div>
+          <div className="mt-4">
+            <Pagination
+              page={safePage}
+              totalPages={totalPages}
+              total={mods.length}
+              perPage={PER_PAGE}
+              onChange={setPage}
+            />
+          </div>
+        </>
       )}
 
       <div className="mt-4">
@@ -154,11 +170,7 @@ export default function AdminModules() {
         </Banner>
       </div>
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

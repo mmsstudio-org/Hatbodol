@@ -6,7 +6,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +22,6 @@ import {
   Icon,
   NativeSelect,
   Pagination,
-  Toast,
   Verif,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -86,7 +87,6 @@ export default function AdminUsers() {
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
   const [filter, setFilter] = useState("all");
-  const [toast, setToast] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Set when the phone-remove API answers needTwoFactor: the TOTP
   // modal opens and, after a correct code, retries the same remove
@@ -115,17 +115,11 @@ export default function AdminUsers() {
   });
   const posts = postsData?.items ?? [];
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
-
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
   };
 
-  const fail = () => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+  const fail = () => toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
 
   const patchUserMutation = useMutation({
     mutationFn: (values: {
@@ -142,7 +136,7 @@ export default function AdminUsers() {
       setBusyId(values.id);
     },
     onSuccess: (_d, values) => {
-      setToast(values.okMsg);
+      toast.success(values.okMsg);
       reload();
     },
     onError: fail,
@@ -184,7 +178,7 @@ export default function AdminUsers() {
           return;
         }
         if (!res.ok) throw new Error("phone action failed");
-        setToast(
+        toast.success(
           method === "PATCH"
             ? x("ফোন যাচাই হয়েছে", "Phone verified")
             : x("ফোন সরানো হয়েছে", "Phone removed"),
@@ -210,7 +204,7 @@ export default function AdminUsers() {
       setBusyId(values.listingId);
     },
     onSuccess: (_d, values) => {
-      setToast(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
+      toast.success(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
       queryClient.setQueryData<{ items: UserPostRow[] }>(
         ["admin", "users", values.userId, "listings"],
         (old) =>
@@ -438,11 +432,7 @@ export default function AdminUsers() {
         />
       )}
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

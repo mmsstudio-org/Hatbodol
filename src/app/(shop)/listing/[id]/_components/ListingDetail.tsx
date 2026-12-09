@@ -7,8 +7,10 @@
 
 "use client";
 
+import { toast } from "react-toastify";
+
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,7 +50,6 @@ export default function ListingDetail({ id }: { id: string }) {
   const [slide, setSlide] = useState(0);
   const [fav, setFav] = useState(false);
   const [modal, setModal] = useState<null | "proposal" | "report">(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [offer, setOffer] = useState("");
   const [meetup, setMeetup] = useState(1);
   const [time, setTime] = useState("tomorrow-4");
@@ -79,12 +80,6 @@ export default function ListingDetail({ id }: { id: string }) {
     void queryClient.invalidateQueries({ queryKey: ["listings"] });
   };
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(t);
-  }, [toast]);
-
   const sendProposalMutation = useMutation({
     mutationFn: (body: {
       listingId: string;
@@ -102,7 +97,7 @@ export default function ListingDetail({ id }: { id: string }) {
       }),
     onSuccess: () => {
       setModal(null);
-      setToast(x("প্রস্তাব পাঠানো হয়েছে", "Proposal sent"));
+      toast.success(x("প্রস্তাব পাঠানো হয়েছে", "Proposal sent"));
       invalidateDetail();
     },
     onError: (e) => {
@@ -147,10 +142,10 @@ export default function ListingDetail({ id }: { id: string }) {
         if (!res.ok) throw new Error("report failed");
         setModal(null);
         setReportDetails("");
-        setToast(x("রিপোর্ট জমা হয়েছে", "Report submitted"));
+        toast.success(x("রিপোর্ট জমা হয়েছে", "Report submitted"));
       })
       .catch(() =>
-        setToast(x("রিপোর্ট জমা হয়নি। আবার চেষ্টা করুন।", "Report failed. Try again.")),
+        toast.error(x("রিপোর্ট জমা হয়নি। আবার চেষ্টা করুন।", "Report failed. Try again.")),
       )
       .finally(() => setReporting(false));
   };
@@ -159,7 +154,7 @@ export default function ListingDetail({ id }: { id: string }) {
     mutationFn: (action: "sold" | "release" | "reactivate") =>
       apiSend(`/api/listings/${detail?.id}/${action}`, { method: "POST" }),
     onSuccess: (_d, action) => {
-      setToast(
+      toast.success(
         action === "sold"
           ? x("বিক্রি সম্পন্ন", "Marked as sold")
           : action === "release"
@@ -169,7 +164,7 @@ export default function ListingDetail({ id }: { id: string }) {
       invalidateDetail();
     },
     onError: (e) => {
-      setToast(e.message || x("কাজটি হয়নি", "Action failed"));
+      toast.error(e.message || x("কাজটি হয়নি", "Action failed"));
     },
   });
 
@@ -182,7 +177,7 @@ export default function ListingDetail({ id }: { id: string }) {
       action: "accept" | "reject";
     }) => apiSend(`/api/proposals/${proposalId}/${action}`, { method: "POST" }),
     onSuccess: (_d, { action }) => {
-      setToast(
+      toast.success(
         action === "accept"
           ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
           : x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined"),
@@ -190,7 +185,7 @@ export default function ListingDetail({ id }: { id: string }) {
       invalidateDetail();
     },
     onError: (e) => {
-      setToast(e.message || x("কাজটি হয়নি", "Action failed"));
+      toast.error(e.message || x("কাজটি হয়নি", "Action failed"));
     },
   });
   const acting =
@@ -538,7 +533,7 @@ export default function ListingDetail({ id }: { id: string }) {
                   if (navigator.clipboard) {
                     navigator.clipboard.writeText(window.location.href).catch(() => {});
                   }
-                  setToast(x("লিংক কপি হয়েছে", "Link copied"));
+                  toast.success(x("লিংক কপি হয়েছে", "Link copied"));
                 }}
               >
                 {x("শেয়ার", "Share")}
@@ -601,14 +596,7 @@ export default function ListingDetail({ id }: { id: string }) {
         />
       )}
 
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
-        </div>
-      )}
+      
     </div>
   );
 }

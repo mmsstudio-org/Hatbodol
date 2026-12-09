@@ -35,19 +35,6 @@ export function Banner({
   );
 }
 
-export const Toast = ({
-  children,
-  t = "ok",
-}: {
-  children: ReactNode;
-  t?: "ok" | "bad";
-}) => (
-  <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px] w-fit">
-    <Icon n={t === "ok" ? "CircleCheck" : "CircleAlert"} s={18} />
-    {children}
-  </div>
-);
-
 export const Modal = ({
   title,
   children,

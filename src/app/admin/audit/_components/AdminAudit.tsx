@@ -6,7 +6,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
@@ -16,8 +18,7 @@ import {
   Modal,
   NativeSelect,
   Pagination,
-  Toast,
-} from "@/components/ui";
+  } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -66,7 +67,6 @@ export default function AdminAudit() {
   const [page, setPage] = useState(1);
   const [kind, setKind] = useState("all");
   const [range, setRange] = useState("7");
-  const [toast, setToast] = useState<string | null>(null);
   const [cleanOpen, setCleanOpen] = useState(false);
   const [cleanDays, setCleanDays] = useState("30");
   const [cleaning, setCleaning] = useState(false);
@@ -84,12 +84,6 @@ export default function AdminAudit() {
   const logs = data?.logs ?? [];
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3000);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const changeKind = (k: string) => {
     setKind(k);
@@ -117,14 +111,14 @@ export default function AdminAudit() {
         return;
       }
       if (!res.ok) {
-        setToast(
+        toast.error(
           x("মুছা যায়নি। আবার চেষ্টা করুন।", "Could not clean. Try again."),
         );
         return;
       }
       const d = (await res.json()) as { deleted: number };
       setCleanOpen(false);
-      setToast(
+      toast.success(
         x(
           `${d.deleted}টি পুরনো লগ মোছা হয়েছে।`,
           `${d.deleted} old log entries removed.`,
@@ -133,7 +127,7 @@ export default function AdminAudit() {
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ["admin", "audit"] });
     } catch {
-      setToast(
+      toast.error(
         x("মুছা যায়নি। আবার চেষ্টা করুন।", "Could not clean. Try again."),
       );
     } finally {
@@ -311,11 +305,7 @@ export default function AdminAudit() {
         />
       )}
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

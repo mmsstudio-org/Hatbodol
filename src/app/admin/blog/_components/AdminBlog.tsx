@@ -5,12 +5,14 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
-import { Badge, Btn, Chip, Modal, Pagination, Toast } from "@/components/ui";
+import { Badge, Btn, Chip, Modal, Pagination } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -33,7 +35,6 @@ export default function AdminBlog() {
   const [status, setStatus] = useState("all");
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
-  const [toast, setToast] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiBlogCard | null>(null);
   const [deleting, setDeleting] = useState(false);
   // Set when the delete API answers needTwoFactor: the TOTP modal
@@ -54,12 +55,6 @@ export default function AdminBlog() {
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3000);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const changeStatus = (s: string) => {
     setStatus(s);
@@ -83,7 +78,7 @@ export default function AdminBlog() {
         body: JSON.stringify({ action: values.action }),
       }),
     onSuccess: (_d, values) => {
-      setToast(
+      toast.success(
         values.action === "publish"
           ? x("পোস্টটি প্রকাশিত হয়েছে।", "Post published.")
           : x("পোস্টটি খসড়ায় ফেরত নেওয়া হয়েছে।", "Post moved back to draft."),
@@ -92,7 +87,7 @@ export default function AdminBlog() {
       void queryClient.invalidateQueries({ queryKey: ["blog"] });
     },
     onError: () => {
-      setToast(x("কাজটি হয়নি। আবার চেষ্টা করুন।", "That did not work. Try again."));
+      toast.error(x("কাজটি হয়নি। আবার চেষ্টা করুন।", "That did not work. Try again."));
     },
   });
 
@@ -113,11 +108,11 @@ export default function AdminBlog() {
       }
       if (!res.ok) throw new Error("delete failed");
       setDeleteTarget(null);
-      setToast(x("পোস্টটি মোছা হয়েছে।", "Post deleted."));
+      toast.success(x("পোস্টটি মোছা হয়েছে।", "Post deleted."));
       void queryClient.invalidateQueries({ queryKey: ["admin", "blog"] });
       void queryClient.invalidateQueries({ queryKey: ["blog"] });
     } catch {
-      setToast(x("মোছা যায়নি। আবার চেষ্টা করুন।", "Could not delete. Try again."));
+      toast.error(x("মোছা যায়নি। আবার চেষ্টা করুন।", "Could not delete. Try again."));
     } finally {
       setDeleting(false);
     }
@@ -286,11 +281,7 @@ export default function AdminBlog() {
           }}
         />
       )}
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

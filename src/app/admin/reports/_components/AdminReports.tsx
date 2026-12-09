@@ -5,11 +5,13 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Modal, Pagination, Segmented, Toast } from "@/components/ui";
+import { Btn, Modal, Pagination, Segmented } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -44,7 +46,6 @@ export default function AdminReports() {
   const [statusFilter, setStatusFilter] = useState(0);
   const [priorityFilter, setPriorityFilter] = useState(0);
   const [page, setPage] = useState(1);
-  const [toast, setToast] = useState<string | null>(null);
   const [resolveId, setResolveId] = useState<string | null>(null);
   const [actionNote, setActionNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,17 +68,11 @@ export default function AdminReports() {
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(t);
-  }, [toast]);
-
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin", "reports"] });
   };
 
-  const fail = () => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+  const fail = () => toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
 
   const patchReportMutation = useMutation({
     mutationFn: (values: { id: string; status: string; actionTaken?: string }) =>
@@ -90,7 +85,7 @@ export default function AdminReports() {
       setBusy(true);
     },
     onSuccess: () => {
-      setToast(x("সমাধান হয়েছে", "Resolved"));
+      toast.success(x("সমাধান হয়েছে", "Resolved"));
       setResolveId(null);
       setActionNote("");
       reload();
@@ -114,7 +109,7 @@ export default function AdminReports() {
       setBusy(true);
     },
     onSuccess: () => {
-      setToast(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
+      toast.success(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
       reload();
     },
     onError: fail,
@@ -136,7 +131,7 @@ export default function AdminReports() {
           return;
         }
         if (!res.ok) throw new Error("unbind failed");
-        setToast(x("ফোন সরানো হয়েছে", "Phone removed"));
+        toast.success(x("ফোন সরানো হয়েছে", "Phone removed"));
         reload();
       })
       .catch(fail)
@@ -285,11 +280,7 @@ export default function AdminReports() {
         />
       )}
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

@@ -5,13 +5,15 @@
 
 "use client";
 
+import { toast } from "react-toastify";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { BLOG_LIMITS } from "@/lib/field-limits";
-import { Btn, Toast } from "@/components/ui";
+import { Btn } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import RichTextEditor from "./RichTextEditor";
 import { driveDirectUrl, optimiseImageFile } from "@/lib/media";
@@ -44,7 +46,6 @@ export default function BlogEditor({ postId }: { postId?: string }) {
   const [publishing, setPublishing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -83,12 +84,6 @@ export default function BlogEditor({ postId }: { postId?: string }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (loadError) setError(x("পোস্টটি লোড হয়নি।", "Could not load the post."));
   }, [loadError, x]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3000);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const tags = tagsInput
     .split(",")
@@ -152,7 +147,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
         coverImageUrl: coverUrl.trim() || null,
         content,
       });
-      setToast(x("খসড়া সংরক্ষিত হয়েছে।", "Draft saved."));
+      toast.success(x("খসড়া সংরক্ষিত হয়েছে।", "Draft saved."));
       return d.item.id;
     } catch (e) {
       setError(
@@ -183,7 +178,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
     setPublishing(true);
     try {
       await publishMutation.mutateAsync(id);
-      setToast(x("পোস্টটি প্রকাশিত হয়েছে।", "Post published."));
+      toast.success(x("পোস্টটি প্রকাশিত হয়েছে।", "Post published."));
       router.push("/admin/blog");
     } catch {
       setError(x("প্রকাশ হয়নি। আবার চেষ্টা করুন।", "Could not publish. Try again."));
@@ -377,11 +372,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
         </div>
       </div>
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

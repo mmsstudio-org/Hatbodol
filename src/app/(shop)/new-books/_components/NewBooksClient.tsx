@@ -6,6 +6,8 @@
 
 "use client";
 
+import { toast } from "react-toastify";
+
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
@@ -44,7 +46,6 @@ export default function NewBooksClient() {
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [page, setPage] = useState(1);
-  const [toast, setToast] = useState<string | null>(null);
 
   const { data: categoriesData } = useQuery({
     queryKey: ["categories"],
@@ -78,12 +79,6 @@ export default function NewBooksClient() {
     const t = setTimeout(() => setDebouncedQ(q.trim()), 400);
     return () => clearTimeout(t);
   }, [q]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   return (
     <div>
@@ -211,19 +206,12 @@ export default function NewBooksClient() {
         sections={sections}
         contact={contact}
         onContactChange={setContact}
-        onNotify={setToast}
+        onNotify={(msg: string) => toast.success(msg)}
       />
 
       <SiteFooter />
 
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
-        </div>
-      )}
+      
     </div>
   );
 }

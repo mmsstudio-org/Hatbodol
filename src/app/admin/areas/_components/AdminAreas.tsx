@@ -10,7 +10,9 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
@@ -68,7 +70,6 @@ export default function AdminAreas() {
     next: boolean;
     descendants: number;
   } | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [form, setForm] = useState<{
     mode: "create" | "edit";
     row?: AreaRow;
@@ -154,7 +155,7 @@ export default function AdminAreas() {
     onSuccess: (_d, values) => {
       setForm(null);
       void queryClient.invalidateQueries({ queryKey: ["admin", "areas"] });
-      setToast(
+      toast.success(
         values.mode === "create"
           ? x("যোগ করা হয়েছে", "Added")
           : x("নাম বদলানো হয়েছে", "Renamed"),
@@ -198,25 +199,16 @@ export default function AdminAreas() {
       setDel(null);
       setDelForce(false);
       void queryClient.invalidateQueries({ queryKey: ["admin", "areas"] });
-      setToast(
+      toast.success(
         x(`${data.deletedCount}টি মুছে ফেলা হয়েছে`, `${data.deletedCount} deleted`),
       );
     } catch {
-      setToast(x("মুছা যায়নি। আবার চেষ্টা করুন।", "Could not delete. Try again."));
+      toast.error(x("মুছা যায়নি। আবার চেষ্টা করুন।", "Could not delete. Try again."));
       setDel(null);
     } finally {
       setDelBusy(false);
     }
   };
-
-
-  const hideToast = useCallback(() => setToast(null), []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(hideToast, 2500);
-    return () => clearTimeout(t);
-  }, [toast, hideToast]);
 
   const drill = (row: AreaRow) => {
     setParentId(row.id);
@@ -258,7 +250,7 @@ export default function AdminAreas() {
             }
           : old,
       );
-      setToast(
+      toast.success(
         values.next
           ? x("এলাকাটি চালু করা হয়েছে", "Area enabled")
           : x(
@@ -268,7 +260,7 @@ export default function AdminAreas() {
       );
     },
     onError: () => {
-      setToast(x("বদল করা যায়নি। আবার চেষ্টা করুন।", "Could not change. Try again."));
+      toast.error(x("বদল করা যায়নি। আবার চেষ্টা করুন।", "Could not change. Try again."));
     },
     onSettled: () => {
       setConfirm(null);
@@ -641,14 +633,7 @@ export default function AdminAreas() {
         </div>
       )}
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
-        </div>
-      )}
+      
     </div>
   );
 }

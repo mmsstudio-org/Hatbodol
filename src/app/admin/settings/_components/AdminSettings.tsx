@@ -12,11 +12,13 @@
 
 "use client";
 
+import { toast } from "react-toastify";
+
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { settingLimit } from "@/lib/field-limits";
-import { Banner, Btn, Icon, Toast } from "@/components/ui";
+import { Banner, Btn, Icon } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 interface SettingRow {
@@ -187,7 +189,6 @@ export default function AdminSettings() {
   const [testingStorage, setTestingStorage] = useState(false);
   const [storageTest, setStorageTest] = useState<string | null>(null);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -219,13 +220,7 @@ export default function AdminSettings() {
     };
   }, [status, refreshKey]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(t);
-  }, [toast]);
-
-  const fail = () => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+  const fail = () => toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
 
   const valueOf = (row: SettingRow): string | number | boolean => {
     const edit = edits[`${row.segment}:${row.key}`];
@@ -269,7 +264,7 @@ export default function AdminSettings() {
       return edit !== row.value;
     });
     if (changed.length === 0) {
-      setToast(x("কিছু বদলায়নি।", "Nothing changed."));
+      toast.info(x("কিছু বদলায়নি।", "Nothing changed."));
       return;
     }
     setSaving(true);
@@ -286,7 +281,7 @@ export default function AdminSettings() {
     };
     run()
       .then(() => {
-        setToast(x("সংরক্ষিত", "Saved"));
+        toast.success(x("সংরক্ষিত", "Saved"));
         setRefreshKey((k) => k + 1);
       })
       .catch(fail)
@@ -298,7 +293,7 @@ export default function AdminSettings() {
     fetch("/api/admin/settings/purge", { method: "POST" })
       .then((res) => {
         if (!res.ok) throw new Error("purge failed");
-        setToast(x("ক্যাশ পরিষ্কার হয়েছে", "Cache purged"));
+        toast.success(x("ক্যাশ পরিষ্কার হয়েছে", "Cache purged"));
       })
       .catch(fail)
       .finally(() => setPurging(false));
@@ -329,10 +324,10 @@ export default function AdminSettings() {
         const d = (await res.json()) as { url?: string; error?: string };
         if (!res.ok) throw new Error(d.error ?? "upload failed");
         setEdits((prev) => ({ ...prev, [`${row.segment}:${row.key}`]: d.url ?? "" }));
-        setToast(x("আপলোড হয়েছে", "Uploaded"));
+        toast.success(x("আপলোড হয়েছে", "Uploaded"));
       })
       .catch(() =>
-        setToast(x("আপলোড হয়নি। স্টোরেজ সেটিংস দেখুন।", "Upload failed. Check storage settings.")),
+        toast.error(x("আপলোড হয়নি। স্টোরেজ সেটিংস দেখুন।", "Upload failed. Check storage settings.")),
       )
       .finally(() => setUploadingKey(null));
   };
@@ -575,11 +570,7 @@ export default function AdminSettings() {
         ))}
       </div>
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

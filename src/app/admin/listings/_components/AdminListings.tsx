@@ -4,7 +4,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
@@ -18,8 +20,7 @@ import {
   Modal,
   Pagination,
   Status,
-  Toast,
-} from "@/components/ui";
+  } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -64,7 +65,6 @@ export default function AdminListings() {
   const [qInput, setQInput] = useState("");
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
-  const [toast, setToast] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminListingRow | null>(null);
   const [rejectRow, setRejectRow] = useState<AdminListingRow | null>(null);
@@ -86,13 +86,7 @@ export default function AdminListings() {
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
-
-  const fail = () => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+  const fail = () => toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
 
   const act = (row: AdminListingRow, action: string, reason?: string) => {
     setBusyId(row.id);
@@ -132,7 +126,7 @@ export default function AdminListings() {
             ),
           };
         });
-        setToast(
+        toast.success(
           action === "delete"
             ? x("বিজ্ঞাপন মুছে ফেলা হয়েছে", "Listing deleted")
             : action === "hide"
@@ -359,11 +353,7 @@ export default function AdminListings() {
         />
       )}
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

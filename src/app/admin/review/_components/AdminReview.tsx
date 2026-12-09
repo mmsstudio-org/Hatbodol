@@ -5,11 +5,13 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Badge, Btn, Icon, Modal, Pagination, Toast } from "@/components/ui";
+import { Badge, Btn, Icon, Modal, Pagination } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -46,7 +48,6 @@ export default function AdminReview() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
-  const [toast, setToast] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,12 +66,6 @@ export default function AdminReview() {
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const reload = () => {
     setSelected([]);
@@ -93,11 +88,11 @@ export default function AdminReview() {
       setBusy(true);
     },
     onSuccess: () => {
-      setToast(x("অনুমোদিত হয়েছে", "Approved"));
+      toast.success(x("অনুমোদিত হয়েছে", "Approved"));
       reload();
     },
     onError: () => {
-      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
     },
     onSettled: () => {
       setBusy(false);
@@ -122,12 +117,12 @@ export default function AdminReview() {
           return;
         }
         if (!res.ok) throw new Error("reject failed");
-        setToast(x("প্রত্যাখ্যান করা হয়েছে", "Rejected"));
+        toast.success(x("প্রত্যাখ্যান করা হয়েছে", "Rejected"));
         setRejectId(null);
         setRejectReason("");
         reload();
       })
-      .catch(() => setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")))
+      .catch(() => toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")))
       .finally(() => setBusy(false));
   };
 
@@ -142,11 +137,11 @@ export default function AdminReview() {
       setBusy(true);
     },
     onSuccess: (d) => {
-      setToast(x(`${d.approved}টি অনুমোদিত হয়েছে`, `${d.approved} approved`));
+      toast.success(x(`${d.approved}টি অনুমোদিত হয়েছে`, `${d.approved} approved`));
       reload();
     },
     onError: () => {
-      setToast(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
     },
     onSettled: () => {
       setBusy(false);
@@ -275,11 +270,7 @@ export default function AdminReview() {
         />
       )}
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

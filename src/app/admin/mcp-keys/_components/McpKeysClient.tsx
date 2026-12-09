@@ -6,15 +6,22 @@
 
 "use client";
 
+import { toast } from "react-toastify";
+
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Icon, Switch } from "@/components/ui";
+import { Btn, Icon, Pagination, Switch } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
+
+// The keys API has no paging (keys are few and Super Admin only);
+// the list still paginates client-side with the shared component,
+// 10 per page, like every other admin list.
+const PER_PAGE = 10;
 
 interface McpKey {
   id: string;
@@ -33,7 +40,6 @@ export default function McpKeysClient() {
   const [name, setName] = useState("");
   const [newKey, setNewKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<McpKey | null>(null);
   // Set when the revoke API answers needTwoFactor: the TOTP modal
   // opens and, after a correct code, retries the same revoke once.
@@ -60,17 +66,14 @@ export default function McpKeysClient() {
   });
   const keys = keysData?.keys ?? [];
   const forbidden = keysData?.forbidden ?? false;
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(keys.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pagedKeys = keys.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (isError) setToast(x("তালিকা লোড করা যায়নি।", "Could not load the list."));
+    if (isError) toast.error(x("তালিকা লোড করা যায়নি।", "Could not load the list."));
   }, [isError, x]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2500);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const createMutation = useMutation({
     mutationFn: (keyName: string) =>
@@ -85,7 +88,7 @@ export default function McpKeysClient() {
       void queryClient.invalidateQueries({ queryKey: ["admin", "mcp-keys"] });
     },
     onError: () => {
-      setToast(x("Key তৈরি করা যায়নি।", "Could not create the key."));
+      toast.error(x("Key তৈরি করা যায়নি।", "Could not create the key."));
     },
   });
   const creating = createMutation.isPending;
@@ -118,7 +121,7 @@ export default function McpKeysClient() {
       );
     },
     onError: () => {
-      setToast(x("বদল করা যায়নি।", "Could not change."));
+      toast.error(x("বদল করা যায়নি।", "Could not change."));
     },
   });
 
@@ -138,9 +141,9 @@ export default function McpKeysClient() {
       }
       if (!res.ok) throw new Error("delete failed");
       void queryClient.invalidateQueries({ queryKey: ["admin", "mcp-keys"] });
-      setToast(x("Key মুছে ফেলা হয়েছে", "Key deleted"));
+      toast.success(x("Key মুছে ফেলা হয়েছে", "Key deleted"));
     } catch {
-      setToast(x("মুছা যায়নি।", "Could not delete."));
+      toast.error(x("মুছা যায়নি।", "Could not delete."));
     } finally {
       setConfirmDelete(null);
     }
@@ -160,7 +163,7 @@ export default function McpKeysClient() {
         const data = (await res.json().catch(() => null)) as {
           revealUnsupported?: boolean;
         } | null;
-        setToast(
+        toast.error(
           data?.revealUnsupported
             ? x(
                 "এই key reveal করা যাবে না। মুছে নতুন key তৈরি করুন।",
@@ -173,7 +176,7 @@ export default function McpKeysClient() {
       const data = (await res.json()) as { key: string };
       setRevealed({ id: key.id, key: data.key });
     } catch {
-      setToast(x("Key দেখা যায়নি।", "Could not show the key."));
+      toast.error(x("Key দেখা যায়নি।", "Could not show the key."));
     } finally {
       setRevealingId(null);
     }
@@ -283,7 +286,7 @@ export default function McpKeysClient() {
           </p>
         ) : (
           <ul>
-            {keys.map((k) => (
+            {pagedKeys.map((k) => (
               <li
                 key={k.id}
                 className="px-3 py-2 border-b border-dashed border-line last:border-0"
@@ -359,6 +362,16 @@ export default function McpKeysClient() {
         )}
       </Card>
 
+      <div className="mt-4">
+        <Pagination
+          page={safePage}
+          totalPages={totalPages}
+          total={keys.length}
+          perPage={PER_PAGE}
+          onChange={setPage}
+        />
+      </div>
+
       {confirmDelete && !totpRetry && !revealRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
@@ -408,14 +421,7 @@ export default function McpKeysClient() {
         />
       )}
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
-        </div>
-      )}
+      
     </div>
   );
 }

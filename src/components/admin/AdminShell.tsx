@@ -29,6 +29,9 @@ export const ADMIN_NAV: {
   { href: "/admin/mcp-keys", icon: "KeyRound", label: ["MCP Keys", "MCP Keys"], superOnly: true },
   { href: "/admin/settings", icon: "Settings", label: ["সাইট সেটিংস", "Site Settings"], superOnly: true },
   { href: "/admin/audit", icon: "ScrollText", label: ["অডিট লগ", "Audit Log"] },
+  // Docs are readable by both Admin and Super Admin (no superOnly);
+  // the API enforces the admin role server-side.
+  { href: "/admin/docs", icon: "FileText", label: ["ডকুমেন্টেশন", "Docs"] },
 ];
 
 export default function AdminShell({ children }: { children: ReactNode }) {

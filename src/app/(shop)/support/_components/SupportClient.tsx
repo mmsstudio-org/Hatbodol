@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Btn, Chip, Icon, Toast } from "@/components/ui";
+import { Btn, Chip, Icon } from "@/components/ui";
 
 interface SupportInfo {
   monthlyCost: number;
@@ -27,13 +29,6 @@ export default function SupportClient() {
   const [senderName, setSenderName] = useState("");
   const [trx, setTrx] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 4000);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const finalAmount = customAmount.trim()
     ? Number(customAmount)
@@ -61,7 +56,7 @@ export default function SupportClient() {
       setSenderNumber("");
       setSenderName("");
       setCustomAmount("");
-      setToast(
+      toast.success(
         x(
           "ধন্যবাদ! প্রশাসক যাচাই করলে আপনার অনুদান মোটে যোগ হবে।",
           "Thank you! Your donation will be added to the total after an admin verifies it.",
@@ -272,11 +267,7 @@ export default function SupportClient() {
         </div>
       </div>
 
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

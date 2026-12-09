@@ -5,14 +5,21 @@
 
 "use client";
 
+import { toast } from "react-toastify";
+
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Icon, Toast } from "@/components/ui";
+import { Btn, Icon, Pagination } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import LimitsMobileCards from "./LimitsMobileCards";
 import LimitsTable, { type LimitRow } from "./LimitsTable";
+
+// Only 5 fixed rows, so the API has no paging; the shared
+// Pagination still wires the list the same way as every other
+// admin list (client-side slice, 5 per page).
+const PER_PAGE = 5;
 
 export default function AdminLimits() {
   const x = useT2();
@@ -21,7 +28,7 @@ export default function AdminLimits() {
   const [savedRows, setSavedRows] = useState<LimitRow[]>([]);
   const [savedPromo, setSavedPromo] = useState("2");
   const [dirty, setDirty] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   const { data, isPending: loading } = useQuery({
     queryKey: ["admin", "limits"],
@@ -49,11 +56,9 @@ export default function AdminLimits() {
     }
   }, [data]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const totalPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pagedRows = rows.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   const update = (key: string, field: "a" | "b", value: number) => {
     setRows((prev) =>
@@ -76,10 +81,10 @@ export default function AdminLimits() {
       setSavedRows(rows);
       setSavedPromo(promo);
       setDirty(false);
-      setToast(x("সংরক্ষিত", "Saved"));
+      toast.success(x("সংরক্ষিত", "Saved"));
     },
     onError: () => {
-      setToast(x("সংরক্ষণ হয়নি। আবার চেষ্টা করুন।", "Could not save. Try again."));
+      toast.error(x("সংরক্ষণ হয়নি। আবার চেষ্টা করুন।", "Could not save. Try again."));
     },
   });
   const saving = saveMutation.isPending;
@@ -87,7 +92,7 @@ export default function AdminLimits() {
   const save = () => {
     const trustedDeals = Number(promo);
     if (!Number.isInteger(trustedDeals) || trustedDeals < 0) {
-      setToast(x("সঠিক সংখ্যা দিন।", "Enter a valid number."));
+      toast.error(x("সঠিক সংখ্যা দিন।", "Enter a valid number."));
       return;
     }
     saveMutation.mutate({
@@ -111,8 +116,17 @@ export default function AdminLimits() {
         <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
       ) : (
         <>
-          <LimitsTable rows={rows} onUpdate={update} />
-          <LimitsMobileCards rows={rows} onUpdate={update} />
+          <LimitsTable rows={pagedRows} onUpdate={update} />
+          <LimitsMobileCards rows={pagedRows} onUpdate={update} />
+          <div className="mt-4">
+            <Pagination
+              page={safePage}
+              totalPages={totalPages}
+              total={rows.length}
+              perPage={PER_PAGE}
+              onChange={setPage}
+            />
+          </div>
 
           <Card className="flex items-center gap-2 flex-wrap mt-4">
             <Icon n="Award" c="text-accent" />
@@ -156,11 +170,7 @@ export default function AdminLimits() {
         </div>
       )}
 
-      {toast && (
-        <div className="fixed bottom-20 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-          <Toast>{toast}</Toast>
-        </div>
-      )}
+      
     </div>
   );
 }

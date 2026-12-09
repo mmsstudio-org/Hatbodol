@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
+import { ToastContainer } from "react-toastify";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
@@ -21,7 +23,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="bn" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <ToastContainer position="top-left" />
+        </Providers>
       </body>
     </html>
   );

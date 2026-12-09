@@ -3,8 +3,10 @@
 
 "use client";
 
+import { toast } from "react-toastify";
+
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
@@ -35,13 +37,6 @@ export default function MyListingsClient() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
-  const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const {
     data,
@@ -76,7 +71,7 @@ export default function MyListingsClient() {
       return apiSend(url, { method: "POST" });
     },
     onSuccess: (_d, action) => {
-      setToast(
+      toast.success(
         action.kind === "accept"
           ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
           : action.kind === "reject"
@@ -91,7 +86,7 @@ export default function MyListingsClient() {
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
     },
     onError: (e) => {
-      setToast(e.message || x("কাজটি হয়নি", "Action failed"));
+      toast.error(e.message || x("কাজটি হয়নি", "Action failed"));
     },
   });
   const acting = actionMutation.isPending;
@@ -187,14 +182,7 @@ export default function MyListingsClient() {
           </Banner>
         </div>
 
-        {toast && (
-          <div className="fixed bottom-20 md:bottom-6 inset-x-0 z-50 flex justify-center pointer-events-none">
-            <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-              <Icon n="CircleCheck" s={18} />
-              {toast}
-            </div>
-          </div>
-        )}
+        
       </div>
     </div>
   );
