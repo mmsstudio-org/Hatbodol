@@ -1,10 +1,12 @@
 // HatBodol — admin Areas panel, rebuilt on the database.
 // Drill-down: Divisions → click one → its Districts → Upazilas →
-// Areas (post offices). Every level has a toggle switch. Toggling
-// asks for confirmation first and explains the effect: turning a
-// parent OFF hides it and all of its descendants everywhere (public
-// pickers, onboarding, post flow) until it is turned back on.
-// Mobile first, responsive, container width via the admin shell.
+// Areas → Sub-areas. ANY row can be opened, even one with no children
+// yet, so an admin can always add a child under it. Every level has a
+// toggle switch. Toggling asks for confirmation first and explains the
+// effect: turning a parent OFF hides it and all of its descendants
+// everywhere (public pickers, onboarding, post flow) until it is
+// turned back on. Mobile first, responsive, container width via the
+// admin shell.
 
 "use client";
 
@@ -73,16 +75,25 @@ export default function AdminAreas() {
   const [delForce, setDelForce] = useState(false);
   const [delBusy, setDelBusy] = useState(false);
 
-  const currentLevel =
-    breadcrumb.length === 0 ? "DIVISION" : breadcrumb[breadcrumb.length - 1].level;
-  const nextLevel =
-    currentLevel === "DIVISION"
-      ? "DISTRICT"
-      : currentLevel === "DISTRICT"
-        ? "UPAZILA"
-        : currentLevel === "UPAZILA"
-          ? "AREA"
-          : null;
+  // The level a new child gets in the current view. At the root the
+  // list shows divisions, so Add creates a DIVISION; inside a
+  // division it creates a DISTRICT, and so on down to SUB_AREA.
+  // This is the level of the rows on screen, not "one below the
+  // parent" — the old nextLevel math created DISTRICTs at the root.
+  const parentLevel =
+    breadcrumb.length === 0 ? null : breadcrumb[breadcrumb.length - 1].level;
+  const addLevel =
+    parentLevel === null
+      ? "DIVISION"
+      : parentLevel === "DIVISION"
+        ? "DISTRICT"
+        : parentLevel === "DISTRICT"
+          ? "UPAZILA"
+          : parentLevel === "UPAZILA"
+            ? "AREA"
+            : parentLevel === "AREA"
+              ? "SUB_AREA"
+              : null;
 
   const submitForm = async () => {
     if (!form) return;
@@ -100,7 +111,7 @@ export default function AdminAreas() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 parentId,
-                level: nextLevel,
+                level: addLevel,
                 nameBn: form.nameBn.trim(),
                 nameEn: form.nameEn.trim(),
               }),
@@ -197,7 +208,6 @@ export default function AdminAreas() {
   }, [toast, hideToast]);
 
   const drill = (row: AreaRow) => {
-    if (row.childrenCount === 0) return;
     setLoading(true);
     setParentId(row.id);
     setPage(1);
@@ -256,15 +266,15 @@ export default function AdminAreas() {
           "Enable or disable divisions, districts, upazilas and areas. When a parent level is off, everything inside it stays hidden everywhere. Areas are added manually — post offices are not a level.",
         )}
         actions={
-          nextLevel ? (
+          addLevel ? (
             <Btn
               size="sm"
               icon="Plus"
               onClick={() => setForm({ mode: "create", nameBn: "", nameEn: "" })}
             >
               {x(
-                `${x(LEVEL_LABEL[nextLevel][0], LEVEL_LABEL[nextLevel][1])} যোগ করুন`,
-                `Add ${LEVEL_LABEL[nextLevel][1]}`,
+                `${x(LEVEL_LABEL[addLevel][0], LEVEL_LABEL[addLevel][1])} যোগ করুন`,
+                `Add ${LEVEL_LABEL[addLevel][1]}`,
               )}
             </Btn>
           ) : undefined
@@ -321,9 +331,26 @@ export default function AdminAreas() {
             {x("তালিকা লোড করা যায়নি।", "Could not load the list.")}
           </p>
         ) : items.length === 0 ? (
-          <p className="p-4 text-[14px] text-muted">
-            {x("এই লেভেলে কিছু পাওয়া যায়নি।", "Nothing here yet.")}
-          </p>
+          <div className="p-6 grid gap-3 justify-items-center text-center">
+            <p className="text-[14px] text-muted">
+              {x(
+                "এখানে এখনো কিছু নেই। নিচের বাটনে নতুনটা যোগ করুন।",
+                "Nothing here yet. Add the first one below.",
+              )}
+            </p>
+            {addLevel && (
+              <Btn
+                size="sm"
+                icon="Plus"
+                onClick={() => setForm({ mode: "create", nameBn: "", nameEn: "" })}
+              >
+                {x(
+                  `${x(LEVEL_LABEL[addLevel][0], LEVEL_LABEL[addLevel][1])} যোগ করুন`,
+                  `Add ${LEVEL_LABEL[addLevel][1]}`,
+                )}
+              </Btn>
+            )}
+          </div>
         ) : (
           <ul>
             {items.map((row) => {
@@ -341,8 +368,7 @@ export default function AdminAreas() {
                   <button
                     type="button"
                     onClick={() => drill(row)}
-                    disabled={row.childrenCount === 0}
-                    className="flex-1 min-w-0 text-left disabled:cursor-default cursor-pointer"
+                    className="flex-1 min-w-0 text-left cursor-pointer"
                   >
                     <span className={`block truncate text-[14px] font-medium ${row.isEnabled ? "" : "text-muted"}`}>
                       {x(row.nameBn, row.nameEn)}
@@ -353,16 +379,14 @@ export default function AdminAreas() {
                         ` · ${row.childrenCount} ${x("টি ভেতরের", "inside")}`}
                     </span>
                   </button>
-                  {row.childrenCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => drill(row)}
-                      aria-label={x("ভেতরে যান", "Open")}
-                      className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-                    >
-                      <Icon n="ChevronRight" s={18} />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => drill(row)}
+                    aria-label={x("ভেতরে যান", "Open")}
+                    className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+                  >
+                    <Icon n="ChevronRight" s={18} />
+                  </button>
                   <button
                     type="button"
                     onClick={() => setForm({ mode: "edit", row, nameBn: row.nameBn, nameEn: row.nameEn })}
@@ -403,11 +427,11 @@ export default function AdminAreas() {
         />
       </div>
 
-      {nextLevel && (
+      {addLevel && (
         <p className="mt-3 text-[13px] text-muted">
           {x(
-            "কোনো একটিতে ক্লিক করলে তার ভেতরের লেভেল দেখাবে।",
-            "Click one to see the level inside it.",
+            "কোনো একটিতে ক্লিক করলে তার ভেতরের লেভেল দেখাবে। ভেতরে কিছু না থাকলেও ঢোকা যায়।",
+            "Click one to see the level inside it. You can open one even when it is empty.",
           )}
         </p>
       )}
@@ -424,10 +448,10 @@ export default function AdminAreas() {
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
             <h3 className="font-serif font-bold text-[19px]">
               {form.mode === "create"
-                ? nextLevel
+                ? addLevel
                   ? x(
-                      `${x(LEVEL_LABEL[nextLevel][0], LEVEL_LABEL[nextLevel][1])} যোগ করুন`,
-                      `Add ${LEVEL_LABEL[nextLevel][1]}`,
+                      `${x(LEVEL_LABEL[addLevel][0], LEVEL_LABEL[addLevel][1])} যোগ করুন`,
+                      `Add ${LEVEL_LABEL[addLevel][1]}`,
                     )
                   : x("যোগ করুন", "Add")
                 : x("নাম বদলান", "Rename")}

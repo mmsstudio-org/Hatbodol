@@ -38,21 +38,68 @@ export default function OnboardingClient() {
   const [saveError, setSaveError] = useState(false);
   const [checking, setChecking] = useState(true);
 
-  // Signed-out users belong on /login. Signed-in users who already
-  // finished onboarding go straight to /listings.
+  // Signed-out users belong on /login. Signed-in users are routed
+  // by TOTP state first: admins without TOTP go to setup, admins
+  // with TOTP but an expired window go to the challenge, required
+  // users go to setup, and optional users get the setup prompt once
+  // (Skip sends them back here with ?skippedTotp=1 so the prompt
+  // does not loop). Only then do finished users go to /listings.
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push("/login");
       return;
     }
     if (status === "authenticated") {
-      fetch("/api/onboarding")
-        .then((r) => (r.ok ? r.json() : { done: false }))
-        .then((d: { done?: boolean }) => {
-          if (d.done) router.push("/listings");
+      const skipped =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("skippedTotp") ===
+          "1";
+      let cancelled = false;
+      Promise.all([
+        fetch("/api/auth/totp/status")
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null) as Promise<{
+          isAdmin?: boolean;
+          needsSetup?: boolean;
+          needsChallenge?: boolean;
+          usersEnabled?: boolean;
+          totpEnabled?: boolean;
+        } | null>,
+        fetch("/api/onboarding")
+          .then((r) => (r.ok ? r.json() : { done: false }))
+          .catch(() => ({ done: false })) as Promise<{
+          done?: boolean;
+        }>,
+      ])
+        .then(([totp, onboard]) => {
+          if (cancelled) return;
+          if (totp?.needsSetup) {
+            router.push("/totp-setup?next=%2Fonboarding");
+            return;
+          }
+          if (totp?.isAdmin && totp?.needsChallenge) {
+            router.push("/totp-challenge?next=%2Fonboarding");
+            return;
+          }
+          if (
+            !skipped &&
+            totp &&
+            !totp.isAdmin &&
+            totp.usersEnabled &&
+            !totp.totpEnabled
+          ) {
+            router.push("/totp-setup?next=%2Fonboarding");
+            return;
+          }
+          if (onboard.done) router.push("/listings");
           else setChecking(false);
         })
-        .catch(() => setChecking(false));
+        .catch(() => {
+          if (!cancelled) setChecking(false);
+        });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [status, router]);
 

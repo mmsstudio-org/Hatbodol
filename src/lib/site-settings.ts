@@ -111,6 +111,35 @@ export async function isPhoneVerificationRequired(): Promise<boolean> {
   );
 }
 
+/** A setting value can be a real boolean or the string "true"/"false"
+ *  (an old manual write). Normalise both to a boolean. */
+export function toBool(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") return value.trim().toLowerCase() === "true";
+  if (typeof value === "number") return value !== 0;
+  return false;
+}
+
+/** TOTP for plain users: is it enabled at all (TECHNICAL, default OFF).
+ *  Admins and Super Admins always need TOTP, whatever this says. */
+export async function isTotpForUsersEnabled(): Promise<boolean> {
+  return toBool(
+    await getSetting<unknown>("TECHNICAL", "two_factor_for_users", false),
+  );
+}
+
+/** TOTP for plain users: must they set it up, or is it optional
+ *  (TECHNICAL, default OFF = optional). */
+export async function isTotpForUsersRequired(): Promise<boolean> {
+  return toBool(
+    await getSetting<unknown>(
+      "TECHNICAL",
+      "two_factor_users_required",
+      false,
+    ),
+  );
+}
+
 /** Write one setting value (upsert) and purge the settings cache.
  *  Pass isSecret to mark the row secret (stored encrypted by the
  *  caller for secret values). */
@@ -205,4 +234,10 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // works. SMS OTP comes later, when an SMS provider is configured;
   // until then an admin marks a phone verified manually.
   phone_verification_required: false,
+  // TOTP / 2FA for plain users (Batch 2 Step 2). Admins and Super
+  // Admins always need TOTP, whatever these say.
+  // two_factor_for_users: users get TOTP at all.
+  // two_factor_users_required: users MUST set it up (no Skip).
+  two_factor_for_users: false,
+  two_factor_users_required: false,
 };

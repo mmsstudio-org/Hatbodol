@@ -19,9 +19,16 @@ const CHILD_LEVEL: Record<string, string> = {
   DIVISION: "DISTRICT",
   DISTRICT: "UPAZILA",
   UPAZILA: "AREA",
+  AREA: "SUB_AREA",
 };
 
-export const LOCATION_LEVELS = ["DIVISION", "DISTRICT", "UPAZILA", "AREA"] as const;
+export const LOCATION_LEVELS = [
+  "DIVISION",
+  "DISTRICT",
+  "UPAZILA",
+  "AREA",
+  "SUB_AREA",
+] as const;
 
 export function slugify(text: string): string {
   return text

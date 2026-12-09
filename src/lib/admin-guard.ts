@@ -5,6 +5,7 @@
 // lives in one place.
 
 import { currentRole, currentUser } from "@/auth";
+import { getTotpUser } from "@/lib/totp";
 
 export type AdminSession = {
   user: { id: string };
@@ -13,6 +14,7 @@ export type AdminSession = {
 
 export async function adminSession(
   superOnly = false,
+  opts?: { skipTotp?: boolean },
 ): Promise<{ ok: true; session: AdminSession } | { ok: false; response: Response }> {
   const role = await currentRole();
   if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
@@ -33,6 +35,29 @@ export async function adminSession(
       ok: false,
       response: Response.json({ error: "Unauthorized" }, { status: 401 }),
     };
+  }
+  // TOTP (Batch 2 Step 2): an admin cannot use ANY admin API until
+  // TOTP is set up. The client reads needTwoFactor and sends the
+  // admin to the setup screen. The 15-minute window is NOT checked
+  // here: it gates sensitive actions only (Step 3), and the per-login
+  // code entry is enforced by the login / onboarding / AdminShell
+  // routing. Checking the window on every admin read would bounce
+  // admins every 15 minutes before Step 3's retry modal exists.
+  if (!opts?.skipTotp) {
+    const totpUser = await getTotpUser(user.id);
+    if (!totpUser?.totpEnabled) {
+      return {
+        ok: false,
+        response: Response.json(
+          {
+            error: "TOTP setup required",
+            needTwoFactor: true,
+            totpSetupRequired: true,
+          },
+          { status: 403 },
+        ),
+      };
+    }
   }
   return { ok: true, session: { user: { id: user.id }, role } };
 }

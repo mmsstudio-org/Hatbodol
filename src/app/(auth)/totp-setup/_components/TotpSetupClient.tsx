@@ -1,0 +1,251 @@
+// HatBodol — TOTP setup screen.
+// 1. Scan the QR code with an Authenticator app (Google / Microsoft
+//    Authenticator, Authy), or type the secret by hand.
+// 2. Type the 6-digit code the app shows and verify.
+// Admins and Super Admins MUST finish this before /admin. Required
+// users must finish it before their account pages. Optional users
+// get a clear Skip button. After success the user goes to ?next=
+// (default /onboarding).
+
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useT2 } from "@/lib/i18n";
+import { Btn, Icon } from "@/components/ui";
+import TotpChallenge from "@/components/auth/TotpChallenge";
+
+/** Only same-site paths are accepted as ?next= (no open redirect). */
+function safeNext(raw: string | null, fallback: string): string {
+  if (raw && raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  return fallback;
+}
+
+interface TotpStatus {
+  totpEnabled?: boolean;
+  usersEnabled?: boolean;
+  usersRequired?: boolean;
+  isAdmin?: boolean;
+}
+
+export default function TotpSetupClient() {
+  const x = useT2();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { status } = useSession();
+  const next = safeNext(searchParams.get("next"), "/onboarding");
+  const [setup, setSetup] = useState<{
+    qrDataUrl: string;
+    secret: string;
+  } | null>(null);
+  const [canSkip, setCanSkip] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/login");
+      return;
+    }
+    if (status !== "authenticated") return;
+    let cancelled = false;
+    fetch("/api/auth/totp/status")
+      .then((res) => {
+        if (!res.ok) throw new Error("status failed");
+        return res.json() as Promise<TotpStatus>;
+      })
+      .then((d) => {
+        if (cancelled) return;
+        setIsAdmin(Boolean(d.isAdmin));
+        // Already set up: the challenge screen is the right place.
+        if (d.totpEnabled) {
+          router.push(
+            `/totp-challenge?next=${encodeURIComponent(next)}`,
+          );
+          return;
+        }
+        // TOTP is not offered to plain users at all right now.
+        if (!d.isAdmin && !d.usersEnabled) {
+          router.push(next);
+          return;
+        }
+        setCanSkip(
+          !d.isAdmin && Boolean(d.usersEnabled) && !d.usersRequired,
+        );
+        return fetch("/api/auth/totp/setup", { method: "POST" });
+      })
+      .then((res) => {
+        if (!res || cancelled) return;
+        if (!res.ok) throw new Error("setup failed");
+        return res.json() as Promise<{
+          qrDataUrl: string;
+          secret: string;
+        }>;
+      })
+      .then((d) => {
+        if (cancelled || !d) return;
+        setSetup({ qrDataUrl: d.qrDataUrl, secret: d.secret });
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setLoadError(true);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status, router, next]);
+
+  const copySecret = () => {
+    if (!setup) return;
+    const done = () => setCopied(true);
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(setup.secret).then(done, done);
+    } else {
+      done();
+    }
+  };
+
+  if (status === "loading" || loading) {
+    return (
+      <div className="min-h-screen bg-bg grid place-items-center p-4">
+        <p className="text-[14px] text-muted">
+          {x("লোড হচ্ছে…", "Loading…")}
+        </p>
+      </div>
+    );
+  }
+
+  if (loadError || !setup) {
+    return (
+      <div className="min-h-screen bg-bg">
+        <div className="container py-10 grid gap-3 justify-items-start">
+          <p className="text-[15px] text-bad">
+            {x(
+              "সেটআপ শুরু করা যায়নি। আবার চেষ্টা করুন।",
+              "Setup could not start. Please try again.",
+            )}
+          </p>
+          <Btn v="secondary" onClick={() => router.refresh()}>
+            {x("আবার চেষ্টা করুন", "Try again")}
+          </Btn>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-bg">
+      <div className="container py-6 md:py-10">
+        <div className="grid gap-5">
+          <div className="grid gap-1.5">
+            <span className="w-11 h-11 rounded-full bg-accent-s grid place-items-center text-accent">
+              <Icon n="ShieldCheck" s={22} />
+            </span>
+            <h1 className="font-serif font-bold text-[24px] leading-tight">
+              {x("দুই ধাপের যাচাইকরণ চালু করুন", "Turn on two-step verification")}
+            </h1>
+            <p className="text-[14px] text-muted">
+              {isAdmin
+                ? x(
+                    "অ্যাডমিনদের জন্য এটা বাধ্যতামূলক। Authenticator অ্যাপে কোড দেখে লগইন নিশ্চিত করতে হবে।",
+                    "This is mandatory for admins. You will confirm each login with a code from your Authenticator app.",
+                  )
+                : x(
+                    "আপনার অ্যাকাউন্ট আরও নিরাপদ থাকবে। Authenticator অ্যাপে কোড দেখে লগইন নিশ্চিত করতে হবে।",
+                    "This keeps your account safer. You will confirm login with a code from your Authenticator app.",
+                  )}
+            </p>
+          </div>
+
+          <div className="bg-surface border border-line rounded-2xl p-5 md:p-6 grid gap-5">
+            <div className="grid gap-2">
+              <h2 className="font-bold text-[15px]">
+                {x(
+                  "ধাপ ১: Authenticator অ্যাপে QR কোডটি স্ক্যান করুন",
+                  "Step 1: Scan this QR code in your Authenticator app",
+                )}
+              </h2>
+              <div className="flex justify-center py-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={setup.qrDataUrl}
+                  alt={x("TOTP QR কোড", "TOTP QR code")}
+                  width={240}
+                  height={240}
+                  className="rounded-lg border border-line bg-white p-2"
+                />
+              </div>
+              <p className="text-[13px] text-muted text-center">
+                {x(
+                  "স্ক্যান না হলে নিচের গোপন কোডটি অ্যাপে হাতে লিখুন। এই কোডটি কাউকে দেবেন না।",
+                  "If scanning does not work, type the secret below into the app by hand. Never share this code with anyone.",
+                )}
+              </p>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 min-w-0 px-3 py-2.5 rounded-lg bg-surface2 border border-line text-[14px] tracking-wider break-all">
+                  {setup.secret}
+                </code>
+                <Btn
+                  v="secondary"
+                  size="sm"
+                  icon={copied ? "Check" : "Copy"}
+                  onClick={copySecret}
+                >
+                  {copied
+                    ? x("কপি হয়েছে", "Copied")
+                    : x("কপি", "Copy")}
+                </Btn>
+              </div>
+            </div>
+
+            <div className="h-px bg-line" />
+
+            <div className="grid gap-2">
+              <h2 className="font-bold text-[15px]">
+                {x(
+                  "ধাপ ২: অ্যাপের ৬ সংখ্যার কোডটি দিয়ে যাচাই করুন",
+                  "Step 2: Verify with the 6-digit code from the app",
+                )}
+              </h2>
+              <TotpChallenge
+                title={x("কোডটি লিখুন", "Enter the code")}
+                endpoint="verify"
+                onSuccess={() => router.push(next)}
+              />
+            </div>
+          </div>
+
+          {canSkip && (
+            <div className="grid gap-1.5 justify-items-start">
+              <Btn
+                v="ghost"
+                onClick={() =>
+                  // ?skippedTotp=1 stops onboarding from showing the
+                  // optional setup prompt again right after skipping.
+                  router.push(
+                    next === "/onboarding"
+                      ? "/onboarding?skippedTotp=1"
+                      : next,
+                  )
+                }
+              >
+                {x("এখন নয়, এড়িয়ে যান", "Skip for now")}
+              </Btn>
+              <p className="text-[13px] text-muted">
+                {x(
+                  "পরে প্রোফাইল সেটিংস থেকে যেকোনো সময় চালু করতে পারবেন।",
+                  "You can turn it on later from your profile settings.",
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

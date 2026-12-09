@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Icon, LangToggle, ThemeSwitcher } from "@/components/ui";
@@ -35,13 +35,54 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const x = useT2();
   const lang = useLang();
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   // The MCP Keys link is Super Admin only. The role comes from the
   // session on the client, so the layout stays prerenderable; the
   // API still enforces 403 for anyone else.
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const isSuperAdmin =
     (session?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN";
+  // TOTP gate (Batch 2 Step 2): no admin page renders until TOTP is
+  // set up, and a code is needed at each login before /admin. The
+  // admin APIs enforce the setup server-side too (see
+  // src/lib/admin-guard.ts); this keeps the shell from flashing
+  // admin UI to someone who still has to set up or verify. A failed
+  // status check fails open to the old behaviour (the APIs still 403).
+  const [gateOpen, setGateOpen] = useState(false);
+  useEffect(() => {
+    if (status === "loading") return;
+    if (status !== "authenticated") {
+      setGateOpen(true);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/auth/totp/status")
+      .then((res) => {
+        if (!res.ok) throw new Error("status failed");
+        return res.json() as Promise<{
+          needsSetup?: boolean;
+          needsChallenge?: boolean;
+        }>;
+      })
+      .then((d) => {
+        if (cancelled) return;
+        const next = encodeURIComponent(pathname);
+        if (d.needsSetup) {
+          router.push(`/totp-setup?next=${next}`);
+        } else if (d.needsChallenge) {
+          router.push(`/totp-challenge?next=${next}`);
+        } else {
+          setGateOpen(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setGateOpen(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status, router, pathname]);
   const active = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
@@ -69,6 +110,16 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       ))}
     </nav>
   );
+
+  if (!gateOpen) {
+    return (
+      <div className="min-h-screen bg-bg grid place-items-center p-4">
+        <p className="text-[14px] text-muted">
+          {x("লোড হচ্ছে…", "Loading…")}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-bg">

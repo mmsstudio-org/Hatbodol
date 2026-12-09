@@ -11,6 +11,7 @@ import ProfileMenu from "./ProfileMenu";
 import MobileBottomNav from "./MobileBottomNav";
 import MobileDrawer from "./MobileDrawer";
 import BrandLogo from "./BrandLogo";
+import TotpAccountGate from "@/components/auth/TotpAccountGate";
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   const x = useT2();
@@ -88,6 +89,8 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="flex-1 pb-20 lg:pb-0">{children}</main>
+
+      <TotpAccountGate />
 
       <Suspense fallback={<div className="lg:hidden h-16" />}>
         <MobileBottomNav />

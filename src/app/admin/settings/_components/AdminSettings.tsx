@@ -58,6 +58,8 @@ const LABELS: Record<string, [string, string]> = {
   upload_max_bytes: ["আপলোড সর্বোচ্চ সাইজ (বাইট)", "Upload max size (bytes)"],
   upload_max_photos: ["প্রতি বিজ্ঞাপনে ছবি", "Photos per listing"],
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
+  two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
+  two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
 };
 
 const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "support_note_bn", "support_note_en"]);

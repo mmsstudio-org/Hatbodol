@@ -162,6 +162,13 @@ model User {
   suspendedReason String?
   // Per-user limit overrides (null = use LimitConfig)
   limitOverride Json?
+  // TOTP / 2FA (Batch 2 Step 2). totpSecret is the base32 secret,
+  // stored ENCRYPTED with ENCRYPTION_KEY (see src/lib/totp.ts).
+  // totpEnabled flips on only after the first code is verified.
+  totpSecret String?
+  totpEnabled Boolean @default(false)
+  totpVerifiedAt DateTime?
+  twoFactorCheck TwoFactorCheck?
   // Onboarding / preferences
   areaId        String?
   area          AddressNode? @relation("UserArea", fields: [areaId], references: [id])
@@ -664,6 +671,21 @@ model BlogPost {
   @@index([status, publishedAt])
   @@index([category, status])
   @@index([authorId])
+}
+
+// ---------------------------------------------------------------------------
+// TOTP / 2FA (Batch 2 Step 2). One row per user: the last successful
+// TOTP check. A check is valid for 15 minutes; inside the window no
+// re-check is needed (sensitive actions, Step 3, read this).
+// ---------------------------------------------------------------------------
+
+model TwoFactorCheck {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifiedAt DateTime
+
+  @@index([userId])
 }
 
 // ---------------------------------------------------------------------------
