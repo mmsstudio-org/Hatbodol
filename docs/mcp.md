@@ -20,8 +20,13 @@ Local dev: `http://localhost:3000/api/mcp`.
 ## Authentication — two ways
 
 Keys are created by a **Super Admin only** in Admin > MCP Keys.
-The plain key is shown **once** at creation; only its SHA-256
-hash is stored in the database (`McpApiKey`).
+The plain key is shown **once** at creation; its SHA-256 hash is
+stored for auth, and the plain key is also stored **encrypted**
+with `ENCRYPTION_KEY` (`McpApiKey.keyCipher`) so a Super Admin can
+re-view it later (see "Re-viewing a key" below). Keys created
+before the cipher field existed have no cipher and can never be
+revealed; they must be rotated (delete the old key, create a new
+one).
 
 **1. URL-based** (handy for clients that cannot set headers):
 
@@ -90,6 +95,25 @@ curl -X POST "https://<domain>/api/mcp" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
+## Re-viewing a key
+
+A Super Admin can re-view a key that was created after the cipher
+field was added (Step 5, 9 Dec 2026):
+
+1. Admin > MCP Keys, click the eye icon on the key's row.
+2. If the 15-minute TOTP window has expired, enter the 6-digit
+   authenticator code; the reveal retries automatically.
+3. The plain key appears under the row, with a Copy button and a
+   hide button. Close it when done; it is not stored in the page.
+
+Rules: `POST /api/admin/mcp-keys/[id]/reveal`, Super Admin only
+(403 otherwise), TOTP window required (403 `needTwoFactor` when
+expired), audit-logged as `mcp_key.reveal` (the plain key is never
+written to the log). A key created before reveal support answers
+400 `revealUnsupported`, and the row says so: delete it and create
+a new key to reveal. Auth still uses the SHA-256 hash only; the
+cipher is only for reveal.
+
 ## Local test
 
 ```bash
@@ -97,6 +121,109 @@ npm run dev
 # in another terminal, with a key created in Admin > MCP Keys:
 npx @modelcontextprotocol/inspector
 # connect to http://localhost:3000/api/mcp?key=hb_mcp_...
+```
+
+## Blog test — MCP Inspector (Mac, local dev)
+
+`blog_post_create` with rich text, end to end. Needs `npx prisma
+db push` + seed done first, and a Super Admin signed in once (the
+first user to sign in becomes Super Admin; MCP posts are authored
+by them).
+
+```bash
+npm run dev
+# in another terminal, with a key created in Admin > MCP Keys:
+npx @modelcontextprotocol/inspector
+# connect to http://localhost:3000/api/mcp?key=hb_mcp_...
+```
+
+1. In the Inspector, open the **Tools** tab and run
+   `blog_post_create` with the arguments below. Expect
+   `ok: true` and a post card with `status: "DRAFT"` and the slug
+   `boi-kenar-age-ja-dekhben`.
+2. Run `blog_post_publish` with `{ "slug": "boi-kenar-age-ja-dekhben", "publish": true }`.
+   Expect `ok: true` and `status: "PUBLISHED"`.
+3. Run `blog_post_list` with `{ "status": "published", "limit": 10 }`.
+   Expect the post in the list with its slug, titles, excerpt,
+   category, tags and reading time.
+4. Check the site: `/blog/boi-kenar-age-ja-dekhben` shows the
+   heading, bold text, list and link from the Tiptap document.
+5. Admin > Audit Log shows `blog.create` and `blog.publish`
+   with the key name.
+
+Sample `blog_post_create` arguments (heading, paragraph with
+bold, bullet list, link):
+
+```json
+{
+  "titleBn": "বই কেনার আগে যা দেখবেন",
+  "titleEn": "What to check before buying a used book",
+  "excerpt": "পুরোনো বই কেনার আগে পাতা, দাগ, সংস্করণ আর দাম যাচাই করে নিন।",
+  "category": "গাইড",
+  "tags": ["বই", "গাইড"],
+  "slug": "boi-kenar-age-ja-dekhben",
+  "content": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "heading",
+        "attrs": { "level": 2 },
+        "content": [{ "type": "text", "text": "বই কেনার আগে যা দেখবেন" }]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          { "type": "text", "text": "পুরোনো বই কেনার সময় " },
+          { "type": "text", "marks": [{ "type": "bold" }], "text": "পাতা উল্টে দেখুন" },
+          { "type": "text", "text": ", দাগ আছে কি না দেখুন।" }
+        ]
+      },
+      {
+        "type": "bulletList",
+        "content": [
+          {
+            "type": "listItem",
+            "content": [
+              { "type": "paragraph", "content": [{ "type": "text", "text": "প্রথমে দাম যাচাই করুন" }] }
+            ]
+          },
+          {
+            "type": "listItem",
+            "content": [
+              { "type": "paragraph", "content": [{ "type": "text", "text": "তারপর সংস্করণ মিলিয়ে নিন" }] }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          { "type": "text", "text": "বিস্তারিত পড়ুন " },
+          {
+            "type": "text",
+            "marks": [{ "type": "link", "attrs": { "href": "https://hatbodol.example/safety" } }],
+            "text": "নিরাপত্তা নির্দেশিকায়"
+          },
+          { "type": "text", "text": "।" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### In-memory smoke test (no DB needed)
+
+`scripts/mcp-blog-smoke.mts` runs the same tools over an
+in-memory transport and checks the wiring: all 8 tools
+registered, `blog_post_create` accepts the Tiptap JSON, an
+invalid doc fails at validation, and a valid rich-text doc
+passes validation and fails only at the DB call when no DB
+exists. With a live DB it really creates, publishes and lists
+the post. Run:
+
+```bash
+ENCRYPTION_KEY=$(openssl rand -hex 32) npx tsx scripts/mcp-blog-smoke.mts
 ```
 
 ## Blog notes
@@ -117,5 +244,7 @@ post needs an author and an MCP key is not a user.
 - `src/lib/location-admin.ts` — shared location service
 - `src/lib/blog.ts` — blog helpers (slug, Tiptap validation, cards)
 - `src/app/api/admin/mcp-keys/route.ts` and `[id]/route.ts` — key management API
+- `src/app/api/admin/mcp-keys/[id]/reveal/route.ts` — key reveal API (Super Admin + TOTP, audit-logged)
 - `src/app/admin/mcp-keys/` — admin UI (Super Admin only)
-- `prisma/schema.prisma` — `McpApiKey` and `BlogPost` models
+- `scripts/mcp-blog-smoke.mts` — in-memory MCP blog smoke test
+- `prisma/schema.prisma` — `McpApiKey` (incl. `keyCipher`) and `BlogPost` models

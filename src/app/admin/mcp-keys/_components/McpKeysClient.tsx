@@ -1,6 +1,7 @@
 // HatBodol — admin MCP Keys page. Super Admin only.
-// Lists keys, creates a new one (plain key shown once), toggles
-// and revokes. The endpoint is /api/mcp; clients authenticate
+// Lists keys, creates a new one (plain key shown once, and later
+// re-viewable with the Reveal button when the key has a cipher),
+// toggles and revokes. The endpoint is /api/mcp; clients authenticate
 // with ?key= or Authorization: Bearer.
 
 "use client";
@@ -19,6 +20,7 @@ interface McpKey {
   id: string;
   name: string;
   keyPrefix: string;
+  hasCipher: boolean;
   isEnabled: boolean;
   lastUsedAt: string | null;
   createdAt: string;
@@ -36,6 +38,12 @@ export default function McpKeysClient() {
   // Set when the revoke API answers needTwoFactor: the TOTP modal
   // opens and, after a correct code, retries the same revoke once.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
+  // Same pattern for reveal: the TOTP modal opens and, after a
+  // correct code, retries the same reveal once.
+  const [revealRetry, setRevealRetry] = useState<(() => void) | null>(null);
+  const [revealed, setRevealed] = useState<{ id: string; key: string } | null>(null);
+  const [revealingId, setRevealingId] = useState<string | null>(null);
+  const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
 
   const {
     data: keysData,
@@ -138,6 +146,50 @@ export default function McpKeysClient() {
     }
   };
 
+  const reveal = async (key: McpKey) => {
+    setRevealingId(key.id);
+    try {
+      const res = await fetch(`/api/admin/mcp-keys/${key.id}/reveal`, {
+        method: "POST",
+      });
+      if (await responseNeedsTotp(res)) {
+        setRevealRetry(() => () => void reveal(key));
+        return;
+      }
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          revealUnsupported?: boolean;
+        } | null;
+        setToast(
+          data?.revealUnsupported
+            ? x(
+                "এই key reveal করা যাবে না। মুছে নতুন key তৈরি করুন।",
+                "This key cannot be revealed. Delete it and create a new key.",
+              )
+            : x("Key দেখা যায়নি।", "Could not show the key."),
+        );
+        return;
+      }
+      const data = (await res.json()) as { key: string };
+      setRevealed({ id: key.id, key: data.key });
+    } catch {
+      setToast(x("Key দেখা যায়নি।", "Could not show the key."));
+    } finally {
+      setRevealingId(null);
+    }
+  };
+
+  const copyRevealed = async () => {
+    if (!revealed) return;
+    try {
+      await navigator.clipboard.writeText(revealed.key);
+      setCopiedKeyId(revealed.id);
+      setTimeout(() => setCopiedKeyId(null), 2000);
+    } catch {
+      /* clipboard unavailable, the key is still visible */
+    }
+  };
+
   const copyKey = async () => {
     if (!newKey) return;
     try {
@@ -212,10 +264,10 @@ export default function McpKeysClient() {
                 {copied ? x("কপি হয়েছে", "Copied") : x("কপি", "Copy")}
               </Btn>
             </div>
-            <p className="text-[13px] text-bad">
+            <p className="text-[13px] text-muted">
               {x(
-                "এই key আর কখনো দেখানো হবে না। এখনই কপি করে নিরাপদ জায়গায় রাখুন।",
-                "This key will never be shown again. Copy it now and store it safely.",
+                "এখনই কপি করে নিরাপদ জায়গায় রাখুন। পরে দরকার হলে Reveal বোতাম দিয়ে আবার দেখা যাবে।",
+                "Copy it now and store it safely. You can view it again later with the Reveal button.",
               )}
             </p>
           </div>
@@ -234,36 +286,80 @@ export default function McpKeysClient() {
             {keys.map((k) => (
               <li
                 key={k.id}
-                className="flex items-center gap-2 min-h-12 px-3 border-b border-dashed border-line last:border-0 flex-wrap"
+                className="px-3 py-2 border-b border-dashed border-line last:border-0"
               >
-                <Icon n="KeyRound" s={16} c="text-muted shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className={`text-[14px] font-medium truncate ${k.isEnabled ? "" : "text-muted"}`}>
-                    {k.name}
+                <div className="flex items-center gap-2 min-h-12 flex-wrap">
+                  <Icon n="KeyRound" s={16} c="text-muted shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-[14px] font-medium truncate ${k.isEnabled ? "" : "text-muted"}`}>
+                      {k.name}
+                    </div>
+                    <div className="text-[12px] text-muted truncate">
+                      {k.keyPrefix}… ·{" "}
+                      {k.lastUsedAt
+                        ? `${x("শেষ ব্যবহার", "Last used")}: ${new Date(k.lastUsedAt).toLocaleDateString()}`
+                        : x("কখনো ব্যবহার হয়নি", "Never used")}
+                    </div>
                   </div>
-                  <div className="text-[12px] text-muted truncate">
-                    {k.keyPrefix}… ·{" "}
-                    {k.lastUsedAt
-                      ? `${x("শেষ ব্যবহার", "Last used")}: ${new Date(k.lastUsedAt).toLocaleDateString()}`
-                      : x("কখনো ব্যবহার হয়নি", "Never used")}
-                  </div>
+                  {k.hasCipher ? (
+                    <button
+                      type="button"
+                      onClick={() => void reveal(k)}
+                      aria-label={x("Key দেখুন", "Reveal key")}
+                      title={x("Key দেখুন", "Reveal key")}
+                      className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+                    >
+                      <Icon n="Eye" s={16} c="text-muted" />
+                    </button>
+                  ) : (
+                    <span className="text-[12px] text-muted max-w-52 text-right">
+                      {x(
+                        "reveal চালুর আগে তৈরি, তাই দেখা যাবে না। মুছে নতুন key তৈরি করুন।",
+                        "Created before reveal support, so it cannot be shown. Delete it and create a new key.",
+                      )}
+                    </span>
+                  )}
+                  <Switch on={k.isEnabled} onChange={() => void toggle(k)} />
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(k)}
+                    aria-label={x("মুছে ফেলুন", "Delete")}
+                    className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+                  >
+                    <Icon n="Trash2" s={16} c="text-bad" />
+                  </button>
                 </div>
-                <Switch on={k.isEnabled} onChange={() => void toggle(k)} />
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(k)}
-                  aria-label={x("মুছে ফেলুন", "Delete")}
-                  className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-                >
-                  <Icon n="Trash2" s={16} c="text-bad" />
-                </button>
+                {revealingId === k.id && (
+                  <p className="text-[13px] text-muted mt-1">
+                    {x("যাচাই হচ্ছে…", "Verifying…")}
+                  </p>
+                )}
+                {revealed?.id === k.id && (
+                  <div className="flex items-center gap-2 mt-2">
+                    <code className="flex-1 min-w-0 break-all bg-surface2 rounded-[6px] px-3 py-2 text-[13px]">
+                      {revealed.key}
+                    </code>
+                    <Btn size="sm" v="secondary" icon="Copy" onClick={() => void copyRevealed()}>
+                      {copiedKeyId === k.id ? x("কপি হয়েছে", "Copied") : x("কপি", "Copy")}
+                    </Btn>
+                    <button
+                      type="button"
+                      onClick={() => setRevealed(null)}
+                      aria-label={x("লুকান", "Hide")}
+                      title={x("লুকান", "Hide")}
+                      className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+                    >
+                      <Icon n="EyeOff" s={16} c="text-muted" />
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
         )}
       </Card>
 
-      {confirmDelete && !totpRetry && (
+      {confirmDelete && !totpRetry && !revealRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
@@ -292,13 +388,22 @@ export default function McpKeysClient() {
         </div>
       )}
 
-      {totpRetry && (
+      {(totpRetry || revealRetry) && (
         <TotpConfirmModal
-          onClose={() => setTotpRetry(null)}
-          onVerified={() => {
-            const retry = totpRetry;
+          title={
+            revealRetry
+              ? x("Key দেখার আগে যাচাই করুন", "Verify before revealing the key")
+              : undefined
+          }
+          onClose={() => {
             setTotpRetry(null);
-            retry();
+            setRevealRetry(null);
+          }}
+          onVerified={() => {
+            const retry = totpRetry ?? revealRetry;
+            setTotpRetry(null);
+            setRevealRetry(null);
+            retry?.();
           }}
         />
       )}

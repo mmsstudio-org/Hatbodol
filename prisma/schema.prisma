@@ -632,6 +632,7 @@ model McpApiKey {
   id          String    @id @default(cuid())
   name        String
   keyHash     String    @unique
+  keyCipher   String? // plain key encrypted with ENCRYPTION_KEY (Step 5 reveal); keys created before this have none and can never be revealed
   keyPrefix   String // first 12 chars of the plain key, shown in the list
   createdById String?
   createdBy   User?     @relation("McpKeyCreator", fields: [createdById], references: [id], onDelete: SetNull)

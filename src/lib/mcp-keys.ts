@@ -1,18 +1,34 @@
 // HatBodol — MCP API keys.
 // Only a Super Admin creates keys (Admin > MCP Keys). The plain key
-// is shown once at creation and never stored; only its SHA-256 hash
-// lives in the database. Clients send the key either in the URL
+// is shown once at creation; its SHA-256 hash is used for auth and
+// the plain key is also stored encrypted (ENCRYPTION_KEY) so a Super
+// Admin can re-view it later via the reveal endpoint (Step 5).
+// Keys created before the cipher field existed have no cipher and
+// can never be revealed; they must be rotated (delete + create).
+// Clients send the key either in the URL
 // (/api/mcp?key=hb_mcp_...) or in the Authorization header
 // (Bearer hb_mcp_...).
 
 import { randomBytes, createHash } from "node:crypto";
 import db from "@/lib/db";
+import { decryptSecret, encryptSecret } from "@/lib/encryption";
 
 export const MCP_KEY_PREFIX = "hb_mcp_";
 
-export function generateMcpKey(): { plain: string; hash: string; prefix: string } {
+export function generateMcpKey(): { plain: string; hash: string; cipher: string; prefix: string } {
   const plain = `${MCP_KEY_PREFIX}${randomBytes(24).toString("hex")}`;
-  return { plain, hash: hashMcpKey(plain), prefix: plain.slice(0, 12) };
+  return { plain, hash: hashMcpKey(plain), cipher: encryptSecret(plain), prefix: plain.slice(0, 12) };
+}
+
+/** Decrypt a stored key cipher back to the plain key (reveal only).
+ *  Returns null when the cipher is missing or cannot be decrypted. */
+export function decryptMcpKey(cipher: string | null | undefined): string | null {
+  if (!cipher) return null;
+  try {
+    return decryptSecret(cipher);
+  } catch {
+    return null;
+  }
 }
 
 export function hashMcpKey(plain: string): string {

@@ -30,12 +30,15 @@ export async function responseNeedsTotp(res: Response): Promise<boolean> {
 export default function TotpConfirmModal({
   onClose,
   onVerified,
+  title,
 }: {
   /** Close without retrying (the caller's confirm state stays, so
    *  the user can cancel or try the delete again). */
   onClose: () => void;
   /** Called after a correct code; the caller retries its request. */
   onVerified: () => void;
+  /** Optional title override; defaults to the delete wording. */
+  title?: string;
 }) {
   const x = useT2();
   return (
@@ -48,10 +51,10 @@ export default function TotpConfirmModal({
       />
       <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
         <TotpChallenge
-          title={x(
-            "মুছে ফেলার আগে যাচাই করুন",
-            "Verify before deleting",
-          )}
+          title={
+            title ??
+            x("মুছে ফেলার আগে যাচাই করুন", "Verify before deleting")
+          }
           onSuccess={onVerified}
         />
         <Btn v="secondary" onClick={onClose}>
