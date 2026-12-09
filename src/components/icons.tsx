@@ -121,6 +121,17 @@ import {
   Wifi,
   WifiOff,
   X,
+  Bold,
+  Heading2,
+  Heading3,
+  Italic,
+  Link2,
+  ListOrdered,
+  Minus,
+  Redo2,
+  Strikethrough,
+  Undo2,
+  Upload,
   type LucideIcon,
 } from "lucide-react";
 
@@ -245,6 +256,17 @@ const ICONS: Record<string, LucideIcon> = {
   Wifi,
   WifiOff,
   X,
+  Bold,
+  Heading2,
+  Heading3,
+  Italic,
+  Link2,
+  ListOrdered,
+  Minus,
+  Redo2,
+  Strikethrough,
+  Undo2,
+  Upload,
 };
 
 export function Icon({

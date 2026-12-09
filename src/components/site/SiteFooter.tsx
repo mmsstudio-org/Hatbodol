@@ -40,6 +40,7 @@ export default function SiteFooter() {
         { href: "/#how", label: ["কীভাবে কাজ করে", "How it works"] },
         { href: "/#safety", label: ["নিরাপত্তা", "Safety"] },
         { href: "/support", label: ["সহায়তা করুন", "Support us"] },
+        { href: "/blog", label: ["ব্লগ", "Blog"] },
         { href: "/privacy", label: ["গোপনীয়তা নীতি", "Privacy Policy"] },
         { href: "/terms", label: ["শর্তাবলি", "Terms & Conditions"] },
       ],

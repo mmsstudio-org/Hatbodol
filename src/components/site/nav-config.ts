@@ -5,6 +5,7 @@ export type Bi = [string, string];
 export const NAV: { href: string; icon: string; label: Bi; module?: string }[] = [
   { href: "/", icon: "House", label: ["হোম", "Home"] },
   { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
+  { href: "/blog", icon: "Newspaper", label: ["ব্লগ", "Blog"] },
   { href: "/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], module: "new_books" },
   { href: "/mess-seats", icon: "BedDouble", label: ["মেস সিট", "Mess Seats"], module: "mess_seats" },
   { href: "/household", icon: "Armchair", label: ["গৃহস্থালি", "Household"], module: "household_items" },

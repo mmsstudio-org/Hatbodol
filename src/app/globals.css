@@ -95,6 +95,104 @@
   background-size: 100% 32px;
 }
 
+/* Blog article + Tiptap editor body: plain Tiptap/ProseMirror output
+ * (h2/h3, lists, quotes, links, images) styled in the design system.
+ * Used by the admin editor and the public article page. */
+.blog-article {
+  line-height: 1.8;
+  font-size: 16px;
+}
+.blog-article > *:first-child {
+  margin-top: 0;
+}
+.blog-article p {
+  margin: 0 0 1rem;
+}
+.blog-article h2 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.4;
+  margin: 1.75rem 0 0.75rem;
+}
+.blog-article h3 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 1.5rem 0 0.5rem;
+}
+.blog-article ul,
+.blog-article ol {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+}
+.blog-article ul {
+  list-style: disc;
+}
+.blog-article ol {
+  list-style: decimal;
+}
+.blog-article li {
+  margin-bottom: 0.35rem;
+}
+.blog-article blockquote {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 0 8px 8px 0;
+  color: var(--text-muted);
+}
+.blog-article a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.blog-article img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 0.5rem 0 1rem;
+  border: 1px solid var(--border);
+}
+.blog-article hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.5rem 0;
+}
+.blog-article code {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.9em;
+}
+.blog-article pre {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 0 0 1rem;
+}
+.blog-article pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.blog-article .ProseMirror {
+  outline: none;
+  min-height: 320px;
+}
+.blog-article .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
 /*
  * One shared page container used by every shell (nav, main, footer) so that
  * horizontal edges line up across the whole app. It grows with the viewport

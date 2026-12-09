@@ -137,11 +137,40 @@ New Books, Mess Seats, Household Items, Mess-leaving Bundle, Giveaway
 - All six module flags stay OFF in the seed. Verified: tsc clean,
   lint clean, build passes (new routes dynamic, new pages present).
 
-## Phase 5: Content and legal
+## Phase 5: Content and legal — DONE (9 Dec 2026, pushed to muse)
 
-- Blog: list + article pages, admin management, rich text editor.
-- Privacy Policy and Terms pages, professionally written in Bangla.
-- Safety and Support pages polished, Bangla first.
+- Blog: BlogPost model (slug unique, titleBn/titleEn, excerpt, Tiptap
+  JSON content, coverImageUrl, category/tags, status DRAFT/PUBLISHED,
+  author relation, publishedAt) + User.blogPosts. Tiptap 3.35.2
+  (react, starter-kit, extension-link, extension-image; tarball
+  install, npm ECONNRESET in VM; package.json + lockfile updated so
+  Mac `npm install` fetches it properly). Admin /admin/blog (list
+  with Draft/Published filter + search + pagination, create/edit in
+  the Tiptap editor, cover upload via POST /api/uploads or Drive
+  link, explicit publish/unpublish only, delete audit-logged;
+  APIs GET/POST /api/admin/blog, GET/PATCH/DELETE
+  /api/admin/blog/[id]). Public /blog (paginated, search, category
+  filter, flat title cover when no cover image) + /blog/[slug]
+  (reading time, author, related posts). Only PUBLISHED posts are
+  public; drafts 404 on the public API. Nav + footer link added.
+- Privacy Policy and Terms rewritten in full professional Bangla
+  (LegalArticle: multi-paragraph sections; Google login data, phone
+  numbers, listings, proposals; no advance payment; face-to-face
+  deals; user responsibilities; content rules; admin moderation;
+  donations; liability limits; contact via Support page / in-app
+  report). The invented support@hatbodol.app email was removed;
+  no phone number or email is invented anywhere.
+- Safety and Support polished, Bangla first: Safety has meetup
+  rules, no-advance-payment rules, what never to share, warning
+  signs, 999 emergency, how to report (from the listing; phone
+  misuse reason); the fake report modal is gone. Support is now
+  real: GET /api/support-info (monthly cost + verified total this
+  month + bKash number from Site Settings, "not set yet" when
+  empty) and POST /api/donations (TrxID + amount + sender number,
+  PENDING until an admin verifies it); the fake meter numbers and
+  fake TrxID rows are gone.
+- Verified: tsc clean, lint clean, build passes (new routes
+  dynamic, new pages present).
 
 ## Phase 6: Integrations and launch
 

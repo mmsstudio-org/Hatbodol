@@ -20,6 +20,7 @@ export const ADMIN_NAV: {
   { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"] },
   { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"] },
   { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"] },
+  { href: "/admin/blog", icon: "Newspaper", label: ["ব্লগ", "Blog"] },
   { href: "/admin/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"] },
   { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"] },
   { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"] },

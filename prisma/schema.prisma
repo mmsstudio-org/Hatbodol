@@ -133,6 +133,11 @@ enum ModuleScope {
   SELECTED_AREAS
 }
 
+enum BlogStatus {
+  DRAFT
+  PUBLISHED
+}
+
 // ---------------------------------------------------------------------------
 // Auth (NextAuth / Auth.js v5 Prisma Adapter tables)
 // ---------------------------------------------------------------------------
@@ -185,6 +190,7 @@ model User {
   auditLogs     AuditLog[]
   waitlists     Waitlist[]
   settingsUpdated SiteSetting[] @relation("SettingsUpdatedBy")
+  blogPosts     BlogPost[]  @relation("AuthorBlogPosts")
 
   @@index([role])
   @@index([email])
@@ -628,6 +634,36 @@ model McpApiKey {
   updatedAt   DateTime  @updatedAt
 
   @@index([createdById])
+}
+
+// ---------------------------------------------------------------------------
+// Blog (Phase 5). Admin-only writing; readers need no login. `content`
+// stores the Tiptap JSON document (not raw HTML), so rendering is
+// controlled and XSS-safe. Cover image is a URL from POST /api/uploads
+// or a Google Drive link. Posts are never auto-published: an admin
+// publishes explicitly, which sets publishedAt.
+// ---------------------------------------------------------------------------
+
+model BlogPost {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  titleBn     String
+  titleEn     String?
+  excerpt     String     @db.Text
+  content     Json // Tiptap JSON document
+  coverImageUrl String?
+  category    String // free text, e.g. "নিরাপত্তা" / "গাইড"
+  tags        String[]   @default([])
+  status      BlogStatus @default(DRAFT)
+  authorId    String
+  author      User       @relation("AuthorBlogPosts", fields: [authorId], references: [id])
+  publishedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([category, status])
+  @@index([authorId])
 }
 
 // ---------------------------------------------------------------------------

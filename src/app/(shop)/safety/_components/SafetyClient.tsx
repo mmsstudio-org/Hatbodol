@@ -1,122 +1,175 @@
 "use client";
 
-import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
-import { Banner, Btn, Icon, Modal, P } from "@/components/ui";
+import { Banner, Icon, LinkBtn } from "@/components/ui";
 
 export default function SafetyClient() {
   const x = useT2();
-  const [report, setReport] = useState(false);
-  const tips: [string, string][] = [
-    ["জনসমাগমের জায়গায় দেখা করুন", "Meet in public places"],
-    ["বই দেখে নগদে দিন, অগ্রিম নয়", "Inspect and pay cash, never advance"],
-    [
-      "সন্দেহ হলে বন্ধুকে জানান, ৯৯৯-এ কল করুন",
-      "If unsure, tell a friend or call 999",
-    ],
+
+  const sections: {
+    icon: string;
+    title: [string, string];
+    points: [string, string][];
+  }[] = [
+    {
+      icon: "MapPin",
+      title: ["দেখা করার নিয়ম", "Meeting rules"],
+      points: [
+        [
+          "জনসমাগমের জায়গায়, দিনের বেলায় দেখা করুন। যেমন: টাউন হল, গাঙ্গিনারপাড়ের ব্যস্ত এলাকা, বা ক্যাম্পাসের ভেতরে খোলা জায়গা।",
+          "Meet in a busy public place, during the day, such as Town Hall, a crowded area, or an open spot on campus.",
+        ],
+        [
+          "সম্ভব হলে বন্ধুকে সঙ্গে নিন, অথবা কোথায় যাচ্ছেন, কার সঙ্গে দেখা করছেন, তা কাউকে জানিয়ে যান।",
+          "Bring a friend if you can, or tell someone where you are going and who you are meeting.",
+        ],
+        [
+          "কারো বাড়ি বা মেসে প্রথম দেখা করতে যাবেন না। মেস সিট দেখতে গেলে সঙ্গে কাউকে নিন।",
+          "Never go to someone's home or mess for a first meeting. Take someone along when visiting a mess seat.",
+        ],
+      ],
+    },
+    {
+      icon: "HandCoins",
+      title: ["টাকা দেওয়ার নিয়ম", "Payment rules"],
+      points: [
+        [
+          "জিনিস হাতে দেখে, যাচাই করে, তারপর সামনাসামনি নগদে টাকা দিন।",
+          "Inspect the item in person first, then pay in cash, face to face.",
+        ],
+        [
+          "কোনো অগ্রিম পেমেন্ট নয়। বিকাশ, ব্যাংক বা অন্য কোনো মাধ্যমে আগাম টাকা চাইলে সেটাই প্রতারণার লক্ষণ।",
+          "Never pay in advance. Anyone asking for money early by bKash, bank or any other channel is a red flag.",
+        ],
+        [
+          "বইয়ের পাতা, সংস্করণ ও অবস্থা দেখে নিন। দাম নিয়ে সন্দেহ হলে অন্য বিজ্ঞাপনের সঙ্গে তুলনা করুন।",
+          "Check the book's pages, edition and condition. If the price looks odd, compare it with other listings.",
+        ],
+      ],
+    },
+    {
+      icon: "EyeOff",
+      title: ["যা শেয়ার করবেন না", "What not to share"],
+      points: [
+        [
+          "বিজ্ঞাপনের বিবরণে ফোন নম্বর, ঠিকানা বা সামাজিক যোগাযোগের আইডি দেবেন না। যোগাযোগ হয় শুধু সাইটের প্রস্তাবের মাধ্যমে।",
+          "Do not put phone numbers, addresses or social media IDs in a listing description. Contact happens only through proposals on the site.",
+        ],
+        [
+          "কাউকে ওটিপি, পাসওয়ার্ড বা বিকাশের পিন কখনো দেবেন না। হাতবদলের প্রশাসক কখনো এসব চান না।",
+          "Never share OTPs, passwords or bKash PINs with anyone. A HatBodol admin never asks for these.",
+        ],
+        [
+          "মেস সিটের ক্ষেত্রে সঠিক ঠিকানা তখনই জানাবেন, যখন মালিক প্রস্তাব গ্রহণ করবেন।",
+          "For mess seats, share the exact address only after the owner accepts your proposal.",
+        ],
+      ],
+    },
+    {
+      icon: "TriangleAlert",
+      title: ["সন্দেহজনক লক্ষণ", "Warning signs"],
+      points: [
+        [
+          "দাম অস্বাভাবিক কম, তাড়াহুড়ো করে টাকা চাওয়া, জনসমাগমের জায়গায় দেখা করতে না চাওয়া, বা বারবার অগ্রিম পেমেন্টের চাপ দেওয়া।",
+          "A price that looks too low, rushing you to pay, refusing to meet in public, or repeated pressure to pay in advance.",
+        ],
+        [
+          "এমন কিছু দেখলে লেনদেন বাতিল করুন এবং বিজ্ঞাপনটি রিপোর্ট করুন।",
+          "If you see any of these, cancel the deal and report the listing.",
+        ],
+      ],
+    },
+    {
+      icon: "Siren",
+      title: ["জরুরি অবস্থায় কী করবেন", "In an emergency"],
+      points: [
+        [
+          "বিপদে পড়লে বা হুমকি পেলে সঙ্গে সঙ্গে ৯৯৯ নম্বরে কল করুন।",
+          "If you are in danger or threatened, call 999 immediately.",
+        ],
+        [
+          "প্রমাণ রাখুন: কথোপকথন ও লেনদেনের স্ক্রিনশট সংরক্ষণ করুন, রিপোর্ট করার সময় তা কাজে লাগবে।",
+          "Keep evidence: save screenshots of the conversation and the deal; they help when you report.",
+        ],
+      ],
+    },
+    {
+      icon: "Flag",
+      title: ["রিপোর্ট কীভাবে করবেন", "How to report"],
+      points: [
+        [
+          "সংশ্লিষ্ট বিজ্ঞাপনটি খুলে রিপোর্ট বোতামে ক্লিক করুন, কারণ লিখুন, আর বিস্তারিত জানান। রিপোর্ট শুধু প্রশাসক দেখেন।",
+          "Open the listing, tap the Report button, choose a reason and add details. Only an admin sees your report.",
+        ],
+        [
+          "কেউ আপনার ফোন নম্বর অপব্যবহার করলে রিপোর্টের কারণে 'ফোন নম্বরের অপব্যবহার' বেছে নিন; প্রশাসক নম্বরটি খুলে দিতে পারেন।",
+          "If someone misuses your phone number, choose the phone misuse reason; an admin can unbind the number.",
+        ],
+        [
+          "প্রতিটি রিপোর্ট যাচাই করা হয়। নিয়ম ভঙ্গ প্রমাণিত হলে বিজ্ঞাপন লুকানো, অ্যাকাউন্ট বন্ধ বা অন্য ব্যবস্থা নেওয়া হয়।",
+          "Every report is checked. If a rule was broken, the listing may be hidden or the account suspended.",
+        ],
+      ],
+    },
   ];
+
   return (
     <div className="container py-4 md:py-6">
-      <div className="max-w-[680px] grid gap-4">
-      <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
-        {x("নিরাপত্তা নির্দেশিকা", "Safety Guide")}
-      </h1>
-
-      <Banner t="ok" title={x("নিরাপদ লেনদেন", "Safe dealing")}>
-        {x(
-          "হাতবদল শুধু যোগাযোগ করিয়ে দেয়; লেনদেনের দায় আপনার।",
-          "HatBodol only connects people; the deal is your responsibility.",
-        )}
-      </Banner>
-
-      {tips.map((t, i) => (
-        <div
-          key={t[0]}
-          className="bg-surface border border-line rounded-lg p-4 flex gap-3 items-start"
-        >
-          <span className="font-serif font-bold text-accent text-[20px]">
-            <P v={i + 1} />
-          </span>
-          <span>{x(t[0], t[1])}</span>
-        </div>
-      ))}
-
-      <div className="bg-surface border border-line rounded-lg p-4">
-        <b>{x("শর্তাবলি", "Terms")}</b>
-        <ul className="list-disc ml-5 text-[14px] mt-1">
-          <li>{x("শুধু নিজের বই বিক্রি করুন", "Sell only your own books")}</li>
-          <li>{x("ভুয়া বা নকল বই নিষিদ্ধ", "No fake or pirated books")}</li>
-          <li>
+      <div className="grid gap-4">
+        <div>
+          <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
+            {x("নিরাপত্তা নির্দেশিকা", "Safety Guide")}
+          </h1>
+          <p className="text-[14px] text-muted mt-1">
             {x(
-              "বর্ণনায় ফোন নম্বর বা ঠিকানা দেবেন না",
-              "Do not put phone numbers or addresses in descriptions",
+              "হাতবদলে লেনদেন হয় সামনাসামনি। নিচের নিয়মগুলো মানলে আপনার লেনদেন নিরাপদ থাকবে।",
+              "Deals on HatBodol happen face to face. Following these rules keeps your deal safe.",
             )}
-          </li>
-        </ul>
-      </div>
+          </p>
+        </div>
 
-      <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
-        <b>{x("সাহায্য দরকার?", "Need help?")}</b>
-        <p className="text-[14px] text-muted">
+        <Banner t="ok" title={x("নিরাপদ লেনদেন", "Safe dealing")}>
           {x(
-            "যেকোনো বিজ্ঞাপনে সমস্যা দেখলে আমাদের জানান।",
-            "Let us know if you spot a problem in any listing.",
+            "হাতবদল শুধু যোগাযোগ করিয়ে দেয়; লেনদেনের দায় আপনার। কোনো অগ্রিম পেমেন্ট নয়, জিনিস দেখে নগদে দিন।",
+            "HatBodol only connects people; the deal is your responsibility. No advance payment: inspect the item and pay in cash.",
           )}
-        </p>
-        <Btn
-          v="secondary"
-          icon="Flag"
-          onClick={() => setReport(true)}
-        >
-          {x("রিপোর্ট করুন", "Report")}
-        </Btn>
-      </div>
+        </Banner>
 
-      {report && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
-          <button
-            type="button"
-            aria-label={x("বন্ধ", "Close")}
-            onClick={() => setReport(false)}
-            className="absolute inset-0 bg-ink/45"
-          />
-          <div className="relative w-full max-w-md">
-            <Modal
-              title={x("বিজ্ঞাপন রিপোর্ট করুন", "Report listing")}
-              foot={
-                <>
-                  <Btn v="ghost" onClick={() => setReport(false)}>
-                    {x("বাতিল", "Cancel")}
-                  </Btn>
-                  <Btn v="danger" onClick={() => setReport(false)}>
-                    {x("রিপোর্ট", "Report")}
-                  </Btn>
-                </>
-              }
-            >
-              {[
-                x("দাম সন্দেহজনক", "Suspicious price"),
-                x("ফোন/ঠিকানা আছে", "Phone/address present"),
-                x("নকল বই", "Fake book"),
-                x("নিরাপত্তা সমস্যা", "Safety issue"),
-              ].map((r, i) => (
-                <label key={r} className="flex gap-2 items-center min-h-9">
-                  <span
-                    className={`w-5 h-5 rounded-full border ${
-                      i === 0 ? "border-accent border-[6px]" : "border-muted"
-                    }`}
-                  />
-                  {r}
-                </label>
+        {sections.map((s) => (
+          <section
+            key={s.title[1]}
+            className="bg-surface border border-line rounded-lg p-4 grid gap-2"
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              <Icon n={s.icon} s={18} c="text-accent" />
+              {x(s.title[0], s.title[1])}
+            </div>
+            <ul className="list-disc ml-5 text-[14px] leading-relaxed grid gap-1.5 text-muted">
+              {s.points.map((p) => (
+                <li key={p[1]}>{x(p[0], p[1])}</li>
               ))}
-            </Modal>
+            </ul>
+          </section>
+        ))}
+
+        <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
+          <b>{x("সন্দেহজনক বিজ্ঞাপন দেখেছেন?", "Spotted a suspicious listing?")}</b>
+          <p className="text-[14px] text-muted">
+            {x(
+              "বিজ্ঞাপনটি খুলে রিপোর্ট বোতাম ব্যবহার করুন। রিপোর্ট করতে লগইন লাগে।",
+              "Open the listing and use the Report button. You need to be signed in to report.",
+            )}
+          </p>
+          <div>
+            <LinkBtn href="/listings" v="secondary" icon="Flag">
+              {x("বিজ্ঞাপন দেখুন", "Browse listings")}
+            </LinkBtn>
           </div>
         </div>
-      )}
 
-      <div className="flex justify-center">
-        <Icon n="ShieldCheck" s={28} c="text-accent" />
-      </div>
+        <div className="flex justify-center">
+          <Icon n="ShieldCheck" s={28} c="text-accent" />
+        </div>
       </div>
     </div>
   );
