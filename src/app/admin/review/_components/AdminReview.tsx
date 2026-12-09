@@ -9,6 +9,9 @@ import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Badge, Btn, Icon, Modal, Pagination, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 import ReviewCard from "./ReviewCard";
 
 export interface QueueItem {
@@ -48,6 +51,10 @@ export default function AdminReview() {
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
+  // Set when the reject API answers needTwoFactor: the TOTP modal
+  // opens and, after a correct code, retries the same reject once.
+  // The reason the admin typed stays untouched while it is open.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -118,7 +125,11 @@ export default function AdminReview() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "reject", reason: rejectReason }),
     })
-      .then((res) => {
+      .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => void doReject());
+          return;
+        }
         if (!res.ok) throw new Error("reject failed");
         setToast(x("প্রত্যাখ্যান করা হয়েছে", "Rejected"));
         setRejectId(null);
@@ -219,7 +230,7 @@ export default function AdminReview() {
         </>
       )}
 
-      {rejectId && (
+      {rejectId && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
@@ -255,6 +266,17 @@ export default function AdminReview() {
             </Modal>
           </div>
         </div>
+      )}
+
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
       )}
 
       {toast && (

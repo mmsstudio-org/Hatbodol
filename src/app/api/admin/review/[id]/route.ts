@@ -5,6 +5,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { requireTotpWindow } from "@/lib/totp";
 
 export async function PATCH(
   request: Request,
@@ -34,6 +35,17 @@ export async function PATCH(
   });
   if (!listing) {
     return Response.json({ error: "listing not found" }, { status: 404 });
+  }
+  // Reject kills the seller's post, so it needs the 2FA window
+  // (Batch 2 Step 3). Approve stays ungated.
+  if (action === "reject") {
+    const totp = await requireTotpWindow(gate.session.user.id);
+    if (!totp.ok) {
+      return Response.json(
+        { error: "TOTP verification required", needTwoFactor: true },
+        { status: 403 },
+      );
+    }
   }
   if ((listing as { status: string }).status !== "REVIEW") {
     return Response.json(

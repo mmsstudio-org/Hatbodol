@@ -4,6 +4,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { requireTotpWindow } from "@/lib/totp";
 
 function err(message: string, status: number) {
   return Response.json({ error: message }, { status });
@@ -79,6 +80,13 @@ export async function DELETE(
 ) {
   const gate = await adminSession();
   if (!gate.ok) return gate.response;
+  const totp = await requireTotpWindow(gate.session.user.id);
+  if (!totp.ok) {
+    return Response.json(
+      { error: "TOTP verification required", needTwoFactor: true },
+      { status: 403 },
+    );
+  }
   const { id } = await params;
   try {
     const removed = await db.newBook.delete({ where: { id } });

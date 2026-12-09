@@ -6,6 +6,7 @@
 
 import { currentRole, currentUser } from "@/auth";
 import { markPhoneVerified, removeUserPhone } from "@/lib/phone";
+import { requireTotpWindow } from "@/lib/totp";
 
 export async function PATCH(
   request: Request,
@@ -54,6 +55,13 @@ export async function DELETE(
   const admin = await currentUser();
   if (!admin?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const totp = await requireTotpWindow(admin.id);
+  if (!totp.ok) {
+    return Response.json(
+      { error: "TOTP verification required", needTwoFactor: true },
+      { status: 403 },
+    );
   }
   const { id } = await params;
   try {

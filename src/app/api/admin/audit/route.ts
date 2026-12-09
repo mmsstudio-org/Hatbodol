@@ -11,6 +11,7 @@
 
 import { currentRole, currentUser } from "@/auth";
 import db from "@/lib/db";
+import { requireTotpWindow } from "@/lib/totp";
 
 const PER_PAGE = 20;
 
@@ -105,6 +106,14 @@ export async function DELETE(request: Request) {
   if (role !== "SUPER_ADMIN") {
     return Response.json({ error: "Super Admin only" }, { status: 403 });
   }
+  const user = await currentUser();
+  const totp = await requireTotpWindow(user?.id ?? "");
+  if (!totp.ok) {
+    return Response.json(
+      { error: "TOTP verification required", needTwoFactor: true },
+      { status: 403 },
+    );
+  }
   const { searchParams } = new URL(request.url);
   const olderThanDays = Number(searchParams.get("olderThanDays") ?? "");
   if (![7, 15, 30, 60].includes(olderThanDays)) {
@@ -117,7 +126,6 @@ export async function DELETE(request: Request) {
   const result = await db.auditLog.deleteMany({
     where: { createdAt: { lt: cutoff } },
   });
-  const user = await currentUser();
   await db.auditLog.create({
     data: {
       actorId: user?.id ?? null,

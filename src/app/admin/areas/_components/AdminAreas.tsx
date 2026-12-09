@@ -11,9 +11,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Field, Icon, Pagination, Switch } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 
 interface AreaRow {
   id: string;
@@ -45,6 +49,13 @@ const PER_PAGE = 20;
 
 export default function AdminAreas() {
   const x = useT2();
+  const { data: session } = useSession();
+  // Location delete is Super Admin ONLY (Batch 2 Step 3): the
+  // delete button is hidden for everyone else, and the API
+  // returns 403 for them too.
+  const isSuperAdmin =
+    (session?.user as { role?: string } | undefined)?.role ===
+    "SUPER_ADMIN";
   const [parentId, setParentId] = useState<string | null>(null);
   const [items, setItems] = useState<AreaRow[]>([]);
   const [breadcrumb, setBreadcrumb] = useState<Crumb[]>([]);
@@ -74,6 +85,10 @@ export default function AdminAreas() {
   const [del, setDel] = useState<AreaRow | null>(null);
   const [delForce, setDelForce] = useState(false);
   const [delBusy, setDelBusy] = useState(false);
+  // Set when the delete API answers needTwoFactor: the TOTP modal
+  // opens and, after a correct code, retries this exact delete
+  // once. `del` / `delForce` stay untouched while it is open.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
   // The level a new child gets in the current view. At the root the
   // list shows divisions, so Add creates a DIVISION; inside a
@@ -147,6 +162,10 @@ export default function AdminAreas() {
         `/api/admin/areas/${del.id}${delForce ? "?force=true" : ""}`,
         { method: "DELETE" },
       );
+      if (await responseNeedsTotp(res)) {
+        setTotpRetry(() => () => void submitDelete());
+        return;
+      }
       if (!res.ok) throw new Error("delete failed");
       const data = await res.json();
       setDel(null);
@@ -395,14 +414,16 @@ export default function AdminAreas() {
                   >
                     <Icon n="Pencil" s={16} c="text-muted" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => { setDel(row); setDelForce(false); }}
-                    aria-label={x("মুছে ফেলুন", "Delete")}
-                    className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-                  >
-                    <Icon n="Trash2" s={16} c="text-bad" />
-                  </button>
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => { setDel(row); setDelForce(false); }}
+                      aria-label={x("মুছে ফেলুন", "Delete")}
+                      className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+                    >
+                      <Icon n="Trash2" s={16} c="text-bad" />
+                    </button>
+                  )}
                   <Switch
                     on={row.isEnabled}
                     onChange={() => setConfirm({ row, next: !row.isEnabled, descendants: row.descendantsCount })}
@@ -501,8 +522,10 @@ export default function AdminAreas() {
         </div>
       )}
 
-      {/* Delete modal */}
-      {del && (
+      {/* Delete modal (hidden while the TOTP modal is open; the
+          target row and the force checkbox stay as the user set
+          them, so the retry deletes exactly what was confirmed) */}
+      {del && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
@@ -551,6 +574,20 @@ export default function AdminAreas() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* TOTP check for the delete: after a correct code the same
+          delete (same row, same force choice) runs once. Closing
+          it brings the delete confirm back. */}
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
       )}
 
       {/* Confirmation modal */}

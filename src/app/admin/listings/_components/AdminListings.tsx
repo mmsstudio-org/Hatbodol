@@ -19,6 +19,9 @@ import {
   Toast,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 
 interface AdminListingRow {
   id: string;
@@ -67,6 +70,10 @@ export default function AdminListings() {
   const [confirmDelete, setConfirmDelete] = useState<AdminListingRow | null>(null);
   const [rejectRow, setRejectRow] = useState<AdminListingRow | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  // Set when a delete / reject API answers needTwoFactor: the TOTP
+  // modal opens and, after a correct code, retries the same action
+  // once. Hide / unhide never need it.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,11 +119,16 @@ export default function AdminListings() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, reason }),
     })
-      .then((res) => {
+      .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => act(row, action, reason));
+          return null;
+        }
         if (!res.ok) throw new Error("action failed");
         return res.json();
       })
       .then((d) => {
+        if (!d) return;
         const status = (d as { status: string }).status;
         if (status === "DELETED") {
           setItems((prev) => prev.filter((l) => l.id !== row.id));
@@ -267,7 +279,7 @@ export default function AdminListings() {
         </Badge>
       </div>
 
-      {confirmDelete && (
+      {confirmDelete && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
@@ -305,7 +317,7 @@ export default function AdminListings() {
         </div>
       )}
 
-      {rejectRow && (
+      {rejectRow && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
@@ -343,6 +355,17 @@ export default function AdminListings() {
             </Modal>
           </div>
         </div>
+      )}
+
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
       )}
 
       {toast && (

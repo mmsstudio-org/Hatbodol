@@ -9,6 +9,9 @@ import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Modal, Pagination, Segmented, Toast } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 import ReportCard from "./ReportCard";
 
 export interface ReportItem {
@@ -47,6 +50,10 @@ export default function AdminReports() {
   const [actionNote, setActionNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  // Set when the unbind-phone API answers needTwoFactor: the TOTP
+  // modal opens and, after a correct code, retries the same unbind
+  // once. Hiding a listing never needs it.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
   const statusParam = statusFilter === 0 ? "all" : statusFilter === 1 ? "open" : "resolved";
   const priorityParam = priorityFilter === 0 ? "all" : priorityFilter === 1 ? "URGENT" : "NORMAL";
@@ -128,7 +135,11 @@ export default function AdminReports() {
   const unbindPhone = (id: string) => {
     setBusy(true);
     fetch(`/api/admin/reports/${id}/unbind-phone`, { method: "POST" })
-      .then((res) => {
+      .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => unbindPhone(id));
+          return;
+        }
         if (!res.ok) throw new Error("unbind failed");
         setToast(x("ফোন সরানো হয়েছে", "Phone removed"));
         reload();
@@ -257,6 +268,17 @@ export default function AdminReports() {
             </Modal>
           </div>
         </div>
+      )}
+
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
       )}
 
       {toast && (

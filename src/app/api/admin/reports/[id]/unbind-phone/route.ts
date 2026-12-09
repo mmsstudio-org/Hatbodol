@@ -6,6 +6,7 @@
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { removeUserPhone } from "@/lib/phone";
+import { requireTotpWindow } from "@/lib/totp";
 
 export async function POST(
   _request: Request,
@@ -26,6 +27,15 @@ export async function POST(
     return Response.json(
       { error: "this report has no reported user" },
       { status: 400 },
+    );
+  }
+  // Unbinding a user's phone destroys their data: needs the 2FA
+  // window (Batch 2 Step 3), same as the direct unbind endpoint.
+  const totp = await requireTotpWindow(gate.session.user.id);
+  if (!totp.ok) {
+    return Response.json(
+      { error: "TOTP verification required", needTwoFactor: true },
+      { status: 403 },
     );
   }
   try {

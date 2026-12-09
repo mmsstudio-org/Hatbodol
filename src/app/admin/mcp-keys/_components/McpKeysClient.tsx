@@ -9,6 +9,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Icon, Switch } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 
 interface McpKey {
   id: string;
@@ -31,6 +34,9 @@ export default function McpKeysClient() {
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<McpKey | null>(null);
+  // Set when the revoke API answers needTwoFactor: the TOTP modal
+  // opens and, after a correct code, retries the same revoke once.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -128,6 +134,10 @@ export default function McpKeysClient() {
       const res = await fetch(`/api/admin/mcp-keys/${confirmDelete.id}`, {
         method: "DELETE",
       });
+      if (await responseNeedsTotp(res)) {
+        setTotpRetry(() => () => void remove());
+        return;
+      }
       if (!res.ok) throw new Error("delete failed");
       setKeys((prev) => prev.filter((k) => k.id !== confirmDelete.id));
       setToast(x("Key মুছে ফেলা হয়েছে", "Key deleted"));
@@ -263,7 +273,7 @@ export default function McpKeysClient() {
         )}
       </Card>
 
-      {confirmDelete && (
+      {confirmDelete && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
@@ -290,6 +300,17 @@ export default function McpKeysClient() {
             </div>
           </div>
         </div>
+      )}
+
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
       )}
 
       {toast && (

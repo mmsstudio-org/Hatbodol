@@ -17,6 +17,9 @@ import {
   Toast,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 
 const KINDS: [string, [string, string]][] = [
   ["all", ["সব", "All"]],
@@ -68,6 +71,9 @@ export default function AdminAudit() {
   const [cleanOpen, setCleanOpen] = useState(false);
   const [cleanDays, setCleanDays] = useState("30");
   const [cleaning, setCleaning] = useState(false);
+  // Set when the clean API answers needTwoFactor: the TOTP modal
+  // opens and, after a correct code, retries the same cleanup once.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Loads the current filter/page. setState only happens inside the
@@ -133,6 +139,10 @@ export default function AdminAudit() {
         `/api/admin/audit?olderThanDays=${cleanDays}`,
         { method: "DELETE" },
       );
+      if (await responseNeedsTotp(res)) {
+        setTotpRetry(() => () => void doClean());
+        return;
+      }
       if (!res.ok) {
         setToast(
           x("মুছা যায়নি। আবার চেষ্টা করুন।", "Could not clean. Try again."),
@@ -266,7 +276,7 @@ export default function AdminAudit() {
         )}
       </p>
 
-      {cleanOpen && (
+      {cleanOpen && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
@@ -315,6 +325,17 @@ export default function AdminAudit() {
             </Modal>
           </div>
         </div>
+      )}
+
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
       )}
 
       {toast && (

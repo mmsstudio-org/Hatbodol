@@ -7,6 +7,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { requireTotpWindow } from "@/lib/totp";
 import {
   blogSlug,
   isValidTiptapDoc,
@@ -179,6 +180,13 @@ export async function DELETE(
 ) {
   const gate = await adminSession();
   if (!gate.ok) return gate.response;
+  const totp = await requireTotpWindow(gate.session.user.id);
+  if (!totp.ok) {
+    return Response.json(
+      { error: "TOTP verification required", needTwoFactor: true },
+      { status: 403 },
+    );
+  }
   const { id } = await params;
   const post = await load(id);
   if (!post) return err("post not found", 404);

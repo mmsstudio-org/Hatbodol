@@ -10,6 +10,9 @@ import { useEffect, useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { NEW_BOOK_SECTIONS, type NewBook } from "@/lib/data";
 import { Banner, Icon } from "@/components/ui";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 import AddBookForm, { type BookForm } from "./AddBookForm";
 import InventoryList from "./InventoryList";
 import NewBooksHeader from "./NewBooksHeader";
@@ -57,6 +60,9 @@ export default function AdminNewBooks() {
   const [books, setBooks] = useState<NewBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  // Set when the delete API answers needTwoFactor: the TOTP modal
+  // opens and, after a correct code, retries the same delete once.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
   const [form, setForm] = useState<BookForm>({
     t: "",
@@ -212,7 +218,11 @@ export default function AdminNewBooks() {
 
   const remove = (id: string) => {
     fetch(`/api/admin/new-books/${id}`, { method: "DELETE" })
-      .then((res) => {
+      .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => remove(id));
+          return;
+        }
         if (!res.ok) throw new Error("delete failed");
         setBooks((prev) => prev.filter((b) => b.id !== id));
         setToast(x("বই সরানো হয়েছে", "Book removed"));
@@ -273,6 +283,17 @@ export default function AdminNewBooks() {
           )}
         </Banner>
       </div>
+
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
+      )}
 
       {toast && (
         <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">

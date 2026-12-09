@@ -22,6 +22,9 @@ import {
   Verif,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 import PhoneVerificationToggle from "./PhoneVerificationToggle";
 
 interface AdminUserRow {
@@ -87,6 +90,10 @@ export default function AdminUsers() {
   const [toast, setToast] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  // Set when the phone-remove API answers needTwoFactor: the TOTP
+  // modal opens and, after a correct code, retries the same remove
+  // once. Phone verify (PATCH) never needs it.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [posts, setPosts] = useState<UserPostRow[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
@@ -172,7 +179,11 @@ export default function AdminUsers() {
           }
         : {}),
     })
-      .then((res) => {
+      .then(async (res) => {
+        if (method === "DELETE" && (await responseNeedsTotp(res))) {
+          setTotpRetry(() => () => phoneAction(u, "DELETE"));
+          return;
+        }
         if (!res.ok) throw new Error("phone action failed");
         setToast(
           method === "PATCH"
@@ -418,6 +429,17 @@ export default function AdminUsers() {
           }}
         />
       </div>
+
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
+      )}
 
       {toast && (
         <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">

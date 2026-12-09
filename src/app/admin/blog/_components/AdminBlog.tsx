@@ -10,6 +10,9 @@ import Link from "next/link";
 import { useT2, useLang } from "@/lib/i18n";
 import { Badge, Btn, Chip, Modal, Pagination, Toast } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 import type { ApiBlogCard } from "@/lib/blog";
 
 const PER_PAGE = 10;
@@ -34,6 +37,9 @@ export default function AdminBlog() {
   const [toast, setToast] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiBlogCard | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // Set when the delete API answers needTwoFactor: the TOTP modal
+  // opens and, after a correct code, retries the same delete once.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -117,6 +123,10 @@ export default function AdminBlog() {
       const res = await fetch(`/api/admin/blog/${deleteTarget.id}`, {
         method: "DELETE",
       });
+      if (await responseNeedsTotp(res)) {
+        setTotpRetry(() => () => void doDelete());
+        return;
+      }
       if (!res.ok) throw new Error("delete failed");
       setDeleteTarget(null);
       setToast(x("পোস্টটি মোছা হয়েছে।", "Post deleted."));
@@ -251,7 +261,7 @@ export default function AdminBlog() {
         />
       </div>
 
-      {deleteTarget && (
+      {deleteTarget && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
@@ -280,6 +290,16 @@ export default function AdminBlog() {
             </Modal>
           </div>
         </div>
+      )}
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
       )}
       {toast && (
         <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">

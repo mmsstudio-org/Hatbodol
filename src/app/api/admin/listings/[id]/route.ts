@@ -8,6 +8,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { requireTotpWindow } from "@/lib/totp";
 
 export async function PATCH(
   request: Request,
@@ -33,6 +34,19 @@ export async function PATCH(
   const reason =
     typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
   const actorId = gate.session.user.id;
+
+  // Hard delete and reject are destructive: they need the 2FA
+  // window (Batch 2 Step 3). Hide / unhide are reversible
+  // moderation and stay ungated.
+  if (action === "delete" || action === "reject") {
+    const totp = await requireTotpWindow(actorId);
+    if (!totp.ok) {
+      return Response.json(
+        { error: "TOTP verification required", needTwoFactor: true },
+        { status: 403 },
+      );
+    }
+  }
 
   if (action === "delete") {
     await db.listing.delete({ where: { id } });

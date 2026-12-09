@@ -6,6 +6,7 @@
 
 import { auth, currentRole } from "@/auth";
 import db from "@/lib/db";
+import { requireTotpWindow } from "@/lib/totp";
 
 function isSuperAdmin(role: string | null | undefined) {
   return role === "SUPER_ADMIN";
@@ -55,6 +56,13 @@ export async function DELETE(
     return Response.json({ error: "Super Admin only" }, { status: 403 });
   }
   const session = await auth();
+  const totp = await requireTotpWindow(session?.user?.id ?? "");
+  if (!totp.ok) {
+    return Response.json(
+      { error: "TOTP verification required", needTwoFactor: true },
+      { status: 403 },
+    );
+  }
   const { id } = await params;
   const row = await db.mcpApiKey.findUnique({ where: { id }, select: { name: true } });
   if (!row) {
