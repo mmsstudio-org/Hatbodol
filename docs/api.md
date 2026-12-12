@@ -53,6 +53,8 @@ No login is needed for these endpoints. Module flags still apply: a module that 
 | GET | `/api/donations` | Public | Public donor list, 10 per page, latest 50 only |
 | POST | `/api/donations` | Public, signed-in to share a name | Record a donation by TrxID |
 | GET | `/api/support-info` | Public | Donation payment instructions and methods |
+| GET | `/api/home-stats` | Public | Real home counts: active listings, students, enabled areas, completed exchanges |
+| GET | `/api/site-info` | Public | Public site info such as contact email from Site Settings |
 | GET | `/api/users/[id]` | Public | Public profile and the user's active listings, 8 per page |
 | GET | `/api/new-books` | Public | New books catalogue, 8 per page |
 | GET | `/api/brand/logo` | Public | Redirect to the Site Settings logo |
@@ -545,3 +547,8 @@ Only callback queries with data of the form `approve:<listingId>` or `decline:<l
 ### NextAuth handler
 
 `GET` and `POST /api/auth/[...nextauth]` are the NextAuth (Auth.js) handler. All sign-in flow paths live under `/api/auth/`, including the Google provider sign-in and callback and the session endpoint the client uses. Sign-in is Google only; there is no password or email link provider. The TOTP endpoints documented under User APIs sit alongside it at `/api/auth/totp/...` and are separate route handlers, not part of NextAuth.
+
+
+`GET /api/home-stats` returns real database counts only: `{ activeListings, students, areas, completedExchanges }`. Areas count only effectively enabled AREA nodes. The home page hides the stats band when every count is zero.
+
+`GET /api/site-info` returns `{ contactEmail }`, from the BASIC `contact_email` Site Setting, or `null` when unset. The footer and about section hide the email row when it is null.

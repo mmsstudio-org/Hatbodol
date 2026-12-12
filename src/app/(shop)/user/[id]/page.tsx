@@ -1,3 +1,15 @@
+import type { Metadata } from "next";
+
+export async function generateMetadata(props: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await props.params;
+  const readable = decodeURIComponent(id)
+    .replace(/[-_]+/g, " ")
+    .trim();
+  return { title: `${readable || "প্রোফাইল"} · হাতবদল` };
+}
+
 import { Suspense } from "react";
 import PublicProfileClient from "./_components/PublicProfileClient";
 

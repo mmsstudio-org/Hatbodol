@@ -77,7 +77,7 @@ export default function MyListingCard({
         <>
           <div className="text-[13px] text-muted">
             {lang === "bn"
-              ? `${item.proposals.length}টি প্রস্তাব`
+              ? `${num(item.proposals.length, "bn")}টি প্রস্তাব`
               : `${item.proposals.length} proposals`}
           </div>
           {pending.length === 0 && (

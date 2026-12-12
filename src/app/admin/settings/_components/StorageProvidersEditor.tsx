@@ -45,9 +45,23 @@ const inputCls =
   "w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent";
 const labelCls = "text-[13px] font-medium";
 
-function gb(bytes: number): string {
-  const v = bytes / 1_000_000_000;
-  return v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(2) : v.toFixed(3);
+function humanSize(bytes: number, lang: "bn" | "en"): string {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = Math.max(0, bytes);
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  const text =
+    unit === 0
+      ? String(Math.round(value))
+      : value >= 100
+        ? value.toFixed(0)
+        : value >= 10
+          ? value.toFixed(1)
+          : value.toFixed(2);
+  return `${num(text, lang)} ${units[unit]}`;
 }
 
 export default function StorageProvidersEditor({
@@ -243,8 +257,8 @@ export default function StorageProvidersEditor({
         setResults((r) => ({
           ...r,
           [p.id]: x(
-            `বাকেটে আসলে ${num(d.objectCount ?? 0, lang)}টি ফাইল, ${gb(d.totalBytes ?? 0)} GB${d.truncated ? " (আংশিক হিসাব)" : ""}`,
-            `Bucket really holds ${d.objectCount ?? 0} files, ${gb(d.totalBytes ?? 0)} GB${d.truncated ? " (partial count)" : ""}`,
+            `বাকেটে আসলে ${num(d.objectCount ?? 0, lang)}টি ফাইল, ${humanSize(d.totalBytes ?? 0, lang)}${d.truncated ? " (আংশিক হিসাব)" : ""}`,
+            `Bucket really holds ${d.objectCount ?? 0} files, ${humanSize(d.totalBytes ?? 0, lang)}${d.truncated ? " (partial count)" : ""}`,
           ),
         }));
       })
@@ -395,12 +409,12 @@ export default function StorageProvidersEditor({
         <span className="text-[12px] text-muted">
           {capacityBytes > 0
             ? x(
-                `${gb(p.usedBytes)} GB ব্যবহৃত / ${num(p.capacityGb, lang)} GB, ${gb(leftBytes)} GB বাকি · ${num(p.fileCount, lang)}টি ফাইল (ডাটাবেস অনুযায়ী)`,
-                `${gb(p.usedBytes)} GB used of ${p.capacityGb} GB, ${gb(leftBytes)} GB left · ${p.fileCount} files (database-tracked)`,
+                `${humanSize(p.usedBytes, lang)} ব্যবহৃত / ${num(p.capacityGb, lang)} GB, ${humanSize(leftBytes, lang)} বাকি · ${num(p.fileCount, lang)}টি ফাইল (ডাটাবেস অনুযায়ী)`,
+                `${humanSize(p.usedBytes, lang)} used of ${p.capacityGb} GB, ${humanSize(leftBytes, lang)} left · ${p.fileCount} files (database-tracked)`,
               )
             : x(
-                `${gb(p.usedBytes)} GB ব্যবহৃত · ${num(p.fileCount, lang)}টি ফাইল (ডাটাবেস অনুযায়ী, ধারণক্ষমতা সেট করা হয়নি)`,
-                `${gb(p.usedBytes)} GB used · ${p.fileCount} files (database-tracked, no capacity set)`,
+                `${humanSize(p.usedBytes, lang)} ব্যবহৃত · ${num(p.fileCount, lang)}টি ফাইল (ডাটাবেস অনুযায়ী, ধারণক্ষমতা সেট করা হয়নি)`,
+                `${humanSize(p.usedBytes, lang)} used · ${p.fileCount} files (database-tracked, no capacity set)`,
               )}
         </span>
       </div>

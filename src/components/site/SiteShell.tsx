@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { Suspense, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
-import { useT2 } from "@/lib/i18n";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
+import { useLang, useT2, num } from "@/lib/i18n";
 import { Icon, LinkBtn } from "@/components/ui";
 import DesktopLinks from "./DesktopLinks";
 import SearchForm from "./SearchForm";
@@ -17,9 +19,25 @@ import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   const x = useT2();
+  const lang = useLang();
   const [drawer, setDrawer] = useState(false);
   const { data: session } = useSession();
   const isAdmin = useAdminAccess();
+  const { data: notificationData } = useQuery({
+    queryKey: ["notifications", "unread"],
+    queryFn: () =>
+      apiGet<{ unread: number }>("/api/notifications?page=1").catch(() => null),
+    enabled: Boolean(session?.user?.id),
+    refetchInterval: 60_000,
+  });
+  const unread = notificationData?.unread ?? 0;
+  const unreadBadge =
+    unread > 0 ? (
+      <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-bad text-white text-[11px] font-bold grid place-items-center">
+        {num(Math.min(unread, 99), lang)}
+        {unread > 99 ? "+" : ""}
+      </span>
+    ) : null;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -38,7 +56,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             className="relative w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 shrink-0"
           >
             <Icon n="Bell" />
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-bad" />
+            {unreadBadge}
           </Link>
           {session && (
             <LinkBtn href="/post" icon="Plus" size="md" className="shrink-0">
@@ -78,7 +96,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             className="relative w-10 h-10 grid place-items-center rounded-[6px] hover:bg-surface2"
           >
             <Icon n="Bell" s={20} />
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-bad" />
+            {unreadBadge}
           </Link>
           <button
             type="button"

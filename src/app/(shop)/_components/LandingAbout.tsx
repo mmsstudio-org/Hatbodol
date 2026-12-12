@@ -1,5 +1,7 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useLang, useT2, num } from "@/lib/i18n";
 import { COMPANY } from "@/lib/data";
 import { Icon, LinkBtn } from "@/components/ui";
@@ -10,6 +12,15 @@ export default function LandingAbout() {
   const lang = useLang();
   const n = (v: number) => num(v, lang);
 
+  const { data: stats } = useQuery({
+    queryKey: ["home-stats"],
+    queryFn: () =>
+      apiGet<{ students: number; areas: number }>("/api/home-stats"),
+  });
+  const { data: siteInfo } = useQuery({
+    queryKey: ["site-info"],
+    queryFn: () => apiGet<{ contactEmail: string | null }>("/api/site-info").catch(() => null),
+  });
   const summary: [string, string][] = [
     ["ময়মনসিংহকেন্দ্রিক স্থানীয় বোর্ড।", "Mymensingh-focused local board."],
     ["অলাভজনক, স্বেচ্ছাসেবী পরিচালিত।", "Non-profit and volunteer-run."],
@@ -59,10 +70,20 @@ export default function LandingAbout() {
               [
                 "Users",
                 x("সম্প্রদায়", "Community"),
-                `${n(1284)} ${x("শিক্ষার্থী", "students")}`,
+                stats
+                  ? `${n(stats.students)} ${x("শিক্ষার্থী", "students")}`
+                  : x("লোড হচ্ছে…", "Loading…"),
               ],
-              ["MapPin", x("এলাকা", "Areas"), `${n(7)} ${x("টি", "areas")}`],
-              ["Mail", x("যোগাযোগ", "Contact"), COMPANY.email],
+              [
+                "MapPin",
+                x("এলাকা", "Areas"),
+                stats
+                  ? `${n(stats.areas)} ${x("টি", "areas")}`
+                  : x("লোড হচ্ছে…", "Loading…"),
+              ],
+              ...(siteInfo?.contactEmail
+                ? [["Mail", x("যোগাযোগ", "Contact"), siteInfo.contactEmail] as const]
+                : []),
               ["HandCoins", x("মডেল", "Model"), x("অলাভজনক · অনুদানভিত্তিক", "Non-profit · donation based")],
             ] as const
           ).map(([ic, label, value]) => (

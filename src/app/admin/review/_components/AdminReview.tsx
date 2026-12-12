@@ -11,7 +11,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Badge, Btn, Icon, Modal, Pagination } from "@/components/ui";
+import { Badge, Btn, Icon, Modal, Pagination, SkeletonList,
+} from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -177,7 +178,7 @@ export default function AdminReview() {
       />
 
       {loading ? (
-        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+        <SkeletonList label={x("লোড হচ্ছে", "Loading")} />
       ) : items.length === 0 ? (
         <Card className="text-center py-12 grid gap-2 justify-items-center">
           <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">

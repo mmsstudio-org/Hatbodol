@@ -112,7 +112,17 @@ function EmptyBox({ title, sub }: { title: string; sub?: string }) {
 }
 
 function LoadingBox({ label }: { label: string }) {
-  return <p className="mt-6 text-[14px] text-muted py-6">{label}</p>;
+  return (
+    <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3" aria-label={label} aria-busy="true">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="grid gap-2 rounded-lg border border-line bg-surface p-3" aria-hidden>
+          <div className="aspect-[4/3] animate-pulse rounded bg-line" />
+          <div className="h-4 animate-pulse rounded bg-line" />
+          <div className="h-4 w-2/3 animate-pulse rounded bg-line" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** One enabled module's home section: its own feed query, its own
@@ -138,6 +148,7 @@ function ModuleHomeSection({ meta }: { meta: ModuleSection }) {
           ).then((d) => ({ items: d.items, total: d.total })),
   });
   const items = feed?.items ?? [];
+  if ((loadingFeed && !feed) || feedError || items.length === 0) return null;
 
   return (
     <section className="border-t border-line bg-surface">
@@ -156,19 +167,7 @@ function ModuleHomeSection({ meta }: { meta: ModuleSection }) {
             <Icon n="ArrowRight" s={16} />
           </Link>
         </div>
-        {loadingFeed && !feed ? (
-          <LoadingBox label={x("লোড হচ্ছে…", "Loading…")} />
-        ) : feedError ? (
-          <EmptyBox
-            title={x("তালিকা লোড হয়নি", "Listings did not load")}
-            sub={x("আবার চেষ্টা করুন।", "Please try again.")}
-          />
-        ) : items.length === 0 ? (
-          <EmptyBox
-            title={x(meta.empty[0], meta.empty[1])}
-            sub={x("নতুন কিছু এলে এখানে দেখা যাবে।", "New items will appear here.")}
-          />
-        ) : meta.key === "new_books" ? (
+        {meta.key === "new_books" ? (
           <div className="mt-6 grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
             {(items as ApiNewBook[]).slice(0, 6).map((b) => (
               <article
@@ -280,7 +279,7 @@ export default function LandingCatalog() {
             sub={x("শ্রেণি যোগ হলে এখানে দেখা যাবে।", "Sections will appear here once added.")}
           />
         ) : (
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {categories.map((c) => (
               <Link
                 key={c.key}

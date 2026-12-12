@@ -11,7 +11,7 @@ import { toast } from "react-toastify";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiSend } from "@/lib/api";
-import { useT2 } from "@/lib/i18n";
+import { useLang, useT2 } from "@/lib/i18n";
 import { Btn, Icon, Pagination, Switch } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
@@ -33,8 +33,13 @@ interface McpKey {
   createdBy: string | null;
 }
 
-export default function McpKeysClient() {
+export default function McpKeysClient({
+  configuredEndpoint = "",
+}: {
+  configuredEndpoint?: string;
+}) {
   const x = useT2();
+  const lang = useLang();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [newKey, setNewKey] = useState<string | null>(null);
@@ -49,6 +54,17 @@ export default function McpKeysClient() {
   const [revealed, setRevealed] = useState<{ id: string; key: string } | null>(null);
   const [revealingId, setRevealingId] = useState<string | null>(null);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
+  const [originEndpoint, setOriginEndpoint] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (!cancelled) setOriginEndpoint(`${window.location.origin}/api/mcp`);
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   const {
     data: keysData,
@@ -205,8 +221,7 @@ export default function McpKeysClient() {
     );
   }
 
-  const endpoint =
-    typeof window !== "undefined" ? `${window.location.origin}/api/mcp` : "/api/mcp";
+  const endpoint = configuredEndpoint || originEndpoint || "/api/mcp";
 
   return (
     <div>
@@ -289,7 +304,7 @@ export default function McpKeysClient() {
                     <div className="text-[12px] text-muted truncate">
                       {k.keyPrefix}… ·{" "}
                       {k.lastUsedAt
-                        ? `${x("শেষ ব্যবহার", "Last used")}: ${new Date(k.lastUsedAt).toLocaleDateString()}`
+                        ? `${x("শেষ ব্যবহার", "Last used")}: ${new Date(k.lastUsedAt).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB")}`
                         : x("কখনো ব্যবহার হয়নি", "Never used")}
                     </div>
                   </div>

@@ -20,6 +20,7 @@ import {
   Pagination,
   } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import { auditActionLabel, auditDetailsSummary, auditEntityLabel } from "@/lib/audit-labels";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
@@ -47,17 +48,6 @@ interface LogRow {
   details: unknown;
   createdAt: string;
   actorName: string | null;
-}
-
-function detailsText(details: unknown): string {
-  if (details === null || details === undefined) return "";
-  if (typeof details === "string") return details;
-  try {
-    const s = JSON.stringify(details);
-    return s.length > 80 ? `${s.slice(0, 80)}…` : s;
-  } catch {
-    return "";
-  }
 }
 
 export default function AdminAudit() {
@@ -211,16 +201,24 @@ export default function AdminAudit() {
           logs.map((l) => (
             <div
               key={l.id}
-              className="px-4 py-3 md:h-12 md:py-0 border-t border-line text-[13px] grid md:grid-cols-[130px_130px_1fr_1fr_1fr] md:items-center gap-1 md:gap-2"
+              className="px-4 py-3 border-t border-line text-[13px] grid md:grid-cols-[130px_130px_1fr_1fr_1fr] md:items-start gap-1 md:gap-2"
             >
               <span className="text-muted md:text-ink">{fmt(l.createdAt)}</span>
-              <span className="font-medium truncate">{whoOf(l)}</span>
-              <span className="truncate">{l.action}</span>
-              <span className="text-muted md:text-ink truncate">
-                {l.entityType}
-                {l.entityId ? ` · ${l.entityId.slice(0, 8)}` : ""}
+              <span className="font-medium break-words">{whoOf(l)}</span>
+              <span className="break-words">{auditActionLabel(l.action, lang)}</span>
+              <span className="text-muted md:text-ink break-words">
+                {auditEntityLabel(l.entityType, lang)}
+                {l.entityId ? <span className="block text-[11px] text-muted break-all">{l.entityId}</span> : null}
               </span>
-              <span className="truncate">{detailsText(l.details)}</span>
+              <span className="break-words">
+                {auditDetailsSummary(l.details) || x("বিস্তারিত নেই", "No details")}
+                {l.details !== null && l.details !== undefined && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-accent">{x("বিস্তারিত দেখুন", "View details")}</summary>
+                    <pre className="mt-1 whitespace-pre-wrap break-words rounded bg-surface2 p-2 text-[11px]">{JSON.stringify(l.details, null, 2)}</pre>
+                  </details>
+                )}
+              </span>
             </div>
           ))
         )}

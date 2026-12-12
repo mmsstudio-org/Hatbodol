@@ -14,7 +14,8 @@ import type {
   GalleryCard as GalleryCardData,
   GallerySort,
 } from "@/lib/gallery";
-import { Chip, Icon, Pagination } from "@/components/ui";
+import { Chip, Icon, Pagination, SkeletonList,
+} from "@/components/ui";
 import {
   GalleryCard,
   GalleryViewer,
@@ -68,7 +69,7 @@ export default function GalleryClient() {
           </h1>
           <p className="text-[15px] text-muted">
             {x(
-              "আমাদের professional content, tutorial, ছবি আর ভিডিওর সংগ্রহ",
+              "আমাদের পেশাদার কনটেন্ট, টিউটোরিয়াল, ছবি আর ভিডিওর সংগ্রহ",
               "Our collection of professional content, tutorials, photos and videos",
             )}
           </p>
@@ -109,9 +110,7 @@ export default function GalleryClient() {
       </div>
 
       {loading ? (
-        <p className="py-10 text-[14px] text-muted">
-          {x("লোড হচ্ছে…", "Loading…")}
-        </p>
+        <SkeletonList label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")} />
       ) : items.length === 0 ? (
         <div className="mt-6 border border-dashed border-line rounded-lg p-10 text-center grid gap-2 justify-items-center bg-surface">
           <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">

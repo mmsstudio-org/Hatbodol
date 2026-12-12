@@ -2,10 +2,13 @@
 
 import { useT2 } from "@/lib/i18n";
 import { NEW_BOOK_SECTIONS } from "@/lib/data";
+import { isModuleOn, useModules } from "@/lib/modules-client";
 import { Icon, LinkBtn } from "@/components/ui";
 
 export default function LandingPromos() {
   const x = useT2();
+  const modules = useModules();
+  const newBooksOn = isModuleOn(modules, "new_books");
 
   return (
     <>
@@ -15,7 +18,11 @@ export default function LandingPromos() {
           <div className="grid gap-3 content-start">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 h-8 text-[12px] font-semibold">
               <Icon n="Sparkles" s={14} />
-              {x("শীঘ্রই আসছে", "Coming soon")}
+              {modules === null
+                ? x("নতুন বই", "New books")
+                : newBooksOn
+                  ? x("এখন চালু আছে", "Now live")
+                  : x("শীঘ্রই আসছে", "Coming soon")}
             </span>
             <h2 className="font-serif font-bold text-[24px] md:text-[32px] leading-tight">
               {x(
@@ -25,8 +32,12 @@ export default function LandingPromos() {
             </h2>
             <p className="text-[15px] opacity-80 max-w-xl">
               {x(
-                "ভবিষ্যতে আমরা নতুন বইও সরবরাহ করব। SSC, HSC, ভর্তি, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির জন্য শ্রেণিভিত্তিক নতুন বইয়ের সেকশন প্রস্তুত হচ্ছে।",
-                "In the future we will also supply new books. Section-wise new book shelves for SSC, HSC, admission, university and job prep are being prepared.",
+                newBooksOn
+                  ? "SSC, HSC, ভর্তি, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির জন্য শ্রেণিভিত্তিক নতুন বইয়ের সেকশন এখন চালু আছে।"
+                  : "ভবিষ্যতে আমরা নতুন বইও সরবরাহ করব। SSC, HSC, ভর্তি, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির জন্য শ্রেণিভিত্তিক নতুন বইয়ের সেকশন প্রস্তুত হচ্ছে।",
+                newBooksOn
+                  ? "Section-wise new book shelves for SSC, HSC, admission, university and job prep are now live."
+                  : "In the future we will also supply new books. Section-wise new book shelves for SSC, HSC, admission, university and job prep are being prepared.",
               )}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -42,7 +53,9 @@ export default function LandingPromos() {
             </div>
             <div className="pt-2">
               <LinkBtn href="/new-books" icon="BookPlus" size="lg">
-                {x("নতুন বইয়ের বিস্তারিত", "See new books plan")}
+                {newBooksOn
+                  ? x("নতুন বই দেখুন", "Browse new books")
+                  : x("নতুন বইয়ের বিস্তারিত", "See new books plan")}
               </LinkBtn>
             </div>
           </div>

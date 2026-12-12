@@ -5,6 +5,7 @@
 "use client";
 
 import { num, useT2, useLang } from "@/lib/i18n";
+import { Badge } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
 import type { DonationItem } from "./AdminDonations";
 
@@ -38,7 +39,12 @@ export default function DonationRow({ donation }: { donation: DonationItem }) {
             : x("সার্ভার যাচাই হয়নি", "Not server verified")}
         </div>
       </div>
-      <div className="text-right">
+      <div className="grid justify-items-end gap-1 text-right">
+        <Badge t={donation.status === "VERIFIED" ? "ok" : "warn"}>
+          {donation.status === "VERIFIED"
+            ? x("যাচাইকৃত", "Verified")
+            : donation.status}
+        </Badge>
         <div className="text-[12px] text-muted">{when}</div>
       </div>
     </Card>

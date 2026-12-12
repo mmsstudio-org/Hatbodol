@@ -89,7 +89,7 @@ export default function AdminNewBooks() {
   });
   const books: NewBook[] = (booksData?.items ?? []).map((b, i) => toUi(b, i));
   // The new_books flag, shared with the Modules page query.
-  const { data: modulesData } = useQuery({
+  const { data: modulesData, isPending: modulesLoading } = useQuery({
     queryKey: ["admin", "modules"],
     queryFn: () =>
       apiGet<{ modules: { key: string; isEnabled: boolean }[] }>(
@@ -259,18 +259,29 @@ export default function AdminNewBooks() {
 
   return (
     <div>
-      <NewBooksHeader enabled={enabled} onChange={toggleEnabled} />
+      <NewBooksHeader enabled={enabled} loading={modulesLoading} onChange={toggleEnabled} />
 
-      <Banner
-        t="info"
-        icon="Info"
-        title={x("এটি একটি প্রস্তুতিমূলক মডিউল", "This is a preparatory module")}
-      >
-        {x(
-          "এখনো ব্যবহারকারীদের কাছে নতুন বই দেখানো হচ্ছে না। মডিউল চালু করলে ও সেকশন ঠিক করলে ভবিষ্যতে স্টোরফ্রন্টে “নতুন বই” সেকশন দেখা যাবে।",
-          "New books are not shown to users yet. Once you enable the module and set sections, a “New Books” section will appear on the storefront in future.",
-        )}
-      </Banner>
+      {!modulesLoading && (
+        <Banner
+          t="info"
+          icon="Info"
+          title={
+            enabled
+              ? x("মডিউল লাইভ আছে", "Module is live")
+              : x("এটি একটি প্রস্তুতিমূলক মডিউল", "This is a preparatory module")
+          }
+        >
+          {enabled
+            ? x(
+                "ব্যবহারকারীরা এখন স্টোরফ্রন্টে নতুন বইয়ের সেকশন দেখতে পাচ্ছেন।",
+                "Users can now see the New Books section on the storefront.",
+              )
+            : x(
+                "এখনো ব্যবহারকারীদের কাছে নতুন বই দেখানো হচ্ছে না। মডিউল চালু করলে স্টোরফ্রন্টে “নতুন বই” সেকশন দেখা যাবে।",
+                "New books are not shown to users yet. Enable the module to show the New Books section on the storefront.",
+              )}
+        </Banner>
+      )}
 
       {loading ? (
         <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>

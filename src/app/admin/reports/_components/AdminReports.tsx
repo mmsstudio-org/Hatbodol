@@ -11,7 +11,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Modal, Pagination, Segmented } from "@/components/ui";
+import { Btn, Modal, Pagination, Segmented, SkeletonList,
+} from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -173,29 +174,35 @@ export default function AdminReports() {
         title={x("রিপোর্ট প্যানেল", "Report Panel")}
         sub={x("ব্যবহারকারীর অভিযোগ দেখুন ও ব্যবস্থা নিন", "Review complaints and take action")}
         actions={
-          <>
-            <Segmented
-              items={[x("সব", "All"), x("খোলা", "Open"), x("সমাধান", "Resolved")]}
-              active={statusFilter}
-              onChange={(i) => {
-                setStatusFilter(i);
-                setPage(1);
-              }}
-            />
-            <Segmented
-              items={[x("সব", "All"), x("জরুরি", "Urgent"), x("সাধারণ", "Normal")]}
-              active={priorityFilter}
-              onChange={(i) => {
-                setPriorityFilter(i);
-                setPage(1);
-              }}
-            />
-          </>
+          <div className="flex flex-wrap gap-3">
+            <div className="grid gap-1">
+              <span className="text-[12px] font-medium text-muted">{x("অবস্থা", "Status")}</span>
+              <Segmented
+                items={[x("সব", "All"), x("খোলা", "Open"), x("সমাধান", "Resolved")]}
+                active={statusFilter}
+                onChange={(i) => {
+                  setStatusFilter(i);
+                  setPage(1);
+                }}
+              />
+            </div>
+            <div className="grid gap-1">
+              <span className="text-[12px] font-medium text-muted">{x("অগ্রাধিকার", "Priority")}</span>
+              <Segmented
+                items={[x("সব", "All"), x("জরুরি", "Urgent"), x("সাধারণ", "Normal")]}
+                active={priorityFilter}
+                onChange={(i) => {
+                  setPriorityFilter(i);
+                  setPage(1);
+                }}
+              />
+            </div>
+          </div>
         }
       />
 
       {loading ? (
-        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+        <SkeletonList label={x("লোড হচ্ছে", "Loading")} />
       ) : items.length === 0 ? (
         <p className="text-[14px] text-muted py-6">
           {x("কোনো রিপোর্ট পাওয়া যায়নি।", "No reports found.")}

@@ -192,6 +192,7 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   colour_bg: "#FAF7F0",
   logo_url: "/logo.png",
   favicon_url: "/favicon.ico",
+  contact_email: "",
   // Donation payment instructions (Batch 2 Step 8): the exact text
   // the admin writes here is what the support page shows, so donors
   // can pay and leave. Stored as Tiptap JSON (rich text) since the

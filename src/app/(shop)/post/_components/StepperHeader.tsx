@@ -18,7 +18,7 @@ export default function StepperHeader({
           <div key={s[1]} className="flex-1">
             <div
               className={`h-1 rounded-full ${
-                i < step - 1 ? "bg-accent" : i === step - 1 ? "bg-accent" : "bg-line"
+                i < step - 1 ? "bg-accent" : i === step - 1 ? "bg-accent/40" : "bg-line"
               }`}
             />
             <div

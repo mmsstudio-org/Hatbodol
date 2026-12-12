@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useT2 } from "@/lib/i18n";
+import { num, useLang, useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
 
 function pageList(page: number, totalPages: number): (number | "…")[] {
@@ -37,11 +37,13 @@ export function Pagination({
   onChange: (page: number) => void;
 }) {
   const x = useT2();
-  if (totalPages <= 1 && total === undefined) return null;
+  const lang = useLang();
+  const n = (v: number) => num(v, lang);
+  if (totalPages <= 1 && (total === undefined || total === 0)) return null;
   if (totalPages <= 1) {
     return (
       <p className="text-[13px] text-muted">
-        {x("মোট", "Total")}: {total}
+        {x("মোট", "Total")}: {n(total ?? 0)}
       </p>
     );
   }
@@ -78,7 +80,7 @@ export function Pagination({
       </button>
 
       <span className="text-[13px] text-muted px-1 sm:hidden">
-        {x("পেজ", "Page")} {page} / {totalPages}
+        {x("পেজ", "Page")} {n(page)} / {n(totalPages)}
       </span>
 
       <span className="hidden sm:flex items-center gap-1.5">
@@ -95,7 +97,7 @@ export function Pagination({
               aria-current={p === page ? "page" : undefined}
               className={`${btnBase} ${p === page ? btnActive : btnIdle}`}
             >
-              {p}
+              {n(p)}
             </button>
           ),
         )}
@@ -113,7 +115,7 @@ export function Pagination({
 
       {from !== null && to !== null && total !== undefined && (
         <span className="text-[13px] text-muted ml-auto">
-          {from}–{to} / {total}
+          {n(from)}–{n(to)} / {n(total)}
         </span>
       )}
     </nav>

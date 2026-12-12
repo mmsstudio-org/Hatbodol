@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "দুই ধাপের যাচাই · Two-step verification · হাতবদল" };
+
 import { Suspense } from "react";
 import TotpSetupClient from "./_components/TotpSetupClient";
 

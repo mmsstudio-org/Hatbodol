@@ -21,6 +21,7 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   colour_accent: 7,
   colour_bg: 7,
   logo_url: 1000,
+  contact_email: 200,
   favicon_url: 1000,
   // Donation instructions are Tiptap JSON strings now, so the limit
   // is generous; the methods list is one JSON string too.

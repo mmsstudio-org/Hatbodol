@@ -80,17 +80,17 @@ export default function ProfileMenu() {
             role="menu"
             onMouseEnter={show}
             onMouseLeave={hideSoon}
-            className="absolute right-0 z-50 mt-2 w-72 max-h-[80vh] overflow-y-auto bg-surface border border-line rounded-xl shadow-xl p-2"
+            className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] sm:w-96 max-h-[80vh] overflow-y-auto bg-surface border border-line rounded-xl shadow-xl p-2"
           >
             {signedIn ? (
               <>
                 <div className="flex items-center gap-3 p-2">
                   <Avatar n={displayName} s={44} img={photo} />
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-[15px] truncate">
+                    <div className="font-semibold text-[15px] break-words">
                       {displayName}
                     </div>
-                    <div className="text-[12px] text-muted truncate">
+                    <div className="text-[12px] text-muted break-all">
                       {user?.email ?? ""}
                     </div>
                   </div>

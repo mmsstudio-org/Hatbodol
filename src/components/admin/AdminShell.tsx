@@ -176,7 +176,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // The nav is the only scrolling part of the sidebar: header and
   // footer stay fixed while the nav list scrolls internally.
   const nav = (onClick?: () => void) => (
-    <nav className="flex-1 min-h-0 overflow-y-auto p-2 grid gap-0.5 content-start">
+    <nav className="thin-scrollbar flex-1 min-h-0 overflow-y-auto p-1.5 grid gap-0.5 content-start">
       {ADMIN_NAV.filter((n) => {
         if (n.superOnly) return isSuperAdmin;
         if (!n.permission) return true;
@@ -189,7 +189,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           key={n.href}
           href={n.href}
           onClick={onClick}
-          className={`h-11 px-3 rounded-[6px] flex items-center gap-3 text-[14px] shrink-0 ${
+          className={`h-10 px-3 rounded-[6px] flex items-center gap-2.5 text-[13.5px] shrink-0 ${
             active(n.href)
               ? "bg-accent-s text-accent font-semibold"
               : "text-ink hover:bg-surface2"
@@ -230,7 +230,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               "You do not have permission to open the admin panel.",
             )}
           </p>
-          <Link href="/listings" className="text-[14px] text-accent font-semibold">
+          <Link href="/" className="text-[14px] text-accent font-semibold">
             {x("মার্কেটপ্লেসে ফিরুন", "Back to marketplace")}
           </Link>
         </div>
@@ -248,17 +248,17 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           height). Header and footer stay in place; only the nav
           list scrolls internally. */}
       <aside className="hidden lg:flex w-60 shrink-0 bg-surface border-r border-line flex-col lg:sticky lg:top-0 lg:h-screen">
-        <div className="h-16 px-4 flex items-center gap-3 border-b border-line shrink-0">
+        <div className="h-14 px-4 flex items-center gap-3 border-b border-line shrink-0">
           <BrandLogo size={36} />
           <span className="text-[11px] text-muted">
             {x("প্রশাসন", "Admin")}
           </span>
         </div>
         {nav()}
-        <div className="shrink-0 p-3 border-t border-line grid gap-2">
+        <div className="shrink-0 p-2 border-t border-line grid gap-2">
           <Link
-            href="/listings"
-            className="h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
+            href="/"
+            className="h-9 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
           >
             <Icon n="ArrowLeft" s={16} />
             {x("মার্কেটপ্লেসে ফিরুন", "Back to marketplace")}
@@ -331,8 +331,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             {nav(() => setOpen(false))}
             <div className="shrink-0 p-3 border-t border-line">
               <Link
-                href="/listings"
-                className="h-10 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
+                href="/"
+                className="h-9 px-3 rounded-[6px] flex items-center gap-2 text-[13px] hover:bg-surface2"
               >
                 <Icon n="ArrowLeft" s={16} />
                 {x("মার্কেটপ্লেসে ফিরুন", "Back to marketplace")}

@@ -96,7 +96,7 @@ export default function SupportClient() {
   const lang = useLang();
   const queryClient = useQueryClient();
   const { data: session, status: sessionStatus } = useSession();
-  const { data: info } = useQuery({
+  const { data: info, isPending: infoLoading } = useQuery({
     queryKey: ["support-info"],
     queryFn: () => apiGet<SupportInfo>("/api/support-info").catch(() => null),
   });
@@ -259,7 +259,13 @@ export default function SupportClient() {
               sub={x("নিচের যেকোনো মাধ্যমে পাঠিয়ে দিলেই হবে", "Send through any method below")}
             />
             <div className="p-4 grid gap-3">
-              {methods.length > 0 ? (
+              {infoLoading ? (
+                <div className="grid gap-2" aria-busy="true" aria-label={x("পেমেন্ট তথ্য লোড হচ্ছে", "Loading payment information")}>
+                  {[0, 1].map((i) => (
+                    <div key={i} className="h-14 animate-pulse rounded-lg border border-line bg-surface2" aria-hidden />
+                  ))}
+                </div>
+              ) : methods.length > 0 ? (
                 <ul className="grid gap-2">
                   {methods.map((m) => (
                     <li
@@ -301,7 +307,12 @@ export default function SupportClient() {
                   )}
                 </p>
               )}
-              {paymentDoc ? (
+              {infoLoading ? (
+                <div className="grid gap-2" aria-hidden>
+                  <div className="h-4 animate-pulse rounded bg-line" />
+                  <div className="h-4 w-4/5 animate-pulse rounded bg-line" />
+                </div>
+              ) : paymentDoc ? (
                 <div className="blog-article text-[14px] text-muted leading-relaxed">
                   <BlogContent content={paymentDoc} />
                 </div>

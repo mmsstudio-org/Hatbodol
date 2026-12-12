@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useLang, useT2, num } from "@/lib/i18n";
-import { CATEGORIES, SITE_STATS } from "@/lib/data";
+import { CATEGORIES } from "@/lib/data";
+import { isModuleOn, useModules } from "@/lib/modules-client";
 import { Badge, BookCover, Icon, LinkBtn } from "@/components/ui";
 
 // The four hot categories shown as floating cards in the hero.
@@ -21,6 +24,26 @@ export default function LandingHero() {
   const lang = useLang();
   const n = (v: number) => num(v, lang);
 
+  const modules = useModules();
+  const newBooksOn = isModuleOn(modules, "new_books");
+  const { data: stats, isPending: statsLoading } = useQuery({
+    queryKey: ["home-stats"],
+    queryFn: () =>
+      apiGet<{
+        activeListings: number;
+        students: number;
+        areas: number;
+        completedExchanges: number;
+      }>("/api/home-stats"),
+  });
+  const statRows = stats
+    ? [
+        { label: ["সক্রিয় বিজ্ঞাপন", "Active listings"], value: stats.activeListings },
+        { label: ["শিক্ষার্থী", "Students"], value: stats.students },
+        { label: ["এলাকা", "Areas"], value: stats.areas },
+        { label: ["সম্পন্ন লেনদেন", "Completed exchanges"], value: stats.completedExchanges },
+      ]
+    : [];
   const categories = HERO_CATEGORIES.map((h) => ({
     ...h,
     label: CATEGORIES.find((c) => c.key === h.key)?.label ?? [h.key, h.key],
@@ -33,12 +56,16 @@ export default function LandingHero() {
         <div className="ledger absolute inset-0 opacity-40" aria-hidden />
         <div className="relative container py-12 md:py-20 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-center">
           <div className="grid gap-5 content-start">
-            <Badge t="acc" icon="Sparkles">
-              {x(
-                "নতুন বইয়ের সেকশন শীঘ্রই আসছে",
-                "Brand-new books section coming soon",
-              )}
-            </Badge>
+            {modules !== null && (
+              <Badge t="acc" icon="Sparkles">
+                {newBooksOn
+                  ? x("নতুন বইয়ের সেকশন চালু আছে", "New books section is live")
+                  : x(
+                      "নতুন বইয়ের সেকশন শীঘ্রই আসছে",
+                      "Brand-new books section coming soon",
+                    )}
+              </Badge>
+            )}
             <h1 className="font-serif font-bold text-[32px] md:text-[44px] leading-[1.2]">
               {x(
                 "পুরনো বই, নতুন হাতে — সাশ্রয়ী দামে",
@@ -144,20 +171,29 @@ export default function LandingHero() {
       </section>
 
       {/* ------------------------------ Stats ------------------------------- */}
-      <section className="bg-bg border-b border-line">
-        <div className="container py-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-          {SITE_STATS.map((s) => (
-            <div key={s.label[1]} className="text-center">
-              <div className="font-serif font-bold text-[28px] md:text-[34px] text-accent">
-                {n(s.value)}
-              </div>
-              <div className="text-[13px] text-muted">
-                {x(s.label[0], s.label[1])}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {(statsLoading || statRows.some((s) => s.value > 0)) && (
+        <section className="bg-bg border-b border-line" aria-busy={statsLoading}>
+          <div className="container py-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+            {statsLoading
+              ? [0, 1, 2, 3].map((i) => (
+                  <div key={i} className="grid justify-items-center gap-2" aria-hidden>
+                    <div className="h-9 w-16 animate-pulse rounded bg-line" />
+                    <div className="h-4 w-24 animate-pulse rounded bg-line" />
+                  </div>
+                ))
+              : statRows.map((s) => (
+                  <div key={s.label[1]} className="text-center">
+                    <div className="font-serif font-bold text-[28px] md:text-[34px] text-accent">
+                      {n(s.value)}
+                    </div>
+                    <div className="text-[13px] text-muted">
+                      {x(s.label[0], s.label[1])}
+                    </div>
+                  </div>
+                ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

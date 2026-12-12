@@ -11,7 +11,8 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import Link from "next/link";
 import { useT2, useLang } from "@/lib/i18n";
-import { Btn, Chip, Pagination } from "@/components/ui";
+import { Btn, Chip, Pagination, SkeletonList,
+} from "@/components/ui";
 import type { ApiBlogCard } from "@/lib/blog";
 import OptimizedImage from "@/components/OptimizedImage";
 
@@ -141,7 +142,7 @@ export default function BlogListClient() {
       </div>
 
       {loading ? (
-        <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
+        <SkeletonList label={x("ব্লগ লোড হচ্ছে", "Loading blog")} />
       ) : items.length === 0 ? (
         <p className="text-[14px] text-muted">
           {x("এখনো কোনো লেখা প্রকাশিত হয়নি।", "No articles published yet.")}

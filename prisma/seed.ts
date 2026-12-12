@@ -107,6 +107,30 @@ async function seedAddresses() {
       count++;
     }
   }
+  // Repair existing choices: an enabled area must be publicly
+  // visible, so enable its ancestor chain. This preserves the
+  // admin's enabled area instead of leaving it hidden by a parent.
+  const allNodes = (await db.addressNode.findMany({
+    select: { id: true, parentId: true, isEnabled: true },
+  })) as { id: string; parentId: string | null; isEnabled: boolean }[];
+  const byId = new Map(allNodes.map((n) => [n.id, n]));
+  const ancestorIds = new Set<string>();
+  for (const node of allNodes) {
+    if (!node.isEnabled) continue;
+    let parentId = node.parentId;
+    while (parentId) {
+      const parent = byId.get(parentId);
+      if (!parent) break;
+      if (!parent.isEnabled) ancestorIds.add(parent.id);
+      parentId = parent.parentId;
+    }
+  }
+  if (ancestorIds.size > 0) {
+    await db.addressNode.updateMany({
+      where: { id: { in: [...ancestorIds] } },
+      data: { isEnabled: true },
+    });
+  }
   return count;
 }
 

@@ -22,6 +22,7 @@ import {
   Icon,
   NativeSelect,
   Pagination,
+  SkeletonList,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
@@ -267,11 +268,13 @@ export default function AdminUsers() {
         ))}
       </div>
 
-      {loading ? (
-        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+      {loading && !data ? (
+        <SkeletonList label={x("ব্যবহারকারী লোড হচ্ছে", "Loading users")} />
       ) : (
         <div className="grid gap-3">
-          {items.map((u) => (
+          {items.map((u) => {
+            const isSelf = session?.user?.id === u.id;
+            return (
             <Card key={u.id} className="grid gap-3">
               <div className="flex items-center gap-3 flex-wrap">
                 <Avatar n={u.name} s={40} />
@@ -280,6 +283,7 @@ export default function AdminUsers() {
                     <Link href={`/user/${u.id}`} className="hover:underline">
                       {u.name}
                     </Link>
+                    {isSelf && <Badge t="acc">{x("আপনি", "You")}</Badge>}
                     {u.suspended && <Badge t="bad">{x("বন্ধ", "Suspended")}</Badge>}
                     {u.phone && (
                       <Badge t={u.phoneVerified ? "ok" : "warn"}>
@@ -299,6 +303,7 @@ export default function AdminUsers() {
                 {isSuperAdmin ? (
                   <NativeSelect
                     value={u.role}
+                    disabled={isSelf || busyId === u.id}
                     onChange={(v) => changeRole(u, v)}
                     ariaLabel={x("ভূমিকা", "Role")}
                     options={(["USER", "ADMIN", "SUPER_ADMIN"] as const).map((r) => ({
@@ -335,10 +340,10 @@ export default function AdminUsers() {
                   <Btn
                     size="sm"
                     v="danger"
-                    st={busyId === u.id ? "disabled" : "default"}
+                    st={isSelf || busyId === u.id ? "disabled" : "default"}
                     onClick={() => toggleSuspend(u)}
                   >
-                    {x("বন্ধ করুন", "Suspend")}
+                    {isSelf ? x("নিজেকে বন্ধ করা যাবে না", "Cannot suspend yourself") : x("বন্ধ করুন", "Suspend")}
                   </Btn>
                 )}
                 {isSuperAdmin && u.phone && !u.phoneVerified && (
@@ -393,7 +398,8 @@ export default function AdminUsers() {
                 </div>
               )}
             </Card>
-          ))}
+            );
+          })}
           {items.length === 0 && (
             <Card className="text-center py-10 text-muted">
               {x("কোনো ব্যবহারকারী পাওয়া যায়নি", "No users found")}

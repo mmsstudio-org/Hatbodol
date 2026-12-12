@@ -121,20 +121,23 @@ export function NativeSelect({
   options,
   className,
   ariaLabel,
+  disabled = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   className?: string;
   ariaLabel?: string;
+  disabled?: boolean;
 }) {
   return (
     <div className={cx("relative", className)}>
       <select
         aria-label={ariaLabel}
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full h-11 pl-3 pr-9 rounded-lg bg-surface border border-line text-[15px] outline-none cursor-pointer appearance-none"
+        className="w-full h-11 pl-3 pr-9 rounded-lg bg-surface border border-line text-[15px] outline-none cursor-pointer appearance-none disabled:cursor-not-allowed disabled:opacity-60"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

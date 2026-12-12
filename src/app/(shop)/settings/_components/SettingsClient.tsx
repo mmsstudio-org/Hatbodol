@@ -156,8 +156,8 @@ export default function SettingsClient() {
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="max-w-[680px] grid gap-4">
-      <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <h1 className="font-serif font-bold text-[24px] md:text-[28px] lg:col-span-2">
         {x("সেটিংস", "Settings")}
       </h1>
 
@@ -331,10 +331,13 @@ export default function SettingsClient() {
         </p>
       </div>
 
-      <Btn v="danger" icon="Trash2" full>
-        {x("অ্যাকাউন্ট মুছুন", "Delete account")}
-      </Btn>
-      <p className="text-[12px] text-muted text-center">
+      <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
+        <b>{x("অ্যাকাউন্ট", "Account")}</b>
+        <Btn v="danger" icon="Trash2" full>
+          {x("অ্যাকাউন্ট মুছুন", "Delete account")}
+        </Btn>
+      </div>
+      <p className="text-[12px] text-muted text-center lg:col-span-2">
         {x(
           "অ্যাকাউন্ট মুছলে আপনার বিজ্ঞাপন ও প্রস্তাব মুছে যাবে।",
           "Deleting your account removes your listings and proposals.",

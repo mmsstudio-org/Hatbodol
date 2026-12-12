@@ -448,7 +448,7 @@ export default function ListingDetail({ id }: { id: string }) {
           {isOwn && d.proposals.length > 0 && (
             <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
               <h3 className="font-semibold">
-                {x("প্রাপ্ত প্রস্তাব", "Received proposals")} ({d.proposals.length})
+                {x("প্রাপ্ত প্রস্তাব", "Received proposals")} (<P v={d.proposals.length} />)
               </h3>
               {d.proposals.map(proposalRow)}
               <p className="text-[12px] text-muted">

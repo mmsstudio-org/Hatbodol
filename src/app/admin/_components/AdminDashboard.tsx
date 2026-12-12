@@ -17,8 +17,10 @@ import {
   KPI,
   P,
   Segmented,
+  SkeletonList,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import { auditActionLabel, auditEntityLabel } from "@/lib/audit-labels";
 
 interface DashboardData {
   range: number;
@@ -84,9 +86,7 @@ export default function AdminDashboard() {
       />
 
       {loading && !data ? (
-        <p className="text-[14px] text-muted py-6">
-          {x("লোড হচ্ছে…", "Loading…")}
-        </p>
+        <SkeletonList rows={3} label={x("ড্যাশবোর্ড লোড হচ্ছে", "Loading dashboard")} />
       ) : (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
@@ -127,8 +127,19 @@ export default function AdminDashboard() {
               <div className="font-semibold mb-3">
                 {x(`সাপ্তাহিক নিশ্চিত বিক্রি`, `Confirmed sales, last ${range} days`)}
               </div>
-              <BarChart data={data?.salesByDay.map((d) => d.count) ?? []} />
-              <BarLabels labels={data?.salesByDay.map((d) => d.label) ?? []} />
+              {(data?.salesByDay ?? []).every((d) => d.count === 0) ? (
+                <div className="grid place-items-center rounded-lg border border-dashed border-line bg-surface2 px-4 py-10 text-center">
+                  <Icon n="ChartColumn" s={28} c="text-muted" />
+                  <p className="mt-2 text-[14px] text-muted">
+                    {x("এই সময়ে এখনো কোনো নিশ্চিত বিক্রি নেই।", "No confirmed sales in this period yet.")}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <BarChart data={data?.salesByDay.map((d) => d.count) ?? []} />
+                  <BarLabels labels={data?.salesByDay.map((d) => d.label) ?? []} />
+                </>
+              )}
             </Card>
             <Card>
               <div className="font-semibold mb-3">{x("শীর্ষ এলাকা", "Top areas")}</div>
@@ -175,8 +186,8 @@ export default function AdminDashboard() {
                     {a.actorName ?? x("সিস্টেম", "System")}
                   </b>
                   <span className="flex-1 break-words">
-                    {a.action}
-                    {a.entityId ? ` · ${a.entityType}` : ""}
+                    {auditActionLabel(a.action, lang)}
+                    {a.entityId ? ` · ${auditEntityLabel(a.entityType, lang)}` : ""}
                   </span>
                   <span className="text-muted shrink-0 text-[12px]">
                     {fmt(a.createdAt)}

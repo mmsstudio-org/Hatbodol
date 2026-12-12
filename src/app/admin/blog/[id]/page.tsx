@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "ব্লগ সম্পাদনা · Edit Blog · Admin · হাতবদল" };
+
 import { Suspense } from "react";
 import BlogEditor from "../_components/BlogEditor";
 

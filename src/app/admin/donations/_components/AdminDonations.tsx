@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Pagination } from "@/components/ui";
+import { Pagination, SkeletonList,
+} from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import DonationRow from "./DonationRow";
 
@@ -72,7 +73,7 @@ export default function AdminDonations() {
 
       <div className="grid gap-3 content-start">
         {loading ? (
-          <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+          <SkeletonList label={x("লোড হচ্ছে", "Loading")} />
         ) : items.length === 0 ? (
           <Card className="text-center py-10 text-muted">
             {x("কোনো অনুদান নেই", "No donations")}

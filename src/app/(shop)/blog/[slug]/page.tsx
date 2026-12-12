@@ -1,3 +1,25 @@
+import type { Metadata } from "next";
+import db from "@/lib/db";
+
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await props.params;
+  const readable = decodeURIComponent(slug)
+    .replace(/[-_]+/g, " ")
+    .trim();
+  try {
+    const post = (await db.blogPost.findUnique({
+      where: { slug },
+      select: { titleBn: true, titleEn: true },
+    })) as { titleBn: string; titleEn: string | null } | null;
+    if (post?.titleBn) return { title: `${post.titleBn} · হাতবদল` };
+  } catch {
+    // Fall back to the readable slug during setup/build.
+  }
+  return { title: `${readable || "ব্লগ"} · হাতবদল` };
+}
+
 import { Suspense } from "react";
 import BlogArticleClient from "./_components/BlogArticleClient";
 

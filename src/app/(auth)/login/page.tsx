@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "লগইন · Login · হাতবদল" };
+
 import { Suspense } from "react";
 import LoginClient from "./_components/LoginClient";
 

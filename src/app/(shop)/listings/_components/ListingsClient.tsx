@@ -67,7 +67,7 @@ export default function ListingsClient() {
       ),
   });
   const categories = categoriesData ?? [];
-  const { data: areasData } = useQuery({
+  const { data: areasData, isPending: areasLoading } = useQuery({
     queryKey: ["areas"],
     queryFn: () =>
       apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => d.areas),
@@ -173,6 +173,7 @@ export default function ListingsClient() {
         setArea(a);
       }}
       areas={areas}
+      areasLoading={areasLoading}
       onClear={clearFilters}
     />
   );
@@ -202,10 +203,9 @@ export default function ListingsClient() {
                 {x("কাচিঝুলি ও কাছাকাছি বই", "Books near Kachijhuli")}
               </h1>
               <div className="text-[14px] text-muted">
-                {loading
+                {loading && !feed
                   ? x("লোড হচ্ছে", "Loading")
                   : `${lang === "bn" ? numBn(total) : total} ${x("টি বিজ্ঞাপন", "listings")}`}
-                {postsText ? ` · ${postsText}` : ""}
               </div>
             </div>
             <div className="hidden sm:flex items-center gap-2">

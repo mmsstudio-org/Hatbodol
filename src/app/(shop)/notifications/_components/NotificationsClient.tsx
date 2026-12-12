@@ -8,7 +8,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
-import { Btn, Icon, Pagination } from "@/components/ui";
+import { Btn, Icon, Pagination, SkeletonList,
+} from "@/components/ui";
 import { relativeTime, type ApiNotification } from "@/lib/shop";
 
 const ICONS: Record<string, string> = {
@@ -50,6 +51,9 @@ export default function NotificationsClient() {
   const totalPages = Math.max(1, data?.totalPages ?? 1);
 
   const markReadMutation = useMutation({
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["notifications", "unread"] });
+    },
     mutationFn: (body: { id?: string; all?: boolean }) =>
       apiSend("/api/notifications", {
         method: "PATCH",
@@ -102,9 +106,7 @@ export default function NotificationsClient() {
       </div>
 
       {loading ? (
-        <p className="text-[14px] text-muted py-10 text-center">
-          {x("লোড হচ্ছে", "Loading")}
-        </p>
+        <SkeletonList label={x("বিজ্ঞপ্তি লোড হচ্ছে", "Loading notifications")} />
       ) : loadError ? (
         <div className="border border-dashed border-line rounded-lg p-10 text-center bg-surface">
           <div className="font-serif font-bold text-[17px]">

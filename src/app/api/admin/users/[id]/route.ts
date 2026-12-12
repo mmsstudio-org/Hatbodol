@@ -32,6 +32,11 @@ export async function PATCH(
     return Response.json({ error: "user not found" }, { status: 404 });
   }
   const actorId = gate.session.user.id;
+  const isLastSuperAdmin =
+    target.role === "SUPER_ADMIN" &&
+    (await db.user.count({
+      where: { role: "SUPER_ADMIN", suspended: false },
+    })) <= 1;
   if (body.action === "role") {
     if (gate.session.role !== "SUPER_ADMIN") {
       return Response.json({ error: "Super Admin only" }, { status: 403 });
@@ -45,6 +50,12 @@ export async function PATCH(
         { status: 400 },
       );
     }
+    if (isLastSuperAdmin && body.role !== "SUPER_ADMIN") {
+      return Response.json(
+        { error: "the last Super Admin cannot be demoted" },
+        { status: 400 },
+      );
+    }
     await setUserRole(id, body.role as (typeof ROLES)[number], actorId);
     return Response.json({ ok: true, role: body.role });
   }
@@ -52,6 +63,12 @@ export async function PATCH(
     if (id === actorId) {
       return Response.json(
         { error: "you cannot suspend yourself" },
+        { status: 400 },
+      );
+    }
+    if (isLastSuperAdmin) {
+      return Response.json(
+        { error: "the last Super Admin cannot be suspended" },
         { status: 400 },
       );
     }

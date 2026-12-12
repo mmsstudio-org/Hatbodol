@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useT2, num } from "@/lib/i18n";
+import { useSession } from "next-auth/react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
+import { useLang, useT2, num } from "@/lib/i18n";
 import { COMPANY } from "@/lib/data";
 import { Icon } from "@/components/ui";
 import BrandLogo from "./BrandLogo";
@@ -12,6 +15,13 @@ const START_YEAR = 2026;
 
 export default function SiteFooter() {
   const x = useT2();
+  const lang = useLang();
+  const { data: session } = useSession();
+  const { data: siteInfo } = useQuery({
+    queryKey: ["site-info"],
+    queryFn: () => apiGet<{ contactEmail: string | null }>("/api/site-info").catch(() => null),
+  });
+  const contactEmail = siteInfo?.contactEmail ?? null;
   // The Admin footer link is only useful for admins; guests and
   // plain users never see it.
   const isAdmin = useAdminAccess();
@@ -24,8 +34,12 @@ export default function SiteFooter() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (y !== START_YEAR) setCurrentYear(y);
   }, []);
-  const yearBn = `${num(START_YEAR, "bn")}–${num(currentYear, "bn")}`;
-  const yearEn = `${START_YEAR}–${currentYear}`;
+  const yearBn =
+    currentYear === START_YEAR
+      ? num(START_YEAR, "bn")
+      : `${num(START_YEAR, "bn")}–${num(currentYear, "bn")}`;
+  const yearEn =
+    currentYear === START_YEAR ? String(START_YEAR) : `${START_YEAR}–${currentYear}`;
 
   const columns: { title: [string, string]; links: { href: string; label: [string, string] }[] }[] = [
     {
@@ -77,13 +91,15 @@ export default function SiteFooter() {
               {x(COMPANY.tagline[0], COMPANY.tagline[1])}
             </p>
             <div className="grid gap-1.5 mt-1">
-              <a
-                href={`mailto:${COMPANY.email}`}
-                className="text-[13px] text-muted hover:text-accent inline-flex items-center gap-1.5 w-fit transition-colors"
-              >
-                <Icon n="Mail" s={14} c="text-accent" />
-                {COMPANY.email}
-              </a>
+              {contactEmail && (
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="text-[13px] text-muted hover:text-accent inline-flex items-center gap-1.5 w-fit transition-colors"
+                >
+                  <Icon n="Mail" s={14} c="text-accent" />
+                  {contactEmail}
+                </a>
+              )}
               <div className="text-[13px] text-muted inline-flex items-center gap-1.5">
                 <Icon n="MapPin" s={14} c="text-accent" />
                 {x(COMPANY.city[0], COMPANY.city[1])}
@@ -97,7 +113,7 @@ export default function SiteFooter() {
                 {x(col.title[0], col.title[1])}
               </div>
               {col.links
-                .filter((l) => l.href !== "/admin" || isAdmin)
+                .filter((l) => (l.href !== "/admin" || isAdmin) && (l.href !== "/login" || !session))
                 .map((l) => (
                   <Link
                     key={l.href + l.label[0]}
@@ -125,7 +141,7 @@ export default function SiteFooter() {
 
         <div className="pt-6 border-t border-line flex flex-col md:flex-row md:items-center justify-between gap-3 text-[12.5px] text-muted">
           <span>
-            © {x(yearBn, yearEn)}{" "}
+            © {lang === "bn" ? yearBn : yearEn}{" "}
             {x(COMPANY.name[0], COMPANY.name[1])} ·{" "}
             {x(
               "অলাভজনক, স্বেচ্ছাসেবী পরিচালিত। কোনো কমিশন নেই।",

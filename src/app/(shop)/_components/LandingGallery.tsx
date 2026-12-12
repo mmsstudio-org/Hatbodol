@@ -39,7 +39,7 @@ export default function LandingGallery() {
           eyebrow={x("গ্যালারি", "Gallery")}
           title={x("ছবি ও ভিডিওতে আমাদের কাজ", "Our work in photos and videos")}
           sub={x(
-            "Professional content, tutorial, ছবি আর ভিডিও এক জায়গায়",
+            "পেশাদার কনটেন্ট, টিউটোরিয়াল, ছবি আর ভিডিও এক জায়গায়",
             "Professional content, tutorials, photos and videos in one place",
           )}
         />

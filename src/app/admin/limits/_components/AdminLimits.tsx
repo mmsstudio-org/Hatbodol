@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Icon, Pagination } from "@/components/ui";
+import { Btn, Icon } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import LimitsMobileCards from "./LimitsMobileCards";
 import LimitsTable, { type LimitRow } from "./LimitsTable";
@@ -28,7 +28,7 @@ export default function AdminLimits() {
   const [savedRows, setSavedRows] = useState<LimitRow[]>([]);
   const [savedPromo, setSavedPromo] = useState("2");
   const [dirty, setDirty] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page] = useState(1);
 
   const { data, isPending: loading } = useQuery({
     queryKey: ["admin", "limits"],
@@ -118,53 +118,55 @@ export default function AdminLimits() {
         <>
           <LimitsTable rows={pagedRows} onUpdate={update} />
           <LimitsMobileCards rows={pagedRows} onUpdate={update} />
-          <div className="mt-4">
-            <Pagination
-              page={safePage}
-              totalPages={totalPages}
-              total={rows.length}
-              perPage={PER_PAGE}
-              onChange={setPage}
-            />
-          </div>
 
-          <Card className="flex items-center gap-2 flex-wrap mt-4">
-            <Icon n="Award" c="text-accent" />
-            <span className="flex-1 text-[14px]">
-              {x("পদোন্নতির নিয়ম: বিশ্বস্ত হয়", "Promotion rule: trusted after")}
-            </span>
-            <input
-              type="number"
-              value={promo}
-              onChange={(e) => {
-                setPromo(e.target.value);
-                setDirty(true);
-              }}
-              className="w-20 h-10 px-3 rounded-lg bg-surface border border-line outline-none focus:border-accent"
-            />
-            <span className="text-[14px]">{x("নিশ্চিত লেনদেনের পর", "confirmed deals")}</span>
+          <Card className="mt-4 grid gap-3">
+            <div className="flex items-center gap-2">
+              <Icon n="Award" c="text-accent" />
+              <b className="text-[15px]">{x("বিশ্বস্ত ব্যবহারকারীর নিয়ম", "Trusted user rule")}</b>
+            </div>
+            <label className="flex flex-wrap items-center gap-2 text-[14px]">
+              <span>{x("একজন ব্যবহারকারী বিশ্বস্ত হবেন", "A user becomes trusted after")}</span>
+              <input
+                type="number"
+                min={0}
+                value={promo}
+                onChange={(e) => {
+                  setPromo(e.target.value);
+                  setDirty(true);
+                }}
+                className="w-20 h-10 px-3 rounded-lg bg-surface border border-line outline-none focus:border-accent"
+              />
+              <span>{x("টি নিশ্চিত লেনদেন সম্পন্ন হলে।", "confirmed deals.")}</span>
+            </label>
+            <p className="text-[12.5px] text-muted">
+              {x("এই সংখ্যাটি উপরের বিশ্বস্ত ব্যবহারকারীর সীমা কখন প্রযোজ্য হবে তা ঠিক করে।", "This decides when the trusted-user limits above start applying.")}
+            </p>
           </Card>
         </>
       )}
 
-      {dirty && (
-        <div className="sticky bottom-4 mt-4 flex items-center gap-3 bg-ink text-bg rounded-lg px-4 h-12">
-          <Icon n="CircleAlert" s={18} />
+      {!loading && (
+        <div className="sticky bottom-4 mt-4 flex items-center gap-3 bg-ink text-bg rounded-lg px-4 min-h-12 py-2">
+          <Icon n={dirty ? "CircleAlert" : "CircleCheck"} s={18} />
           <span className="flex-1 text-[14px]">
-            {x("অসংরক্ষিত পরিবর্তন", "Unsaved changes")}
+            {dirty
+              ? x("অসংরক্ষিত পরিবর্তন আছে। সংরক্ষণ বোতাম চাপুন।", "Unsaved changes. Press Save to apply them.")
+              : x("সব পরিবর্তন সংরক্ষিত আছে।", "All changes are saved.")}
           </span>
-          <Btn
-            size="sm"
-            v="ghost"
-            onClick={() => {
-              setRows(savedRows);
-              setPromo(savedPromo);
-              setDirty(false);
-            }}
-          >
-            <span className="text-bg">{x("বাতিল", "Discard")}</span>
-          </Btn>
-          <Btn size="sm" st={saving ? "disabled" : "default"} onClick={save}>
+          {dirty && (
+            <Btn
+              size="sm"
+              v="ghost"
+              onClick={() => {
+                setRows(savedRows);
+                setPromo(savedPromo);
+                setDirty(false);
+              }}
+            >
+              <span className="text-bg">{x("বাতিল", "Discard")}</span>
+            </Btn>
+          )}
+          <Btn size="sm" st={saving || !dirty ? "disabled" : "default"} onClick={save}>
             {saving ? x("সংরক্ষণ হচ্ছে…", "Saving…") : x("সংরক্ষণ", "Save")}
           </Btn>
         </div>

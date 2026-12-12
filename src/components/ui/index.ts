@@ -25,3 +25,4 @@ export * from "./uploader";
 export * from "./nav";
 export * from "./layout";
 export * from "./pagination";
+export * from "./skeleton";

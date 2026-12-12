@@ -254,14 +254,6 @@ export const COMPANY = {
   areas: AREAS,
 } as const;
 
-/** High-level numbers shown on the landing page (mock/current). */
-export const SITE_STATS: { label: Bi; value: number; suffix?: Bi }[] = [
-  { label: ["সক্রিয় বিজ্ঞাপন", "Active listings"], value: 248 },
-  { label: ["শিক্ষার্থী", "Students"], value: 1284 },
-  { label: ["এলাকা", "Areas"], value: 7 },
-  { label: ["নিশ্চিত লেনদেন", "Confirmed deals"], value: 96 },
-];
-
 /* ---------------------------------------------------------------------------
  * Brand new books — a future module. Admin can prepare inventory and
  * section-wise categories now, while the storefront shows "coming soon".

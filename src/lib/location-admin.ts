@@ -158,6 +158,23 @@ export async function updateLocation(
   const nodes = await listAddressNodes();
   const descendants = countDescendants(id, nodes);
   const updated = await db.addressNode.update({ where: { id }, data });
+  const enabledAncestorIds: string[] = [];
+  if (data.isEnabled === true) {
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    let parentId = node.parentId;
+    while (parentId) {
+      const parent = byId.get(parentId);
+      if (!parent) break;
+      if (!parent.isEnabled) enabledAncestorIds.push(parent.id);
+      parentId = parent.parentId;
+    }
+    if (enabledAncestorIds.length > 0) {
+      await db.addressNode.updateMany({
+        where: { id: { in: enabledAncestorIds } },
+        data: { isEnabled: true },
+      });
+    }
+  }
   if (data.nameEn) await renumberSiblings(node.parentId);
   const action =
     data.isEnabled === undefined
@@ -165,7 +182,11 @@ export async function updateLocation(
       : data.isEnabled
         ? "area.enable"
         : "area.disable";
-  await audit(actor, action, id, { ...data, descendants });
+  await audit(actor, action, id, {
+    ...data,
+    descendants,
+    ...(enabledAncestorIds.length > 0 ? { enabledAncestorIds } : {}),
+  });
   return {
     id: (updated as { id: string }).id,
     isEnabled: (updated as { isEnabled: boolean }).isEnabled,

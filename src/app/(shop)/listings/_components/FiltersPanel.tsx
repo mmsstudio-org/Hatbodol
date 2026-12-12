@@ -22,6 +22,7 @@ export default function FiltersPanel({
   area,
   setArea,
   areas,
+  areasLoading = false,
   onClear,
 }: {
   conditions: Cond[];
@@ -31,6 +32,7 @@ export default function FiltersPanel({
   area: string;
   setArea: (a: string) => void;
   areas: AreaOpt[];
+  areasLoading?: boolean;
   onClear: () => void;
 }) {
   const x = useT2();
@@ -90,6 +92,9 @@ export default function FiltersPanel({
           <Chip on={area === "all"} onClick={() => setArea("all")}>
             {x("সব এলাকা", "All areas")}
           </Chip>
+          {areasLoading && (
+            <span className="h-8 w-24 animate-pulse rounded-full bg-line" aria-hidden />
+          )}
           {areas.map((a) => (
             <Chip
               key={a.slug}

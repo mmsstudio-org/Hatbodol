@@ -57,6 +57,7 @@ const LABELS: Record<string, [string, string]> = {
   colour_bg: ["পটভূমির রং", "Background colour"],
   logo_url: ["লোগো", "Logo"],
   favicon_url: ["ফেভিকন", "Favicon"],
+  contact_email: ["যোগাযোগের ইমেইল", "Contact email"],
   donation_payment_bn: ["অনুদানের নির্দেশনা (বাংলা)", "Donation payment instructions (Bangla)"],
   donation_payment_en: ["অনুদানের নির্দেশনা (English)", "Donation payment instructions (English)"],
   donation_verify_note_bn: ["ভেরিফাই নোট (বাংলা)", "Verify note (Bangla)"],
@@ -105,7 +106,7 @@ const SECTIONS: SettingsSection[] = [
     titleEn: "Site identity",
     descBn: "সাইটের নাম ও ট্যাগলাইন — হোমপেজ ও ব্রাউজার ট্যাবে দেখায়",
     descEn: "Site name and tagline, shown on the homepage and browser tab",
-    keys: ["site_title_bn", "site_title_en", "tagline_bn", "tagline_en"],
+    keys: ["site_title_bn", "site_title_en", "tagline_bn", "tagline_en", "contact_email"],
   },
   {
     id: "homepage",
@@ -766,7 +767,7 @@ export default function AdminSettings() {
         <div key={row.key} className="flex items-center justify-between gap-3 py-1">
           <span className="text-[14px] font-medium">{fieldLabel(row.key, x)}</span>
           <Switch
-            on={Boolean(v)}
+            on={v === true || v === "true"}
             onChange={(val) => setEdits((prev) => ({ ...prev, [id]: val }))}
           />
         </div>
@@ -962,7 +963,7 @@ export default function AdminSettings() {
       />
 
       {/* Sticky section index: chips smooth-scroll to each card. */}
-      <div className="sticky top-0 z-20 mb-4 rounded-lg bg-surface border border-line p-2 flex gap-2 flex-wrap">
+      <div className="sticky top-14 lg:top-16 z-20 mb-4 rounded-lg bg-surface border border-line p-2 flex gap-2 flex-wrap">
         {visibleSections.map((section) => (
           <button
             key={section.id}
@@ -990,7 +991,7 @@ export default function AdminSettings() {
           <div
             key={section.id}
             id={`settings-${section.id}`}
-            className="scroll-mt-24 break-inside-avoid mb-4"
+            className="scroll-mt-32 lg:scroll-mt-36 break-inside-avoid mb-4"
           >
             <Card className="grid gap-3 content-start">
               <div className="flex items-start justify-between gap-2 flex-wrap">

@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "ফ্রি দিচ্ছি · Giveaway · হাতবদল" };
+
 import ModuleGate from "@/components/site/ModuleGate";
 import ModuleListClient from "@/app/(shop)/_components/ModuleListClient";
 

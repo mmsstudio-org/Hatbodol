@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "যাচাই করুন · Verify · হাতবদল" };
+
 import { Suspense } from "react";
 import TotpChallengeClient from "./_components/TotpChallengeClient";
 

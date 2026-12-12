@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "ড্যাশবোর্ড · Dashboard · Admin · হাতবদল" };
+
 import AdminDashboard from "./_components/AdminDashboard";
 
 // The dashboard is a client component behind AdminShell's

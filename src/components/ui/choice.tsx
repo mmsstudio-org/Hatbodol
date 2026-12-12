@@ -50,10 +50,12 @@ export const Chip = ({
 export const Switch = ({
   on,
   st = "default",
+  loading = false,
   onChange,
 }: {
   on?: boolean;
   st?: St;
+  loading?: boolean;
   onChange?: (v: boolean) => void;
 }) => {
   const [internal, setInternal] = useState(!!on);
@@ -63,22 +65,23 @@ export const Switch = ({
     <button
       type="button"
       role="switch"
-      aria-checked={v}
-      disabled={st === "disabled"}
+      aria-checked={loading ? undefined : v}
+      aria-busy={loading || undefined}
+      disabled={loading || st === "disabled"}
       onClick={() => {
         if (!controlled) setInternal(!v);
         onChange?.(!v);
       }}
       className={cx(
-        "w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer disabled:opacity-45",
-        v ? "bg-accent" : "bg-line",
+        "flex w-11 h-6 shrink-0 items-center justify-start rounded-full p-0.5 transition-colors cursor-pointer disabled:cursor-not-allowed",
+        loading ? "animate-pulse bg-line" : v ? "bg-accent" : "bg-line",
         ring(st),
       )}
     >
       <span
         className={cx(
-          "block w-5 h-5 rounded-full bg-white transition-transform",
-          v && "translate-x-5",
+          "block w-5 h-5 shrink-0 rounded-full bg-white transition-transform",
+          loading ? "opacity-0" : v ? "translate-x-5" : "translate-x-0",
         )}
       />
     </button>
