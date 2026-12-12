@@ -73,9 +73,11 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (optimised.sizeBytes > limits.maxBytes) {
+  if (optimised.sizeBytes > limits.maxSizeKb * 1024) {
     return Response.json(
-      { error: "Image is too large even after optimisation" },
+      {
+        error: `Image is too large even after optimisation (max ${limits.maxSizeKb} KB)`,
+      },
       { status: 400 },
     );
   }

@@ -4,8 +4,10 @@
 // that: it cross-checks format, dimensions, ratio and bytes
 // against the same Site Settings upload limits, and anything
 // bigger, off-ratio or not WebP is re-optimised here — centre-crop
-// to the configured ratio, resize inside the configured box,
-// convert to WebP — before it is saved to storage.
+// to the configured ratio, resize so the longer side fits the
+// configured max dimension, convert to WebP, stepping quality
+// down until the file fits the configured KB limit — before it
+// is saved to storage.
 //
 // sharp is imported lazily so a server without the native binary
 // still builds and boots; an already-compliant WebP then passes
@@ -46,16 +48,15 @@ function loadSharp(): Promise<SharpFactory | null> {
   return sharpPromise;
 }
 
-/** The largest box with the configured ratio that fits inside the
- *  configured max width/height. */
+/** The largest box with the configured ratio whose longer side
+ *  equals the configured max dimension (ratio 4:3 + dimension
+ *  1000 gives 1000x750; a portrait ratio gives 750x1000). */
 function targetBox(limits: UploadLimits): { w: number; h: number } {
-  let w = limits.maxWidth;
-  let h = Math.round(w / limits.ratio);
-  if (h > limits.maxHeight) {
-    h = limits.maxHeight;
-    w = Math.round(h * limits.ratio);
+  const d = limits.maxDimension;
+  if (limits.ratio >= 1) {
+    return { w: d, h: Math.max(1, Math.round(d / limits.ratio)) };
   }
-  return { w: Math.max(1, w), h: Math.max(1, h) };
+  return { w: Math.max(1, Math.round(d * limits.ratio)), h: d };
 }
 
 function ratioMatches(w: number, h: number, ratio: number): boolean {
@@ -79,12 +80,13 @@ export async function optimiseImageBuffer(
     throw new Error("Could not read the image dimensions");
   }
 
+  const maxBytes = limits.maxSizeKb * 1024;
   const compliant =
     meta.format === "webp" &&
-    srcW <= limits.maxWidth &&
-    srcH <= limits.maxHeight &&
+    srcW <= limits.maxDimension &&
+    srcH <= limits.maxDimension &&
     ratioMatches(srcW, srcH, limits.ratio) &&
-    input.byteLength <= limits.maxBytes;
+    input.byteLength <= maxBytes;
   if (compliant) {
     return {
       buffer: input,
@@ -108,12 +110,19 @@ export async function optimiseImageBuffer(
     cropW = Math.round(cropH * limits.ratio);
   }
   const outTargetW = Math.min(cropW, box.w);
+  // Step quality down until the file fits the KB limit (or the
+  // lowest step is reached; the upload route then rejects it).
   const qualities = [
     limits.quality,
-    Math.max(30, limits.quality - 15),
-    Math.max(25, limits.quality - 30),
-    40,
-  ].filter((q, i, arr) => arr.indexOf(q) === i);
+    limits.quality - 12,
+    limits.quality - 24,
+    limits.quality - 36,
+    35,
+    25,
+    20,
+  ]
+    .map((q) => Math.min(100, Math.max(20, Math.round(q))))
+    .filter((q, i, arr) => arr.indexOf(q) === i);
 
   let last: Buffer | null = null;
   let outW = box.w;
@@ -135,7 +144,7 @@ export async function optimiseImageBuffer(
     last = data;
     outW = info.width;
     outH = info.height;
-    if (data.byteLength <= limits.maxBytes) break;
+    if (data.byteLength <= maxBytes) break;
   }
   if (!last) throw new Error("Image optimisation failed");
   return {

@@ -12,9 +12,10 @@
 //      normal YouTube URL.
 
 export interface ClientUploadLimits {
-  maxWidth: number;
-  maxHeight: number;
-  maxBytes: number;
+  /** Longer side (width or height) may not exceed this, in px. */
+  maxDimension: number;
+  /** Stored file size cap, in kilobytes. */
+  maxSizeKb: number;
   maxPhotos: number;
   ratio: number;
   quality: number;
@@ -24,9 +25,8 @@ export interface ClientUploadLimits {
  *  fails). The live values come from Site Settings > Storage via
  *  GET /api/uploads/limits. */
 export const UPLOAD_LIMITS: ClientUploadLimits = {
-  maxWidth: 1600,
-  maxHeight: 1600,
-  maxBytes: 2 * 1024 * 1024,
+  maxDimension: 1000,
+  maxSizeKb: 200,
   maxPhotos: 4,
   // 4:3 cover, as in the listing card.
   ratio: 4 / 3,
@@ -44,9 +44,8 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
         return res.json() as Promise<Partial<ClientUploadLimits>>;
       })
       .then((d) => ({
-        maxWidth: d.maxWidth ?? UPLOAD_LIMITS.maxWidth,
-        maxHeight: d.maxHeight ?? UPLOAD_LIMITS.maxHeight,
-        maxBytes: d.maxBytes ?? UPLOAD_LIMITS.maxBytes,
+        maxDimension: d.maxDimension ?? UPLOAD_LIMITS.maxDimension,
+        maxSizeKb: d.maxSizeKb ?? UPLOAD_LIMITS.maxSizeKb,
         maxPhotos: d.maxPhotos ?? UPLOAD_LIMITS.maxPhotos,
         ratio: d.ratio ?? UPLOAD_LIMITS.ratio,
         quality: d.quality ?? UPLOAD_LIMITS.quality,
@@ -56,8 +55,11 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
   return limitsPromise;
 }
 
-/** Client-side only: shrink an image file to the configured fixed
- *  size/ratio (centre-crop, never upscale) and encode it as WebP.
+/** Client-side only: shrink an image file to the configured limits
+ *  and encode it as WebP. Centre-crop to the configured ratio,
+ *  then resize so the longer side fits the max dimension (ratio
+ *  4:3 + dimension 1000 gives at most 1000x750), never upscale,
+ *  and step quality down until the file fits the KB limit.
  *  Falls back to JPEG only when the browser cannot encode WebP.
  *  Throws if the file is not an image. Never runs on the server;
  *  Drive links never go through this. */
@@ -66,25 +68,31 @@ export async function optimiseImageFile(file: File): Promise<File> {
     throw new Error("Not an image file");
   }
   const limits = await fetchUploadLimits();
+  const maxBytes = limits.maxSizeKb * 1024;
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(
-    1,
-    limits.maxWidth / bitmap.width,
-    limits.maxHeight / bitmap.height,
-  );
-  const targetW = Math.round(bitmap.width * scale);
-  const targetH = Math.round(bitmap.height * scale);
-  // Centre-crop to the configured ratio.
-  const cropW = Math.min(targetW, Math.round(targetH * limits.ratio));
-  const cropH = Math.round(cropW / limits.ratio);
-  const sx = Math.round((targetW - cropW) / 2);
-  const sy = Math.round((targetH - cropH) / 2);
+  // Centre-crop to the configured ratio, in source pixels.
+  let cropW = Math.min(bitmap.width, Math.round(bitmap.height * limits.ratio));
+  let cropH = Math.round(cropW / limits.ratio);
+  if (cropH > bitmap.height) {
+    cropH = bitmap.height;
+    cropW = Math.round(cropH * limits.ratio);
+  }
+  const sx = Math.round((bitmap.width - cropW) / 2);
+  const sy = Math.round((bitmap.height - cropH) / 2);
+  // Output box: longer side capped at the max dimension, ratio
+  // kept, never larger than the crop (no upscale).
+  const boxW =
+    limits.ratio >= 1
+      ? limits.maxDimension
+      : Math.round(limits.maxDimension * limits.ratio);
+  const outW = Math.max(1, Math.min(cropW, boxW));
+  const outH = Math.max(1, Math.round(outW / limits.ratio));
   const canvas = document.createElement("canvas");
-  canvas.width = cropW;
-  canvas.height = cropH;
+  canvas.width = outW;
+  canvas.height = outH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
-  ctx.drawImage(bitmap, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+  ctx.drawImage(bitmap, sx, sy, cropW, cropH, 0, 0, outW, outH);
   bitmap.close();
 
   const baseName = file.name.replace(/\.[^.]+$/, "");
@@ -94,12 +102,20 @@ export async function optimiseImageFile(file: File): Promise<File> {
     );
 
   // WebP first, at the configured quality, stepping down until the
-  // file fits the byte limit.
+  // file fits the KB limit (or the lowest step is reached).
   const startQ = Math.min(1, Math.max(0.1, limits.quality / 100));
-  for (const quality of [startQ, startQ - 0.15, startQ - 0.3, 0.4]) {
-    if (quality <= 0) continue;
+  const webpSteps = [
+    startQ,
+    startQ - 0.12,
+    startQ - 0.24,
+    startQ - 0.36,
+    0.35,
+    0.25,
+    0.2,
+  ].filter((q, i, arr) => q > 0.05 && arr.indexOf(q) === i);
+  for (const quality of webpSteps) {
     const blob = await encode("image/webp", quality);
-    if (blob && blob.type === "image/webp" && blob.size <= limits.maxBytes) {
+    if (blob && blob.type === "image/webp" && blob.size <= maxBytes) {
       return new File([blob], `${baseName}.webp`, { type: "image/webp" });
     }
     // Browser cannot encode WebP (blob came back as PNG): stop
@@ -107,15 +123,15 @@ export async function optimiseImageFile(file: File): Promise<File> {
     if (blob && blob.type !== "image/webp") break;
   }
   // JPEG fallback (no WebP encoder, or WebP never fit the limit).
-  for (const quality of [0.85, 0.7, 0.55, 0.5]) {
+  for (const quality of [0.85, 0.7, 0.55, 0.4, 0.3]) {
     const blob = await encode("image/jpeg", quality);
-    if (blob && blob.size <= limits.maxBytes) {
+    if (blob && blob.size <= maxBytes) {
       return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
     }
   }
   // Last resort: smallest WebP we can make; the backend
-  // re-optimises and enforces the byte limit again.
-  const blob = await encode("image/webp", 0.4);
+  // re-optimises and enforces the KB limit again.
+  const blob = await encode("image/webp", 0.2);
   if (blob && blob.type === "image/webp") {
     return new File([blob], `${baseName}.webp`, { type: "image/webp" });
   }

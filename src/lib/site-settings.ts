@@ -249,10 +249,12 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // (see src/lib/storage-providers.ts).
   // Upload limits: the frontend shrinks images to these before
   // upload and the backend cross-checks / re-optimises to the same
-  // numbers, converting to WebP.
-  upload_max_width: 1600,
-  upload_max_height: 1600,
-  upload_max_bytes: 2097152,
+  // numbers, converting to WebP. One max dimension (px) caps the
+  // longer side; max size is in KB. The old upload_max_width /
+  // upload_max_height / upload_max_bytes keys migrate once into
+  // these and are then cleared (see src/lib/storage-providers.ts).
+  upload_max_dimension: 1000,
+  upload_max_size_kb: 200,
   upload_max_photos: 4,
   upload_aspect_ratio: "4:3",
   upload_quality: 82,

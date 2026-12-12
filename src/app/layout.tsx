@@ -25,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <Providers>
           {children}
-          <ToastContainer position="top-left" />
+          <ToastContainer position="top-right" />
         </Providers>
       </body>
     </html>

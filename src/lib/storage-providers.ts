@@ -512,12 +512,24 @@ export async function purgeExpiredTrashProviders(
 // Upload limits (Site Settings > Storage). The frontend shrinks to
 // these before upload; the backend cross-checks and re-optimises to
 // the same numbers, so both sides read one source of truth.
+//
+// One max dimension in pixels caps the LONGER side (width or
+// height, whichever is bigger — neither may exceed it), combined
+// with the aspect-ratio centre crop: ratio 4:3 + dimension 1000
+// gives at most 1000x750. Max size is in kilobytes; quality steps
+// down until the WebP fits. Legacy upload_max_width /
+// upload_max_height / upload_max_bytes migrate once into
+// upload_max_dimension / upload_max_size_kb and are then cleared.
+// Values still at the old seeded defaults (1600 / 1600 / 2097152)
+// count as never customised, so they land on the new defaults
+// (1000 px, 200 KB) instead of carrying the old numbers over.
 // ---------------------------------------------------------------------------
 
 export interface UploadLimits {
-  maxWidth: number;
-  maxHeight: number;
-  maxBytes: number;
+  /** Longer side (width or height) may not exceed this, in px. */
+  maxDimension: number;
+  /** Stored file size cap, in kilobytes. */
+  maxSizeKb: number;
   maxPhotos: number;
   /** Width / height, e.g. 4/3. */
   ratio: number;
@@ -527,14 +539,26 @@ export interface UploadLimits {
 }
 
 export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
-  maxWidth: 1600,
-  maxHeight: 1600,
-  maxBytes: 2 * 1024 * 1024,
+  maxDimension: 1000,
+  maxSizeKb: 200,
   maxPhotos: 4,
   ratio: 4 / 3,
   ratioLabel: "4:3",
   quality: 82,
 };
+
+/** Allowed ranges for the two numeric limits (settings UI + API). */
+export const UPLOAD_DIMENSION_RANGE = { min: 200, max: 4000 } as const;
+export const UPLOAD_SIZE_KB_RANGE = { min: 20, max: 5000 } as const;
+
+const LEGACY_UPLOAD_KEYS = [
+  "upload_max_width",
+  "upload_max_height",
+  "upload_max_bytes",
+] as const;
+// Old seeded defaults: still holding these means never customised.
+const LEGACY_DEFAULT_DIMENSION = 1600;
+const LEGACY_DEFAULT_BYTES = 2097152;
 
 /** Parse "4:3" / "16/9" / "1.5" into a ratio number, or null. */
 export function parseRatio(raw: unknown): number | null {
@@ -555,21 +579,89 @@ function positiveInt(v: unknown, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : fallback;
 }
 
+/** A stored numeric setting, or null when unset / cleared / invalid. */
+function storedInt(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+function clamp(v: number, range: { min: number; max: number }): number {
+  return Math.min(Math.max(v, range.min), range.max);
+}
+
 export async function getUploadLimits(): Promise<UploadLimits> {
-  const [w, h, bytes, photos, ratioRaw, quality] = await Promise.all([
-    getSetting<unknown>("TECHNICAL", "upload_max_width", 1600),
-    getSetting<unknown>("TECHNICAL", "upload_max_height", 1600),
-    getSetting<unknown>("TECHNICAL", "upload_max_bytes", 2097152),
-    getSetting<unknown>("TECHNICAL", "upload_max_photos", 4),
-    getSetting<unknown>("TECHNICAL", "upload_aspect_ratio", "4:3"),
-    getSetting<unknown>("TECHNICAL", "upload_quality", 82),
-  ]);
+  const [dim, sizeKb, legacyW, legacyH, legacyBytes, photos, ratioRaw, quality] =
+    await Promise.all([
+      getSetting<unknown>("TECHNICAL", "upload_max_dimension", null),
+      getSetting<unknown>("TECHNICAL", "upload_max_size_kb", null),
+      getSetting<unknown>("TECHNICAL", "upload_max_width", null),
+      getSetting<unknown>("TECHNICAL", "upload_max_height", null),
+      getSetting<unknown>("TECHNICAL", "upload_max_bytes", null),
+      getSetting<unknown>("TECHNICAL", "upload_max_photos", 4),
+      getSetting<unknown>("TECHNICAL", "upload_aspect_ratio", "4:3"),
+      getSetting<unknown>("TECHNICAL", "upload_quality", 82),
+    ]);
+
+  // One-time legacy migration. Customised legacy values win (even
+  // over a seed-created new key, so running db:seed first cannot
+  // lose them); untouched old defaults fall through to the new
+  // defaults. Legacy keys are cleared so this never runs again.
+  const w = storedInt(legacyW);
+  const h = storedInt(legacyH);
+  const bytes = storedInt(legacyBytes);
+  const legacyDimensionCustom =
+    (w !== null || h !== null) &&
+    !(
+      (w ?? LEGACY_DEFAULT_DIMENSION) === LEGACY_DEFAULT_DIMENSION &&
+      (h ?? LEGACY_DEFAULT_DIMENSION) === LEGACY_DEFAULT_DIMENSION
+    );
+  const legacySizeCustom = bytes !== null && bytes !== LEGACY_DEFAULT_BYTES;
+
+  const maxDimension = clamp(
+    legacyDimensionCustom
+      ? Math.max(w ?? 0, h ?? 0)
+      : (storedInt(dim) ?? DEFAULT_UPLOAD_LIMITS.maxDimension),
+    UPLOAD_DIMENSION_RANGE,
+  );
+  const maxSizeKb = clamp(
+    legacySizeCustom
+      ? Math.round((bytes as number) / 1024)
+      : (storedInt(sizeKb) ?? DEFAULT_UPLOAD_LIMITS.maxSizeKb),
+    UPLOAD_SIZE_KB_RANGE,
+  );
+
+  const legacyPresent = w !== null || h !== null || bytes !== null;
+  if (legacyPresent || storedInt(dim) === null || storedInt(sizeKb) === null) {
+    // Persist the resolved values and clear the legacy keys. A
+    // failed write (e.g. DB briefly unavailable) never breaks the
+    // read; the next call simply retries the migration.
+    await Promise.all([
+      setSettingValue(
+        "TECHNICAL",
+        "upload_max_dimension",
+        maxDimension,
+        null,
+        false,
+      ),
+      setSettingValue(
+        "TECHNICAL",
+        "upload_max_size_kb",
+        maxSizeKb,
+        null,
+        false,
+      ),
+      ...LEGACY_UPLOAD_KEYS.map((k) =>
+        setSettingValue("TECHNICAL", k, "", null, false),
+      ),
+    ]).catch(() => undefined);
+  }
+
   const ratio = parseRatio(ratioRaw) ?? DEFAULT_UPLOAD_LIMITS.ratio;
   const q = Number(quality);
   return {
-    maxWidth: Math.min(positiveInt(w, 1600), 8000),
-    maxHeight: Math.min(positiveInt(h, 1600), 8000),
-    maxBytes: Math.min(positiveInt(bytes, 2097152), 50 * 1024 * 1024),
+    maxDimension,
+    maxSizeKb,
     maxPhotos: Math.min(positiveInt(photos, 4), 20),
     ratio,
     ratioLabel:

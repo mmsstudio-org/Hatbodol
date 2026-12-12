@@ -27,7 +27,19 @@ import {
   setSettingValue,
   type SettingSegment,
 } from "@/lib/site-settings";
+import {
+  getUploadLimits,
+  UPLOAD_DIMENSION_RANGE,
+  UPLOAD_SIZE_KB_RANGE,
+} from "@/lib/storage-providers";
 import { BASIC_KEYS, TECHNICAL_KEYS, isSecretKey, settingSegment } from "./keys";
+
+// Numeric settings with an allowed range. Out-of-range saves are
+// rejected with a clear error; the form sets the same min/max.
+const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
+  upload_max_dimension: UPLOAD_DIMENSION_RANGE,
+  upload_max_size_kb: UPLOAD_SIZE_KB_RANGE,
+};
 
 export async function GET() {
   const gate = await adminSession({
@@ -38,6 +50,12 @@ export async function GET() {
     basic: gate.session.permissions.includes("site_settings.basic"),
     technical: gate.session.permissions.includes("site_settings.technical"),
   };
+  if (access.technical) {
+    // One-time legacy upload-limits migration (width/height/bytes
+    // into dimension/KB); writes purge the settings cache, so the
+    // read below sees the resolved values.
+    await getUploadLimits().catch(() => undefined);
+  }
   const all = await getAllSettings();
   const shape = (keys: string[], segment: SettingSegment) =>
     keys.map((key) => {
@@ -51,7 +69,17 @@ export async function GET() {
         | boolean
         | null;
       let value: string | number | boolean | null = raw;
-      if (secret) {
+      const range = NUMBER_RANGES[key];
+  if (range) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < range.min || n > range.max) {
+      return Response.json(
+        { error: `${key} must be between ${range.min} and ${range.max}` },
+        { status: 400 },
+      );
+    }
+  }
+  if (secret) {
         if (raw === null || raw === "") {
           value = "";
         } else {

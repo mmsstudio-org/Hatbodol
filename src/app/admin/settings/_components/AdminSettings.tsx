@@ -73,9 +73,8 @@ const LABELS: Record<string, [string, string]> = {
   smtp_user: ["SMTP ব্যবহারকারী", "SMTP user"],
   smtp_password: ["SMTP পাসওয়ার্ড", "SMTP password"],
   smtp_from: ["SMTP প্রেরক", "SMTP from"],
-  upload_max_width: ["আপলোড সর্বোচ্চ প্রস্থ (px)", "Upload max width (px)"],
-  upload_max_height: ["আপলোড সর্বোচ্চ উচ্চতা (px)", "Upload max height (px)"],
-  upload_max_bytes: ["আপলোড সর্বোচ্চ সাইজ (বাইট)", "Upload max size (bytes)"],
+  upload_max_dimension: ["সর্বোচ্চ ডাইমেনশন (পিক্সেল)", "Max dimension (px)"],
+  upload_max_size_kb: ["সর্বোচ্চ সাইজ (KB)", "Max size (KB)"],
   upload_max_photos: ["প্রতি বিজ্ঞাপনে ছবি", "Photos per listing"],
   upload_aspect_ratio: ["ছবির অনুপাত (যেমন 4:3)", "Image aspect ratio (e.g. 4:3)"],
   upload_quality: ["WebP কোয়ালিটি (1-100)", "WebP quality (1-100)"],
@@ -165,9 +164,8 @@ const SECTIONS: SettingsSection[] = [
     descBn: "ছবি আপলোডের স্টোরেজ প্রোভাইডার ও আপলোড সীমা",
     descEn: "Image storage providers and upload limits",
     keys: [
-      "upload_max_width",
-      "upload_max_height",
-      "upload_max_bytes",
+      "upload_max_dimension",
+      "upload_max_size_kb",
       "upload_max_photos",
       "upload_aspect_ratio",
       "upload_quality",
@@ -192,6 +190,27 @@ const SECTIONS: SettingsSection[] = [
 ];
 
 const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "donation_verify_note_bn", "donation_verify_note_en"]);
+
+// Short help line under a field, for settings whose meaning is not
+// obvious from the label alone.
+const HELP: Record<string, [string, string]> = {
+  upload_max_dimension: [
+    "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। অনুপাত অনুযায়ী কেটে ছোট করা হবে, যেমন 4:3 অনুপাতে 1000 দিলে সর্বোচ্চ 1000x750।",
+    "The longer side (width or height, whichever is bigger) will not exceed this many pixels. Images are cropped to the ratio and shrunk to fit, e.g. 1000 at 4:3 gives at most 1000x750.",
+  ],
+  upload_max_size_kb: [
+    "প্রতিটা ছবির ফাইল সাইজ সর্বোচ্চ এত KB হবে। বড় হলে কোয়ালিটি কমিয়ে এই সীমার মধ্যে আনা হবে।",
+    "Each image file will be at most this many KB. Quality steps down until it fits.",
+  ],
+};
+
+// Allowed ranges for number inputs (the API enforces the same).
+const NUMBER_RANGES: Record<string, [number, number]> = {
+  upload_max_dimension: [200, 4000],
+  upload_max_size_kb: [20, 5000],
+  upload_max_photos: [1, 20],
+  upload_quality: [1, 100],
+};
 
 /** A stored donation-instruction value as a Tiptap document for the
  *  editor. Stored values are Tiptap JSON; a legacy plain-text value
@@ -682,6 +701,8 @@ export default function AdminSettings() {
                   : "text"
             }
             maxLength={typeof row.value === "number" ? undefined : maxLengthOf(row.key)}
+            min={NUMBER_RANGES[row.key]?.[0]}
+            max={NUMBER_RANGES[row.key]?.[1]}
             autoComplete="off"
             placeholder={
               secret && !secretValue
@@ -716,6 +737,11 @@ export default function AdminSettings() {
           )}
         </span>
         {typeof row.value !== "number" && counter(row.key, secretValue)}
+        {HELP[row.key] && (
+          <span className="text-[12px] text-muted">
+            {x(HELP[row.key][0], HELP[row.key][1])}
+          </span>
+        )}
       </label>
     );
   };
