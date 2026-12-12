@@ -23,7 +23,13 @@ import { getUploadLimits } from "@/lib/storage-providers";
 // Raw uploads may exceed the stored-size limit (the backend
 // re-optimises), but not without bound.
 const MAX_RAW_BYTES = 20 * 1024 * 1024;
-const KINDS = new Set(["listing", "blog-cover", "blog-inline", "upload"]);
+const KINDS = new Set([
+  "listing",
+  "blog-cover",
+  "blog-inline",
+  "hall-of-fame",
+  "upload",
+]);
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -63,7 +69,11 @@ export async function POST(request: Request) {
   const raw = Buffer.from(await file.arrayBuffer());
   let optimised;
   try {
-    optimised = await optimiseImageBuffer(raw, limits);
+    // Hall of Fame photos keep their original ratio (no forced
+    // centre-crop); dimension, WebP and the KB cap still apply.
+    optimised = await optimiseImageBuffer(raw, limits, {
+      keepRatio: kind === "hall-of-fame",
+    });
   } catch (e) {
     if (e instanceof ImageProcessingUnavailable) {
       return Response.json({ error: e.message }, { status: 500 });
@@ -82,7 +92,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const key = `listings/uploads/${session.user.id}/${crypto.randomUUID()}.webp`;
+  const key =
+    kind === "hall-of-fame"
+      ? `hall-of-fame/uploads/${session.user.id}/${crypto.randomUUID()}.webp`
+      : `listings/uploads/${session.user.id}/${crypto.randomUUID()}.webp`;
   try {
     const uploaded = await uploadObject({
       key,

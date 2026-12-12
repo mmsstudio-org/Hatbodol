@@ -750,3 +750,42 @@ model NewBook {
 
   @@index([sectionId, status])
 }
+
+// ---------------------------------------------------------------------------
+// Hall of Fame (13 Dec 2026): awards, photos and YouTube videos
+// listed together on the home page and /hall-of-fame. Videos are
+// YouTube only (thumbnail + embed modal); photos go through the
+// storage system provider-tracked like every other upload, with no
+// forced aspect-ratio crop. Descriptions are rich text (Tiptap
+// JSON), Bangla and English, same as blog/donation instructions.
+// ---------------------------------------------------------------------------
+
+enum HallOfFameType {
+  VIDEO
+  PHOTO
+}
+
+model HallOfFameItem {
+  id            String         @id @default(cuid())
+  type          HallOfFameType
+  titleBn       String
+  titleEn       String?
+  descriptionBn Json? // Tiptap JSON document
+  descriptionEn Json? // Tiptap JSON document
+  // VIDEO only: the pasted YouTube URL and its extracted video id.
+  youtubeUrl    String?
+  youtubeId     String?
+  // PHOTO only: where the uploaded file lives, so replacing or
+  // deleting the item removes it from the right storage.
+  photoUrl        String?
+  photoStorageKey String?
+  photoProviderId String?
+  photoSizeBytes  Int?
+  sortOrder     Int            @default(0)
+  isPublished   Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([isPublished, sortOrder])
+  @@index([type, isPublished])
+}

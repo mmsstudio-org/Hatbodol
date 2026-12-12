@@ -67,6 +67,7 @@ function ratioMatches(w: number, h: number, ratio: number): boolean {
 export async function optimiseImageBuffer(
   input: Buffer,
   limits: UploadLimits,
+  opts?: { keepRatio?: boolean },
 ): Promise<OptimisedImage> {
   const sharp = await loadSharp();
   if (!sharp) throw new ImageProcessingUnavailable();
@@ -81,11 +82,13 @@ export async function optimiseImageBuffer(
   }
 
   const maxBytes = limits.maxSizeKb * 1024;
+  // Hall of Fame photos keep their original ratio (no forced
+  // centre-crop); only dimension, format and bytes are checked.
   const compliant =
     meta.format === "webp" &&
     srcW <= limits.maxDimension &&
     srcH <= limits.maxDimension &&
-    ratioMatches(srcW, srcH, limits.ratio) &&
+    (opts?.keepRatio === true || ratioMatches(srcW, srcH, limits.ratio)) &&
     input.byteLength <= maxBytes;
   if (compliant) {
     return {
@@ -128,19 +131,29 @@ export async function optimiseImageBuffer(
   let outW = box.w;
   let outH = box.h;
   for (const quality of qualities) {
-    const { data, info } = await sharp(input)
-      .rotate() // honour EXIF orientation before cropping
-      .extract({
-        left: Math.max(0, Math.round((srcW - cropW) / 2)),
-        top: Math.max(0, Math.round((srcH - cropH) / 2)),
-        width: cropW,
-        height: cropH,
-      })
-      .resize(outTargetW, Math.round(outTargetW / limits.ratio), {
-        withoutEnlargement: true,
-      })
-      .webp({ quality })
-      .toBuffer({ resolveWithObject: true });
+    const pipeline = sharp(input).rotate(); // EXIF orientation first
+    const { data, info } = opts?.keepRatio
+      ? // Keep the original ratio: fit inside the max-dimension
+        // square, never upscale, no crop.
+        await pipeline
+          .resize(limits.maxDimension, limits.maxDimension, {
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality })
+          .toBuffer({ resolveWithObject: true })
+      : await pipeline
+          .extract({
+            left: Math.max(0, Math.round((srcW - cropW) / 2)),
+            top: Math.max(0, Math.round((srcH - cropH) / 2)),
+            width: cropW,
+            height: cropH,
+          })
+          .resize(outTargetW, Math.round(outTargetW / limits.ratio), {
+            withoutEnlargement: true,
+          })
+          .webp({ quality })
+          .toBuffer({ resolveWithObject: true });
     last = data;
     outW = info.width;
     outH = info.height;

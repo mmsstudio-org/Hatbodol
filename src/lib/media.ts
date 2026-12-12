@@ -63,30 +63,51 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
  *  Falls back to JPEG only when the browser cannot encode WebP.
  *  Throws if the file is not an image. Never runs on the server;
  *  Drive links never go through this. */
-export async function optimiseImageFile(file: File): Promise<File> {
+export async function optimiseImageFile(
+  file: File,
+  opts?: { keepRatio?: boolean },
+): Promise<File> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Not an image file");
   }
   const limits = await fetchUploadLimits();
   const maxBytes = limits.maxSizeKb * 1024;
   const bitmap = await createImageBitmap(file);
-  // Centre-crop to the configured ratio, in source pixels.
-  let cropW = Math.min(bitmap.width, Math.round(bitmap.height * limits.ratio));
-  let cropH = Math.round(cropW / limits.ratio);
-  if (cropH > bitmap.height) {
-    cropH = bitmap.height;
-    cropW = Math.round(cropH * limits.ratio);
+  // Hall of Fame photos keep their original ratio (award/event
+  // photos must not be centre-cropped): shrink the longer side to
+  // the max dimension only. Everything else centre-crops to the
+  // configured ratio, in source pixels.
+  let sx = 0;
+  let sy = 0;
+  let cropW = bitmap.width;
+  let cropH = bitmap.height;
+  let outW: number;
+  let outH: number;
+  if (opts?.keepRatio) {
+    const scale = Math.min(
+      1,
+      limits.maxDimension / Math.max(bitmap.width, bitmap.height),
+    );
+    outW = Math.max(1, Math.round(bitmap.width * scale));
+    outH = Math.max(1, Math.round(bitmap.height * scale));
+  } else {
+    cropW = Math.min(bitmap.width, Math.round(bitmap.height * limits.ratio));
+    cropH = Math.round(cropW / limits.ratio);
+    if (cropH > bitmap.height) {
+      cropH = bitmap.height;
+      cropW = Math.round(cropH * limits.ratio);
+    }
+    sx = Math.round((bitmap.width - cropW) / 2);
+    sy = Math.round((bitmap.height - cropH) / 2);
+    // Output box: longer side capped at the max dimension, ratio
+    // kept, never larger than the crop (no upscale).
+    const boxW =
+      limits.ratio >= 1
+        ? limits.maxDimension
+        : Math.round(limits.maxDimension * limits.ratio);
+    outW = Math.max(1, Math.min(cropW, boxW));
+    outH = Math.max(1, Math.round(outW / limits.ratio));
   }
-  const sx = Math.round((bitmap.width - cropW) / 2);
-  const sy = Math.round((bitmap.height - cropH) / 2);
-  // Output box: longer side capped at the max dimension, ratio
-  // kept, never larger than the crop (no upscale).
-  const boxW =
-    limits.ratio >= 1
-      ? limits.maxDimension
-      : Math.round(limits.maxDimension * limits.ratio);
-  const outW = Math.max(1, Math.min(cropW, boxW));
-  const outH = Math.max(1, Math.round(outW / limits.ratio));
   const canvas = document.createElement("canvas");
   canvas.width = outW;
   canvas.height = outH;

@@ -45,6 +45,7 @@ export default function SiteFooter() {
         { href: "/safety", label: ["নিরাপত্তা", "Safety"] },
         { href: "/support", label: ["সহায়তা করুন", "Support us"] },
         { href: "/blog", label: ["ব্লগ", "Blog"] },
+        { href: "/hall-of-fame", label: ["হল অব ফেম", "Hall of Fame"] },
         { href: "/privacy", label: ["গোপনীয়তা নীতি", "Privacy Policy"] },
         { href: "/terms", label: ["শর্তাবলি", "Terms & Conditions"] },
       ],

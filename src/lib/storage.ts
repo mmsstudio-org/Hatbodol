@@ -61,9 +61,15 @@ function clientFor(p: StorageProvider): S3Client {
         accessKeyId: p.accessKeyId,
         secretAccessKey: p.secretAccessKey,
       },
-      // Unknown S3 clones (MinIO and friends) usually need path
-      // style; R2 / Neon / AWS work virtual-hosted, as before.
-      forcePathStyle: p.type === "s3-compatible",
+      // Path style (endpoint/bucket/key) for Neon, R2 and generic
+      // S3 clones; virtual-hosted only for AWS S3. Virtual-hosted
+      // prepends the bucket to the host (bucket.endpoint-host),
+      // which breaks TLS on Neon: its certificate covers only one
+      // wildcard label (*.storage...neon.tech), so
+      // hatbodol.br-....storage...neon.tech fails hostname
+      // verification. The public URL builder already uses
+      // endpoint/bucket, so path style keeps them consistent.
+      forcePathStyle: p.type !== "s3",
     });
     clients.set(cacheKey, client);
   }
