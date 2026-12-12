@@ -4,6 +4,7 @@
 // POST /api/admin/review/bulk { ids, action: "approve" } — bulk
 //   approve, used by the queue's bulk button.
 
+import { after } from "next/server";
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { postListingToChannel } from "@/lib/telegram";
@@ -12,7 +13,7 @@ const sellerSelect = {
   id: true,
   firstName: true,
   name: true,
-  verificationLevel: true,
+  phoneVerifiedAt: true,
   confirmedDeals: true,
 };
 
@@ -33,7 +34,7 @@ function toQueueItem(row: {
     id: string;
     firstName: string | null;
     name: string | null;
-    verificationLevel: string;
+    phoneVerifiedAt: Date | null;
     confirmedDeals: number;
   };
   images: { url: string }[];
@@ -56,7 +57,7 @@ function toQueueItem(row: {
     areaEn: row.area.nameEn,
     sellerId: row.seller.id,
     sellerName: row.seller.firstName || row.seller.name || "",
-    sellerLevel: row.seller.verificationLevel,
+    sellerPhoneVerified: Boolean(row.seller.phoneVerifiedAt),
     sellerDeals: row.seller.confirmedDeals,
     coverUrl: row.images[0]?.url ?? null,
   };
@@ -139,7 +140,7 @@ export async function POST(request: Request) {
   // Approved listings also go to the Telegram channel (public info
   // only). Fire-and-forget: a channel failure never breaks approval.
   for (const row of pending) {
-    void postListingToChannel(row.id).catch(() => undefined);
+    after(async () => { await postListingToChannel(row.id); });
   }
   return Response.json({ approved: approved.count });
 }

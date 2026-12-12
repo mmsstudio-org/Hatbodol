@@ -18,6 +18,7 @@ interface PhoneStatus {
   phone: string | null;
   verified: boolean;
   verificationRequired: boolean;
+  otpAvailable: boolean;
 }
 
 export default function SettingsClient() {
@@ -27,6 +28,9 @@ export default function SettingsClient() {
   const [notif, setNotif] = useState({ proposal: true, reserve: true, report: false });
   const [phone, setPhone] = useState("");
   const [phoneMsg, setPhoneMsg] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpMsg, setOtpMsg] = useState("");
+  const [resendIn, setResendIn] = useState(0);
   const modules = useModules();
   const queryClient = useQueryClient();
 
@@ -87,6 +91,68 @@ export default function SettingsClient() {
     setPhoneMsg("");
     savePhoneMutation.mutate(phone);
   };
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((value) => value - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  const requestOtpMutation = useMutation({
+    mutationFn: async (value: string) => {
+      const res = await fetch("/api/profile/phone/otp/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: value }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        resendAfterSeconds?: number;
+        retryAfterSeconds?: number;
+      } | null;
+      if (!res.ok) {
+        if (data?.retryAfterSeconds) setResendIn(data.retryAfterSeconds);
+        throw new Error(data?.error ?? "failed");
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      setResendIn(data?.resendAfterSeconds ?? 60);
+      setOtpMsg(
+        x(
+          "SMS-এ ৬ সংখ্যার কোড পাঠানো হয়েছে। কোডটি ৫ মিনিটের মধ্যে ব্যবহার করুন।",
+          "A 6-digit code was sent by SMS. Use it within 5 minutes.",
+        ),
+      );
+    },
+    onError: (e) => setOtpMsg(e.message),
+  });
+
+  const confirmOtpMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/profile/phone/otp/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, code: otpCode }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) throw new Error(data?.error ?? "failed");
+      return data;
+    },
+    onSuccess: () => {
+      setOtpCode("");
+      setOtpMsg(x("ফোন নম্বর যাচাই হয়েছে।", "Phone number verified."));
+      setPhoneMsg(x("ফোন নম্বর যাচাই হয়েছে।", "Phone number verified."));
+      void queryClient.invalidateQueries({ queryKey: ["profile", "phone"] });
+    },
+    onError: (e) => setOtpMsg(e.message),
+  });
+
+  const showOtp =
+    Boolean(phoneStatus?.otpAvailable) &&
+    !(phoneStatus?.verified && phone === phoneStatus.phone);
 
   return (
     <div className="container py-4 md:py-6">
@@ -180,10 +246,15 @@ export default function SettingsClient() {
               <Badge t="ok">{x("যাচাই করা হয়েছে", "Verified")}</Badge>
             ) : phoneStatus.verificationRequired ? (
               <span className="text-muted">
-                {x(
-                  "যাচাই বাকি আছে, প্রশাসক যাচাই করবেন।",
-                  "Verification pending, an admin will verify it.",
-                )}
+                {phoneStatus.otpAvailable
+                  ? x(
+                      "যাচাই বাকি আছে, SMS কোড দিয়ে যাচাই করুন।",
+                      "Verification pending. Verify with the SMS code.",
+                    )
+                  : x(
+                      "যাচাই বাকি আছে, প্রশাসক যাচাই করবেন।",
+                      "Verification pending, an admin will verify it.",
+                    )}
               </span>
             ) : (
               <span className="text-muted">
@@ -193,6 +264,62 @@ export default function SettingsClient() {
                 )}
               </span>
             )}
+          </div>
+        )}
+        {showOtp && (
+          <div className="grid gap-2 rounded-lg bg-surface2 border border-line p-3">
+            <b className="text-[14px]">
+              {x("SMS কোড দিয়ে যাচাই করুন", "Verify with an SMS code")}
+            </b>
+            <div className="flex gap-2 flex-wrap">
+              <Btn
+                v="secondary"
+                st={
+                  requestOtpMutation.isPending || resendIn > 0
+                    ? "disabled"
+                    : "default"
+                }
+                onClick={() => {
+                  setOtpMsg("");
+                  requestOtpMutation.mutate(phone);
+                }}
+              >
+                {requestOtpMutation.isPending
+                  ? x("পাঠানো হচ্ছে…", "Sending…")
+                  : resendIn > 0
+                    ? x(
+                        `আবার পাঠান (${resendIn} সেকেন্ড)`,
+                        `Resend in ${resendIn}s`,
+                      )
+                    : x("কোড পাঠান", "Send code")}
+              </Btn>
+              <input
+                value={otpCode}
+                onChange={(e) =>
+                  setOtpCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+                }
+                placeholder="123456"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                className="flex-1 min-w-32 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] tracking-[0.2em] focus:border-accent"
+              />
+              <Btn
+                st={
+                  confirmOtpMutation.isPending || otpCode.length !== 6
+                    ? "disabled"
+                    : "default"
+                }
+                onClick={() => {
+                  setOtpMsg("");
+                  confirmOtpMutation.mutate();
+                }}
+              >
+                {confirmOtpMutation.isPending
+                  ? x("যাচাই হচ্ছে…", "Verifying…")
+                  : x("যাচাই করুন", "Verify")}
+              </Btn>
+            </div>
+            {otpMsg && <p className="text-[13px] text-muted">{otpMsg}</p>}
           </div>
         )}
         {phoneMsg && <p className="text-[13px] text-muted">{phoneMsg}</p>}

@@ -18,6 +18,7 @@ import {
   type ApiListingCard,
   type ApiProposalMini,
 } from "@/lib/shop";
+import OptimizedImage from "@/components/OptimizedImage";
 
 export type MyListingItem = ApiListingCard & {
   reservedUntil: string | null;
@@ -50,10 +51,9 @@ export default function MyListingCard({
   return (
     <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
       <div className="flex gap-3">
-        <div className="w-20 h-16 rounded overflow-hidden shrink-0">
+        <div className="relative w-20 h-16 rounded overflow-hidden shrink-0">
           {item.coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.coverUrl} alt="" className="w-full h-full object-cover" />
+            <OptimizedImage src={item.coverUrl} alt="" sizes="80px" className="absolute inset-0 w-full h-full object-cover" />
           ) : (
             <BookCover title={item.title} small />
           )}

@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useT2, useLang } from "@/lib/i18n";
 import { Btn, Chip, Pagination } from "@/components/ui";
 import type { ApiBlogCard } from "@/lib/blog";
+import OptimizedImage from "@/components/OptimizedImage";
 
 const PER_PAGE = 8;
 
@@ -153,10 +154,14 @@ export default function BlogListClient() {
               href={`/blog/${p.slug}`}
               className="bg-surface border border-line rounded-lg overflow-hidden hover:border-accent block"
             >
-              <div className="aspect-[16/9] overflow-hidden">
+              <div className="relative aspect-[16/9] overflow-hidden">
                 {p.coverImageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.coverImageUrl} alt="" className="w-full h-full object-cover" />
+                  <OptimizedImage
+                    src={p.coverImageUrl}
+                    alt=""
+                    sizes="(max-width: 640px) 100vw, 600px"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
                 ) : (
                   <BlogCover title={p.titleBn} />
                 )}

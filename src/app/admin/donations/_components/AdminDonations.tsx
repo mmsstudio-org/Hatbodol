@@ -1,7 +1,6 @@
-// HatBodol — donor list, no verify actions (Batch 2 Step 8).
-// The verification flow is gone, so there are no verify / reject
-// buttons and no monthly meter. Just the list, with search and
-// pagination. Each row shows the name, TrxID and date.
+// HatBodol — donor list with search and pagination. Each row
+// shows the name, TrxID, admin-only amount, server-verified state
+// and date. There are no manual verify actions.
 
 "use client";
 
@@ -16,8 +15,10 @@ import DonationRow from "./DonationRow";
 export interface DonationItem {
   id: string;
   senderName: string | null;
+  amount: number | null;
   trxId: string;
   status: string;
+  verifiedAt: string | null;
   createdAt: string;
   donorName: string | null;
   donorEmail: string | null;

@@ -12,6 +12,7 @@ import { useT2, useLang } from "@/lib/i18n";
 import { Badge } from "@/components/ui";
 import { BlogContent } from "@/components/blog/BlogContent";
 import type { ApiBlogPost } from "@/lib/blog";
+import OptimizedImage from "@/components/OptimizedImage";
 
 export default function BlogArticleClient({ slug }: { slug: string }) {
   const x = useT2();
@@ -92,12 +93,14 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
         </div>
 
         {post.coverImageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={post.coverImageUrl}
-            alt=""
-            className="w-full rounded-lg border border-line"
-          />
+          <div className="relative aspect-[16/9] rounded-lg border border-line overflow-hidden">
+            <OptimizedImage
+              src={post.coverImageUrl}
+              alt=""
+              sizes="(max-width: 900px) 100vw, 900px"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          </div>
         )}
 
         <div className="blog-article">

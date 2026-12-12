@@ -16,21 +16,31 @@ export async function POST() {
   const gate = await adminSession({ permission: "site_settings.technical" });
   if (!gate.ok) return gate.response;
   const cfg = await getTelegramConfig();
+  if (cfg.configError) {
+    return Response.json({ error: cfg.configError }, { status: 500 });
+  }
   if (!isTelegramConfigured(cfg)) {
     return Response.json(
       {
         error:
-          "Telegram সেট করা নেই। প্রথমে বট টোকেন আর চ্যাট / চ্যানেল আইডি দিন।",
+          "Telegram সেট করা নেই। প্রথমে বট টোকেন আর চ্যাট / চ্যানেল আইডি সেভ করুন।",
       },
       { status: 400 },
     );
   }
-  const messageId = await sendTelegramTest();
-  if (messageId === null) {
+  const result = await sendTelegramTest();
+  if (!result.ok) {
     return Response.json(
-      { error: "Telegram-এ মেসেজ পাঠানো যায়নি। টোকেন ও আইডি যাচাই করুন।" },
-      { status: 500 },
+      {
+        error: `Telegram-এ মেসেজ পাঠানো যায়নি: ${result.description}`,
+        description: result.description,
+      },
+      { status: 502 },
     );
   }
-  return Response.json({ ok: true, messageId });
+  return Response.json({
+    ok: true,
+    messageId: result.messageId,
+    description: result.description,
+  });
 }

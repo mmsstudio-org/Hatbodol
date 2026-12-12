@@ -9,20 +9,34 @@
 import { adminSession } from "@/lib/admin-guard";
 import {
   getDefaultWebhookUrl,
+  getTelegramConfig,
+  getTelegramDiagnostics,
   getTelegramWebhookInfo,
+  isPublicHttpsUrl,
+  isTelegramConfigured,
 } from "@/lib/telegram";
 
 export async function GET() {
   const gate = await adminSession({ permission: "site_settings.technical" });
   if (!gate.ok) return gate.response;
-  const [info, defaultUrl] = await Promise.all([
+  const [info, defaultUrl, cfg, diagnostics] = await Promise.all([
     getTelegramWebhookInfo(),
     getDefaultWebhookUrl(),
+    getTelegramConfig(),
+    getTelegramDiagnostics(),
   ]);
   return Response.json({
+    ok: info.ok,
+    configured: isTelegramConfigured(cfg),
+    config_error: cfg.configError || null,
+    description: info.description ?? null,
     url: info.url,
+    url_is_public: info.url ? isPublicHttpsUrl(info.url) : null,
     pending_update_count: info.pending_update_count,
     last_error_message: info.last_error_message,
     default_url: defaultUrl || null,
+    default_url_is_public: defaultUrl ? isPublicHttpsUrl(defaultUrl) : null,
+    last_failure: diagnostics.lastFailure,
+    last_success: diagnostics.lastSuccess,
   });
 }

@@ -449,6 +449,8 @@ export interface UploadLimits {
   ratioLabel: string;
   /** WebP quality 1-100. */
   quality: number;
+  /** Google Drive image option in the post flow. */
+  driveEnabled: boolean;
 }
 
 export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
@@ -458,6 +460,7 @@ export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
   ratio: 4 / 3,
   ratioLabel: "4:3",
   quality: 82,
+  driveEnabled: true,
 };
 
 /** Allowed ranges for the two numeric limits (settings UI + API). */
@@ -495,13 +498,15 @@ function clamp(v: number, range: { min: number; max: number }): number {
 }
 
 export async function getUploadLimits(): Promise<UploadLimits> {
-  const [dim, sizeKb, photos, ratioRaw, quality] = await Promise.all([
+  const [dim, sizeKb, photos, ratioRaw, quality, driveEnabled] =
+    await Promise.all([
     getSetting<unknown>("TECHNICAL", "upload_max_dimension", null),
     getSetting<unknown>("TECHNICAL", "upload_max_size_kb", null),
     getSetting<unknown>("TECHNICAL", "upload_max_photos", 4),
     getSetting<unknown>("TECHNICAL", "upload_aspect_ratio", "4:3"),
-    getSetting<unknown>("TECHNICAL", "upload_quality", 82),
-  ]);
+      getSetting<unknown>("TECHNICAL", "upload_quality", 82),
+      getSetting<unknown>("TECHNICAL", "upload_drive_enabled", true),
+    ]);
 
   const maxDimension = clamp(
     storedInt(dim) ?? DEFAULT_UPLOAD_LIMITS.maxDimension,
@@ -527,5 +532,7 @@ export async function getUploadLimits(): Promise<UploadLimits> {
       Number.isFinite(q) && q >= 1 && q <= 100
         ? Math.round(q)
         : DEFAULT_UPLOAD_LIMITS.quality,
+    driveEnabled:
+      driveEnabled === false || driveEnabled === "false" ? false : true,
   };
 }

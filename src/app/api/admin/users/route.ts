@@ -1,11 +1,17 @@
 // HatBodol — admin user list.
-// GET /api/admin/users?q=&filter=all|l0|l1|l2|suspended|admin&page=1
+// GET /api/admin/users?q=&filter=all|phone_verified|phone_unverified|suspended|admin&page=1
 //   Admin / Super Admin. Search covers name, email and phone.
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import { searchUsers, type UserFilter } from "@/lib/users";
 
-const FILTERS: UserFilter[] = ["all", "l0", "l1", "l2", "suspended", "admin"];
+const FILTERS: UserFilter[] = [
+  "all",
+  "phone_verified",
+  "phone_unverified",
+  "suspended",
+  "admin",
+];
 
 export async function GET(request: Request) {
   const gate = await adminSession({ permission: "admin.users" });
@@ -30,7 +36,6 @@ export async function GET(request: Request) {
         phone: string | null;
         phoneVerifiedAt: Date | null;
         role: string;
-        verificationLevel: string;
         confirmedDeals: number;
         suspended: boolean;
         createdAt: Date;
@@ -44,7 +49,6 @@ export async function GET(request: Request) {
       phone: u.phone,
       phoneVerified: Boolean(u.phoneVerifiedAt),
       role: u.role,
-      verificationLevel: u.verificationLevel,
       confirmedDeals: u.confirmedDeals,
       suspended: u.suspended,
       createdAt: u.createdAt.toISOString(),

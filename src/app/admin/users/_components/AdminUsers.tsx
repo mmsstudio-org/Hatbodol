@@ -22,7 +22,6 @@ import {
   Icon,
   NativeSelect,
   Pagination,
-  Verif,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
@@ -37,7 +36,6 @@ interface AdminUserRow {
   phone: string | null;
   phoneVerified: boolean;
   role: string;
-  verificationLevel: string;
   confirmedDeals: number;
   suspended: boolean;
   createdAt: string;
@@ -61,9 +59,8 @@ interface UserPostRow {
 
 const FILTERS: [string, [string, string]][] = [
   ["all", ["সব", "All"]],
-  ["l0", ["স্তর ০", "L0"]],
-  ["l1", ["স্তর ১", "L1"]],
-  ["l2", ["স্তর ২", "L2"]],
+  ["phone_verified", ["ফোন যাচাইকৃত", "Phone verified"]],
+  ["phone_unverified", ["ফোন যাচাই হয়নি", "Phone unverified"]],
   ["suspended", ["বন্ধ", "Suspended"]],
   ["admin", ["অ্যাডমিন", "Admins"]],
 ];
@@ -228,9 +225,6 @@ export default function AdminUsers() {
     hidePostMutation.mutate({ userId, listingId });
   };
 
-  const levelOf = (v: string): 0 | 1 | 2 =>
-    v === "L2" ? 2 : v === "L1" ? 1 : 0;
-
   return (
     <div>
       <AdminTitle
@@ -302,7 +296,6 @@ export default function AdminUsers() {
                     {x("পোস্ট", "posts")}
                   </div>
                 </div>
-                <Verif lv={levelOf(u.verificationLevel)} />
                 {isSuperAdmin ? (
                   <NativeSelect
                     value={u.role}

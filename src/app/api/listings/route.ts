@@ -10,10 +10,11 @@
 // effectively enabled, description must not contain a phone number.
 // New listings start in REVIEW (trusted users go live at once, see
 // createListing in src/lib/listings.ts). Phase 4: `module` selects
-// the module (books by default); mess seats need a gender tag and an
-// L1 phone-verified seller, giveaway forces price 0, book swap needs
+// the module (books by default); mess seats need a gender tag,
+// giveaway forces price 0, book swap needs
 // the wanted book, a mess-leaving bundle needs its item list.
 
+import { after } from "next/server";
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { getPublicListings, createListing } from "@/lib/listings";
@@ -22,6 +23,8 @@ import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { toListingCard } from "@/lib/shop";
 import { notifyListingForReview } from "@/lib/telegram";
+import { isPhoneVerificationRequired } from "@/lib/site-settings";
+import { getUploadLimits } from "@/lib/storage-providers";
 import {
   isModuleEnabled,
   moduleMetaByKey,
@@ -190,18 +193,22 @@ export async function POST(request: Request) {
   if (moduleKey !== "giveaway" && effectivePrice <= 0) {
     return err("Price is required", 400);
   }
-  // Mess seats: gender tag is mandatory, and the seller must be
-  // L1 phone-verified (home visits are arranged only then).
-  if (moduleKey === "mess_seats") {
-    if (!gender) return err("Gender tag is required for a mess seat", 400);
+  // Mess seats: gender tag is mandatory.
+  if (moduleKey === "mess_seats" && !gender) {
+    return err("Gender tag is required for a mess seat", 400);
+  }
+  // Mandatory phone verification gates posting in every module.
+  // Buying and proposals are not blocked, only posting.
+  if (await isPhoneVerificationRequired()) {
     const seller = await db.user.findUnique({
       where: { id: userId },
-      select: { verificationLevel: true },
+      select: { phoneVerifiedAt: true },
     });
-    const level = (seller as { verificationLevel: string } | null)
-      ?.verificationLevel;
-    if (level !== "L1" && level !== "L2") {
-      return err("Phone verification (L1) is required to post a mess seat", 403);
+    if (!(seller as { phoneVerifiedAt: Date | null } | null)?.phoneVerifiedAt) {
+      return err(
+        "পোস্ট করতে আগে ফোন নম্বর যাচাই করুন। সেটিংস থেকে SMS কোড দিয়ে যাচাই করা যাবে। / Verify your phone number before posting. You can verify with an SMS code from Settings.",
+        403,
+      );
     }
   }
   // Book swap: the wanted book is part of the listing.
@@ -245,6 +252,7 @@ export async function POST(request: Request) {
     return err("Weekly post limit reached", 429);
   }
 
+  const uploadLimits = await getUploadLimits();
   const images: {
     url: string;
     source: "UPLOAD" | "DRIVE";
@@ -266,6 +274,12 @@ export async function POST(request: Request) {
     };
     if (typeof img.url !== "string" || !img.url) continue;
     if (img.source === "drive") {
+      if (!uploadLimits.driveEnabled) {
+        return err(
+          "Google Drive ছবির অপশন এখন বন্ধ আছে। ছবি আপলোড করে দিন। / The Google Drive image option is off. Please upload the photo instead.",
+          400,
+        );
+      }
       const direct = driveDirectUrl(img.url);
       if (!direct) return err("Invalid Google Drive link", 400);
       images.push({ url: direct, source: "DRIVE" });
@@ -325,11 +339,13 @@ export async function POST(request: Request) {
     // Telegram never breaks posting, and a listing that goes live at
     // once (trusted user) is never announced.
     if (c.status === "REVIEW") {
-      void notifyListingForReview({
-        id: c.id,
-        title,
-        price: effectivePrice,
-        areaName: c.area?.nameBn ?? "",
+      after(async () => {
+        await notifyListingForReview({
+          id: c.id,
+          title,
+          price: effectivePrice,
+          areaName: c.area?.nameBn ?? "",
+        });
       });
     }
     return Response.json(

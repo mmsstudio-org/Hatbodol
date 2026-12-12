@@ -1,8 +1,8 @@
-// HatBodol — admin donor list (Batch 2 Step 8, Fix batch 3).
-// GET /api/admin/donations?q=&page= — Admin / Super Admin. The
-// verification flow is gone: no status filter, no monthly verified
-// total, no monthly cost. Just the donor records, newest first,
-// with search (name / TrxID) and pagination. The response carries the TrxID and the
+// HatBodol — admin donor list.
+// GET /api/admin/donations?q=&page= — Admin / Super Admin. Donor
+// records, newest first, with search (name / TrxID) and
+// pagination. Amount and server-verified time are admin-only. The
+// response carries the TrxID and the
 // donor's account email (via the donor relation) so the admin panel
 // can show who each record belongs to; email never leaves the
 // admin API.
@@ -40,16 +40,20 @@ export async function GET(request: Request) {
       items as {
         id: string;
         senderName: string | null;
+        amount: number | null;
         trxId: string;
         status: string;
+        verifiedAt: Date | null;
         createdAt: Date;
         donor: { firstName: string | null; name: string | null; email: string | null } | null;
       }[]
     ).map((d) => ({
       id: d.id,
       senderName: d.senderName,
+      amount: d.amount,
       trxId: d.trxId,
       status: d.status,
+      verifiedAt: d.verifiedAt?.toISOString() ?? null,
       createdAt: d.createdAt.toISOString(),
       donorName: d.donor?.firstName || d.donor?.name || d.donor?.email || null,
       donorEmail: d.donor?.email ?? null,

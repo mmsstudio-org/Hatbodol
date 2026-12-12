@@ -3,6 +3,7 @@
 //   approve -> ACTIVE (published now), reject -> REJECTED with the
 //   reason saved as reviewNote. The seller is notified either way.
 
+import { after } from "next/server";
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { postListingToChannel } from "@/lib/telegram";
@@ -91,7 +92,7 @@ export async function PATCH(
   // Approved listings also go to the Telegram channel (public info
   // only). Fire-and-forget: a channel failure never breaks approval.
   if (approved) {
-    void postListingToChannel(id).catch(() => undefined);
+    after(async () => { await postListingToChannel(id); });
   }
   return Response.json({ ok: true, status: approved ? "ACTIVE" : "REJECTED" });
 }

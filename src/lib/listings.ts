@@ -1,6 +1,6 @@
 // HatBodol — listing data access.
 // Public listings never expose the seller's name, address or phone;
-// only first name, verification level and confirmed-deal count.
+// only first name, phone-verified status and confirmed-deal count.
 // Reserve = Pending Sale for 72 hours. After 72h with no action the
 // listing becomes ASSUMED_SOLD and never auto-reactivates; the seller
 // can reactivate it within 7 days.
@@ -29,7 +29,7 @@ const sellerSelect = {
   id: true,
   firstName: true,
   name: true,
-  verificationLevel: true,
+  phoneVerifiedAt: true,
   confirmedDeals: true,
 };
 
@@ -287,7 +287,7 @@ export async function getListingById(id: string) {
           name: true,
           firstName: true,
           phone: true,
-          verificationLevel: true,
+          phoneVerifiedAt: true,
           confirmedDeals: true,
         },
       },
@@ -299,7 +299,7 @@ export async function getListingById(id: string) {
               id: true,
               name: true,
               firstName: true,
-              verificationLevel: true,
+              phoneVerifiedAt: true,
               confirmedDeals: true,
             },
           },

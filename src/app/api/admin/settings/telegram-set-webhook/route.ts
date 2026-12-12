@@ -14,6 +14,7 @@ import { getSetting, setSettingValue } from "@/lib/site-settings";
 import {
   getDefaultWebhookUrl,
   getTelegramConfig,
+  isPublicHttpsUrl,
   setTelegramWebhook,
 } from "@/lib/telegram";
 
@@ -46,13 +47,19 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (!url.startsWith("https://")) {
+  if (!isPublicHttpsUrl(url)) {
     return Response.json(
-      { error: "ওয়েবহুক URL https:// দিয়ে শুরু হতে হবে।" },
+      {
+        error:
+          "ওয়েবহুক URL public https:// হতে হবে। Telegram localhost বা private network address-এ পৌঁছাতে পারে না। Tunnel বা deployed domain ব্যবহার করুন।",
+      },
       { status: 400 },
     );
   }
   const cfg = await getTelegramConfig();
+  if (cfg.configError) {
+    return Response.json({ error: cfg.configError }, { status: 500 });
+  }
   if (!cfg.token) {
     return Response.json(
       { error: "Telegram বট টোকেন সেট করা নেই।" },

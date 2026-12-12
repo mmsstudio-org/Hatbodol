@@ -36,7 +36,7 @@ export interface QueueItem {
   areaEn: string;
   sellerId: string;
   sellerName: string;
-  sellerLevel: string;
+  sellerPhoneVerified: boolean;
   sellerDeals: number;
   coverUrl: string | null;
 }

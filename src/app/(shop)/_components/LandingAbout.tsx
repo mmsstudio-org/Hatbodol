@@ -14,7 +14,7 @@ export default function LandingAbout() {
     ["ময়মনসিংহকেন্দ্রিক স্থানীয় বোর্ড।", "Mymensingh-focused local board."],
     ["অলাভজনক, স্বেচ্ছাসেবী পরিচালিত।", "Non-profit and volunteer-run."],
     ["কোনো কমিশন বা অগ্রিম নেই।", "No commission and no advance payment."],
-    ["৩ স্তরের যাচাই ও রিপোর্ট ব্যবস্থা।", "3-level verification and reporting."],
+    ["ফোন যাচাই ও রিপোর্ট ব্যবস্থা।", "Phone verification and reporting."],
   ];
 
   return (

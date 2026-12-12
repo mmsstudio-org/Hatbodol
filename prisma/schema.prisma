@@ -31,12 +31,6 @@ enum Role {
   SUPER_ADMIN
 }
 
-enum VerificationLevel {
-  L0 // Google login only
-  L1 // Phone OTP verified
-  L2 // ID verified
-}
-
 enum AddressLevel {
   DIVISION
   DISTRICT
@@ -151,8 +145,6 @@ model User {
   image         String?
   phone         String?   @unique
   phoneVerifiedAt DateTime?
-  idVerifiedAt    DateTime?
-  verificationLevel VerificationLevel @default(L0)
   isAdultDeclared Boolean @default(false)
   role          Role      @default(USER)
   moderatorOnly Boolean   @default(false)
@@ -194,6 +186,7 @@ model User {
   reportsResolved Report[]  @relation("ResolverReports")
   donations     Donation[]  @relation("DonorDonations")
   donationsVerified Donation[] @relation("VerifierDonations")
+  phoneVerifications PhoneVerification[]
   auditLogs     AuditLog[]
   waitlists     Waitlist[]
   settingsUpdated SiteSetting[] @relation("SettingsUpdatedBy")
@@ -500,9 +493,10 @@ model Donation {
   donorId     String?
   donor       User?          @relation("DonorDonations", fields: [donorId], references: [id])
   senderName  String?
-  // TrxID payment-verify record: the donor enters only the TrxID
-  // and chooses whether their account name appears on the public
-  // list. No amount is asked or stored.
+  // TrxID payment-verify record. Amount is stored only when the
+  // optional server-side payment verification is enabled; it is
+  // admin-visible and never part of the public donor list.
+  amount      Int?
   trxId       String         @unique
   shareName   Boolean        @default(true)
   status      DonationStatus @default(PENDING)
@@ -514,6 +508,25 @@ model Donation {
   updatedAt   DateTime       @updatedAt
 
   @@index([status, createdAt])
+}
+
+model PhoneVerification {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone      String
+  // SHA-256 hash of the 6-digit code; the plain code is only sent
+  // by SMS and is never stored.
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([phone, createdAt])
+  @@index([expiresAt])
 }
 
 // ---------------------------------------------------------------------------

@@ -8,23 +8,33 @@
 // frozen numbers).
 
 import { getDonationMethods } from "@/lib/donation-methods";
+import { isPaymentVerificationEnabled } from "@/lib/payment-verify";
 import { getSetting } from "@/lib/site-settings";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   void searchParams.get("t");
-  const [paymentBn, paymentEn, verifyNoteBn, verifyNoteEn, methods] = await Promise.all([
+  const [
+    paymentBn,
+    paymentEn,
+    verifyNoteBn,
+    verifyNoteEn,
+    methods,
+    paymentVerificationEnabled,
+  ] = await Promise.all([
     getSetting<string>("BASIC", "donation_payment_bn", ""),
     getSetting<string>("BASIC", "donation_payment_en", ""),
     getSetting<string>("BASIC", "donation_verify_note_bn", ""),
     getSetting<string>("BASIC", "donation_verify_note_en", ""),
     getDonationMethods(),
+    isPaymentVerificationEnabled(),
   ]);
   return Response.json({
     paymentBn: paymentBn || null,
     paymentEn: paymentEn || null,
     verifyNoteBn: verifyNoteBn || null,
     verifyNoteEn: verifyNoteEn || null,
+    paymentVerificationEnabled,
     methods: methods
       .filter((m) => m.number.trim() !== "")
       .map((m) => ({

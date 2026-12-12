@@ -1,5 +1,5 @@
 // HatBodol — own profile, wired to the real database.
-// GET /api/profile: real user row, verification levels L0/L1/L2,
+// GET /api/profile: real user row, phone-verified status,
 // deal stats and favourites.
 
 "use client";
@@ -12,10 +12,9 @@ import { useT2, useLang } from "@/lib/i18n";
 import {
   Avatar,
   Badge,
-  Btn,
   Icon,
   ListingCard,
-  Verif,
+  PhoneVerifiedBadge,
 } from "@/components/ui";
 import { cardToL, type ApiListingCard } from "@/lib/shop";
 
@@ -28,8 +27,6 @@ interface ProfileResponse {
     image: string | null;
     phone: string | null;
     phoneVerified: boolean;
-    idVerified: boolean;
-    verificationLevel: string;
     role: string;
     supporter: boolean;
     confirmedDeals: number;
@@ -40,12 +37,6 @@ interface ProfileResponse {
   stats: { confirmedDeals: number; sold: number; bought: number };
   weeklyPosts: { used: number; limit: number; left: number };
   favorites: ApiListingCard[];
-}
-
-function levelNum(level: string): 0 | 1 | 2 {
-  if (level === "L2") return 2;
-  if (level === "L1") return 1;
-  return 0;
 }
 
 export default function ProfileClient() {
@@ -90,29 +81,20 @@ export default function ProfileClient() {
 
   const u = data.user;
   const display = u.firstName ?? u.name ?? x("ব্যবহারকারী", "User");
-  const lv = levelNum(u.verificationLevel);
   const verification: {
     key: string;
     label: [string, string];
     done: boolean;
     hint: [string, string];
   }[] = [
-    { key: "l0", label: ["স্তর ০ · গুগল", "L0 Google"], done: true, hint: ["সম্পন্ন", "Done"] },
+    { key: "google", label: ["গুগল অ্যাকাউন্ট", "Google account"], done: true, hint: ["সম্পন্ন", "Done"] },
     {
-      key: "l1",
-      label: ["স্তর ১ · ফোন ওটিপি", "L1 Phone OTP"],
+      key: "phone",
+      label: ["ফোন যাচাই", "Phone verification"],
       done: u.phoneVerified,
       hint: u.phoneVerified
         ? ["সম্পন্ন", "Done"]
         : ["ফোন নম্বর যোগ করুন", "Add a phone number"],
-    },
-    {
-      key: "l2",
-      label: ["স্তর ২ · আইডি", "L2 ID"],
-      done: u.idVerified,
-      hint: u.idVerified
-        ? ["সম্পন্ন", "Done"]
-        : ["এনআইডি / শিক্ষার্থী আইডি দিন", "Add NID / Student ID"],
     },
   ];
 
@@ -147,7 +129,7 @@ export default function ProfileClient() {
             {u.areaBn ? x(u.areaBn, u.areaEn ?? "") : x("ময়মনসিংহ", "Mymensingh")}
           </div>
           <div className="flex gap-1 mt-1.5 flex-wrap">
-            <Verif lv={lv} />
+            <PhoneVerifiedBadge verified={u.phoneVerified} />
             {u.supporter && (
               <Badge t="warn" icon="Heart">
                 {x("সহায়ক", "Supporter")}
@@ -190,10 +172,11 @@ export default function ProfileClient() {
             {v.done ? (
               <span className="text-muted">{x(v.hint[0], v.hint[1])}</span>
             ) : (
-              <Link href="/settings">
-                <Btn size="sm" v="secondary">
-                  {x(v.hint[0], v.hint[1])}
-                </Btn>
+              <Link
+                href="/settings"
+                className="inline-flex items-center h-9 px-3 rounded-[6px] border border-line bg-surface text-[13px] font-semibold hover:bg-surface2"
+              >
+                {x(v.hint[0], v.hint[1])}
               </Link>
             )}
           </div>
@@ -201,7 +184,7 @@ export default function ProfileClient() {
         <div className="h-1.5 rounded-full bg-line">
           <div
             className="h-full bg-accent rounded-full"
-            style={{ width: `${((lv + 1) / 3) * 100}%` }}
+            style={{ width: u.phoneVerified ? "100%" : "50%" }}
           />
         </div>
       </div>

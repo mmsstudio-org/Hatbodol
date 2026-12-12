@@ -2,8 +2,8 @@
 // The shop pages are client components that fetch the API routes; the
 // API routes map Prisma rows to these plain JSON shapes. Nothing here
 // ever carries a seller's name, address or phone to the public feed:
-// public listings show only the seller's first name, verification
-// level and confirmed-deal count. A seller's phone is revealed only
+// public listings show only the seller's first name, phone-verified
+// status and confirmed-deal count. A seller's phone is revealed only
 // to the accepted / reserved buyer of that listing, in the detail
 // response (see GET /api/listings/[id]).
 
@@ -30,7 +30,7 @@ export interface ApiSeller {
   id: string;
   name: string | null;
   firstName: string | null;
-  verificationLevel: string;
+  phoneVerified: boolean;
   confirmedDeals: number;
 }
 
@@ -73,7 +73,7 @@ export interface ApiProposalMini {
   buyerId: string;
   buyerName: string | null;
   buyerFirstName: string | null;
-  buyerLevel: string;
+  buyerPhoneVerified: boolean;
   buyerDeals: number;
   offerPrice: number;
   meetupPoint: string;
@@ -115,11 +115,11 @@ export interface ApiProposal {
   listingSlug: string;
   buyerId: string;
   buyerName: string | null;
-  buyerLevel: string;
+  buyerPhoneVerified: boolean;
   buyerDeals: number;
   sellerId: string;
   sellerName: string | null;
-  sellerLevel: string;
+  sellerPhoneVerified: boolean;
   sellerDeals: number;
   /** Seller phone, only when this proposal is ACCEPTED / RESERVED and
    *  the viewer is its buyer. */
@@ -153,7 +153,7 @@ export interface ApiUserPublic {
   name: string | null;
   firstName: string | null;
   image: string | null;
-  verificationLevel: string;
+  phoneVerified: boolean;
   confirmedDeals: number;
   supporter: boolean;
   createdAt: string;
@@ -167,7 +167,7 @@ export interface SellerRow {
   id: string;
   name: string | null;
   firstName: string | null;
-  verificationLevel: string;
+  phoneVerifiedAt: Date | null;
   confirmedDeals: number;
 }
 
@@ -225,7 +225,7 @@ export function sellerPublic(s: SellerRow): ApiSeller {
     id: s.id,
     name: s.name,
     firstName: s.firstName,
-    verificationLevel: s.verificationLevel,
+    phoneVerified: Boolean(s.phoneVerifiedAt),
     confirmedDeals: s.confirmedDeals,
   };
 }
@@ -270,7 +270,7 @@ export function toProposalMini(
     buyerId: p.buyerId,
     buyerName: p.buyer.name,
     buyerFirstName: p.buyer.firstName,
-    buyerLevel: p.buyer.verificationLevel,
+    buyerPhoneVerified: Boolean(p.buyer.phoneVerifiedAt),
     buyerDeals: p.buyer.confirmedDeals,
     offerPrice: p.offerPrice,
     meetupPoint: p.meetupPoint,

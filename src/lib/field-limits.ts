@@ -40,6 +40,15 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   smtp_from: 120,
   // Upload aspect ratio is a short text like "4:3".
   upload_aspect_ratio: 10,
+  payment_verify_base_url: 500,
+  payment_verify_path: 300,
+  payment_verify_bearer_key: 500,
+  payment_verify_pkg: 200,
+  payment_verify_note: 500,
+  sms_base_url: 500,
+  sms_send_path: 300,
+  sms_bulk_path: 300,
+  sms_bearer_key: 500,
 };
 
 /** Max characters for a site setting key, or null when the key has

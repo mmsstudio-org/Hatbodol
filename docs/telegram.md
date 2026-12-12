@@ -45,14 +45,14 @@ Admin > Site Settings > Technical (Super Admin only):
 | Setting | Value |
 | --- | --- |
 | `telegram_bot_token` | The BotFather token (secret, stored encrypted) |
-| `telegram_channel_id` | The channel ID (`-100…`), or leave empty and use the chat ID |
-| `telegram_chat_id` | The group/private chat ID, if not using a channel |
+| `telegram_channel_id` | Public channel ID (`-100…`) for approved-listing posts; review fallback only when no chat ID is set |
+| `telegram_chat_id` | Admin group/private chat ID for review messages; this wins over the channel for Approve/Decline |
 | `telegram_channel_enabled` | OFF by default. ON = approved listings are also posted to the channel (section 6) |
 | `telegram_webhook_url` | The webhook URL, prefilled with the site URL + `/api/telegram/webhook` |
 | `telegram_webhook_secret` | Any long random string, e.g. from `openssl rand -hex 32` |
 
-Save, then **Purge cache** in Site Settings so the new values take
-effect immediately (settings are cached for 7 days otherwise).
+Save the section first. Test message and Set webhook always use
+saved settings, not unsaved edits. Saving purges the settings cache.
 
 ## 4. Set the webhook
 
@@ -64,7 +64,16 @@ Telegram's `setWebhook` with that URL and the webhook secret from
 step 3 (sent as `secret_token`; omitted when the secret is empty),
 and shows a success / failure toast. The same section shows the
 current webhook state from Telegram's `getWebhookInfo`: the URL
-Telegram has, pending updates, and the last error if any.
+Telegram has, pending updates, and the last error if any. The URL
+must be public HTTPS. Telegram servers cannot reach
+`http://localhost:3000`, a LAN address, or any private URL, so on a
+local Mac use a public HTTPS tunnel to port 3000 or the deployed
+domain, put `<public-url>/api/telegram/webhook` in the field, Save,
+then press Set webhook again. Pending updates mean callback
+delivery is failing. After changing the webhook secret, Save and
+press Set webhook again or callbacks will fail secret verification.
+The settings section also shows the last Telegram failure and
+success recorded by the site.
 
 The manual way still works, if you ever need it. Replace
 `<domain>` with the real domain and `<secret>` with the webhook
@@ -98,11 +107,15 @@ curl "https://api.telegram.org/bot<token>/getWebhookInfo"
 0. **Quick check first:** in Admin > Site Settings > Telegram, press
    **টেস্ট মেসেজ পাঠান** (Send test message). A test message with
    the same Approve / Decline buttons lands in the channel/group,
-   plus a **দেখুন** button that opens the site home.
+   plus a **দেখুন** button that opens the site home when the site
+   URL is public HTTPS. On localhost that View button is omitted on
+   purpose, because Telegram can reject the whole message for a
+   non-public inline URL; Approve/Decline still send.
    Tapping either button answers "টেস্ট বাটন কাজ করছে" and rewrites
    the message — it changes NO listing, notification or audit row.
-   If the button is missing or the send fails, the token or the
-   chat / channel ID is wrong.
+   If the send fails, the admin panel now shows Telegram's own
+   error description; use it to fix the token, chat/channel ID, or
+   bot admin permission.
 
 1. Post a listing as a normal (not trusted) user, so it lands in
    REVIEW. Trusted users (2+ confirmed deals) go live at once and

@@ -253,10 +253,31 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   upload_max_photos: 4,
   upload_aspect_ratio: "4:3",
   upload_quality: 82,
+  // Google Drive image option in the post flow. Default ON;
+  // when OFF, only uploads are offered and new Drive images are
+  // rejected server-side. Existing Drive images keep showing.
+  upload_drive_enabled: true,
+  // MMS payment verification. Everything is configured by the
+  // Super Admin; no endpoint or credential is prefilled. The
+  // optional bearer key is stored encrypted (the key name marks it
+  // secret). When enabled, donation verification runs server-side.
+  payment_verify_enabled: false,
+  payment_verify_base_url: "",
+  payment_verify_path: "",
+  payment_verify_bearer_key: "",
+  payment_verify_pkg: "",
+  payment_verify_note: "",
+  // Relay-compatible SMS gateway. Everything is configured by the
+  // Super Admin; no endpoint or credential is prefilled. The
+  // bearer key is stored encrypted (the key name marks it secret).
+  sms_base_url: "",
+  sms_send_path: "",
+  sms_bulk_path: "",
+  sms_bearer_key: "",
   // Phone numbers: when ON, a saved phone must be verified before it
-  // counts as verified (L1). When OFF (default), a saved phone just
-  // works. SMS OTP comes later, when an SMS provider is configured;
-  // until then an admin marks a phone verified manually.
+  // counts as phone verified. When OFF (default), a saved phone just
+  // works. With SMS configured, users verify by OTP; otherwise an
+  // admin marks a phone verified manually.
   phone_verification_required: false,
   // TOTP / 2FA for plain users (Batch 2 Step 2). Admins and Super
   // Admins always need TOTP, whatever these say.

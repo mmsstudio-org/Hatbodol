@@ -67,15 +67,20 @@ export const Cond = ({ k }: { k: "new" | "good" | "fair" }) => {
   return <Badge t={m[k][1] as keyof typeof tone}>{m[k][0]}</Badge>;
 };
 
-export const Verif = ({ lv }: { lv: 0 | 1 | 2 }) => {
-  const l = useLang();
-  const bn = ["স্তর ০ · গুগল", "স্তর ১ · ফোন", "স্তর ২ · আইডি"];
-  const en = ["L0 Google", "L1 Phone", "L2 ID"];
-  const icons = ["Mail", "Phone", "ShieldCheck"];
-  const t = lv === 2 ? "ok" : lv === 1 ? "acc" : "mute";
+export const PhoneVerifiedBadge = ({
+  verified,
+  showUnverified = false,
+}: {
+  verified: boolean;
+  showUnverified?: boolean;
+}) => {
+  const x = useT2();
+  if (!verified && !showUnverified) return null;
   return (
-    <Badge t={t} icon={icons[lv]}>
-      {l === "bn" ? bn[lv] : en[lv]}
+    <Badge t={verified ? "ok" : "warn"} icon="Phone">
+      {verified
+        ? x("ফোন যাচাইকৃত", "Phone verified")
+        : x("ফোন যাচাই হয়নি", "Phone unverified")}
     </Badge>
   );
 };

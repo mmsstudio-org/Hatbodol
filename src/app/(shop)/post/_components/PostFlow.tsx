@@ -77,11 +77,29 @@ export default function PostFlow() {
     queryFn: () =>
       apiGet<{
         weeklyPosts?: { used: number; limit: number; left: number };
-        user?: { verificationLevel?: string };
+        user?: { phoneVerified?: boolean };
       }>("/api/profile").catch(() => null),
   });
   const postsLeft = profileData?.weeklyPosts ?? null;
-  const userLevel = profileData?.user?.verificationLevel ?? "L0";
+  const { data: phoneStatus } = useQuery({
+    queryKey: ["profile", "phone"],
+    queryFn: () =>
+      apiGet<{
+        verified: boolean;
+        verificationRequired: boolean;
+        otpAvailable: boolean;
+      }>("/api/profile/phone").catch(() => null),
+  });
+  const { data: uploadLimits } = useQuery({
+    queryKey: ["upload-limits"],
+    queryFn: () =>
+      apiGet<{ driveEnabled?: boolean }>("/api/uploads/limits").catch(
+        () => null,
+      ),
+  });
+  const phoneGateBlocked = Boolean(
+    phoneStatus?.verificationRequired && !phoneStatus.verified,
+  );
   const [edition, setEdition] = useState("");
   const [cond, setCond] = useState<Cond>("good");
   const [desc, setDesc] = useState("");
@@ -123,7 +141,7 @@ export default function PostFlow() {
     edition: [edition, edition],
     sellerName: ["", ""],
     sellerDeals: 0,
-    sellerLevel: 0,
+    sellerPhoneVerified: Boolean(profileData?.user?.phoneVerified),
   };
 
   const stepValid = () => {
@@ -139,9 +157,6 @@ export default function PostFlow() {
         moduleKey === "mess_leaving_bundle" &&
         bundleText.split("\n").map((v) => v.trim()).filter(Boolean).length === 0
       ) {
-        return false;
-      }
-      if (moduleKey === "mess_seats" && userLevel !== "L1" && userLevel !== "L2") {
         return false;
       }
       return true;
@@ -238,6 +253,7 @@ export default function PostFlow() {
           setUploading={setUploading}
           uploadError={uploadError}
           setUploadError={setUploadError}
+          driveEnabled={uploadLimits?.driveEnabled ?? true}
         />
       )}
 
@@ -264,7 +280,6 @@ export default function PostFlow() {
           setSwapWanted={setSwapWanted}
           bundleText={bundleText}
           setBundleText={setBundleText}
-          userLevel={userLevel}
         />
       )}
 
@@ -316,6 +331,28 @@ export default function PostFlow() {
           </p>
         )}
 
+        {phoneGateBlocked && (
+          <div className="mb-4 rounded-lg bg-warn-s border border-warn/40 px-4 py-3 grid gap-2">
+            <p className="text-[14px] leading-relaxed">
+              {phoneStatus?.otpAvailable
+                ? x(
+                    "পোস্ট করতে আগে ফোন নম্বর যাচাই করতে হবে। সেটিংসে গিয়ে SMS কোড দিয়ে যাচাই করুন, তারপর পোস্ট করুন।",
+                    "Verify your phone number before posting. Go to Settings and verify with an SMS code, then post.",
+                  )
+                : x(
+                    "পোস্ট করতে আগে ফোন নম্বর যাচাই করতে হবে। সেটিংসে ফোন নম্বর যোগ করুন, প্রশাসক যাচাই করলে পোস্ট করা যাবে।",
+                    "Verify your phone number before posting. Add your number in Settings; posting opens once an admin verifies it.",
+                  )}
+            </p>
+            <Link
+              href="/settings"
+              className="inline-flex w-fit items-center h-10 px-4 rounded-[6px] bg-accent text-accent-c font-semibold text-[14px]"
+            >
+              {x("ফোন যাচাই করুন", "Verify phone")}
+            </Link>
+          </div>
+        )}
+
         <StepperHeader steps={steps} step={step} />
 
         {modules.length > 1 && (
@@ -363,9 +400,14 @@ export default function PostFlow() {
           </Btn>
           <Btn
             full
-            st={!stepValid() || submitting || uploading ? "disabled" : "default"}
+            st={
+              !stepValid() || submitting || uploading || phoneGateBlocked
+                ? "disabled"
+                : "default"
+            }
             onClick={() => {
-              if (!stepValid() || submitting || uploading) return;
+              if (!stepValid() || submitting || uploading || phoneGateBlocked)
+                return;
               if (step < 5) setStep(step + 1);
               else submit();
             }}

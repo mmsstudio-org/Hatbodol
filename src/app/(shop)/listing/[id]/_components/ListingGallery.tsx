@@ -5,6 +5,7 @@
 
 import { BookCover, Icon, P } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
+import OptimizedImage from "@/components/OptimizedImage";
 
 export default function ListingGallery({
   title,
@@ -33,11 +34,11 @@ export default function ListingGallery({
     <div className="grid gap-3">
       <div className="relative aspect-[4/3] rounded-lg overflow-hidden border border-line">
         {images.length > 0 ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <OptimizedImage
             src={images[current].url}
             alt={title}
-            className="w-full h-full object-cover"
+            sizes="(max-width: 1024px) 100vw, 800px"
+            className="absolute inset-0 w-full h-full object-cover"
           />
         ) : (
           <BookCover title={title} author={author} />
@@ -61,12 +62,16 @@ export default function ListingGallery({
               key={img.url}
               type="button"
               onClick={() => setSlide(i)}
-              className={`aspect-[4/3] rounded-lg overflow-hidden border cursor-pointer ${
+              className={`relative aspect-[4/3] rounded-lg overflow-hidden border cursor-pointer ${
                 current === i ? "border-accent border-2" : "border-line"
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt="" className="w-full h-full object-cover" />
+              <OptimizedImage
+                src={img.url}
+                alt=""
+                sizes="200px"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
             </button>
           ))}
         </div>

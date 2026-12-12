@@ -25,5 +25,5 @@ export interface Listing extends L {
   edition: Bi;
   sellerName: Bi;
   sellerDeals: number;
-  sellerLevel: 0 | 1 | 2;
+  sellerPhoneVerified: boolean;
 }

@@ -1,6 +1,6 @@
 // HatBodol — mobile drawer, driven by the real session.
 // Signed-out visitors see a login card; signed-in users see their
-// name, email and verification level, and a real sign-out. The
+// name, email and phone-verified status, and a real sign-out. The
 // Admin link only shows for ADMIN / SUPER_ADMIN.
 
 "use client";
@@ -17,7 +17,7 @@ import {
   LangToggle,
   LinkBtn,
   ThemeSwitcher,
-  Verif,
+  PhoneVerifiedBadge,
 } from "@/components/ui";
 import { ACCOUNT, MODULES, NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
@@ -55,14 +55,12 @@ export default function MobileDrawer({
         image?: string | null;
         firstName?: string | null;
         role?: string;
-        verificationLevel?: string;
+        phoneVerified?: boolean;
       }
     | undefined;
   const signedIn = Boolean(user);
   const displayName = user?.firstName || user?.name || "?";
   const photo = user?.image ?? null;
-  const verifLevel =
-    user?.verificationLevel === "L2" ? 2 : user?.verificationLevel === "L1" ? 1 : 0;
   const accountLinks = ACCOUNT.filter((l) => l.href !== "/admin" || isAdmin);
 
   const goSearch = () => {
@@ -195,7 +193,7 @@ export default function MobileDrawer({
                     {user?.email ?? ""}
                   </div>
                 </div>
-                <Verif lv={verifLevel} />
+                <PhoneVerifiedBadge verified={Boolean(user?.phoneVerified)} />
               </div>
               <button
                 type="button"

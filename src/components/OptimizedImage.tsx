@@ -1,0 +1,46 @@
+"use client";
+
+// HatBodol — image rendering with Next Image optimisation for
+// Google Drive thumbnails. Storage providers can live on any
+// admin-configured host, so those keep plain <img>; Drive has one
+// known host (drive.google.com, allowed in next.config) and gets
+// resized WebP/AVIF variants from Next instead of the raw
+// thumbnail. Parent must be position:relative for the fill layout.
+
+import Image from "next/image";
+
+function isDriveImage(src: string): boolean {
+  try {
+    return new URL(src).hostname === "drive.google.com";
+  } catch {
+    return false;
+  }
+}
+
+export default function OptimizedImage({
+  src,
+  alt,
+  className,
+  sizes = "(max-width: 768px) 100vw, 800px",
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  sizes?: string;
+}) {
+  if (isDriveImage(src)) {
+    return (
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes={sizes}
+        className={className}
+      />
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} loading="lazy" className={className} />
+  );
+}

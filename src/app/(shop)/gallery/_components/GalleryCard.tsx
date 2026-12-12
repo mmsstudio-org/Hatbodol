@@ -12,6 +12,7 @@ import { useLang, useT2 } from "@/lib/i18n";
 import type { GalleryCard as GalleryCardData } from "@/lib/gallery";
 import { Badge, Icon } from "@/components/ui";
 import { BlogContent } from "@/components/blog/BlogContent";
+import OptimizedImage from "@/components/OptimizedImage";
 
 export function galleryTitle(
   item: GalleryCardData,
@@ -55,11 +56,10 @@ export function GalleryCard({
     >
       <span className="relative block aspect-video bg-surface2">
         {thumb ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <OptimizedImage
             src={thumb}
             alt=""
-            loading="lazy"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
             className="absolute inset-0 w-full h-full object-cover"
           />
         ) : (
@@ -147,12 +147,14 @@ export function GalleryViewer({
               />
             </div>
           ) : item.photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={item.photoUrl}
-              alt={galleryTitle(item, lang)}
-              className="w-full max-h-[70dvh] object-contain bg-ink/5"
-            />
+            <div className="relative w-full h-[70dvh] bg-ink/5">
+              <OptimizedImage
+                src={item.photoUrl}
+                alt={galleryTitle(item, lang)}
+                sizes="(max-width: 800px) 100vw, 760px"
+                className="absolute inset-0 w-full h-full object-contain"
+              />
+            </div>
           ) : null}
           {description != null && (
             <div className="p-5 text-[15px] leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0">

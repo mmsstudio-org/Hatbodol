@@ -31,6 +31,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  images: {
+    // Google Drive thumbnails only. Storage hosts are dynamic and
+    // admin-configured, so no wildcard hostname is allowed here.
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "drive.google.com",
+        pathname: "/thumbnail",
+      },
+    ],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

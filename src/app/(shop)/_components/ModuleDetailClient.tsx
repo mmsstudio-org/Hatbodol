@@ -85,8 +85,8 @@ export default function ModuleDetailClient({
         {moduleKey === "mess_seats" && (
           <Banner t="info" icon="ShieldCheck">
             {x(
-              "বাসা দেখতে যাওয়ার আগে ফোন ভেরিফায়েড (L1) হতে হবে। মালিক গ্রহণ না করা পর্যন্ত সঠিক ঠিকানা দেখানো হয় না। আগাম কোনো টাকা দেবেন না।",
-              "Phone verification (L1) is required before a home visit. The exact address stays hidden until the owner accepts. Never pay in advance.",
+              "বাসা দেখতে যাওয়ার আগে মালিকের সম্মতি লাগবে। সঠিক ঠিকানা ততক্ষণ দেখানো হয় না। আগাম কোনো টাকা দেবেন না।",
+              "A home visit needs the owner's acceptance first. The exact address stays hidden until then. Never pay in advance.",
             )}
           </Banner>
         )}

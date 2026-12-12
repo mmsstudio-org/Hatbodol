@@ -1,9 +1,10 @@
-// HatBodol — one donor row: who gave, the TrxID, the donor's
-// account email (admin only, never public) and when.
+// HatBodol — one donor row: who gave, the TrxID, admin-only
+// amount and server-verified state, the donor's account email
+// (admin only, never public) and when.
 
 "use client";
 
-import { useT2, useLang } from "@/lib/i18n";
+import { num, useT2, useLang } from "@/lib/i18n";
 import { Card } from "@/app/admin/_components/AdminUI";
 import type { DonationItem } from "./AdminDonations";
 
@@ -27,6 +28,15 @@ export default function DonationRow({ donation }: { donation: DonationItem }) {
           <div className="text-[12px] text-muted truncate">{donation.donorEmail}</div>
         )}
         <div className="text-[12px] text-muted font-mono">TrxID: {donation.trxId}</div>
+        <div className="text-[12px] text-muted">
+          {donation.amount !== null
+            ? `${x("পরিমাণ", "Amount")}: ৳${num(donation.amount, lang)}`
+            : x("পরিমাণ সংরক্ষিত নেই", "No amount recorded")}
+          {" · "}
+          {donation.verifiedAt
+            ? x("সার্ভার থেকে যাচাই করা", "Server verified")
+            : x("সার্ভার যাচাই হয়নি", "Not server verified")}
+        </div>
       </div>
       <div className="text-right">
         <div className="text-[12px] text-muted">{when}</div>

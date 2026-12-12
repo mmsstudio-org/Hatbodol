@@ -41,7 +41,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["তানজিলা", "Tanzila"],
     sellerDeals: 12,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "class-9-math",
@@ -61,7 +61,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["সাকিব", "Sakib"],
     sellerDeals: 4,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "admission-mcq",
@@ -81,7 +81,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["রাশেদুল", "Rashedul"],
     sellerDeals: 8,
-    sellerLevel: 2,
+    sellerPhoneVerified: true,
   },
   {
     id: "bcs-preli",
@@ -102,7 +102,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["মাহবুব", "Mahbub"],
     sellerDeals: 6,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "misir-ali",
@@ -122,7 +122,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["মিম", "Mim"],
     sellerDeals: 9,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "hsc-chemistry-2",
@@ -143,7 +143,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["তানজিলা", "Tanzila"],
     sellerDeals: 12,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "english-grammar",
@@ -163,7 +163,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["সাকিব", "Sakib"],
     sellerDeals: 4,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "university-guide",
@@ -183,7 +183,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["রাফি", "Rafi"],
     sellerDeals: 7,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "bangla-grammar",
@@ -203,7 +203,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["মাহবুব", "Mahbub"],
     sellerDeals: 6,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "humayun-somogro",
@@ -224,7 +224,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["মিম", "Mim"],
     sellerDeals: 9,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
 ];
 

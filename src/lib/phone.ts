@@ -8,8 +8,10 @@
 // with reason "phone_misuse" and targetUserId; an admin unbinds the
 // number from Admin > Users ("Remove phone number").
 
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import db from "@/lib/db";
-import { isPhoneVerificationRequired } from "@/lib/site-settings";
+import { isPhoneVerificationRequired, getSetting } from "@/lib/site-settings";
+import { isSmsConfigured, sendSms } from "@/lib/sms";
 
 /** Normalize a Bangladeshi mobile number to 01XXXXXXXXX, or null. */
 export function normalizePhone(raw: string): string | null {
@@ -29,6 +31,7 @@ export interface PhoneStatus {
   phone: string | null;
   verified: boolean;
   verificationRequired: boolean;
+  otpAvailable: boolean;
 }
 
 export async function getPhoneStatus(userId: string): Promise<PhoneStatus> {
@@ -36,10 +39,12 @@ export async function getPhoneStatus(userId: string): Promise<PhoneStatus> {
     where: { id: userId },
     select: { phone: true, phoneVerifiedAt: true },
   });
+  const verificationRequired = await isPhoneVerificationRequired();
   return {
     phone: user?.phone ?? null,
     verified: Boolean(user?.phoneVerifiedAt),
-    verificationRequired: await isPhoneVerificationRequired(),
+    verificationRequired,
+    otpAvailable: verificationRequired && (await isSmsConfigured()),
   };
 }
 
@@ -57,15 +62,18 @@ export async function setUserPhone(
   if (taken) throw new Error("taken");
   const current = await db.user.findUnique({
     where: { id: userId },
-    select: { verificationLevel: true },
+    select: { phone: true, phoneVerifiedAt: true },
   });
+  const sameVerifiedNumber =
+    current?.phone === phone && Boolean(current.phoneVerifiedAt);
   const data: {
     phone: string;
-    phoneVerifiedAt: null;
-    verificationLevel?: "L0";
-  } = { phone, phoneVerifiedAt: null };
-  // A changed number loses its L1 phone verification.
-  if (current?.verificationLevel === "L1") data.verificationLevel = "L0";
+    phoneVerifiedAt: Date | null;
+  } = {
+    phone,
+    phoneVerifiedAt: sameVerifiedNumber ? current.phoneVerifiedAt : null,
+  };
+  // A changed number loses phone verification until verified again.
   await db.user.update({ where: { id: userId }, data });
   await db.auditLog.create({
     data: {
@@ -86,15 +94,10 @@ export async function removeUserPhone(
 ): Promise<void> {
   const target = await db.user.findUnique({
     where: { id: userId },
-    select: { phone: true, verificationLevel: true },
+    select: { phone: true },
   });
   if (!target?.phone) throw new Error("no_phone");
-  const data: {
-    phone: null;
-    phoneVerifiedAt: null;
-    verificationLevel?: "L0";
-  } = { phone: null, phoneVerifiedAt: null };
-  if (target.verificationLevel === "L1") data.verificationLevel = "L0";
+  const data = { phone: null, phoneVerifiedAt: null };
   await db.user.update({ where: { id: userId }, data });
   await db.auditLog.create({
     data: {
@@ -107,20 +110,17 @@ export async function removeUserPhone(
   });
 }
 
-/** Admin marks a user's phone verified (used until SMS OTP exists). */
+/** Admin marks a user's phone verified (manual fallback). */
 export async function markPhoneVerified(
   adminId: string,
   userId: string,
 ): Promise<void> {
   const target = await db.user.findUnique({
     where: { id: userId },
-    select: { phone: true, verificationLevel: true },
+    select: { phone: true },
   });
   if (!target?.phone) throw new Error("no_phone");
-  const data: { phoneVerifiedAt: Date; verificationLevel?: "L1" } = {
-    phoneVerifiedAt: new Date(),
-  };
-  if (target.verificationLevel === "L0") data.verificationLevel = "L1";
+  const data = { phoneVerifiedAt: new Date() };
   await db.user.update({ where: { id: userId }, data });
   await db.auditLog.create({
     data: {
@@ -148,4 +148,232 @@ export async function reportPhoneMisuse(
     },
   });
   return report.id;
+}
+
+
+export type PhoneOtpErrorCode =
+  | "invalid_phone"
+  | "taken"
+  | "not_available"
+  | "cooldown"
+  | "daily_limit"
+  | "send_failed"
+  | "invalid_code"
+  | "expired_code";
+
+export class PhoneOtpError extends Error {
+  code: PhoneOtpErrorCode;
+  retryAfterSeconds?: number;
+
+  constructor(code: PhoneOtpErrorCode, retryAfterSeconds?: number) {
+    super(code);
+    this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+const OTP_EXPIRY_MS = 5 * 60 * 1000;
+const OTP_RESEND_MS = 60 * 1000;
+const OTP_DAILY_LIMIT = 5;
+const OTP_MAX_ATTEMPTS = 5;
+
+function hashPhoneOtp(userId: string, phone: string, code: string): string {
+  return createHash("sha256")
+    .update(`${userId}:${phone}:${code}`)
+    .digest("hex");
+}
+
+async function assertOtpAvailable(): Promise<void> {
+  const [required, smsConfigured] = await Promise.all([
+    isPhoneVerificationRequired(),
+    isSmsConfigured(),
+  ]);
+  if (!required || !smsConfigured) {
+    throw new PhoneOtpError("not_available");
+  }
+}
+
+/**
+ * Send a phone OTP through the configured Relay SMS gateway.
+ * The plain code is never stored or returned; only its hash is.
+ */
+export async function requestPhoneOtp(
+  userId: string,
+  rawPhone?: string,
+): Promise<{ phone: string; expiresInSeconds: number; resendAfterSeconds: number }> {
+  await assertOtpAvailable();
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { phone: true },
+  });
+  const phone = normalizePhone(rawPhone?.trim() || user?.phone || "");
+  if (!phone) throw new PhoneOtpError("invalid_phone");
+  const taken = await db.user.findFirst({
+    where: { phone, id: { not: userId } },
+    select: { id: true },
+  });
+  if (taken) throw new PhoneOtpError("taken");
+
+  const now = new Date();
+  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const [latest, userCount, phoneCount] = await Promise.all([
+    db.phoneVerification.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    }),
+    db.phoneVerification.count({
+      where: { userId, createdAt: { gte: dayAgo } },
+    }),
+    db.phoneVerification.count({
+      where: { phone, createdAt: { gte: dayAgo } },
+    }),
+  ]);
+  if (latest) {
+    const elapsed = now.getTime() - latest.createdAt.getTime();
+    if (elapsed < OTP_RESEND_MS) {
+      throw new PhoneOtpError(
+        "cooldown",
+        Math.ceil((OTP_RESEND_MS - elapsed) / 1000),
+      );
+    }
+  }
+  if (userCount >= OTP_DAILY_LIMIT || phoneCount >= OTP_DAILY_LIMIT) {
+    throw new PhoneOtpError("daily_limit");
+  }
+
+  const code = String(randomInt(100000, 1000000));
+  // A new code replaces every older unused code for this number.
+  await db.phoneVerification.updateMany({
+    where: { userId, phone, consumedAt: null },
+    data: { consumedAt: now },
+  });
+  const record = await db.phoneVerification.create({
+    data: {
+      userId,
+      phone,
+      codeHash: hashPhoneOtp(userId, phone, code),
+      expiresAt: new Date(now.getTime() + OTP_EXPIRY_MS),
+    },
+    select: { id: true },
+  });
+
+  const siteTitle = await getSetting<string>(
+    "BASIC",
+    "site_title_bn",
+    "হাতবদল",
+  );
+  const sent = await sendSms(
+    phone,
+    `${siteTitle} ফোন যাচাইয়ের কোড: ${code}। কোডটি ৫ মিনিটের মধ্যে ব্যবহার করুন। কারও সাথে শেয়ার করবেন না।`,
+  );
+  if (!sent.ok) {
+    await db.phoneVerification.update({
+      where: { id: record.id },
+      data: { consumedAt: new Date() },
+    });
+    throw new PhoneOtpError("send_failed");
+  }
+  await db.auditLog.create({
+    data: {
+      actorId: userId,
+      action: "phone.otp_request",
+      entityType: "User",
+      entityId: userId,
+      details: { phone: maskPhone(phone) },
+    },
+  });
+  return {
+    phone,
+    expiresInSeconds: OTP_EXPIRY_MS / 1000,
+    resendAfterSeconds: OTP_RESEND_MS / 1000,
+  };
+}
+
+/** Confirm a phone OTP and bind + verify the number on success. */
+export async function confirmPhoneOtp(
+  userId: string,
+  rawPhone: string,
+  rawCode: string,
+): Promise<PhoneStatus> {
+  await assertOtpAvailable();
+  const phone = normalizePhone(rawPhone);
+  const code = rawCode.replace(/\s+/g, "");
+  if (!phone) throw new PhoneOtpError("invalid_phone");
+  if (!/^\d{6}$/.test(code)) throw new PhoneOtpError("invalid_code");
+  const taken = await db.user.findFirst({
+    where: { phone, id: { not: userId } },
+    select: { id: true },
+  });
+  if (taken) throw new PhoneOtpError("taken");
+
+  const record = await db.phoneVerification.findFirst({
+    where: { userId, phone, consumedAt: null },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!record || record.expiresAt.getTime() <= Date.now()) {
+    if (record) {
+      await db.phoneVerification.update({
+        where: { id: record.id },
+        data: { consumedAt: new Date() },
+      });
+    }
+    throw new PhoneOtpError("expired_code");
+  }
+  if (record.attempts >= OTP_MAX_ATTEMPTS) {
+    await db.phoneVerification.update({
+      where: { id: record.id },
+      data: { consumedAt: new Date() },
+    });
+    throw new PhoneOtpError("expired_code");
+  }
+
+  const expected = Buffer.from(record.codeHash, "hex");
+  const actual = Buffer.from(hashPhoneOtp(userId, phone, code), "hex");
+  const matches =
+    expected.length === actual.length && timingSafeEqual(expected, actual);
+  if (!matches) {
+    const attempts = record.attempts + 1;
+    await db.phoneVerification.update({
+      where: { id: record.id },
+      data: {
+        attempts,
+        ...(attempts >= OTP_MAX_ATTEMPTS
+          ? { consumedAt: new Date() }
+          : {}),
+      },
+    });
+    throw new PhoneOtpError("invalid_code");
+  }
+
+  try {
+    await db.$transaction([
+      db.phoneVerification.update({
+        where: { id: record.id },
+        data: { consumedAt: new Date() },
+      }),
+      db.user.update({
+        where: { id: userId },
+        data: {
+          phone,
+          phoneVerifiedAt: new Date(),
+        },
+      }),
+      db.auditLog.create({
+        data: {
+          actorId: userId,
+          action: "phone.otp_verify",
+          entityType: "User",
+          entityId: userId,
+          details: { phone: maskPhone(phone) },
+        },
+      }),
+    ]);
+  } catch (e) {
+    if ((e as { code?: unknown } | null)?.code === "P2002") {
+      throw new PhoneOtpError("taken");
+    }
+    throw e;
+  }
+  return getPhoneStatus(userId);
 }

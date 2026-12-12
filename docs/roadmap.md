@@ -125,8 +125,9 @@ New Books, Mess Seats, Household Items, Mess-leaving Bundle, Giveaway
   the real new_books flag. Post flow has a module picker (only ON
   modules) plus gender / wanted-book / bundle-items fields, giveaway
   forces price 0, mess-seat rent label.
-- Mess Seats: gender tag mandatory, L1 phone verified required to post
-  (server-enforced, 403 for L0), exact address hidden until owner
+- Posting gate: when mandatory phone verification is ON, every
+  module requires a verified phone to post (server-enforced).
+- Mess Seats: gender tag mandatory, exact address hidden until owner
   accepts, no-advance-payment notice shown. NO 18+ anywhere (the
   isAdultDeclared field stays unused, per user decision).
 - Giveaway: its own section/route, free items and free books, price

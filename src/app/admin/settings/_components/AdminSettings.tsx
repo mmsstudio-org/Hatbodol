@@ -62,6 +62,16 @@ const LABELS: Record<string, [string, string]> = {
   donation_verify_note_bn: ["ভেরিফাই নোট (বাংলা)", "Verify note (Bangla)"],
   donation_verify_note_en: ["ভেরিফাই নোট (English)", "Verify note (English)"],
   donation_payment_methods: ["পেমেন্ট মাধ্যম", "Payment methods"],
+  payment_verify_enabled: ["পেমেন্ট ভেরিফিকেশন চালু করুন", "Enable payment verification"],
+  payment_verify_base_url: ["Base URL", "Base URL"],
+  payment_verify_path: ["Endpoint path", "Endpoint path"],
+  payment_verify_bearer_key: ["Bearer key (ঐচ্ছিক)", "Bearer key (optional)"],
+  payment_verify_pkg: ["Package (ঐচ্ছিক)", "Package (optional)"],
+  payment_verify_note: ["Note (ঐচ্ছিক)", "Note (optional)"],
+  sms_base_url: ["Base URL", "Base URL"],
+  sms_send_path: ["Single SMS path", "Single SMS path"],
+  sms_bulk_path: ["Bulk SMS path", "Bulk SMS path"],
+  sms_bearer_key: ["Bearer key", "Bearer key"],
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
   telegram_chat_id: ["টেলিগ্রাম চ্যাট আইডি", "Telegram chat ID"],
   telegram_channel_id: ["টেলিগ্রাম চ্যানেল আইডি", "Telegram channel ID"],
@@ -78,6 +88,7 @@ const LABELS: Record<string, [string, string]> = {
   upload_max_photos: ["প্রতি বিজ্ঞাপনে ছবি", "Photos per listing"],
   upload_aspect_ratio: ["ছবির অনুপাত (যেমন 4:3)", "Image aspect ratio (e.g. 4:3)"],
   upload_quality: ["WebP কোয়ালিটি (1-100)", "WebP quality (1-100)"],
+  upload_drive_enabled: ["Google Drive ছবির অপশন", "Google Drive image option"],
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
   two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
   two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
@@ -135,6 +146,29 @@ const SECTIONS: SettingsSection[] = [
     ],
   },
   {
+    id: "payment-verification",
+    titleBn: "পেমেন্ট ভেরিফিকেশন",
+    titleEn: "Payment Verification",
+    descBn: "MMS payment verification — অনুদানের TrxID সার্ভার থেকে যাচাই করা হবে",
+    descEn: "MMS payment verification for server-side donation TrxID checks",
+    keys: [
+      "payment_verify_enabled",
+      "payment_verify_base_url",
+      "payment_verify_path",
+      "payment_verify_bearer_key",
+      "payment_verify_pkg",
+      "payment_verify_note",
+    ],
+  },
+  {
+    id: "sms-gateway",
+    titleBn: "SMS গেটওয়ে",
+    titleEn: "SMS Gateway",
+    descBn: "Relay compatible — relay.sabbirmms.com গেটওয়ের জন্য তৈরি",
+    descEn: "Relay compatible, built for the relay.sabbirmms.com gateway",
+    keys: ["sms_base_url", "sms_send_path", "sms_bulk_path", "sms_bearer_key"],
+  },
+  {
     id: "telegram",
     titleBn: "টেলিগ্রাম",
     titleEn: "Telegram",
@@ -169,6 +203,7 @@ const SECTIONS: SettingsSection[] = [
       "upload_max_photos",
       "upload_aspect_ratio",
       "upload_quality",
+      "upload_drive_enabled",
     ],
   },
   {
@@ -202,6 +237,38 @@ const HELP: Record<string, [string, string]> = {
     "প্রতিটা ছবির ফাইল সাইজ সর্বোচ্চ এত KB হবে। বড় হলে কোয়ালিটি কমিয়ে এই সীমার মধ্যে আনা হবে।",
     "Each image file will be at most this many KB. Quality steps down until it fits.",
   ],
+  payment_verify_enabled: [
+    "চালু থাকলে সাপোর্ট পাতায় TrxID-এর সাথে টাকার পরিমাণও লাগবে এবং যাচাই সার্ভার থেকে হবে।",
+    "When on, the support page also asks for the amount and verification runs server-side.",
+  ],
+  payment_verify_bearer_key: [
+    "সার্ভিসের Bearer key লাগলে দিন, না লাগলে খালি রাখুন। এনক্রিপ্ট করে রাখা হয়।",
+    "Add the service bearer key only if it needs one. Stored encrypted.",
+  ],
+  sms_bearer_key: [
+    "Relay গেটওয়ের Bearer key। এনক্রিপ্ট করে রাখা হয়, কখনো ব্রাউজারে পাঠানো হয় না।",
+    "Bearer key for the Relay gateway. Stored encrypted and never sent to the browser.",
+  ],
+  upload_drive_enabled: [
+    "চালু থাকলে পোস্টের ছবির ধাপে Google Drive লিংকের অপশন দেখাবে। বন্ধ থাকলে শুধু আপলোড করা যাবে, পুরনো Drive ছবি আগের মতোই দেখাবে।",
+    "When on, the post photo step offers a Google Drive link. When off, upload only; existing Drive photos keep showing.",
+  ],
+  sms_bulk_path: [
+    "ভবিষ্যতে promotional SMS campaign-এর জন্য bulk endpoint ready রাখা হয়েছে।",
+    "Bulk endpoint kept ready for a future promotional SMS campaign.",
+  ],
+};
+
+const PLACEHOLDERS: Record<string, string> = {
+  payment_verify_base_url: "https://example.com",
+  payment_verify_path: "/api/v2/purchase-verify",
+  payment_verify_bearer_key: "Bearer key (optional)",
+  payment_verify_pkg: "com.example.app",
+  payment_verify_note: "Optional note",
+  sms_base_url: "https://example.com",
+  sms_send_path: "/api/v1/send-sms",
+  sms_bulk_path: "/api/v1/send-bulk",
+  sms_bearer_key: "Bearer key",
 };
 
 // Allowed ranges for number inputs (the API enforces the same).
@@ -234,10 +301,36 @@ function fieldLabel(key: string, x: (bn: string, en: string) => string) {
 }
 
 interface TelegramWebhookStatus {
+  ok: boolean;
+  configured: boolean;
+  config_error: string | null;
+  description: string | null;
   url: string | null;
+  url_is_public: boolean | null;
   pending_update_count: number | null;
   last_error_message: string | null;
   default_url: string | null;
+  default_url_is_public: boolean | null;
+  last_failure: { message: string; at: string } | null;
+  last_success: { message: string; at: string } | null;
+}
+
+function isLocalOrPrivateUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return (
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host.endsWith(".local") ||
+      host === "::1" ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    );
+  } catch {
+    return false;
+  }
 }
 
 export default function AdminSettings() {
@@ -258,6 +351,11 @@ export default function AdminSettings() {
   const [saving, setSaving] = useState(false);
   const [purging, setPurging] = useState(false);
   const [testingTelegram, setTestingTelegram] = useState(false);
+  const [testingPayment, setTestingPayment] = useState(false);
+  const [paymentTest, setPaymentTest] = useState<string | null>(null);
+  const [smsTestPhone, setSmsTestPhone] = useState("");
+  const [testingSms, setTestingSms] = useState(false);
+  const [smsTest, setSmsTest] = useState<string | null>(null);
   const [telegramTest, setTelegramTest] = useState<string | null>(null);
   const [webhookStatus, setWebhookStatus] =
     useState<TelegramWebhookStatus | null>(null);
@@ -467,6 +565,75 @@ export default function AdminSettings() {
       .finally(() => setTestingTelegram(false));
   };
 
+  const testPayment = () => {
+    setTestingPayment(true);
+    setPaymentTest(null);
+    fetch("/api/admin/settings/payment-verify-test", { method: "POST" })
+      .then(async (res) => {
+        const d = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          reason?: string;
+          message?: string | null;
+          error?: string;
+        } | null;
+        if (!res.ok) throw new Error(d?.error ?? "test failed");
+        const detail = [d?.reason, d?.message].filter(Boolean).join(": ");
+        setPaymentTest(
+          d?.ok
+            ? x("টেস্ট সফল হয়েছে।", "Test succeeded.")
+            : x(
+                `সার্ভিসে পৌঁছানো গেছে, উত্তর: ${detail}`,
+                `Service reached, response: ${detail}`,
+              ),
+        );
+      })
+      .catch((e: unknown) => {
+        const msg =
+          e instanceof Error
+            ? e.message
+            : x("টেস্ট হয়নি। সেটিংস যাচাই করুন।", "Test failed. Check the settings.");
+        setPaymentTest(msg);
+        toast.error(msg);
+      })
+      .finally(() => setTestingPayment(false));
+  };
+
+  const testSms = () => {
+    setTestingSms(true);
+    setSmsTest(null);
+    fetch("/api/admin/settings/sms-test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: smsTestPhone }),
+    })
+      .then(async (res) => {
+        const d = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          reason?: string;
+          message?: string | null;
+          error?: string;
+        } | null;
+        if (!res.ok) throw new Error(d?.error ?? "test failed");
+        if (!d?.ok) {
+          throw new Error(
+            [d?.reason, d?.message].filter(Boolean).join(": ") ||
+              x("টেস্ট SMS পাঠানো যায়নি।", "Test SMS could not be sent."),
+          );
+        }
+        setSmsTest(x("টেস্ট SMS পাঠানো হয়েছে।", "Test SMS sent."));
+        toast.success(x("টেস্ট SMS পাঠানো হয়েছে।", "Test SMS sent."));
+      })
+      .catch((e: unknown) => {
+        const msg =
+          e instanceof Error
+            ? e.message
+            : x("টেস্ট হয়নি। সেটিংস যাচাই করুন।", "Test failed. Check the settings.");
+        setSmsTest(msg);
+        toast.error(msg);
+      })
+      .finally(() => setTestingSms(false));
+  };
+
   const setWebhook = () => {
     setSettingWebhook(true);
     setWebhookSet(null);
@@ -583,6 +750,14 @@ export default function AdminSettings() {
             className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
           />
           {counter(row.key, shown)}
+          {shown && isLocalOrPrivateUrl(shown) && (
+            <span className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-800 dark:text-amber-200">
+              {x(
+                "সতর্কতা: এটি localhost/private URL। Telegram সার্ভার এখানে পৌঁছাতে পারবে না, তাই Approve/Decline বাটন কাজ করবে না। Public https tunnel বা deployed domain দিয়ে তারপর Set webhook চাপুন।",
+                "Warning: this is a localhost/private URL. Telegram servers cannot reach it, so Approve/Decline buttons will not work. Use a public HTTPS tunnel or deployed domain, then press Set webhook.",
+              )}
+            </span>
+          )}
         </label>
       );
     }
@@ -697,8 +872,9 @@ export default function AdminSettings() {
             autoComplete="off"
             placeholder={
               secret && !secretValue
-                ? x("এখনো সেট করা হয়নি", "Not set yet")
-                : undefined
+                ? PLACEHOLDERS[row.key] ??
+                  x("এখনো সেট করা হয়নি", "Not set yet")
+                : PLACEHOLDERS[row.key]
             }
             onChange={(e) => {
               const raw = e.target.value;
@@ -828,6 +1004,78 @@ export default function AdminSettings() {
                   {x("সংরক্ষণ", "Save")}
                 </Btn>
               </div>
+              {section.id === "payment-verification" && (
+                <div className="grid gap-2">
+                  <p className="rounded-lg bg-surface2 border border-line px-3 py-2 text-[12.5px] text-muted leading-relaxed">
+                    {x(
+                      "MMS payment verification-এর জন্য এই সেটিংস। Base URL, endpoint path ও ঐচ্ছিক Bearer key Super Admin নিজে বসাবেন। যাচাই সবসময় সার্ভার থেকে হবে, ব্রাউজার থেকে নয়।",
+                      "Settings for MMS payment verification. The Super Admin sets the base URL, endpoint path and optional bearer key. Verification always runs server-side, never from the browser.",
+                    )}
+                  </p>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="BadgeCheck"
+                      st={testingPayment ? "disabled" : "default"}
+                      onClick={testPayment}
+                    >
+                      {testingPayment
+                        ? x("টেস্ট হচ্ছে…", "Testing…")
+                        : x("সংযোগ টেস্ট করুন", "Test connection")}
+                    </Btn>
+                    {paymentTest && (
+                      <span className="text-[13px] text-muted break-words">{paymentTest}</span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "আগে সেটিংস সেভ করুন, তারপর টেস্ট করুন। টেস্টে একটি dummy TrxID পাঠানো হবে।",
+                      "Save the settings first, then test. The test sends a dummy TrxID.",
+                    )}
+                  </p>
+                </div>
+              )}
+              {section.id === "sms-gateway" && (
+                <div className="grid gap-2">
+                  <p className="rounded-lg bg-surface2 border border-line px-3 py-2 text-[12.5px] text-muted leading-relaxed">
+                    {x(
+                      "Relay compatible: এই SMS সেটিংস relay.sabbirmms.com গেটওয়ের জন্য তৈরি, অন্য কোনো গেটওয়ের সাথে গুলিয়ে ফেলবেন না। Base URL, path ও Bearer key Super Admin নিজে বসাবেন। SMS সবসময় সার্ভার থেকে যাবে।",
+                      "Relay compatible: these SMS settings are built for the relay.sabbirmms.com gateway, not another gateway. The Super Admin sets the base URL, paths and bearer key. SMS is always sent server-side.",
+                    )}
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <input
+                      value={smsTestPhone}
+                      onChange={(e) => setSmsTestPhone(e.target.value)}
+                      placeholder="01XXXXXXXXX"
+                      inputMode="tel"
+                      autoComplete="off"
+                      className="flex-1 min-w-40 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+                    />
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Send"
+                      st={testingSms ? "disabled" : "default"}
+                      onClick={testSms}
+                    >
+                      {testingSms
+                        ? x("পাঠানো হচ্ছে…", "Sending…")
+                        : x("টেস্ট SMS পাঠান", "Send test SMS")}
+                    </Btn>
+                  </div>
+                  {smsTest && (
+                    <span className="text-[13px] text-muted break-words">{smsTest}</span>
+                  )}
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "আগে সেটিংস সেভ করুন, তারপর নিজের নম্বরে টেস্ট SMS পাঠান।",
+                      "Save the settings first, then send a test SMS to your own number.",
+                    )}
+                  </p>
+                </div>
+              )}
               {section.id === "storage" && (
                 <StorageProvidersEditor
                   onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}
@@ -873,34 +1121,74 @@ export default function AdminSettings() {
                       <span className="text-[13px] text-muted break-words">{webhookSet}</span>
                     )}
                   </div>
-                  <p className="text-[12px] text-muted">
+                  <p className="text-[12px] text-muted break-words">
                     {webhookStatus === null
                       ? x("ওয়েবহুক অবস্থা লোড হচ্ছে…", "Loading webhook status…")
-                      : webhookStatus.url
-                        ? x(
-                            `ওয়েবহুক চালু আছে: ${webhookStatus.url}`,
-                            `Webhook is set: ${webhookStatus.url}`,
-                          )
-                        : x("ওয়েবহুক এখনো সেট করা হয়নি।", "Webhook is not set yet.")}
+                      : webhookStatus.config_error
+                        ? webhookStatus.config_error
+                        : !webhookStatus.ok
+                          ? x(
+                              `Telegram অবস্থা পড়া যায়নি: ${webhookStatus.description ?? "unknown error"}`,
+                              `Could not read Telegram status: ${webhookStatus.description ?? "unknown error"}`,
+                            )
+                          : webhookStatus.url
+                            ? x(
+                                `ওয়েবহুক চালু আছে: ${webhookStatus.url}`,
+                                `Webhook is set: ${webhookStatus.url}`,
+                              )
+                            : x(
+                                "ওয়েবহুক এখনো সেট করা হয়নি। Public https URL দিয়ে Set webhook চাপুন।",
+                                "Webhook is not set yet. Enter a public HTTPS URL and press Set webhook.",
+                              )}
                   </p>
+                  {webhookStatus?.url && webhookStatus.url_is_public === false && (
+                    <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-800 dark:text-amber-200">
+                      {x(
+                        "সতর্কতা: Telegram-এ সেট করা webhook URL public নয়। Telegram localhost/private address-এ callback পাঠাতে পারে না। Tunnel বা deployed domain ব্যবহার করে আবার Set webhook চাপুন।",
+                        "Warning: the webhook URL registered with Telegram is not public. Telegram cannot send callbacks to localhost/private addresses. Use a tunnel or deployed domain and press Set webhook again.",
+                      )}
+                    </p>
+                  )}
                   {webhookStatus !== null &&
                     webhookStatus.pending_update_count !== null &&
                     webhookStatus.pending_update_count > 0 && (
-                      <p className="text-[12px] text-muted">
+                      <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-800 dark:text-amber-200">
                         {x(
-                          `অপেক্ষমাণ আপডেট: ${webhookStatus.pending_update_count}টি`,
-                          `Pending updates: ${webhookStatus.pending_update_count}`,
+                          `অপেক্ষমাণ আপডেট: ${num(webhookStatus.pending_update_count, lang)}টি। এর মানে Telegram callback পৌঁছাতে ব্যর্থ হচ্ছে। Public webhook URL ঠিক করে আবার Set webhook চাপুন।`,
+                          `Pending updates: ${webhookStatus.pending_update_count}. Telegram callback delivery is failing. Fix the public webhook URL and press Set webhook again.`,
                         )}
                       </p>
                     )}
                   {webhookStatus?.last_error_message && (
-                    <p className="text-[12px] text-muted break-words">
+                    <p className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-[12px] leading-relaxed text-red-800 dark:text-red-200 break-words">
                       {x(
-                        `শেষ ত্রুটি: ${webhookStatus.last_error_message}`,
-                        `Last error: ${webhookStatus.last_error_message}`,
+                        `Telegram শেষ ত্রুটি: ${webhookStatus.last_error_message}`,
+                        `Telegram last error: ${webhookStatus.last_error_message}`,
                       )}
                     </p>
                   )}
+                  {webhookStatus?.last_failure && (
+                    <p className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-[12px] leading-relaxed text-red-800 dark:text-red-200 break-words">
+                      {x(
+                        `সাইটে রেকর্ড করা শেষ Telegram ব্যর্থতা: ${webhookStatus.last_failure.message}`,
+                        `Last Telegram failure recorded by the site: ${webhookStatus.last_failure.message}`,
+                      )}
+                    </p>
+                  )}
+                  {webhookStatus?.last_success && (
+                    <p className="text-[12px] text-muted break-words">
+                      {x(
+                        `শেষ সফল Telegram কাজ: ${webhookStatus.last_success.message}`,
+                        `Last successful Telegram action: ${webhookStatus.last_success.message}`,
+                      )}
+                    </p>
+                  )}
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "টোকেন, চ্যাট আইডি বা webhook secret বদলালে আগে Save করুন। Secret বদলানোর পর অবশ্যই আবার Set webhook চাপুন, না হলে callback secret mismatch হবে। Test আর Set webhook সবসময় saved settings ব্যবহার করে।",
+                      "After changing the token, chat ID or webhook secret, Save first. After changing the secret you must press Set webhook again or callbacks will fail with a secret mismatch. Test and Set webhook always use saved settings.",
+                    )}
+                  </p>
                 </div>
               )}
               {section.keys.map((key) => {

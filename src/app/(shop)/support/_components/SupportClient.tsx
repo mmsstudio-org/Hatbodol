@@ -1,11 +1,11 @@
 // HatBodol — support page (TrxID payment verify flow).
 // Two columns on desktop: the payment + verify form on the left,
 // motivational info cards on the right. Stacked on mobile. No cost
-// meter, no real payment-gateway verification anywhere: the page
-// shows the admin-configured payment methods first, then the
-// how-to-pay instructions, then a verify section where the donor
-// enters only the TrxID of the payment they sent. The amount is
-// never asked. One name-sharing toggle decides whether the
+// meter. The page shows the admin-configured payment methods
+// first, then the how-to-pay instructions, then a verify section.
+// The donor enters the TrxID, plus the amount only when server-side
+// MMS payment verification is enabled. One name-sharing toggle
+// decides whether the
 // account name appears on the public list; sharing a name needs a
 // signed-in account, and the saved name is the account name, never
 // free text. The donor's email is never public. The public donor
@@ -31,6 +31,7 @@ interface SupportInfo {
   paymentEn: string | null;
   verifyNoteBn: string | null;
   verifyNoteEn: string | null;
+  paymentVerificationEnabled: boolean;
   methods: { label: string; number: string; name: string | null }[];
 }
 
@@ -110,6 +111,7 @@ export default function SupportClient() {
   const totalDonors = donorsData?.total ?? 0;
 
   const [trxId, setTrxId] = useState("");
+  const [amount, setAmount] = useState("");
   const [shareName, setShareName] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -135,7 +137,7 @@ export default function SupportClient() {
   const loginRequired = shareName && sessionStatus === "unauthenticated";
 
   const verifyMutation = useMutation({
-    mutationFn: (body: { trxId: string; shareName: boolean }) =>
+    mutationFn: (body: { trxId: string; amount?: number; shareName: boolean }) =>
       apiSend("/api/donations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -143,6 +145,7 @@ export default function SupportClient() {
       }),
     onSuccess: () => {
       setTrxId("");
+      setAmount("");
       setShareName(true);
       setPage(1);
       toast.success(
@@ -173,6 +176,19 @@ export default function SupportClient() {
       );
       return;
     }
+    const parsedAmount = Number(amount);
+    if (
+      info?.paymentVerificationEnabled &&
+      (!Number.isInteger(parsedAmount) || parsedAmount <= 0)
+    ) {
+      setError(
+        x(
+          "পেমেন্টের টাকার পরিমাণ দিন।",
+          "Enter the payment amount.",
+        ),
+      );
+      return;
+    }
     if (shareName && !session?.user?.id) {
       setError(
         x(
@@ -182,7 +198,11 @@ export default function SupportClient() {
       );
       return;
     }
-    verifyMutation.mutate({ trxId: cleanTrxId, shareName });
+    verifyMutation.mutate({
+      trxId: cleanTrxId,
+      ...(info?.paymentVerificationEnabled ? { amount: parsedAmount } : {}),
+      shareName,
+    });
   };
 
   const when = (iso: string) =>
@@ -300,17 +320,22 @@ export default function SupportClient() {
             </div>
           </section>
 
-          {/* Payment verify: only the TrxID is asked, nothing else.
-              Sharing a name needs a signed-in account, and the
-              account name is what gets saved. Off means fully
-              anonymous, no login needed. No real payment-gateway
-              check happens here; the record is saved for the
-              public list. */}
+          {/* Payment verify: TrxID always, amount only when
+              server-side verification is enabled. Sharing a name
+              needs a signed-in account, and the account name is
+              what gets saved. Off means fully anonymous. */}
           <section className="bg-surface border border-line rounded-lg overflow-hidden">
             <SectionHead
               icon="BadgeCheck"
               title={x("অনুদান দিয়ে থাকলে ভেরিফাই করুন", "Verify your payment")}
-              sub={x("পেমেন্টের TrxID টি দিলেই হবে", "Just enter the TrxID of your payment")}
+              sub={
+                info?.paymentVerificationEnabled
+                  ? x(
+                      "পেমেন্টের TrxID ও টাকার পরিমাণ দিন",
+                      "Enter the TrxID and amount of your payment",
+                    )
+                  : x("পেমেন্টের TrxID টি দিলেই হবে", "Just enter the TrxID of your payment")
+              }
             />
             <div className="p-4 grid gap-4">
               <div className="grid gap-1.5">
@@ -339,6 +364,34 @@ export default function SupportClient() {
                   )}
                 </p>
               </div>
+
+              {info?.paymentVerificationEnabled ? (
+                <div className="grid gap-1.5">
+                  <label
+                    htmlFor="support-amount"
+                    className="text-[13px] font-medium"
+                  >
+                    {x("টাকার পরিমাণ (৳)", "Amount (৳)")}
+                  </label>
+                  <input
+                    id="support-amount"
+                    value={amount}
+                    onChange={(e) =>
+                      setAmount(e.target.value.replace(/[^0-9]/g, ""))
+                    }
+                    placeholder="100"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+                  />
+                  <p className="text-[12.5px] text-muted leading-relaxed">
+                    {x(
+                      "যত টাকা পাঠিয়েছেন, ঠিক তত টাকাই লিখুন।",
+                      "Enter the exact amount you sent.",
+                    )}
+                  </p>
+                </div>
+              ) : null}
 
               <div className="flex items-start gap-3 rounded-lg bg-surface2 border border-line px-3 py-3">
                 <div className="flex-1 min-w-0">

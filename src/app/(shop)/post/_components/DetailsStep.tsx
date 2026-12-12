@@ -33,7 +33,6 @@ export default function DetailsStep({
   setSwapWanted,
   bundleText = "",
   setBundleText,
-  userLevel = "L0",
 }: {
   title: string;
   setTitle: (v: string) => void;
@@ -58,7 +57,6 @@ export default function DetailsStep({
   setSwapWanted?: (v: string) => void;
   bundleText?: string;
   setBundleText?: (v: string) => void;
-  userLevel?: string;
 }) {
   const x = useT2();
   const isBook = moduleKey === "books";
@@ -125,21 +123,12 @@ export default function DetailsStep({
               </Chip>
             </div>
           </div>
-          {userLevel !== "L1" && userLevel !== "L2" ? (
-            <p className="text-[13px] text-bad">
-              {x(
-                "মেস সিট পোস্ট করতে ফোন ভেরিফিকেশন (L1) লাগবে। প্রোফাইল থেকে ফোন নম্বর যোগ করুন।",
-                "Posting a mess seat needs phone verification (L1). Add your phone number from your profile.",
-              )}
-            </p>
-          ) : (
-            <p className="text-[13px] text-muted">
-              {x(
-                "বাসা দেখতে যাওয়ার আগে মালিকের সম্মতি লাগবে। সঠিক ঠিকানা ততক্ষণ লুকানো থাকবে। আগাম টাকা নেওয়া যাবে না।",
-                "A home visit needs the owner's acceptance first. The exact address stays hidden until then. No advance payment.",
-              )}
-            </p>
-          )}
+          <p className="text-[13px] text-muted">
+            {x(
+              "বাসা দেখতে যাওয়ার আগে মালিকের সম্মতি লাগবে। সঠিক ঠিকানা ততক্ষণ লুকানো থাকবে। আগাম টাকা নেওয়া যাবে না।",
+              "A home visit needs the owner's acceptance first. The exact address stays hidden until then. No advance payment.",
+            )}
+          </p>
         </>
       )}
       {moduleKey === "book_swap" && (

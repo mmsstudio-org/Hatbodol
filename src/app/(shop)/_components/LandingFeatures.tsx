@@ -19,8 +19,8 @@ export default function LandingFeatures() {
       icon: "ShieldCheck",
       title: ["যাচাইকৃত বিক্রেতা", "Verified sellers"],
       text: [
-        "গুগল, ফোন ও আইডি যাচাই (স্তর ০–২) — বিশ্বাসযোগ্য বিক্রেতার সাথে লেনদেন।",
-        "Google, phone and ID verification (L0–L2) for trusted deals.",
+        "ফোন যাচাইকৃত বিক্রেতা চেনা যাবে, যাতে লেনদেনে ভরসা থাকে।",
+        "Phone-verified sellers are clearly marked for trusted deals.",
       ],
     },
     {

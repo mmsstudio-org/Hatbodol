@@ -4,7 +4,7 @@
 // GET /api/admin/settings/phone-verification — { required: boolean }.
 // PATCH /api/admin/settings/phone-verification { required: boolean }.
 // When ON, a saved phone must be verified before it counts as
-// verified (L1). When OFF (default), a saved phone just works.
+// phone verified. When OFF (default), a saved phone just works.
 
 import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";

@@ -47,7 +47,7 @@ export async function GET(
       name: string | null;
       firstName: string | null;
       phone: string | null;
-      verificationLevel: string;
+      phoneVerifiedAt: Date | null;
       confirmedDeals: number;
     };
     reservedProposalId: string | null;

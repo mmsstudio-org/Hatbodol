@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Badge, Btn, BookCover, Icon, Verif } from "@/components/ui";
+import { Badge, Btn, BookCover, Icon, PhoneVerifiedBadge } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
 import type { QueueItem } from "./AdminReview";
 
@@ -24,7 +24,6 @@ export default function ReviewCard({
 }) {
   const x = useT2();
   const lang = useLang();
-  const level = item.sellerLevel === "L2" ? 2 : item.sellerLevel === "L1" ? 1 : 0;
 
   return (
     <Card className="grid gap-3">
@@ -51,9 +50,9 @@ export default function ReviewCard({
             {x(item.areaBn, item.areaEn)}
           </div>
           <div className="flex gap-1.5 mt-1 flex-wrap">
-            <Verif lv={level as 0 | 1 | 2} />
-            <Badge t={level === 2 ? "ok" : "warn"} icon="Flag">
-              {level === 2
+            <PhoneVerifiedBadge verified={item.sellerPhoneVerified} showUnverified />
+            <Badge t={item.sellerPhoneVerified ? "ok" : "warn"} icon="Flag">
+              {item.sellerPhoneVerified
                 ? x("বিশ্বস্ত বিক্রেতা", "Trusted seller")
                 : x("নতুন বিক্রেতা", "New seller")}
             </Badge>

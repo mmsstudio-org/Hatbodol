@@ -2,9 +2,10 @@
 // The bot does NOT exist yet: the user creates it with @BotFather and
 // pastes the token + chat/channel IDs into Site Settings > Technical
 // (see docs/telegram.md). Everything here reads those settings.
-// With no token configured the helpers do nothing silently and never
-// break the listing flow: every call is wrapped in try/catch and
-// returns false instead of throwing.
+// With no token configured the helpers never break the listing flow:
+// calls return a typed failure instead of throwing. Failures are also
+// written to the audit log so the admin settings page can show the
+// last Telegram error instead of failing silently.
 
 import db from "@/lib/db";
 import { getSecretSetting, getSetting, toBool } from "@/lib/site-settings";
@@ -14,23 +15,139 @@ export interface TelegramConfig {
   chatId: string;
   channelId: string;
   webhookSecret: string;
+  configError: string;
+}
+
+async function readSecret(key: string): Promise<{ value: string; error: string }> {
+  try {
+    return {
+      value: (await getSecretSetting("TECHNICAL", key)).trim(),
+      error: "",
+    };
+  } catch {
+    return {
+      value: "",
+      error:
+        "Telegram secret could not be decrypted. Check ENCRYPTION_KEY, then save the Telegram token and webhook secret again.",
+    };
+  }
 }
 
 export async function getTelegramConfig(): Promise<TelegramConfig> {
+  const [token, webhookSecret, chatId, channelId] = await Promise.all([
+    readSecret("telegram_bot_token"),
+    readSecret("telegram_webhook_secret"),
+    getSetting<unknown>("TECHNICAL", "telegram_chat_id", ""),
+    getSetting<unknown>("TECHNICAL", "telegram_channel_id", ""),
+  ]);
   return {
-    token: await getSecretSetting("TECHNICAL", "telegram_bot_token"),
-    chatId: await getSetting("TECHNICAL", "telegram_chat_id", ""),
-    channelId: await getSetting("TECHNICAL", "telegram_channel_id", ""),
-    webhookSecret: await getSecretSetting(
-      "TECHNICAL",
-      "telegram_webhook_secret",
-    ),
+    token: token.value,
+    chatId: String(chatId ?? "").trim(),
+    channelId: String(channelId ?? "").trim(),
+    webhookSecret: webhookSecret.value,
+    configError: token.error || webhookSecret.error,
   };
 }
 
-/** Channel wins; a group/private chat ID is the fallback target. */
+/** Review messages go to the admin chat/group first. The public
+ *  channel is only the fallback when no review chat is configured;
+ *  channel posting for approved listings uses channelId separately. */
 export function telegramTargetChat(cfg: TelegramConfig): string {
-  return cfg.channelId || cfg.chatId;
+  return cfg.chatId || cfg.channelId;
+}
+
+export async function recordTelegramEvent(
+  ok: boolean,
+  operation: string,
+  message: string,
+): Promise<void> {
+  try {
+    await db.auditLog.create({
+      data: {
+        actorId: null,
+        action: ok ? "telegram.success" : "telegram.failure",
+        entityType: "Telegram",
+        entityId: operation,
+        details: { operation, message: message.slice(0, 500) },
+      },
+    });
+  } catch {
+    // Diagnostics must never break the listing or webhook flow.
+  }
+}
+
+export interface TelegramDiagnostic {
+  message: string;
+  at: string;
+}
+
+export async function getTelegramDiagnostics(): Promise<{
+  lastFailure: TelegramDiagnostic | null;
+  lastSuccess: TelegramDiagnostic | null;
+}> {
+  try {
+    const rows = (await db.auditLog.findMany({
+      where: { action: { in: ["telegram.failure", "telegram.success"] } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { action: true, details: true, createdAt: true },
+    })) as { action: string; details: unknown; createdAt: Date }[];
+    const pick = (action: string): TelegramDiagnostic | null => {
+      const row = rows.find((r) => r.action === action);
+      if (!row) return null;
+      const details = row.details as { operation?: unknown; message?: unknown } | null;
+      const operation = typeof details?.operation === "string" ? details.operation : "telegram";
+      const message = typeof details?.message === "string" ? details.message : "";
+      return {
+        message: message ? `${operation}: ${message}` : operation,
+        at: row.createdAt.toISOString(),
+      };
+    };
+    return {
+      lastFailure: pick("telegram.failure"),
+      lastSuccess: pick("telegram.success"),
+    };
+  } catch {
+    return { lastFailure: null, lastSuccess: null };
+  }
+}
+
+/** Telegram can only call public HTTPS URLs. Localhost, private LAN
+ *  addresses and .local names are rejected before setWebhook, and
+ *  localhost View buttons are omitted because Telegram can reject
+ *  the whole message for an invalid inline URL. */
+export function isPublicHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return false;
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host.endsWith(".local") ||
+      host === "::1"
+    ) {
+      return false;
+    }
+    const parts = host.split(".").map(Number);
+    if (parts.length === 4 && parts.every((n) => Number.isInteger(n))) {
+      const [a, b] = parts;
+      if (
+        a === 0 ||
+        a === 10 ||
+        a === 127 ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        a >= 224
+      ) {
+        return false;
+      }
+    }
+    return host.includes(".");
+  } catch {
+    return false;
+  }
 }
 
 export function isTelegramConfigured(cfg: TelegramConfig): boolean {
@@ -51,6 +168,7 @@ interface TelegramApiResult {
     last_error_message?: string;
   };
   description?: string;
+  error_code?: number;
 }
 
 /** Public site URL for "দেখুন" links. A `site_url` TECHNICAL
@@ -92,6 +210,7 @@ async function telegramCall(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
   });
   const data = (await res.json().catch(() => null)) as TelegramApiResult | null;
   if (!data) return { ok: false, description: "Empty response from Telegram" };
@@ -105,6 +224,53 @@ export interface ReviewListing {
   areaName: string;
 }
 
+export interface TelegramSendResult {
+  ok: boolean;
+  messageId: number | null;
+  description: string;
+}
+
+export async function sendTelegramMessageDetailed(
+  chatId: string,
+  text: string,
+  replyMarkup?: Record<string, unknown>,
+): Promise<TelegramSendResult> {
+  const cfg = await getTelegramConfig();
+  if (cfg.configError) {
+    return { ok: false, messageId: null, description: cfg.configError };
+  }
+  if (!cfg.token || !chatId) {
+    return {
+      ok: false,
+      messageId: null,
+      description: "Telegram bot token or chat/channel ID is not configured.",
+    };
+  }
+  try {
+    const data = await telegramCall(cfg.token, "sendMessage", {
+      chat_id: chatId,
+      text,
+      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+    });
+    return {
+      ok: data.ok,
+      messageId: data.ok ? (data.result?.message_id ?? null) : null,
+      description:
+        data.description ??
+        (data.ok ? "Message sent." : "Telegram rejected the message."),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      messageId: null,
+      description:
+        error instanceof Error
+          ? `Could not reach Telegram: ${error.message}`
+          : "Could not reach Telegram.",
+    };
+  }
+}
+
 /** Send a message with Approve / Decline buttons. Returns the
  *  Telegram message id, or null when nothing was sent. */
 export async function sendTelegramMessage(
@@ -112,31 +278,28 @@ export async function sendTelegramMessage(
   text: string,
   replyMarkup?: Record<string, unknown>,
 ): Promise<number | null> {
-  const cfg = await getTelegramConfig();
-  if (!cfg.token || !chatId) return null;
-  try {
-    const data = await telegramCall(cfg.token, "sendMessage", {
-      chat_id: chatId,
-      text,
-      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-    });
-    if (!data.ok) return null;
-    return data.result?.message_id ?? null;
-  } catch {
-    return null;
-  }
+  return (await sendTelegramMessageDetailed(chatId, text, replyMarkup)).messageId;
 }
 
 /** Send a photo with a caption. Returns the Telegram message id,
  *  or null when nothing was sent. */
-export async function sendTelegramPhoto(
+export async function sendTelegramPhotoDetailed(
   chatId: string,
   photoUrl: string,
   caption: string,
   replyMarkup?: Record<string, unknown>,
-): Promise<number | null> {
+): Promise<TelegramSendResult> {
   const cfg = await getTelegramConfig();
-  if (!cfg.token || !chatId) return null;
+  if (cfg.configError) {
+    return { ok: false, messageId: null, description: cfg.configError };
+  }
+  if (!cfg.token || !chatId) {
+    return {
+      ok: false,
+      messageId: null,
+      description: "Telegram bot token or chat/channel ID is not configured.",
+    };
+  }
   try {
     const data = await telegramCall(cfg.token, "sendPhoto", {
       chat_id: chatId,
@@ -144,11 +307,33 @@ export async function sendTelegramPhoto(
       caption,
       ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
     });
-    if (!data.ok) return null;
-    return data.result?.message_id ?? null;
-  } catch {
-    return null;
+    return {
+      ok: data.ok,
+      messageId: data.ok ? (data.result?.message_id ?? null) : null,
+      description:
+        data.description ??
+        (data.ok ? "Photo sent." : "Telegram rejected the photo."),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      messageId: null,
+      description:
+        error instanceof Error
+          ? `Could not reach Telegram: ${error.message}`
+          : "Could not reach Telegram.",
+    };
   }
+}
+
+export async function sendTelegramPhoto(
+  chatId: string,
+  photoUrl: string,
+  caption: string,
+  replyMarkup?: Record<string, unknown>,
+): Promise<number | null> {
+  return (await sendTelegramPhotoDetailed(chatId, photoUrl, caption, replyMarkup))
+    .messageId;
 }
 
 /** Edit a message sent earlier (used after Approve / Decline).
@@ -200,7 +385,14 @@ export async function notifyListingForReview(
   try {
     const cfg = await getTelegramConfig();
     const target = telegramTargetChat(cfg);
-    if (!cfg.token || !target) return false;
+    if (cfg.configError || !cfg.token || !target) {
+      await recordTelegramEvent(
+        false,
+        "review_notification",
+        cfg.configError || "Telegram bot token or review chat ID is not configured.",
+      );
+      return false;
+    }
     const text = [
       "নতুন বিজ্ঞাপন — অনুমোদনের অপেক্ষায়",
       "",
@@ -223,14 +415,24 @@ export async function notifyListingForReview(
     ];
     // Second row: "দেখুন" links straight to the listing detail
     // page. Omitted when no site URL is known, never a broken link.
-    if (siteUrl) {
+    if (siteUrl && isPublicHttpsUrl(siteUrl)) {
       rows.push(viewButtonRow(`${siteUrl}/listing/${listing.id}`));
     }
-    const messageId = await sendTelegramMessage(target, text, {
+    const result = await sendTelegramMessageDetailed(target, text, {
       inline_keyboard: rows,
     });
-    return messageId !== null;
-  } catch {
+    await recordTelegramEvent(
+      result.ok,
+      "review_notification",
+      result.description,
+    );
+    return result.ok;
+  } catch (error) {
+    await recordTelegramEvent(
+      false,
+      "review_notification",
+      error instanceof Error ? error.message : "Unknown Telegram error.",
+    );
     return false;
   }
 }
@@ -241,11 +443,17 @@ export async function notifyListingForReview(
  *  to end. The buttons carry listing id "test"; the webhook answers
  *  them without touching any listing. Returns the message id, or
  *  null when Telegram is unconfigured or unreachable. */
-export async function sendTelegramTest(): Promise<number | null> {
+export async function sendTelegramTest(): Promise<TelegramSendResult> {
   try {
     const cfg = await getTelegramConfig();
     const target = telegramTargetChat(cfg);
-    if (!cfg.token || !target) return null;
+    if (cfg.configError || !cfg.token || !target) {
+      const description =
+        cfg.configError ||
+        "Telegram bot token or review chat/channel ID is not configured.";
+      await recordTelegramEvent(false, "test_message", description);
+      return { ok: false, messageId: null, description };
+    }
     const text = [
       "টেস্ট মেসেজ — হাতবদল Telegram বট",
       "",
@@ -271,14 +479,21 @@ export async function sendTelegramTest(): Promise<number | null> {
       ],
     ];
     // A test has no listing, so "দেখুন" links to the site home.
-    if (siteUrl) {
+    // Omit it on localhost: Telegram can reject the whole message
+    // for a non-public inline URL.
+    if (siteUrl && isPublicHttpsUrl(siteUrl)) {
       rows.push(viewButtonRow(siteUrl));
     }
-    return await sendTelegramMessage(target, text, {
+    const result = await sendTelegramMessageDetailed(target, text, {
       inline_keyboard: rows,
     });
-  } catch {
-    return null;
+    await recordTelegramEvent(result.ok, "test_message", result.description);
+    return result;
+  } catch (error) {
+    const description =
+      error instanceof Error ? error.message : "Unknown Telegram error.";
+    await recordTelegramEvent(false, "test_message", description);
+    return { ok: false, messageId: null, description };
   }
 }
 
@@ -377,23 +592,44 @@ export async function postListingToChannel(
     const caption = captionLines.join("\n");
     const siteUrl = await getSiteUrl();
     const replyMarkup =
-      siteUrl === ""
+      !isPublicHttpsUrl(siteUrl)
         ? undefined
         : {
             inline_keyboard: [viewButtonRow(`${siteUrl}/listing/${listing.id}`)],
           };
     const photoUrl = listing.images[0]?.url ?? "";
-    const absolutePhoto = /^https?:\/\//i.test(photoUrl) ? photoUrl : "";
-    const messageId = absolutePhoto
-      ? await sendTelegramPhoto(
+    const absolutePhoto = isPublicHttpsUrl(photoUrl) ? photoUrl : "";
+    let result = absolutePhoto
+      ? await sendTelegramPhotoDetailed(
           cfg.channelId,
           absolutePhoto,
           caption,
           replyMarkup,
         )
-      : await sendTelegramMessage(cfg.channelId, caption, replyMarkup);
-    return messageId !== null;
-  } catch {
+      : await sendTelegramMessageDetailed(cfg.channelId, caption, replyMarkup);
+    // A bad or unreachable photo must not lose the channel post.
+    if (!result.ok && absolutePhoto) {
+      const photoError = result.description;
+      result = await sendTelegramMessageDetailed(
+        cfg.channelId,
+        caption,
+        replyMarkup,
+      );
+      if (result.ok) {
+        result = {
+          ...result,
+          description: `Photo failed (${photoError}); text post sent.`,
+        };
+      }
+    }
+    await recordTelegramEvent(result.ok, "channel_post", result.description);
+    return result.ok;
+  } catch (error) {
+    await recordTelegramEvent(
+      false,
+      "channel_post",
+      error instanceof Error ? error.message : "Unknown Telegram error.",
+    );
     return false;
   }
 }
@@ -416,7 +652,16 @@ export async function getTelegramWebhookInfo(): Promise<
   };
   try {
     const cfg = await getTelegramConfig();
-    if (!cfg.token) return { ...empty, ok: false };
+    if (cfg.configError) {
+      return { ...empty, ok: false, description: cfg.configError };
+    }
+    if (!cfg.token) {
+      return {
+        ...empty,
+        ok: false,
+        description: "Telegram bot token is not configured.",
+      };
+    }
     const data = await telegramCall(cfg.token, "getWebhookInfo", {});
     if (!data.ok || !data.result) {
       return {
@@ -431,8 +676,15 @@ export async function getTelegramWebhookInfo(): Promise<
       last_error_message: data.result.last_error_message ?? null,
       ok: true,
     };
-  } catch {
-    return { ...empty, ok: false };
+  } catch (error) {
+    return {
+      ...empty,
+      ok: false,
+      description:
+        error instanceof Error
+          ? `Could not reach Telegram: ${error.message}`
+          : "Could not reach Telegram.",
+    };
   }
 }
 
@@ -444,8 +696,16 @@ export async function setTelegramWebhook(
 ): Promise<{ ok: boolean; description?: string }> {
   try {
     const cfg = await getTelegramConfig();
+    if (cfg.configError) return { ok: false, description: cfg.configError };
     if (!cfg.token) {
       return { ok: false, description: "Telegram বট টোকেন সেট করা নেই।" };
+    }
+    if (!isPublicHttpsUrl(url)) {
+      return {
+        ok: false,
+        description:
+          "Webhook URL must be a public HTTPS URL. Telegram cannot reach localhost or a private network address.",
+      };
     }
     const data = await telegramCall(cfg.token, "setWebhook", {
       url,
@@ -453,8 +713,18 @@ export async function setTelegramWebhook(
         ? { secret_token: cfg.webhookSecret }
         : {}),
     });
+    await recordTelegramEvent(
+      data.ok,
+      "set_webhook",
+      data.description ?? (data.ok ? "Webhook set." : "Telegram rejected the webhook."),
+    );
     return { ok: data.ok, description: data.description };
-  } catch {
-    return { ok: false, description: "Telegram-এ সংযোগ করা যায়নি।" };
+  } catch (error) {
+    const description =
+      error instanceof Error
+        ? `Telegram-এ সংযোগ করা যায়নি: ${error.message}`
+        : "Telegram-এ সংযোগ করা যায়নি।";
+    await recordTelegramEvent(false, "set_webhook", description);
+    return { ok: false, description };
   }
 }

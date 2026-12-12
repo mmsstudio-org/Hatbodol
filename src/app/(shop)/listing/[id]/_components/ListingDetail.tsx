@@ -386,7 +386,7 @@ export default function ListingDetail({ id }: { id: string }) {
             name={d.seller.name}
             firstName={d.seller.firstName}
             deals={d.seller.confirmedDeals}
-            level={d.seller.verificationLevel}
+            phoneVerified={d.seller.phoneVerified}
           />
 
           {d.youtubeVideoId && (

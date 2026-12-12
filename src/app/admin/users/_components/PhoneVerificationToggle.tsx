@@ -1,7 +1,7 @@
 // HatBodol — phone verification toggle (Super Admin only).
 // Reads and writes the phone_verification_required Site Setting.
 // When ON, a saved phone must be verified before it counts as
-// verified (L1). When OFF (default), a saved phone just works.
+// phone verified. When OFF (default), a saved phone just works.
 // Non-super-admins get 403 from the API, so the card hides itself.
 
 "use client";

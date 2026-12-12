@@ -7,21 +7,28 @@
 // TrxIDs, no emails, nothing
 // private ever leaves this endpoint. The admin donations API reads
 // DB rows directly and keeps the real name + TrxID + donor email.
-// POST /api/donations { trxId, shareName } — records a
-//   payment-verify entry. The ONLY thing asked is the TrxID
-//   (trimmed, uppercased, at least 6 characters). Amount is never
-//   asked and never read from the body. When shareName is true the
+// POST /api/donations { trxId, amount?, shareName } — records a
+//   payment-verify entry. TrxID is trimmed, uppercased and at
+//   least 6 characters. Amount is asked and read only when MMS
+//   payment verification is enabled in Site Settings; verification
+//   then runs server-side before anything is saved, and raw API
+//   messages never reach the client. When shareName is true the
 //   caller must be signed in (401 otherwise) and the saved name is
 //   the account name, never a free-text name; donorId is linked.
 //   When false, the record is fully anonymous: donorId null and
 //   senderName null, even if the caller is signed in. A TrxID that
-//   was already used returns a clear 400, not a bare 500. No real
-//   payment-gateway verification happens here; the record goes
-//   straight onto the public list with status VERIFIED, and a
-//   verification API is integrated later.
+//   was already used returns a clear 400, not a bare 500. With
+//   verification disabled, the record goes straight onto the
+//   public list as before. With it enabled, only a verified
+//   payment is saved, with amount and verifiedAt for admin use.
 
 import { auth } from "@/auth";
 import db from "@/lib/db";
+import {
+  isPaymentVerificationEnabled,
+  verifyPayment,
+  type PaymentVerifyReason,
+} from "@/lib/payment-verify";
 
 const PER_PAGE = 10;
 const MAX_TOTAL = 50;
@@ -88,6 +95,23 @@ export async function POST(request: Request) {
       400,
     );
   }
+  const verificationEnabled = await isPaymentVerificationEnabled();
+  const rawAmount =
+    typeof body.amount === "number"
+      ? body.amount
+      : typeof body.amount === "string" && body.amount.trim()
+        ? Number(body.amount)
+        : NaN;
+  const amount =
+    Number.isInteger(rawAmount) && rawAmount > 0 && rawAmount <= 1_000_000
+      ? rawAmount
+      : null;
+  if (verificationEnabled && amount === null) {
+    return err(
+      "পেমেন্টের টাকার পরিমাণ দিন / Enter the payment amount",
+      400,
+    );
+  }
   const shareName = body.shareName === true;
   if (shareName && !session?.user?.id) {
     return err("নাম জানাতে চাইলে প্রথমে লগইন করুন / Please sign in to share your name", 401);
@@ -110,16 +134,48 @@ export async function POST(request: Request) {
       400,
     );
   }
+  let verifiedAt: Date | null = null;
+  if (verificationEnabled) {
+    const result = await verifyPayment({ txnId: trxId, amount: amount! });
+    if (!result.ok) {
+      const messages: Record<
+        Exclude<PaymentVerifyReason, "verified">,
+        [string, number]
+      > = {
+        already_redeemed: [
+          "এই TrxID আগেই ব্যবহার করা হয়েছে। নতুন পেমেন্টের TrxID দিন। / This TrxID has already been used. Enter the TrxID of a new payment.",
+          400,
+        ],
+        wrong_service: [
+          "এই পেমেন্টটি এই সার্ভিসের জন্য নয়। যেখানে পেমেন্ট করেছেন, সেখানেই এটি ব্যবহার করুন। / This payment is not for this service. Please use it where you made the payment.",
+          400,
+        ],
+        invalid: [
+          "TrxID বা টাকার পরিমাণ মিলছে না। পেমেন্টের তথ্য আবার যাচাই করুন। / The TrxID or amount does not match. Please check the payment details again.",
+          400,
+        ],
+        unavailable: [
+          "যাচাই সার্ভিস এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন। / The verification service is unavailable right now. Please try again later.",
+          503,
+        ],
+      };
+      const reason =
+        result.reason === "verified" ? "invalid" : result.reason;
+      const [message, status] = messages[reason];
+      return err(message, status);
+    }
+    verifiedAt = new Date();
+  }
   try {
     const created = await db.donation.create({
       data: {
         donorId,
         senderName,
+        amount: verificationEnabled ? amount : null,
         trxId,
         shareName,
-        // No verification step exists yet; the record is the
-        // public list entry itself.
         status: "VERIFIED",
+        verifiedAt,
       } as never,
       select: { id: true, trxId: true },
     });

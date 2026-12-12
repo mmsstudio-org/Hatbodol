@@ -26,8 +26,6 @@ export async function GET(request: Request) {
     image: string | null;
     phone: string | null;
     phoneVerifiedAt: Date | null;
-    idVerifiedAt: Date | null;
-    verificationLevel: string;
     role: string;
     supporter: boolean;
     confirmedDeals: number;
@@ -43,8 +41,6 @@ export async function GET(request: Request) {
       image: u.image,
       phone: u.phone,
       phoneVerified: Boolean(u.phoneVerifiedAt),
-      idVerified: Boolean(u.idVerifiedAt),
-      verificationLevel: u.verificationLevel,
       role: u.role,
       supporter: u.supporter,
       confirmedDeals: u.confirmedDeals,

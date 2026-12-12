@@ -6,8 +6,9 @@
 //      re-optimises anything bigger or off-ratio
 //      (src/lib/image-optimise.ts), so the stored file always
 //      matches the configured size/ratio in WebP.
-//   2. Google Drive links: no optimisation, shown as-is. We only turn
-//      a shareable link into a publicly accessible direct URL.
+//   2. Google Drive links: a shareable link becomes a public
+//      thumbnail URL, rendered through Next Image optimisation
+//      (see OptimizedImage). Admin can switch this option off.
 //   3. YouTube: optional embed for a listing, ID extracted from any
 //      normal YouTube URL.
 
@@ -19,6 +20,7 @@ export interface ClientUploadLimits {
   maxPhotos: number;
   ratio: number;
   quality: number;
+  driveEnabled: boolean;
 }
 
 /** Fallback limits, used until the settings fetch lands (and if it
@@ -31,6 +33,7 @@ export const UPLOAD_LIMITS: ClientUploadLimits = {
   // 4:3 cover, as in the listing card.
   ratio: 4 / 3,
   quality: 82,
+  driveEnabled: true,
 };
 
 let limitsPromise: Promise<ClientUploadLimits> | null = null;
@@ -49,6 +52,7 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
         maxPhotos: d.maxPhotos ?? UPLOAD_LIMITS.maxPhotos,
         ratio: d.ratio ?? UPLOAD_LIMITS.ratio,
         quality: d.quality ?? UPLOAD_LIMITS.quality,
+        driveEnabled: d.driveEnabled ?? UPLOAD_LIMITS.driveEnabled,
       }))
       .catch(() => UPLOAD_LIMITS);
   }
@@ -161,8 +165,8 @@ export async function optimiseImageFile(
 
 /** Turn a Google Drive shareable link into a publicly accessible URL.
  *  Accepts /file/d/<id>/view, open?id=<id>, uc?id=<id>, and plain IDs.
- *  Returns null when no file ID can be found. The image is shown
- *  as-is from Drive; nothing is downloaded or optimised here. */
+ *  Returns null when no file ID can be found. Rendering goes
+ *  through Next Image optimisation for the Drive host. */
 export function driveDirectUrl(input: string): string | null {
   const s = input.trim();
   if (!s) return null;

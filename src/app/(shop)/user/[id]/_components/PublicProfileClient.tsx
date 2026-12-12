@@ -15,15 +15,9 @@ import {
   ListingCard,
   P,
   Pagination,
-  Verif,
+  PhoneVerifiedBadge,
 } from "@/components/ui";
 import { cardToL, type ApiListingCard, type ApiUserPublic } from "@/lib/shop";
-
-function levelNum(level: string): 0 | 1 | 2 {
-  if (level === "L2") return 2;
-  if (level === "L1") return 1;
-  return 0;
-}
 
 interface PublicProfileResponse {
   user: ApiUserPublic;
@@ -107,7 +101,7 @@ export default function PublicProfileClient({ id }: { id: string }) {
               {u.areaBn ? x(u.areaBn, u.areaEn ?? "") : x("ময়মনসিংহ", "Mymensingh")}
             </div>
             <div className="flex gap-1 mt-1.5 flex-wrap">
-              <Verif lv={levelNum(u.verificationLevel)} />
+              <PhoneVerifiedBadge verified={u.phoneVerified} />
               {u.supporter && (
                 <Badge t="warn" icon="Heart">
                   {x("সহায়ক", "Supporter")}

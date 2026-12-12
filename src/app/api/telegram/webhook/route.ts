@@ -10,12 +10,14 @@
 //   the webhook accepts without verification — set it once the bot
 //   exists. Non-callback updates are ignored with { ok: true }.
 
+import { after } from "next/server";
 import db from "@/lib/db";
 import {
   answerTelegramCallback,
   editTelegramMessage,
   getTelegramConfig,
   postListingToChannel,
+  recordTelegramEvent,
   reviewDecisionText,
   telegramTargetChat,
   testDecisionText,
@@ -26,12 +28,19 @@ interface TelegramUpdate {
   callback_query?: {
     id: string;
     data?: string;
-    message?: { message_id: number };
+    message?: {
+      message_id: number;
+      chat?: { id: number | string };
+    };
   };
 }
 
 export async function POST(request: Request) {
   const cfg = await getTelegramConfig();
+  if (cfg.configError) {
+    await recordTelegramEvent(false, "webhook_callback", cfg.configError);
+    return Response.json({ error: "Telegram configuration error" }, { status: 500 });
+  }
   // Verify the webhook when a secret is configured.
   if (cfg.webhookSecret) {
     const url = new URL(request.url);
@@ -39,6 +48,11 @@ export async function POST(request: Request) {
     const headerSecret =
       request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
     if (querySecret !== cfg.webhookSecret && headerSecret !== cfg.webhookSecret) {
+      await recordTelegramEvent(
+        false,
+        "webhook_callback",
+        "Webhook secret mismatch. Save the secret in Site Settings, then press Set webhook again.",
+      );
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
   }
@@ -71,7 +85,7 @@ export async function POST(request: Request) {
   // admin sees the round-trip worked, and touch NO listing, NO
   // notification and NO audit row.
   if (listingId === "test") {
-    const target = telegramTargetChat(cfg);
+    const target = String(query.message?.chat?.id ?? telegramTargetChat(cfg));
     const messageId = query.message?.message_id;
     if (target && messageId) {
       await editTelegramMessage(
@@ -160,10 +174,12 @@ export async function POST(request: Request) {
   // Approved listings also go to the Telegram channel (public info
   // only). Fire-and-forget: a channel failure never breaks approval.
   if (approved) {
-    void postListingToChannel(listing.id).catch(() => undefined);
+    after(async () => {
+      await postListingToChannel(listing.id);
+    });
   }
 
-  const target = telegramTargetChat(cfg);
+  const target = String(query.message?.chat?.id ?? telegramTargetChat(cfg));
   const messageId = query.message?.message_id;
   if (target && messageId) {
     await editTelegramMessage(
@@ -175,6 +191,11 @@ export async function POST(request: Request) {
   await answerTelegramCallback(
     query.id,
     approved ? "অনুমোদিত হয়েছে" : "প্রত্যাখ্যান করা হয়েছে",
+  );
+  await recordTelegramEvent(
+    true,
+    "webhook_callback",
+    approved ? "Listing approved from Telegram." : "Listing declined from Telegram.",
   );
   return Response.json({ ok: true, status: approved ? "ACTIVE" : "REJECTED" });
 }

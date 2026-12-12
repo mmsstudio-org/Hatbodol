@@ -15,16 +15,11 @@ import {
   Countdown,
   Icon,
   Stepper,
-  Verif,
+  PhoneVerifiedBadge,
 } from "@/components/ui";
 import { hoursLeftUntil, relativeTime, type ApiProposal } from "@/lib/shop";
 import StatusBadge from "./StatusBadge";
-
-function levelNum(level: string): 0 | 1 | 2 {
-  if (level === "L2") return 2;
-  if (level === "L1") return 1;
-  return 0;
-}
+import OptimizedImage from "@/components/OptimizedImage";
 
 export default function ProposalRow({
   p,
@@ -54,10 +49,9 @@ export default function ProposalRow({
   return (
     <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
       <div className="flex gap-3">
-        <div className="w-16 h-12 rounded overflow-hidden shrink-0">
+        <div className="relative w-16 h-12 rounded overflow-hidden shrink-0">
           {p.listingCoverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.listingCoverUrl} alt="" className="w-full h-full object-cover" />
+            <OptimizedImage src={p.listingCoverUrl} alt="" sizes="64px" className="absolute inset-0 w-full h-full object-cover" />
           ) : (
             <BookCover title={p.listingTitle} small />
           )}
@@ -93,7 +87,7 @@ export default function ProposalRow({
           {p.preferredTime}
         </span>
         <span className="inline-flex gap-1 items-center">
-          <Verif lv={levelNum(box === "sent" ? p.sellerLevel : p.buyerLevel)} />
+          <PhoneVerifiedBadge verified={box === "sent" ? p.sellerPhoneVerified : p.buyerPhoneVerified} />
         </span>
       </div>
 

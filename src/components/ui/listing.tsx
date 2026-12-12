@@ -9,6 +9,7 @@ import { Badge, Cond, Status } from "./badges";
 import { BookCover } from "./BookCover";
 import { Chip } from "./choice";
 import type { L } from "./types";
+import OptimizedImage from "@/components/OptimizedImage";
 
 export const Price = ({
   p,
@@ -85,22 +86,22 @@ export function ListingCard({
         {href ? (
           <Link href={href} className="block w-full h-full">
             {d.coverUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <OptimizedImage
                 src={d.coverUrl}
                 alt={d.t}
-                className="w-full h-full object-cover"
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
+                className="absolute inset-0 w-full h-full object-cover"
               />
             ) : (
               <BookCover title={d.t} author={d.a} small={list} />
             )}
           </Link>
         ) : d.coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <OptimizedImage
             src={d.coverUrl}
             alt={d.t}
-            className="w-full h-full object-cover"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
+            className="absolute inset-0 w-full h-full object-cover"
           />
         ) : (
           <BookCover title={d.t} author={d.a} small={list} />

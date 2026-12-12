@@ -1,6 +1,7 @@
 // HatBodol — post flow, step 1: photos.
-// Upload (optimised in the browser first, then POST /api/uploads) or
-// a Google Drive share link. Photos are optional: with no photo the
+// Upload (optimised in the browser first, then POST /api/uploads) or,
+// when the admin allows it, a Google Drive share link. Photos are
+// optional: with no photo the
 // listing shows a generated cover from the book title.
 
 "use client";
@@ -9,6 +10,7 @@ import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { BookCover, Icon } from "@/components/ui";
 import { driveDirectUrl } from "@/lib/media";
+import OptimizedImage from "@/components/OptimizedImage";
 
 export interface PostPhoto {
   url: string;
@@ -27,6 +29,7 @@ export default function PhotoStep({
   setUploading,
   uploadError,
   setUploadError,
+  driveEnabled = true,
 }: {
   photos: PostPhoto[];
   onPhotos: (p: PostPhoto[]) => void;
@@ -34,6 +37,7 @@ export default function PhotoStep({
   setUploading: (b: boolean) => void;
   uploadError: string | null;
   setUploadError: (s: string | null) => void;
+  driveEnabled?: boolean;
 }) {
   const x = useT2();
   const [driveLink, setDriveLink] = useState("");
@@ -110,8 +114,12 @@ export default function PhotoStep({
             key={p.url}
             className="aspect-square rounded-lg overflow-hidden relative border border-line"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt="" className="w-full h-full object-cover" />
+            <OptimizedImage
+              src={p.url}
+              alt=""
+              sizes="160px"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
             {i === 0 && (
               <span className="absolute bottom-0 inset-x-0 text-[10px] bg-accent text-accent-c text-center">
                 {x("কভার", "Cover")}
@@ -159,6 +167,7 @@ export default function PhotoStep({
         )}
       </p>
 
+      {driveEnabled && (
       <div>
         <div className="text-[13px] font-medium mb-1">
           {x("অথবা Google Drive লিংক", "Or a Google Drive link")}
@@ -180,11 +189,12 @@ export default function PhotoStep({
         </div>
         <p className="text-[12px] text-muted mt-1">
           {x(
-            "Drive ছবি যেমন আছে তেমনই দেখাবে, অপটিমাইজ করা হবে না।",
-            "Drive photos are shown as-is, without optimisation.",
+            "Drive ছবি সাইটে অপটিমাইজ করে দেখানো হবে। ছবিটি Drive-এ public করে রাখুন।",
+            "Drive photos are optimised when shown on the site. Keep the file public in Drive.",
           )}
         </p>
       </div>
+      )}
 
       {photos.length === 0 && (
         <div className="flex gap-3 items-center bg-surface2 rounded-lg p-3">

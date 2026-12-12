@@ -1,6 +1,6 @@
 // HatBodol — header profile menu, driven by the real session.
 // Signed-out visitors see a login card; signed-in users see their
-// name, email and verification level, their account links, and a
+// name, email and phone-verified status, their account links, and a
 // real sign-out. The Admin link only shows for ADMIN / SUPER_ADMIN.
 
 "use client";
@@ -14,7 +14,7 @@ import {
   LangToggle,
   LinkBtn,
   ThemeSwitcher,
-  Verif,
+  PhoneVerifiedBadge,
 } from "@/components/ui";
 import { ACCOUNT } from "./nav-config";
 import { MenuItem, useHoverMenu } from "./HoverMenu";
@@ -33,14 +33,12 @@ export default function ProfileMenu() {
         image?: string | null;
         firstName?: string | null;
         role?: string;
-        verificationLevel?: string;
+        phoneVerified?: boolean;
       }
     | undefined;
   const signedIn = Boolean(user);
   const displayName = user?.firstName || user?.name || "?";
   const photo = user?.image ?? null;
-  const verifLevel =
-    user?.verificationLevel === "L2" ? 2 : user?.verificationLevel === "L1" ? 1 : 0;
   const isAdmin = useAdminAccess();
   const accountLinks = ACCOUNT.filter(
     (l) => l.href !== "/admin" || isAdmin,
@@ -96,7 +94,7 @@ export default function ProfileMenu() {
                       {user?.email ?? ""}
                     </div>
                   </div>
-                  <Verif lv={verifLevel} />
+                  <PhoneVerifiedBadge verified={Boolean(user?.phoneVerified)} />
                 </div>
                 <div className="grid gap-0.5 py-1 border-t border-line mt-1">
                   {accountLinks.map((l) => (

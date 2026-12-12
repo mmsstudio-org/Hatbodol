@@ -6,7 +6,12 @@
 import db from "@/lib/db";
 import type { AppRole } from "@/lib/permissions";
 
-export type UserFilter = "all" | "l0" | "l1" | "l2" | "suspended" | "admin";
+export type UserFilter =
+  | "all"
+  | "phone_verified"
+  | "phone_unverified"
+  | "suspended"
+  | "admin";
 
 export async function searchUsers(
   query: string,
@@ -24,8 +29,10 @@ export async function searchUsers(
         ],
       }
     : {};
-  if (filter === "l0" || filter === "l1" || filter === "l2") {
-    where.verificationLevel = filter.toUpperCase();
+  if (filter === "phone_verified") {
+    where.phoneVerifiedAt = { not: null };
+  } else if (filter === "phone_unverified") {
+    where.phoneVerifiedAt = null;
   } else if (filter === "suspended") {
     where.suspended = true;
   } else if (filter === "admin") {
@@ -42,7 +49,6 @@ export async function searchUsers(
         phone: true,
         phoneVerifiedAt: true,
         role: true,
-        verificationLevel: true,
         confirmedDeals: true,
         suspended: true,
         createdAt: true,
@@ -125,7 +131,7 @@ export async function getPublicProfile(userId: string) {
       name: true,
       firstName: true,
       image: true,
-      verificationLevel: true,
+      phoneVerifiedAt: true,
       confirmedDeals: true,
       supporter: true,
       createdAt: true,
@@ -143,7 +149,7 @@ export async function getPublicProfile(userId: string) {
     name: string | null;
     firstName: string | null;
     image: string | null;
-    verificationLevel: string;
+    phoneVerifiedAt: Date | null;
     confirmedDeals: number;
     supporter: boolean;
     createdAt: Date;
@@ -158,7 +164,7 @@ export async function getPublicProfile(userId: string) {
     name: u.name,
     firstName: u.firstName,
     image: u.image,
-    verificationLevel: u.verificationLevel,
+    phoneVerified: Boolean(u.phoneVerifiedAt),
     confirmedDeals: u.confirmedDeals,
     supporter: u.supporter,
     createdAt: u.createdAt.toISOString(),
@@ -181,8 +187,6 @@ export async function getMyProfile(userId: string) {
       image: true,
       phone: true,
       phoneVerifiedAt: true,
-      idVerifiedAt: true,
-      verificationLevel: true,
       role: true,
       supporter: true,
       confirmedDeals: true,
@@ -206,7 +210,7 @@ export async function getMyProfile(userId: string) {
                 id: true,
                 name: true,
                 firstName: true,
-                verificationLevel: true,
+                phoneVerifiedAt: true,
                 confirmedDeals: true,
               },
             },
