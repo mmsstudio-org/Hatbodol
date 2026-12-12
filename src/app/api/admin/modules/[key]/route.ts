@@ -13,7 +13,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ key: string }> },
 ) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.modules" });
   if (!gate.ok) return gate.response;
   const { key } = await params;
   let body: { isEnabled?: unknown; scope?: unknown };

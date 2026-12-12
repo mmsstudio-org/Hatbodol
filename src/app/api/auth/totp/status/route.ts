@@ -1,11 +1,17 @@
 // HatBodol — TOTP status for the client.
 // GET /api/auth/totp/status — signed-in user only.
-// The client uses this to decide redirects: admins without TOTP go
-// to setup, admins with TOTP but an expired window go to the
-// challenge, required users go to setup, optional users get the
-// setup prompt with Skip. The secret is NEVER returned here.
+// The client uses this to decide redirects and sidebar visibility:
+// admins without TOTP go to setup (mandatory), required users go
+// to setup, optional users get the setup prompt with Skip.
+// Entering the admin panel needs NO code (13 Dec 2026): the
+// 15-minute window gates sensitive actions only (settings save,
+// deletes, MCP key reveal, role changes), so nothing redirects to
+// the challenge any more. needsChallenge/windowValid stay as
+// information for the UI. The secret is NEVER returned here.
 
 import { auth } from "@/auth";
+import type { AppRole } from "@/lib/permissions";
+import { getAdminAccess } from "@/lib/roles";
 import {
   isTotpForUsersEnabled,
   isTotpForUsersRequired,
@@ -21,7 +27,9 @@ export async function GET() {
   if (!user) {
     return Response.json({ error: "User not found" }, { status: 404 });
   }
-  const isAdmin = user.role === "ADMIN" || user.role === "SUPER_ADMIN";
+  const role = user.role as AppRole;
+  const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
+  const access = await getAdminAccess(user.id, role);
   const usersEnabled = await isTotpForUsersEnabled();
   const usersRequired = await isTotpForUsersRequired();
   const windowValid = user.totpEnabled
@@ -32,15 +40,23 @@ export async function GET() {
   const needsSetup = isAdmin
     ? !user.totpEnabled
     : usersEnabled && usersRequired && !user.totpEnabled;
-  // A code is needed at login before /admin, and again whenever a
-  // sensitive action finds the 15-minute window expired.
+  // Anyone who can open the panel (including a dynamic-role grant)
+  // must finish setup before the panel renders; AdminShell uses
+  // this, login routing uses needsSetup above.
+  const panelNeedsSetup = access.canPanel && !user.totpEnabled;
+  // Information only: a sensitive action will ask for a code when
+  // the window has expired. Nothing redirects on this any more.
   const needsChallenge = user.totpEnabled && !windowValid;
   return Response.json({
     totpEnabled: user.totpEnabled,
     usersEnabled,
     usersRequired,
     isAdmin,
+    isSuperAdmin: access.isSuperAdmin,
+    canPanel: access.canPanel,
+    permissions: access.permissions,
     needsSetup,
+    panelNeedsSetup,
     needsChallenge,
     windowValid,
   });

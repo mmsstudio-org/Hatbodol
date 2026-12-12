@@ -10,7 +10,7 @@ import { adminSession } from "@/lib/admin-guard";
 import { testStorageConnection } from "@/lib/storage";
 
 export async function POST() {
-  const gate = await adminSession(true);
+  const gate = await adminSession({ permission: "site_settings.technical" });
   if (!gate.ok) return gate.response;
   const result = await testStorageConnection();
   return Response.json(result);

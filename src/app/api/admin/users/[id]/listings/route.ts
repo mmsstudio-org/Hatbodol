@@ -10,7 +10,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.users" });
   if (!gate.ok) return gate.response;
   const { id } = await params;
   const { page, perPage } = pageParams(request, 10);

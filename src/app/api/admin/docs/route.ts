@@ -1,53 +1,64 @@
-// HatBodol — admin docs viewer API.
-// GET /api/admin/docs?doc=batch2-plan.md — Admin / Super Admin only
-// (adminSession, server-side). Lists docs/*.md from the repo and
-// renders the selected file to safe HTML at request time. The slug
-// must match the listed file names exactly, so no path outside the
-// docs folder can be read. No public route links here.
+// HatBodol — admin API documentation.
+// GET /api/admin/docs — Super Admin only, unless a dynamic role
+// grants documentation.view. A plain Admin never sees it.
+// Serves ONLY the API reference (docs/api.md), split into sections
+// by its ## headings and rendered to safe HTML. The plan/setup
+// notes in docs/ stay in the repo for developers and are never
+// listed or served here (13 Dec 2026). No public route links here.
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { adminSession } from "@/lib/admin-guard";
 import { docTitle, renderMarkdownSafe } from "@/lib/docs-markdown";
 
-const DOCS_DIR = path.join(process.cwd(), "docs");
-const SLUG = /^[a-z0-9][a-z0-9-]*\.md$/;
+const API_DOC = path.join(process.cwd(), "docs", "api.md");
 
-export async function GET(request: Request) {
-  const gate = await adminSession();
+function sectionId(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export async function GET() {
+  const gate = await adminSession({ permission: "documentation.view" });
   if (!gate.ok) return gate.response;
-  const { searchParams } = new URL(request.url);
-  const wanted = searchParams.get("doc") ?? "";
 
-  let names: string[];
+  let text: string;
   try {
-    names = (await fs.readdir(DOCS_DIR))
-      .filter((n) => n.endsWith(".md"))
-      .sort();
+    text = await fs.readFile(API_DOC, "utf8");
   } catch {
-    return Response.json({ error: "Docs folder not found" }, { status: 500 });
+    return Response.json(
+      { error: "API documentation not found" },
+      { status: 500 },
+    );
   }
-  if (names.length === 0) {
-    return Response.json({ files: [], selected: null, html: "" });
-  }
-  const selected =
-    wanted && SLUG.test(wanted) && names.includes(wanted) ? wanted : names[0];
 
-  const files: { slug: string; title: string }[] = [];
-  for (const name of names) {
-    try {
-      const text = await fs.readFile(path.join(DOCS_DIR, name), "utf8");
-      files.push({ slug: name, title: docTitle(text, name.replace(/\.md$/, "")) });
-    } catch {
-      files.push({ slug: name, title: name.replace(/\.md$/, "") });
-    }
+  // Split on ## headings. Everything before the first one (title +
+  // intro) becomes the opening section.
+  const parts = text.split(/^## /m);
+  const intro = parts[0].trim();
+  const sections: { id: string; title: string; html: string }[] = [];
+  if (intro) {
+    sections.push({
+      id: "overview",
+      title: "Overview",
+      html: renderMarkdownSafe(intro),
+    });
   }
-  let html = "";
-  try {
-    const text = await fs.readFile(path.join(DOCS_DIR, selected), "utf8");
-    html = renderMarkdownSafe(text);
-  } catch {
-    return Response.json({ error: "Could not read the doc" }, { status: 500 });
+  for (const part of parts.slice(1)) {
+    const nl = part.indexOf("\n");
+    const title = (nl === -1 ? part : part.slice(0, nl)).trim();
+    if (!title) continue;
+    sections.push({
+      id: sectionId(title),
+      title,
+      html: renderMarkdownSafe(`## ${part}`),
+    });
   }
-  return Response.json({ files, selected, html });
+
+  return Response.json({
+    title: docTitle(text, "API Reference"),
+    sections,
+  });
 }

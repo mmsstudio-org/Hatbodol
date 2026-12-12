@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
 import { useT2, num } from "@/lib/i18n";
 import { COMPANY } from "@/lib/data";
 import { Icon } from "@/components/ui";
 import BrandLogo from "./BrandLogo";
+import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 const START_YEAR = 2026;
 
@@ -14,9 +14,7 @@ export default function SiteFooter() {
   const x = useT2();
   // The Admin footer link is only useful for admins; guests and
   // plain users never see it.
-  const { data: session } = useSession();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
+  const isAdmin = useAdminAccess();
 
   // Copyright range: static founding year through the current year.
   // Read on the client after mount so prerendering stays deterministic.

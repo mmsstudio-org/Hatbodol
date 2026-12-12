@@ -7,31 +7,47 @@ import { useSession } from "next-auth/react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Icon, LangToggle, ThemeSwitcher } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
+import {
+  effectivePermissions,
+  type AppRole,
+  type PermissionKey,
+} from "@/lib/permissions";
 
+// Sidebar entries carry the permission their section needs. The
+// shell hides entries the user does not have (primary role +
+// dynamic-role grants from /api/auth/totp/status). Documentation
+// and Site Settings therefore stay invisible to a plain Admin and
+// appear only for the Super Admin or a granted role. MCP Keys and
+// Roles are Super Admin only and never grantable.
 export const ADMIN_NAV: {
   href: string;
   icon: string;
   label: [string, string];
   badge?: number;
   superOnly?: boolean;
+  permission?: PermissionKey | PermissionKey[];
 }[] = [
-  { href: "/admin", icon: "LayoutDashboard", label: ["ড্যাশবোর্ড", "Dashboard"] },
-  { href: "/admin/review", icon: "ClipboardCheck", label: ["পর্যালোচনা", "Review"] },
-  { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"] },
-  { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"] },
-  { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"] },
-  { href: "/admin/blog", icon: "Newspaper", label: ["ব্লগ", "Blog"] },
-  { href: "/admin/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"] },
-  { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"] },
-  { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"] },
-  { href: "/admin/modules", icon: "ToggleRight", label: ["মডিউল", "Modules"] },
-  { href: "/admin/areas", icon: "MapPinned", label: ["এলাকা", "Areas"] },
+  { href: "/admin", icon: "LayoutDashboard", label: ["ড্যাশবোর্ড", "Dashboard"], permission: "admin.dashboard" },
+  { href: "/admin/review", icon: "ClipboardCheck", label: ["পর্যালোচনা", "Review"], permission: "admin.review" },
+  { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"], permission: "admin.reports" },
+  { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"], permission: "admin.users" },
+  { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"], permission: "admin.listings" },
+  { href: "/admin/blog", icon: "Newspaper", label: ["ব্লগ", "Blog"], permission: "admin.blog" },
+  { href: "/admin/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], permission: "admin.new_books" },
+  { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"], permission: "admin.donations" },
+  { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"], permission: "admin.limits" },
+  { href: "/admin/modules", icon: "ToggleRight", label: ["মডিউল", "Modules"], permission: "admin.modules" },
+  { href: "/admin/areas", icon: "MapPinned", label: ["এলাকা", "Areas"], permission: "admin.areas" },
+  { href: "/admin/roles", icon: "ShieldCheck", label: ["রোল", "Roles"], superOnly: true },
   { href: "/admin/mcp-keys", icon: "KeyRound", label: ["MCP Keys", "MCP Keys"], superOnly: true },
-  { href: "/admin/settings", icon: "Settings", label: ["সাইট সেটিংস", "Site Settings"], superOnly: true },
-  { href: "/admin/audit", icon: "ScrollText", label: ["অডিট লগ", "Audit Log"] },
-  // Docs are readable by both Admin and Super Admin (no superOnly);
-  // the API enforces the admin role server-side.
-  { href: "/admin/docs", icon: "FileText", label: ["ডকুমেন্টেশন", "Docs"] },
+  {
+    href: "/admin/settings",
+    icon: "Settings",
+    label: ["সাইট সেটিংস", "Site Settings"],
+    permission: ["site_settings.basic", "site_settings.technical"],
+  },
+  { href: "/admin/audit", icon: "ScrollText", label: ["অডিট লগ", "Audit Log"], permission: "admin.audit" },
+  { href: "/admin/docs", icon: "FileText", label: ["ডকুমেন্টেশন", "Docs"], permission: "documentation.view" },
 ];
 
 export default function AdminShell({ children }: { children: ReactNode }) {
@@ -44,14 +60,24 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // session on the client, so the layout stays prerenderable; the
   // API still enforces 403 for anyone else.
   const { data: session, status } = useSession();
-  const isSuperAdmin =
-    (session?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN";
-  // TOTP gate (Batch 2 Step 2): no admin page renders until TOTP is
-  // set up, and a code is needed at each login before /admin. The
-  // admin APIs enforce the setup server-side too (see
-  // src/lib/admin-guard.ts); this keeps the shell from flashing
-  // admin UI to someone who still has to set up or verify. A failed
-  // status check fails open to the old behaviour (the APIs still 403).
+  const sessionRole = (session?.user as { role?: string } | undefined)
+    ?.role as AppRole | undefined;
+  const isSuperAdmin = sessionRole === "SUPER_ADMIN";
+  // Effective permissions drive sidebar visibility. Start from the
+  // primary role (no flicker for Admin / Super Admin), then the
+  // status fetch replaces it with the real list including
+  // dynamic-role grants.
+  const [permissions, setPermissions] = useState<string[] | null>(null);
+  const [canPanel, setCanPanel] = useState<boolean | null>(null);
+  const visiblePermissions =
+    permissions ?? effectivePermissions(sessionRole ?? null);
+  // TOTP gate: no admin page renders until TOTP setup is done
+  // (mandatory for everyone who can open the panel). Entering the
+  // panel needs NO code any more (13 Dec 2026): the 15-minute
+  // window gates sensitive actions only, and those ask through a
+  // modal at the moment of the action. The admin APIs enforce the
+  // setup server-side too (see src/lib/admin-guard.ts). A failed
+  // status check fails open (the APIs still 403).
   const [gateOpen, setGateOpen] = useState(false);
   useEffect(() => {
     if (status === "loading") return;
@@ -64,17 +90,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       .then((res) => {
         if (!res.ok) throw new Error("status failed");
         return res.json() as Promise<{
-          needsSetup?: boolean;
-          needsChallenge?: boolean;
+          panelNeedsSetup?: boolean;
+          canPanel?: boolean;
+          permissions?: string[];
         }>;
       })
       .then((d) => {
         if (cancelled) return;
-        const next = encodeURIComponent(pathname);
-        if (d.needsSetup) {
+        if (Array.isArray(d.permissions)) setPermissions(d.permissions);
+        if (typeof d.canPanel === "boolean") setCanPanel(d.canPanel);
+        if (d.panelNeedsSetup) {
+          const next = encodeURIComponent(pathname);
           router.push(`/totp-setup?next=${next}`);
-        } else if (d.needsChallenge) {
-          router.push(`/totp-challenge?next=${next}`);
         } else {
           setGateOpen(true);
         }
@@ -149,7 +176,14 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // footer stay fixed while the nav list scrolls internally.
   const nav = (onClick?: () => void) => (
     <nav className="flex-1 min-h-0 overflow-y-auto p-2 grid gap-0.5 content-start">
-      {ADMIN_NAV.filter((n) => !n.superOnly || isSuperAdmin).map((n) => (
+      {ADMIN_NAV.filter((n) => {
+        if (n.superOnly) return isSuperAdmin;
+        if (!n.permission) return true;
+        const wanted = Array.isArray(n.permission)
+          ? n.permission
+          : [n.permission];
+        return wanted.some((p) => visiblePermissions.includes(p));
+      }).map((n) => (
         <Link
           key={n.href}
           href={n.href}
@@ -178,6 +212,27 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         <p className="text-[14px] text-muted">
           {x("লোড হচ্ছে…", "Loading…")}
         </p>
+      </div>
+    );
+  }
+
+  if (status === "authenticated" && canPanel === false) {
+    return (
+      <div className="min-h-screen bg-bg grid place-items-center p-4">
+        <div className="grid gap-2 text-center">
+          <p className="font-serif font-bold text-[18px]">
+            {x("প্রবেশাধিকার নেই", "No access")}
+          </p>
+          <p className="text-[14px] text-muted">
+            {x(
+              "প্রশাসন প্যানেলে ঢোকার অনুমতি আপনার নেই।",
+              "You do not have permission to open the admin panel.",
+            )}
+          </p>
+          <Link href="/listings" className="text-[14px] text-accent font-semibold">
+            {x("মার্কেটপ্লেসে ফিরুন", "Back to marketplace")}
+          </Link>
+        </div>
       </div>
     );
   }

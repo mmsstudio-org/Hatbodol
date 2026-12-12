@@ -1,12 +1,16 @@
-// HatBodol — site settings page. Super Admin only (the API
-// enforces 403 for everyone else; this page shows the same gate).
-// Ten section cards in a two-column grid on desktop, stacked on
-// mobile, with a sticky section index on top that smooth-scrolls
-// to each card. Save is per section. Secrets show masked and stay
-// unchanged when left empty. Logo / favicon upload replaces the
-// old file. Purge Cache clears the 7-day settings cache. Character
-// limits come from the central map in src/lib/field-limits.ts and
-// show as a live counter under each input.
+// HatBodol — site settings page. Super Admin, or a dynamic role
+// granting site_settings.basic / .technical (the API enforces it;
+// sections without access simply do not render). Entering the
+// page needs no 2FA code; SAVING is a sensitive action and asks
+// through the TOTP modal when the 15-minute window has expired,
+// then retries the same save. Section cards pack in two masonry
+// columns on desktop (natural height, no stretched empty space),
+// stacked on mobile, with a sticky section index on top that
+// smooth-scrolls to each card. Save is per section. Secrets show
+// masked and stay unchanged when left empty. Logo / favicon
+// upload replaces the old file. Purge Cache clears the 7-day
+// settings cache. Character limits come from the central map in
+// src/lib/field-limits.ts and show as a live counter.
 
 "use client";
 
@@ -20,6 +24,9 @@ import { isValidTiptapDoc } from "@/lib/blog";
 import { Banner, Btn, Icon, Switch } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import RichTextEditor from "@/app/admin/blog/_components/RichTextEditor";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
 import DonationMethodsEditor from "./DonationMethodsEditor";
 
 interface SettingRow {
@@ -235,11 +242,15 @@ interface TelegramWebhookStatus {
 export default function AdminSettings() {
   const x = useT2();
   const lang = useLang();
-  const { data: session, status } = useSession();
-  const isSuperAdmin =
-    (session?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN";
+  const { status } = useSession();
   const [basic, setBasic] = useState<SettingRow[]>([]);
   const [technical, setTechnical] = useState<SettingRow[]>([]);
+  // Which segments the caller may see/save (from the API). A plain
+  // Admin has neither and gets the forbidden card.
+  const [access, setAccess] = useState({ basic: false, technical: false });
+  // Set when a save answers needTwoFactor: the TOTP modal opens,
+  // and a correct code retries the exact same action.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [edits, setEdits] = useState<Record<string, string | number | boolean>>({});
@@ -274,9 +285,14 @@ export default function AdminSettings() {
       })
       .then((d) => {
         if (cancelled) return;
-        const data = d as { basic: SettingRow[]; technical: SettingRow[] };
+        const data = d as {
+          basic: SettingRow[];
+          technical: SettingRow[];
+          access?: { basic: boolean; technical: boolean };
+        };
         setBasic(data.basic);
         setTechnical(data.technical);
+        if (data.access) setAccess(data.access);
         setEdits({});
         setLoading(false);
       })
@@ -305,7 +321,7 @@ export default function AdminSettings() {
   };
 
   useEffect(() => {
-    if (status !== "authenticated" || !isSuperAdmin) return;
+    if (status !== "authenticated" || !access.technical) return;
     let cancelled = false;
     fetch("/api/admin/settings/telegram-webhook-status")
       .then((res) => {
@@ -320,7 +336,7 @@ export default function AdminSettings() {
     return () => {
       cancelled = true;
     };
-  }, [status, isSuperAdmin, refreshKey]);
+  }, [status, access.technical, refreshKey]);
 
   /** The webhook URL the "Set webhook" button sends: an unsaved
    *  edit first, then the stored setting, then the server default
@@ -387,7 +403,7 @@ export default function AdminSettings() {
       return;
     }
     setSaving(true);
-    const run = async () => {
+    const run = async (): Promise<boolean> => {
       for (const row of changed) {
         const edit = edits[`${row.segment}:${row.key}`];
         const res = await fetch("/api/admin/settings", {
@@ -395,11 +411,19 @@ export default function AdminSettings() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ segment: row.segment, key: row.key, value: edit }),
         });
+        // Window expired: nothing was written yet (the check runs
+        // before the write), so ask for a code and retry the save.
+        if (await responseNeedsTotp(res)) return false;
         if (!res.ok) throw new Error("save failed");
       }
+      return true;
     };
     run()
-      .then(() => {
+      .then((done) => {
+        if (!done) {
+          setTotpRetry(() => () => saveSection(section));
+          return;
+        }
         toast.success(x("সংরক্ষিত", "Saved"));
         setRefreshKey((k) => k + 1);
       })
@@ -410,7 +434,11 @@ export default function AdminSettings() {
   const purge = () => {
     setPurging(true);
     fetch("/api/admin/settings/purge", { method: "POST" })
-      .then((res) => {
+      .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => purge());
+          return;
+        }
         if (!res.ok) throw new Error("purge failed");
         toast.success(x("ক্যাশ পরিষ্কার হয়েছে", "Cache purged"));
       })
@@ -464,6 +492,10 @@ export default function AdminSettings() {
       body: JSON.stringify({ url: webhookUrlValue() }),
     })
       .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => setWebhook());
+          return;
+        }
         const d = (await res.json().catch(() => null)) as {
           ok?: boolean;
           error?: string;
@@ -490,6 +522,10 @@ export default function AdminSettings() {
     form.append("key", row.key);
     fetch("/api/admin/settings/asset", { method: "POST", body: form })
       .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => uploadAsset(row, file));
+          return;
+        }
         const d = (await res.json()) as { url?: string; error?: string };
         if (!res.ok) throw new Error(d.error ?? "upload failed");
         setEdits((prev) => ({ ...prev, [`${row.segment}:${row.key}`]: d.url ?? "" }));
@@ -728,17 +764,20 @@ export default function AdminSettings() {
   if (status === "loading" || (loading && !forbidden)) {
     return <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>;
   }
-  if (forbidden || !isSuperAdmin) {
+  if (forbidden) {
     return (
       <Card className="text-center py-12 grid gap-2 justify-items-center">
         <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
           <Icon n="Lock" s={24} />
         </span>
         <div className="font-serif font-bold text-[17px]">
-          {x("শুধু Super Admin", "Super Admin only")}
+          {x("প্রবেশাধিকার নেই", "No access")}
         </div>
         <p className="text-[14px] text-muted">
-          {x("সাইট সেটিংস শুধু Super Admin বদলাতে পারেন।", "Only a Super Admin can change site settings.")}
+          {x(
+            "সাইট সেটিংস শুধু Super Admin, অথবা অনুমতি পাওয়া রোল বদলাতে পারে।",
+            "Site Settings is for the Super Admin, or a role granted access.",
+          )}
         </p>
       </Card>
     );
@@ -746,6 +785,11 @@ export default function AdminSettings() {
 
   const allRows = [...basic, ...technical];
   const rowsByKey = new Map(allRows.map((row) => [row.key, row]));
+  // Only sections the caller has access to (their rows came back
+  // from the API). A basic-only grant hides every technical card.
+  const visibleSections = SECTIONS.filter((section) =>
+    section.keys.some((key) => rowsByKey.has(key)),
+  );
 
   return (
     <div>
@@ -767,7 +811,7 @@ export default function AdminSettings() {
 
       {/* Sticky section index: chips smooth-scroll to each card. */}
       <div className="sticky top-0 z-20 mb-4 rounded-lg bg-surface border border-line p-2 flex gap-2 flex-wrap">
-        {SECTIONS.map((section) => (
+        {visibleSections.map((section) => (
           <button
             key={section.id}
             type="button"
@@ -786,10 +830,17 @@ export default function AdminSettings() {
         )}
       </Banner>
 
-      <div className="grid gap-4 lg:grid-cols-2 mt-4">
-        {SECTIONS.map((section) => (
-          <div key={section.id} id={`settings-${section.id}`} className="scroll-mt-24">
-            <Card className="grid gap-3 content-start h-full">
+      {/* Masonry columns: each card keeps its natural height and
+          packs tightly, so a short card never stretches to match a
+          long neighbour. Stacked single column on mobile. */}
+      <div className="columns-1 lg:columns-2 gap-4 mt-4">
+        {visibleSections.map((section) => (
+          <div
+            key={section.id}
+            id={`settings-${section.id}`}
+            className="scroll-mt-24 break-inside-avoid mb-4"
+          >
+            <Card className="grid gap-3 content-start">
               <div className="flex items-start justify-between gap-2 flex-wrap">
                 <span className="grid gap-0.5">
                   <b>{x(section.titleBn, section.titleEn)}</b>
@@ -898,7 +949,20 @@ export default function AdminSettings() {
         ))}
       </div>
 
-      
+      {totpRetry && (
+        <TotpConfirmModal
+          title={x(
+            "সেভ করার আগে যাচাই করুন",
+            "Verify before saving",
+          )}
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
+      )}
     </div>
   );
 }

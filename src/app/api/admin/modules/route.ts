@@ -6,7 +6,7 @@ import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 
 export async function GET() {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.modules" });
   if (!gate.ok) return gate.response;
   const rows = await db.moduleFlag.findMany({
     orderBy: { key: "asc" },

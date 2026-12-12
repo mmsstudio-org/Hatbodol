@@ -3,13 +3,17 @@
 // in-memory settings cache (7-day TTL) so the next read hits the
 // database. Audit-logged.
 
-import { adminSession } from "@/lib/admin-guard";
+import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { purgeSettingsCache } from "@/lib/site-settings";
 
 export async function POST() {
-  const gate = await adminSession(true);
+  const gate = await adminSession({
+    permission: ["site_settings.basic", "site_settings.technical"],
+  });
   if (!gate.ok) return gate.response;
+  const sensitive = await sensitiveGate(gate.session.user.id);
+  if (sensitive) return sensitive;
   purgeSettingsCache();
   await db.auditLog.create({
     data: {

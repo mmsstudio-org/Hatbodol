@@ -9,7 +9,7 @@
 //   display agree even if the admin never pressed Save. No
 //   Postman / curl needed any more.
 
-import { adminSession } from "@/lib/admin-guard";
+import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import { getSetting, setSettingValue } from "@/lib/site-settings";
 import {
   getDefaultWebhookUrl,
@@ -18,8 +18,10 @@ import {
 } from "@/lib/telegram";
 
 export async function POST(request: Request) {
-  const gate = await adminSession(true);
+  const gate = await adminSession({ permission: "site_settings.technical" });
   if (!gate.ok) return gate.response;
+  const sensitive = await sensitiveGate(gate.session.user.id);
+  if (sensitive) return sensitive;
   let body: { url?: unknown };
   try {
     body = (await request.json()) as { url?: unknown };

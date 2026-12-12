@@ -9,7 +9,7 @@ import db from "@/lib/db";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function GET(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.dashboard" });
   if (!gate.ok) return gate.response;
   const { searchParams } = new URL(request.url);
   const range = searchParams.get("range") === "30" ? 30 : 7;

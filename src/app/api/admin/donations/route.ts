@@ -12,7 +12,7 @@ import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
 
 export async function GET(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.donations" });
   if (!gate.ok) return gate.response;
   const { searchParams } = new URL(request.url);
   const { page, perPage } = pageParams(request, 10);

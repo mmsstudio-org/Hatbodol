@@ -13,7 +13,7 @@ import {
 } from "@/lib/telegram";
 
 export async function POST() {
-  const gate = await adminSession(true);
+  const gate = await adminSession({ permission: "site_settings.technical" });
   if (!gate.ok) return gate.response;
   const cfg = await getTelegramConfig();
   if (!isTelegramConfigured(cfg)) {

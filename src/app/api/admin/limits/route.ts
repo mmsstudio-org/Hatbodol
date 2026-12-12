@@ -13,7 +13,7 @@ export function parseTrustedDeals(promotionRule: string | null): number {
 }
 
 export async function GET() {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.limits" });
   if (!gate.ok) return gate.response;
   const rows = await db.limitConfig.findMany({ orderBy: { key: "asc" } });
   const typed = rows as {
@@ -38,7 +38,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.limits" });
   if (!gate.ok) return gate.response;
   let body: {
     rows?: unknown;

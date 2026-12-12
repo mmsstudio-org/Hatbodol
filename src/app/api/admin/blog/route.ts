@@ -53,7 +53,7 @@ async function uniqueSlug(base: string, excludeId?: string): Promise<string> {
 }
 
 export async function GET(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.blog" });
   if (!gate.ok) return gate.response;
   const { searchParams } = new URL(request.url);
   const { page, perPage } = pageParams(request, 10);
@@ -90,7 +90,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.blog" });
   if (!gate.ok) return gate.response;
   let body: Record<string, unknown>;
   try {

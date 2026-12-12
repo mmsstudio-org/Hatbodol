@@ -1,10 +1,12 @@
-// HatBodol — phone verification toggle. Super Admin only.
+// HatBodol — phone verification toggle. Site Settings technical
+// permission (Super Admin or a granted role); saving needs the
+// 15-minute TOTP window like every settings save.
 // GET /api/admin/settings/phone-verification — { required: boolean }.
 // PATCH /api/admin/settings/phone-verification { required: boolean }.
 // When ON, a saved phone must be verified before it counts as
 // verified (L1). When OFF (default), a saved phone just works.
 
-import { currentRole, currentUser } from "@/auth";
+import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import {
   isPhoneVerificationRequired,
@@ -12,22 +14,17 @@ import {
 } from "@/lib/site-settings";
 
 export async function GET() {
-  const role = await currentRole();
-  if (role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
+  const gate = await adminSession({ permission: "site_settings.technical" });
+  if (!gate.ok) return gate.response;
   return Response.json({ required: await isPhoneVerificationRequired() });
 }
 
 export async function PATCH(request: Request) {
-  const role = await currentRole();
-  if (role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
-  const admin = await currentUser();
-  if (!admin?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const gate = await adminSession({ permission: "site_settings.technical" });
+  if (!gate.ok) return gate.response;
+  const admin = gate.session.user;
+  const sensitive = await sensitiveGate(admin.id);
+  if (sensitive) return sensitive;
   let body: { required?: unknown };
   try {
     body = await request.json();

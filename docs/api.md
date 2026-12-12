@@ -1,0 +1,486 @@
+# HatBodol API Reference
+
+This reference covers every HTTP route handler under `src/app/api/` and every MCP tool exposed by the MCP endpoint. Paths are relative to the site origin. Request and response bodies are JSON unless an endpoint is marked as multipart form data. Field lists below name the fields a handler reads or returns; nested card shapes that repeat across endpoints are defined once under Conventions.
+
+## Conventions
+
+### Authentication
+
+- **Public** endpoints need no login.
+- **Signed-in user** endpoints use the NextAuth (Auth.js) session cookie. There is no bearer token for the REST API. A missing session returns `401 { "error": "Unauthorized" }`.
+- **Admin** in the tables below means the caller holds the permission for that admin section. Permissions come from the primary role (`USER`, `ADMIN` or `SUPER_ADMIN`) plus any dynamic role grants, which only add permissions. A plain `ADMIN` holds every operational section permission (dashboard, review, reports, users, listings, blog, new books, donations, limits, modules, areas, audit). A `SUPER_ADMIN` holds everything. A plain user whose dynamic role grants a section permission can use that section's endpoints. **Super Admin** means role `SUPER_ADMIN` only; those endpoints can never be opened by a dynamic role grant.
+- Admin handlers use a shared guard. With that guard, a caller with no session gets `401 { "error": "Unauthorized" }`, a signed-in caller without the section permission gets `403 { "error": "Forbidden" }`, a non Super Admin calling a Super Admin endpoint gets `403 { "error": "Super Admin only" }`, and anyone who can open the admin panel but has not set up TOTP two-factor authentication gets `403` with `{ "error": "TOTP setup required", "needTwoFactor": true, "totpSetupRequired": true }` on every guarded endpoint.
+- Documentation (`documentation.view`) and Site Settings (`site_settings.basic`, `site_settings.technical`) are not part of a plain `ADMIN` role. They open only for the Super Admin or a dynamic role grant. Role management and MCP keys are Super Admin only and can never be granted by a role.
+- **Cron secret**, **MCP key** and **webhook secret** authentication are described in their own sections.
+
+### Two-factor window for sensitive admin actions
+
+Some destructive or sensitive admin actions additionally require a fresh TOTP verification inside a 15 minute window. When the window has expired, the handler returns `403 { "error": "TOTP verification required", "needTwoFactor": true }` and does nothing. The client is expected to collect a code through `POST /api/auth/totp/challenge` and then retry the original request. The actions gated this way are: saving site settings (including logo/favicon upload, cache purge, Telegram webhook registration and the phone-verification toggle), creating, editing or deleting a role, assigning or unassigning a role, rejecting a listing in review, deleting or rejecting a listing from admin listings, deleting a blog post, deleting a new book, deleting an area, deleting old audit entries, unbinding a user's phone (directly or through a report), deleting an MCP key, and revealing an MCP key. Entering the admin panel or the Site Settings page needs no code; only the save asks.
+
+### Pagination
+
+List endpoints accept `?page=` (1 based, values below 1 are treated as 1) and return `total`, `page`, `perPage` and `totalPages` alongside their items, unless noted otherwise. Public and user list endpoints use a fixed page size, stated per endpoint, and ignore `perPage`. Admin list endpoints accept `?perPage=` as well: the default is 10 (20 for areas and audit) and the maximum is 50.
+
+### Errors
+
+Errors are JSON with a single message field, `{ "error": "..." }`, plus extra fields where noted (for example `needTwoFactor`). Common codes: `400` invalid input or invalid JSON, `401` not signed in or bad secret, `403` wrong role, TOTP required, or a disabled module, `404` not found, `409` conflict, `410` removed endpoint, `429` rate or quota limit reached, `500` server failure, `502` an upstream service rejected the call, `503` a needed service is not configured. Most messages are English. A few user facing messages are bilingual Bengali and English (donation TrxID errors) or Bengali only (Telegram settings errors); those are flagged in place.
+
+### Common shapes
+
+A **listing card** (feed, profile, my-listings, similar listings, favourites) has: `id`, `slug`, `title`, `author`, `categoryKey`, `categoryBn`, `categoryEn`, `condition` (`NEW`, `GOOD` or `FAIR`), `price`, `originalPrice`, `areaBn`, `areaEn`, `areaSlug`, `createdAt`, `coverUrl`, `status` (lowercase, for example `active`, `reserved`, `sold`, `review`, `assumed_sold`, `rejected`, `hidden`, `expired`), `seller` (`id`, `name`, `firstName`, `verificationLevel`, `confirmedDeals`), `proposalCount`, `module` (enum value such as `BOOKS` or `MESS_SEATS`), `gender`, `swapWanted` and `bundleItems`. The last three are only meaningful for their modules and are `null` or empty otherwise. A seller phone number is never part of a card.
+
+A **blog card** has: `id`, `slug`, `titleBn`, `titleEn`, `excerpt`, `coverImageUrl`, `category`, `tags`, `authorName`, `readingMinutes`, `publishedAt` and `createdAt`. A full blog post adds `content` (a Tiptap JSON document) and, on the public article endpoint, `related` (blog cards).
+
+A **proposal mini** object (inside listing detail and my-listings) has: `id`, `buyerId`, `buyerName`, `buyerFirstName`, `buyerLevel`, `buyerDeals`, `offerPrice`, `meetupPoint`, `preferredTime`, `note`, `contact`, `status` and `createdAt`.
+
+Timestamps are ISO 8601 strings. Prices are plain numbers in taka.
+
+## Public APIs
+
+No login is needed for these endpoints. Module flags still apply: a module that is turned off returns an empty list from its feed endpoints rather than its content.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/listings` | Public | Listing feed, ACTIVE listings only, 8 per page |
+| GET | `/api/listings/[id]` | Public, more for owner and buyer | One listing by id or slug, with similar listings |
+| GET | `/api/categories` | Public | Enabled book categories with active listing counts |
+| GET | `/api/modules` | Public | Module on/off flags |
+| GET | `/api/areas` | Public | Effectively enabled AREA nodes for filters |
+| GET | `/api/addresses` | Public | Children of an address node for the location picker |
+| GET | `/api/blog` | Public | Published blog posts, 8 per page |
+| GET | `/api/blog/[slug]` | Public | One published blog post with related posts |
+| GET | `/api/donations` | Public | Public donor list, 10 per page, latest 50 only |
+| POST | `/api/donations` | Public, signed-in to share a name | Record a donation by TrxID |
+| GET | `/api/support-info` | Public | Donation payment instructions and methods |
+| GET | `/api/users/[id]` | Public | Public profile and the user's active listings, 8 per page |
+| GET | `/api/new-books` | Public | New books catalogue, 8 per page |
+
+### Listing feed and detail
+
+`GET /api/listings` query parameters: `q` (search text), `category` (category key, or `all`), `area` (area slug or id, or `all`), `page`, `module` (module key, default `books`; known keys are `books`, `new_books`, `mess_seats`, `household_items`, `mess_leaving_bundle`, `giveaway`, `book_swap`), `sort` (`newest`, `price_asc` or `price_desc`; anything else means `newest`), `condition` (`NEW`, `GOOD` or `FAIR`) and `maxPrice`. An unknown module key returns `400 { "error": "Unknown module" }`. A module that is off, or whose area scope is `SELECTED_AREAS` with no selected area matching the request, returns an empty page with `total: 0` and `totalPages: 0`. Response: `{ items, total, page, perPage, totalPages }` where items are listing cards.
+
+`GET /api/listings/[id]` accepts a listing id or slug. ACTIVE listings are public. A listing in any other status returns `404 { "error": "Listing not found" }` to everyone except its seller and its accepted or reserved buyer. Response: `{ listing, status }` where `status` is the lowercase listing status and `listing` is a listing card plus `description`, `edition`, `youtubeVideoId`, `viewCount`, `images` (array of `{ url, source }`), `reservedUntil`, `reservedProposalId`, `isOwn`, `isReservedBuyer`, `sellerPhone`, `myProposal`, `proposals` and `similar` (up to 4 listing cards). `sellerPhone` is only filled for the accepted or reserved buyer. `proposals` (proposal mini objects) is only filled for the seller. `myProposal` is the viewer's own proposal or `null`. Viewing someone else's listing increments its view count.
+
+### Categories, modules, areas and addresses
+
+`GET /api/categories` returns `{ categories }`, each item `{ key, labelBn, labelEn, count }` where `count` is the number of ACTIVE book listings in that category. Only enabled categories are returned, in sort order.
+
+`GET /api/modules` returns `{ modules }`, each item `{ key, labelBn, labelEn, isEnabled, isLocked }`. The optional query parameter `keys` takes a comma separated list of module keys and limits the reply to those keys.
+
+`GET /api/areas` returns `{ areas }`, each item `{ id, slug, nameBn, nameEn }`, for AREA level nodes that are effectively enabled (the node and every ancestor are on).
+
+`GET /api/addresses` takes an optional `parentId` query parameter and returns a bare JSON array of that node's effectively enabled children: `{ id, slug, nameBn, nameEn, level, hasChildren }`. Without `parentId` it returns the Divisions. Levels run Division, District, Upazila, Area.
+
+### Blog
+
+`GET /api/blog` query parameters: `q` (matches Bangla title, English title or excerpt), `category` (exact category text) and `page`. Only PUBLISHED posts are returned, newest first, 8 per page. Response: `{ items, total, page, perPage, totalPages, categories }` where items are blog cards and `categories` is an array of `{ category, count }` over all published posts.
+
+`GET /api/blog/[slug]` returns `{ item }`, a full blog post with `content` and up to 3 `related` cards from the same category. A draft or unknown slug returns `404 { "error": "post not found" }`.
+
+### Donations and support info
+
+`GET /api/donations` takes `page` and returns `{ donors, page, totalPages, total }`, 10 per page, newest first, capped at the latest 50 records. Each donor is `{ id, name, amount, createdAt }`. `name` is `null` when the donor did not agree to share it. `amount` is `null` for records created through the TrxID flow and only carries a value on older records. Phone numbers, TrxIDs and emails are never returned here.
+
+`POST /api/donations` body: `{ trxId, shareName }`. `trxId` is required, whitespace is stripped, it is uppercased, and it must be at least 6 characters. No amount is read from the body. When `shareName` is `true` the caller must be signed in (`401` otherwise) and the saved name is the account name; when it is `false` or absent the record is fully anonymous even for a signed-in caller. A TrxID that was already recorded returns `400`. Both the short TrxID error and the duplicate TrxID error are bilingual, Bengali first and English second, for example a duplicate returns an error saying in Bengali and then in English that this TrxID has already been verified. Success returns `201 { ok: true, donation: { id, trxId } }`. The record appears on the public list immediately; no payment gateway verification happens in this handler.
+
+`GET /api/support-info` returns `{ paymentBn, paymentEn, verifyNoteBn, verifyNoteEn, methods }`. The four text fields are the admin configured donation instructions and verification notes (Tiptap JSON stored as a string, or legacy plain text), each `null` when unset. `methods` lists only configured payment methods that have a number, each `{ label, number, name }` with `name` possibly `null`.
+
+### Public profile and new books
+
+`GET /api/users/[id]` takes `page` and returns `{ user, items, total, page, perPage, totalPages }`. `user` is the public profile: `id`, `name`, `firstName`, `image`, `verificationLevel`, `confirmedDeals`, `supporter`, `createdAt`, `areaBn`, `areaEn`, `activeListings` and `soldListings`. `items` are listing cards for the user's active listings, 8 per page. Email, phone and address are never returned. An unknown user returns `404 { "error": "User not found" }`.
+
+`GET /api/new-books` query parameters: `q` (matches title, author or publisher), `section` (section key, or `all`) and `page`. While the `new_books` module is off it returns an empty page. Response: `{ items, total, page, perPage, totalPages }`, 8 per page, each item `{ id, title, author, publisher, price, mrp, stock, status, coverIndex, sectionKey, sectionBn, sectionEn, createdAt }`.
+
+## User APIs
+
+All endpoints in this section need a signed-in session and return `401 { "error": "Unauthorized" }` without one. Ownership rules (seller only, buyer only) are enforced inside the handlers and their service functions; breaking them returns `400` with the service's message unless noted otherwise.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/api/listings` | Signed-in user | Create a listing |
+| POST | `/api/listings/[id]/sold` | Signed-in user | Mark a listing sold (seller or reserved buyer) |
+| POST | `/api/listings/[id]/release` | Signed-in user | Release a reservation back to ACTIVE (seller) |
+| POST | `/api/listings/[id]/reactivate` | Signed-in user | Reactivate an assumed sold listing within 7 days (seller) |
+| GET | `/api/my-listings` | Signed-in user | Own listings by tab, 10 per page |
+| GET | `/api/onboarding` | Signed-in user | Whether onboarding is done |
+| POST | `/api/onboarding` | Signed-in user | Save area, language and theme |
+| GET | `/api/profile` | Signed-in user | Own profile, stats, favourites, weekly posts left |
+| GET | `/api/profile/phone` | Signed-in user | Own phone and verification status |
+| POST | `/api/profile/phone` | Signed-in user | Save own phone number |
+| GET | `/api/proposals` | Signed-in user | Sent or received proposals, 10 per page |
+| POST | `/api/proposals` | Signed-in user | Send a proposal on a listing |
+| POST | `/api/proposals/[id]/accept` | Signed-in user | Accept a proposal and reserve the listing (seller) |
+| POST | `/api/proposals/[id]/reject` | Signed-in user | Decline a proposal (seller) |
+| GET | `/api/notifications` | Signed-in user | Own notifications, 20 per page |
+| PATCH | `/api/notifications` | Signed-in user | Mark one or all notifications read |
+| POST | `/api/reports` | Signed-in user | Report a listing or a user |
+| POST | `/api/uploads` | Signed-in user | Upload one listing image (multipart) |
+| POST | `/api/auth/totp/setup` | Signed-in user | Start TOTP setup, returns secret and QR code |
+| POST | `/api/auth/totp/verify` | Signed-in user | Confirm TOTP setup with a first code |
+| POST | `/api/auth/totp/challenge` | Signed-in user | Answer a TOTP challenge, opens the 15 minute window |
+| GET | `/api/auth/totp/status` | Signed-in user | TOTP state for client redirects |
+
+### Creating and managing listings
+
+`POST /api/listings` body fields: `title` (required, max 120 characters), `author` (required for the `books` module), `categoryKey` (defaults to `general` when empty), `areaSlug` (required, must be an effectively enabled AREA), `description` (required, max 1000 characters, must not contain a run of 5 or more digits, which is how phone numbers are blocked), `price` (required and above 0, max 100000; forced to 0 for the `giveaway` module), `originalPrice` (optional), `module` (module key, default `books`), `condition` (`NEW`, `GOOD` or `FAIR`, default `GOOD`), `edition` (optional), `gender` (`MALE` or `FEMALE`, required for `mess_seats`), `swapWanted` (required for `book_swap`), `bundleItems` (array of strings, at least one required for `mess_leaving_bundle`, at most 20 kept), `youtubeUrl` (optional, must be a valid YouTube link) and `images` (array of at most 4 items, each `{ url, source, storageKey }`; with `source: "drive"` the URL must be a valid Google Drive link and is converted to a direct link, otherwise it is stored as an uploaded image URL with its optional `storageKey`).
+
+Errors: `400` for invalid fields, unknown module, unknown or unavailable area, invalid Drive or YouTube link; `403 { "error": "This section is not live yet" }` when the module is off; `403` when a `mess_seats` post comes from a seller below phone verification level L1; `429 { "error": "Weekly post limit reached" }` when the weekly post limit is used up. Success returns `201 { ok: true, id, slug, status }`. New listings normally start in `REVIEW`; trusted users go live at once, so `status` says which happened. There is no endpoint for editing a listing after creation.
+
+`POST /api/listings/[id]/sold`, `POST /api/listings/[id]/release` and `POST /api/listings/[id]/reactivate` take no body and return `{ ok: true }`. Sold can be called by the seller or the reserved buyer. Release is seller only, returns the listing to ACTIVE and notifies the released buyer. Reactivate is seller only and only works for an assumed sold listing inside its 7 day window. Rule violations return `400` with the reason.
+
+`GET /api/my-listings` query parameters: `tab` (`active`, `reserved`, `sold`, `review` or `assumed`; anything else means `active`) and `page`. Response: `{ items, total, page, perPage, totalPages, counts }`, 10 per page. Each item is a listing card plus `reservedUntil`, `reservedProposal` (proposal mini or `null`) and `proposals` (proposal mini array). `counts` holds the listing count for every tab.
+
+### Onboarding, profile and phone
+
+`GET /api/onboarding` returns `{ done }`, where done means an area is saved on the profile. `POST /api/onboarding` body: `{ areaSlug, lang, theme }`, all optional. `areaSlug` must name an effectively enabled AREA or the request returns `400`. `lang` accepts `bn` or `en` and `theme` accepts `light`, `gray` or `dark`; other values are ignored. Returns `{ ok: true }`.
+
+`GET /api/profile` returns `{ user, stats, weeklyPosts, favorites }`. `user` has `id`, `name`, `firstName`, `email`, `image`, `phone`, `phoneVerified`, `idVerified`, `verificationLevel`, `role`, `supporter`, `confirmedDeals`, `createdAt`, `areaBn` and `areaEn`. `stats` has `confirmedDeals`, `sold` and `bought`. `weeklyPosts` has `used`, `limit` and `left`. `favorites` is an array of listing cards. An unknown user row returns `404`.
+
+`GET /api/profile/phone` returns `{ phone, verified, verificationRequired }`. `POST /api/profile/phone` body: `{ phone }`. It returns the same shape on success. A malformed number returns `400 { "error": "invalid phone number" }` and a number already bound to another account returns `409 { "error": "phone already in use" }`. Saving a new number clears its verified state.
+
+### Proposals
+
+`GET /api/proposals` query parameters: `box` (`sent` or `received`; anything else means `sent`), `status` (proposal status filter) and `page`. Response: `{ items, total, page, perPage, totalPages }`, 10 per page. Each item has `id`, `listingId`, `listingTitle`, `listingPrice`, `listingCoverUrl`, `listingStatus` (lowercase), `listingSlug`, `buyerId`, `buyerName`, `buyerLevel`, `buyerDeals`, `sellerId`, `sellerName`, `sellerLevel`, `sellerDeals`, `sellerPhone`, `offerPrice`, `meetupPoint`, `preferredTime`, `note`, `contact`, `status`, `createdAt` and `reservedUntil`. `sellerPhone` is only filled when the viewer is the buyer and the proposal is `ACCEPTED` or `RESERVED`.
+
+`POST /api/proposals` body: `{ listingId, offerPrice, meetupPoint, preferredTime, note, contact, riskUnderstood }`. `listingId`, `meetupPoint`, `preferredTime` and `note` (max 500 characters) are required, `contact` is optional, and `riskUnderstood` must be `true`. `offerPrice` must be a number at or above 0, and 0 is only accepted on a free listing priced 0. Daily and active proposal limits return `429`. Success returns `201 { ok: true, id }`.
+
+`POST /api/proposals/[id]/accept` is seller only, takes no body and returns `{ ok: true }`. Accepting reserves the listing for that buyer for 72 hours and notifies the buyer. An unknown proposal returns `404`, and a listing that is not ACTIVE returns `400`. `POST /api/proposals/[id]/reject` is seller only, takes no body and returns `{ ok: true }`.
+
+### Notifications, reports and uploads
+
+`GET /api/notifications` takes `page` and returns `{ items, total, unread, page, perPage, totalPages }`, 20 per page, newest first. Each item has `id`, `type`, `titleBn`, `titleEn`, `bodyBn`, `bodyEn`, `listingId`, `listingSlug`, `proposalId`, `isRead` and `createdAt`. `PATCH /api/notifications` body is either `{ id }` to mark one notification read or `{ all: true }` to mark all read. It returns `{ ok: true }`, or `400` when neither field is given.
+
+`POST /api/reports` body: `{ listingId, targetUserId, reason, details }`. Exactly one of `listingId` and `targetUserId` must be given. `reason` must be one of `suspicious_price`, `phone_or_address`, `fake_book`, `safety_issue`, `phone_misuse` or `other`. `details` is optional, max 1000 characters. Reporting yourself returns `400`; an unknown listing or user returns `404`. A `safety_issue` report is stored with urgent priority, others with normal priority. Reporting a listing increments its report count. Success returns `201 { ok: true, id }`.
+
+`POST /api/uploads` is multipart form data with one `file` field holding an image of at most 2 MB. Success returns `201 { ok: true, url, storageKey }`, and the returned `url` and `storageKey` are what `POST /api/listings` expects in its `images` array. A non-image or oversized file returns `400`. When image storage is not configured the endpoint returns `503` and the caller is expected to fall back to a Google Drive link in the listing body. An upload failure returns `500`.
+
+### TOTP two-factor authentication
+
+`POST /api/auth/totp/setup` takes no body. It generates a fresh secret, stores it encrypted with TOTP still off, and returns `{ otpauthUrl, qrDataUrl, secret }`. The plain secret is returned only here. If the server encryption key is missing or malformed it returns `500 { "error": "encryption_key" }`. An unknown user returns `404`.
+
+`POST /api/auth/totp/verify` body: `{ code }`. It checks the code against the secret stored by setup. On success TOTP is enabled, the 15 minute window is opened, and it returns `{ ok: true }`. Calling it before setup returns `400 { "error": "Run setup first" }` and a wrong code returns `400 { "error": "Wrong code" }`.
+
+`POST /api/auth/totp/challenge` body: `{ code }`. For a user who already has TOTP enabled, a correct code opens the 15 minute window and returns `{ ok: true }`. If TOTP is not enabled it returns `400 { "error": "TOTP is not enabled" }`; a wrong code returns `400 { "error": "Wrong code" }`.
+
+`GET /api/auth/totp/status` returns `{ totpEnabled, usersEnabled, usersRequired, isAdmin, isSuperAdmin, canPanel, permissions, needsSetup, panelNeedsSetup, needsChallenge, windowValid }`. `canPanel` says whether the user can open the admin panel at all and `permissions` lists their effective permission keys. Admins always need TOTP. Regular users need it only when the admin has enabled TOTP for users and marked it required. `panelNeedsSetup` is true when a panel user has not finished TOTP setup. `needsChallenge` is true when TOTP is enabled but the 15 minute window has expired; it is information for the client, since entering the panel needs no code and only sensitive actions ask for one. The secret is never returned here.
+
+## Admin APIs
+
+Admin endpoints need the permission for their section unless the Auth column says Super Admin. The section permissions are `admin.dashboard`, `admin.review`, `admin.reports`, `admin.users`, `admin.listings`, `admin.blog`, `admin.new_books`, `admin.donations`, `admin.limits`, `admin.modules`, `admin.areas`, `admin.audit`, `documentation.view`, `site_settings.basic` and `site_settings.technical`. The shared guard and TOTP rules from Conventions apply, including the `403 needTwoFactor` response for the sensitive actions listed there. Most write actions are written to the audit log. List endpoints accept `page` and `perPage` (default 10, max 50) unless noted otherwise.
+
+### Dashboard
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/dashboard` | Admin | Dashboard totals, sales chart data, top areas, recent activity |
+
+`GET /api/admin/dashboard` takes an optional `range` query parameter: `30` means the last 30 days, anything else means the last 7 days. Response: `{ range, totals, salesByDay, topAreas, recentActivity }`. `totals` has `users`, `activeListings`, `pendingReview`, `openReports`, `proposalsToday`, `proposalsRange`, `salesRange`, `donationsMonth` and `donationsMonthAmount`. `salesByDay` is an array of `{ label, count }`, oldest first, with Bengali weekday labels. `topAreas` holds up to 5 items of `{ areaId, nameBn, nameEn, count }` by active listings. `recentActivity` holds the latest 10 audit entries as `{ id, action, entityType, entityId, createdAt, actorName }`.
+
+### Review queue
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/review` | Admin | Listings awaiting review, oldest first |
+| POST | `/api/admin/review` | Admin | Bulk approve listings |
+| PATCH | `/api/admin/review/[id]` | Admin | Approve or reject one listing |
+
+`GET /api/admin/review` returns `{ items, total, page, perPage, totalPages }`. Each item has `id`, `slug`, `title`, `author`, `price`, `originalPrice`, `description`, `flagReasons`, `reportCount`, `createdAt`, `categoryKey`, `categoryBn`, `categoryEn`, `areaBn`, `areaEn`, `sellerId`, `sellerName`, `sellerLevel`, `sellerDeals` and `coverUrl`.
+
+`POST /api/admin/review` body: `{ ids, action: "approve" }`, with 1 to 50 ids. Only listings still in `REVIEW` are approved; ids that are already live are skipped. Returns `{ approved }` with the number actually approved. Any other action, or a missing ids array, returns `400`.
+
+`PATCH /api/admin/review/[id]` body: `{ action: "approve" }` or `{ action: "reject", reason }`. Approve moves the listing to `ACTIVE`. Reject moves it to `REJECTED`, stores `reason` (max 500 characters) as the review note, and needs the TOTP window. The seller is notified either way. Returns `{ ok: true, status }`. An unknown listing returns `404` and a listing that is not awaiting review returns `400`.
+
+### Reports
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/reports` | Admin | Report list with reporter, listing and reported user |
+| PATCH | `/api/admin/reports/[id]` | Admin | Resolve or escalate one report |
+| POST | `/api/admin/reports/[id]/hide-listing` | Admin | Hide the reported listing and resolve the report |
+| POST | `/api/admin/reports/[id]/unbind-phone` | Super Admin, TOTP window | Remove the reported user's phone and resolve the report |
+
+`GET /api/admin/reports` query parameters: `status` (`open` for OPEN only, `resolved` for ACTION_TAKEN and DISMISSED, `all` for everything; any other value is matched against the stored status directly), `priority` (`URGENT` or `NORMAL`) and the pagination parameters. Response: `{ items, total, openCount, page, perPage, totalPages }`. Each item has `id`, `reason`, `details`, `priority`, `status`, `actionTaken`, `createdAt`, `resolvedAt`, `reporterName`, `reporterId`, `listingId`, `listingSlug`, `listingTitle`, `targetUserId`, `targetUserName`, `targetUserPhone` and `resolvedByName`.
+
+`PATCH /api/admin/reports/[id]` body: `{ status, actionTaken }` where `status` is `ACTION_TAKEN`, `DISMISSED` or `ESCALATED` and `actionTaken` is optional text (max 500 characters). Resolving stamps the resolution time and admin and notifies the reporter; escalating does not. Returns `{ ok: true, status }`. An unknown report returns `404`.
+
+`POST /api/admin/reports/[id]/hide-listing` takes no body, hides the reported listing, resolves the report with the action noted as listing hidden, and returns `{ ok: true }`. A report with no listing returns `400`.
+
+`POST /api/admin/reports/[id]/unbind-phone` takes no body, removes the reported user's phone, resolves the report with the action noted as phone removed, and returns `{ ok: true }`. A report with no reported user returns `400` and a reported user with no phone returns `404`.
+
+### Users
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/users` | Admin | Search and filter users |
+| PATCH | `/api/admin/users/[id]` | Admin, Super Admin for role changes | Change role, suspend or restore a user |
+| PATCH | `/api/admin/users/[id]/phone` | Super Admin | Mark a user's phone verified |
+| DELETE | `/api/admin/users/[id]/phone` | Super Admin, TOTP window | Unbind a user's phone |
+| GET | `/api/admin/users/[id]/listings` | Admin | One user's listings |
+| PATCH | `/api/admin/users/[id]/listings/[listingId]` | Admin | Hide one of a user's listings |
+
+`GET /api/admin/users` query parameters: `q` (searches name, email and phone), `filter` (`all`, `l0`, `l1`, `l2`, `suspended` or `admin`; anything else means `all`) and the pagination parameters. Response: `{ items, total, page, perPage, totalPages }`. Each item has `id`, `name`, `email`, `phone`, `phoneVerified`, `role`, `verificationLevel`, `confirmedDeals`, `suspended`, `createdAt`, `areaBn`, `areaEn`, `postsCount` and `proposalsCount`.
+
+`PATCH /api/admin/users/[id]` body is one of `{ action: "role", role }` with `role` one of `USER`, `ADMIN`, `SUPER_ADMIN` (Super Admin only; a Super Admin cannot demote themselves), `{ action: "suspend", reason }` (reason optional, max 500 characters; an admin cannot suspend themselves) or `{ action: "restore" }`. Returns `{ ok: true, role }` for a role change and `{ ok: true, suspended }` for suspend and restore. An unknown user returns `404`, an unknown action or invalid role returns `400`, and a role change by a non Super Admin returns `403`.
+
+Both phone endpoints are Super Admin only through the shared guard. `PATCH /api/admin/users/[id]/phone` body must be `{ verified: true }`; it marks the user's phone verified and returns `{ ok: true }`, or `404` when the user has no phone. `DELETE /api/admin/users/[id]/phone` unbinds the phone and returns `{ ok: true }`, or `404` when there is no phone. Only the DELETE needs the TOTP window.
+
+`GET /api/admin/users/[id]/listings` returns `{ items, total, page, perPage, totalPages }`, newest first. Each item has `id`, `slug`, `title`, `price`, `status`, `createdAt`, `areaBn`, `areaEn` and `coverUrl`. `PATCH /api/admin/users/[id]/listings/[listingId]` body must be `{ action: "hide" }`. It hides the listing and returns `{ ok: true, status: "HIDDEN" }`. A listing that does not belong to that user returns `404`.
+
+### Listings
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/listings` | Admin | All listings, searchable and filterable by status |
+| PATCH | `/api/admin/listings/[id]` | Admin | Hide, unhide, reject or delete one listing |
+
+`GET /api/admin/listings` query parameters: `status` (one of `REVIEW`, `ACTIVE`, `RESERVED`, `SOLD`, `ASSUMED_SOLD`, `EXPIRED`, `REJECTED`, `HIDDEN`), `q` (searches title, author and seller name) and the pagination parameters. Response: `{ items, total, page, perPage, totalPages }`, newest first. Each item has `id`, `slug`, `title`, `author`, `price`, `status`, `createdAt`, `categoryBn`, `categoryEn`, `areaBn`, `areaEn`, `sellerId`, `sellerName`, `coverUrl`, `proposalsCount` and `reportsCount`.
+
+`PATCH /api/admin/listings/[id]` body: `{ action, reason }` where `action` is `hide`, `unhide`, `reject` or `delete` and `reason` is optional text (max 500 characters, stored as the review note on reject). Hide and unhide are reversible and need no TOTP window; unhide only works from `HIDDEN` and returns the listing to `ACTIVE`. Reject and delete are destructive and need the TOTP window; delete removes the listing row and its images. Returns `{ ok: true, status }` with status `HIDDEN`, `ACTIVE`, `REJECTED` or `DELETED`. An unknown listing returns `404` and an unknown action returns `400`.
+
+### Blog
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/blog` | Admin | Blog posts including drafts |
+| POST | `/api/admin/blog` | Admin | Create a blog post as DRAFT |
+| GET | `/api/admin/blog/[id]` | Admin | One blog post with its content, for the editor |
+| PATCH | `/api/admin/blog/[id]` | Admin | Edit a post, or publish or unpublish it |
+| DELETE | `/api/admin/blog/[id]` | Admin, TOTP window | Delete a blog post |
+
+`GET /api/admin/blog` query parameters: `status` (`DRAFT`, `PUBLISHED` or `all`), `q` (matches Bangla title, English title or excerpt) and the pagination parameters. Response: `{ items, total, page, perPage, totalPages }` with blog cards, newest first. Note the card shape has no status field; use the status filter to tell drafts from published posts.
+
+`POST /api/admin/blog` body: `{ titleBn, titleEn, excerpt, category, content, coverImageUrl, tags }`. `titleBn`, `excerpt`, `category` and `content` are required. `content` must be a Tiptap JSON document (`{ type: "doc", content: [...] }`). `titleEn` is optional. `coverImageUrl` is kept only when it starts with `http://` or `https://`. `tags` is an array of strings, at most 10. Field limits: titles 200 characters, excerpt 500, category 60, each tag 40, cover URL 1000; over limit values return `400` naming the field. The slug is generated from the title and made unique automatically. A new post is always created as `DRAFT`. Success returns `201 { ok: true, item }` with a blog card.
+
+`GET /api/admin/blog/[id]` returns `{ item, content }`, the blog card plus the Tiptap content document. `PATCH /api/admin/blog/[id]` either takes `{ action: "publish" }` or `{ action: "unpublish" }`, or edits any subset of `titleBn`, `titleEn`, `excerpt`, `category`, `content`, `coverImageUrl` and `tags` under the same rules as create. Publishing sets `publishedAt` on first publish only. Editing never changes the status, and editing `titleBn` regenerates the slug. Publish and unpublish are idempotent. All forms return `{ ok: true, item }`. An empty edit returns `400`. `DELETE /api/admin/blog/[id]` deletes the post and returns `{ ok: true }`. An unknown post returns `404` on all three.
+
+### New books
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/new-books` | Admin | Full new books inventory, unpaginated |
+| POST | `/api/admin/new-books` | Admin | Create one new book |
+| PATCH | `/api/admin/new-books/[id]` | Admin | Edit one new book |
+| DELETE | `/api/admin/new-books/[id]` | Admin, TOTP window | Delete one new book |
+
+`GET /api/admin/new-books` returns `{ items }`, newest first, with no pagination and no module flag gate, so stock can be prepared before launch. Each item has `id`, `title`, `author`, `publisher`, `price`, `mrp`, `stock`, `status`, `coverIndex`, `sectionKey`, `sectionBn`, `sectionEn` and `createdAt`.
+
+`POST /api/admin/new-books` body: `{ title, author, publisher, sectionKey, price, mrp, stock, status, coverIndex }`. `title`, `author`, `publisher` and `sectionKey` (a category key) are required. `price` and `mrp` must be numbers at or above 0. `stock` defaults to 0, `status` defaults to `in-stock` and `coverIndex` defaults to 0. An unknown section returns `400`. Success returns `201 { ok: true, book }` in the item shape above.
+
+`PATCH /api/admin/new-books/[id]` edits any subset of `title`, `author`, `publisher`, `sectionKey`, `price`, `mrp`, `stock`, `coverIndex` and `status`. Numeric fields must be at or above 0. It returns `{ ok: true, book }` where `book` is the updated database row including its section relation, so its shape is wider than the list item shape. An empty edit returns `400` and an unknown book returns `404`. `DELETE /api/admin/new-books/[id]` returns `{ ok: true }`, or `404` for an unknown book.
+
+### Donations
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/donations` | Admin | Donor records including TrxID and donor email |
+| PATCH | `/api/admin/donations/[id]` | None | Removed endpoint, always returns 410 |
+
+`GET /api/admin/donations` query parameters: `q` (searches sender name, sender number and TrxID) and the pagination parameters. Response: `{ items, total, page, perPage, totalPages }`, newest first. Each item has `id`, `senderName`, `senderNumber`, `trxId`, `amount`, `status`, `createdAt`, `donorName` and `donorEmail`. Unlike the public donor list, this admin response includes the real name, TrxID and account email.
+
+`PATCH /api/admin/donations/[id]` is a leftover stub. Donation verification was removed, so it always returns `410` with an error saying donations are recorded directly. It performs no authentication and changes nothing.
+
+### Limits
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/limits` | Admin | Limit configuration rows and trusted threshold |
+| PATCH | `/api/admin/limits` | Admin | Update limit values |
+
+`GET /api/admin/limits` returns `{ rows, trustedDeals }`. Each row has `key`, `labelBn`, `labelEn`, `newUserValue` and `trustedUserValue`. `trustedDeals` is the confirmed deals threshold at which a user counts as trusted.
+
+`PATCH /api/admin/limits` body: `{ rows, trustedDeals }`. `rows` is a required non-empty array of `{ key, newUserValue, trustedUserValue }` with integer values from 0 to 10000. `trustedDeals` is an optional integer from 0 to 100. Rows whose key does not exist are silently skipped by the update. Returns `{ ok: true }`, or `400` for a missing rows array or invalid values.
+
+### Modules
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/modules` | Admin | Module flags with area scope |
+| PATCH | `/api/admin/modules/[key]` | Admin | Turn a module on or off, set its area scope |
+| GET | `/api/admin/modules/[key]/areas` | Admin | Area nodes and the module's selected areas |
+| POST | `/api/admin/modules/[key]/areas` | Admin | Replace the module's selected areas |
+
+`GET /api/admin/modules` returns `{ modules }`, each item `{ key, labelBn, labelEn, isEnabled, isLocked, scope, enableWhenActiveUsers, areaCount }`. `scope` is `ALL_AREAS` or `SELECTED_AREAS`.
+
+`PATCH /api/admin/modules/[key]` body: `{ isEnabled, scope }`, either or both. `isEnabled` must be a boolean and `scope` must be `ALL_AREAS` or `SELECTED_AREAS`. The `books` module and any locked module cannot be turned off (`400`). Returns `{ ok: true, key, isEnabled, scope }`. An unknown module returns `404` and an empty body returns `400`.
+
+`GET /api/admin/modules/[key]/areas` returns `{ key, scope, areas, selectedAreaIds }`. `areas` lists every AREA level node as `{ id, slug, nameBn, nameEn }`, including disabled ones, and `selectedAreaIds` holds the ids currently selected for this module. `POST /api/admin/modules/[key]/areas` body: `{ areaIds }`, an array of area node ids that replaces the selection. Ids that are not AREA level nodes are dropped. Returns `{ ok: true, key, selectedAreaIds }` with the ids actually stored. An unknown module returns `404` on both.
+
+### Areas
+
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/areas` | Admin | Children of an address node, enabled and disabled |
+| POST | `/api/admin/areas` | Admin | Create an address node |
+| PATCH | `/api/admin/areas/[id]` | Admin | Rename a node or toggle it on or off |
+| DELETE | `/api/admin/areas/[id]` | Super Admin, TOTP window | Delete a node, optionally its whole subtree |
+
+`GET /api/admin/areas` query parameters: `parentId` (omit for Divisions), `q` (matches Bangla name, English name or slug among the children), `page` and `perPage` (default 20, max 50). Response: `{ items, total, page, perPage, totalPages, breadcrumb }`. Each item has `id`, `slug`, `nameBn`, `nameEn`, `level`, `isEnabled`, `childrenCount` and `descendantsCount`. `breadcrumb` is the path from the top level down to the current parent, each entry `{ id, nameBn, nameEn, level }`. Unlike the public picker, disabled nodes are included so they can be turned back on. Turning a parent off hides its whole subtree from public pickers, onboarding and the post flow.
+
+`POST /api/admin/areas` body: `{ parentId, level, nameBn, nameEn, slug }`. `nameBn` and `nameEn` are required. Without `parentId` the node is a top level Division. With a parent, the level is the parent's child level (Division, then District, then Upazila, then Area) and a `level` value that disagrees is rejected. `slug` is generated from `nameEn` when omitted and made unique on collision. Success returns `201 { ok: true, id, slug }`. An unknown parent returns `404`; other validation failures return `400` with the reason.
+
+`PATCH /api/admin/areas/[id]` body: `{ isEnabled, nameBn, nameEn }`, any subset, at least one effective change required. Returns `{ ok: true, id, isEnabled, descendants }` where `descendants` is how many nodes sit below this one. An unknown node returns `404`.
+
+`DELETE /api/admin/areas/[id]` takes an optional `force=true` query parameter. Without it, deleting a node that has descendants returns `409 { "error": "Has children", "childrenCount": n }`. With `force=true` the whole subtree is deleted. A non Super Admin admin gets `403` and the attempt is audit logged. Success returns `{ ok: true, deletedCount }`. An unknown node returns `404`.
+
+### Audit log
+
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/audit` | Admin | Audit entries, newest first |
+| DELETE | `/api/admin/audit` | Super Admin, TOTP window | Delete audit entries older than N days |
+
+`GET /api/admin/audit` query parameters: `page`, `perPage` (default 20, max 50), `kind` and `range`. `kind` filters by action prefix: `area`, `user`, `module`, `donation`, `listing`, `proposal`, `phone`, `mcp_key`, `audit`, `other` (actions matching none of those prefixes) or `all` (default). Any other kind value is used as an action prefix directly. `range` limits entries to the last N days, for example `7`, `30` or `90`, or `all` (default) for no limit. Response: `{ logs, total, page, perPage, totalPages }`. Each log has `id`, `action`, `entityType`, `entityId`, `details`, `createdAt` and `actorName`. `details` is the stored JSON detail object and its shape depends on the action.
+
+`DELETE /api/admin/audit` requires the `olderThanDays` query parameter to be one of `7`, `15`, `30` or `60` (`400` otherwise). It deletes entries older than that many days, writes one `audit.clean` entry recording the cleanup, and returns `{ deleted }`.
+
+### Settings
+
+Settings endpoints need the permission for their segment: `site_settings.basic` for basic copy, colours and logo, `site_settings.technical` for credentials, storage, Telegram and phone verification. A plain `ADMIN` has neither; the Super Admin has both, and a dynamic role can grant either. Reading settings needs no 2FA code. Saving (PATCH, asset upload, cache purge, webhook registration, phone-verification toggle) needs the 15 minute TOTP window.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/settings` | Settings permission | Site settings for the segments the caller may access |
+| PATCH | `/api/admin/settings` | Settings permission, TOTP window | Write one site setting |
+| GET | `/api/admin/settings/phone-verification` | Technical permission | Whether phone verification is required |
+| PATCH | `/api/admin/settings/phone-verification` | Technical permission, TOTP window | Set whether phone verification is required |
+| POST | `/api/admin/settings/asset` | Basic permission, TOTP window | Upload the logo or favicon (multipart) |
+| POST | `/api/admin/settings/purge` | Settings permission, TOTP window | Purge the site settings cache |
+| POST | `/api/admin/settings/storage-test` | Technical permission | Test the configured image storage |
+| POST | `/api/admin/settings/telegram-test` | Technical permission | Send a Telegram test message |
+| GET | `/api/admin/settings/telegram-webhook-status` | Technical permission | Telegram webhook status |
+| POST | `/api/admin/settings/telegram-set-webhook` | Technical permission, TOTP window | Register the Telegram webhook |
+
+`GET /api/admin/settings` returns `{ basic, technical, access }`. `basic` and `technical` are arrays of `{ key, segment, isSecret, value }` covering the allowlisted setting keys for that segment, and `access` is `{ basic, technical }` booleans saying which segments the caller may see and save. A segment without permission comes back as an empty array. Values are strings, numbers, booleans or `null`. Secret values are returned decrypted to a caller with the technical permission (an unset secret comes back as an empty string), so this response must be treated as sensitive. If a stored secret cannot be decrypted, its masked form is returned instead of an empty value.
+
+`PATCH /api/admin/settings` body: `{ segment, key, value }`. `segment` must be the segment the key belongs to (`BASIC` or `TECHNICAL`); an unknown key or a segment mismatch returns `400 { "error": "unknown setting key" }`. The caller needs that segment's permission (`403` otherwise) and an open TOTP window (`403 needTwoFactor` when expired, nothing written). For a non-secret key, `value` must be a string, number or boolean. For a secret key, an empty, `null` or missing `value` leaves the stored secret unchanged and returns `{ ok: true, unchanged: true }`; a non-empty string is encrypted before storage, and a value containing the mask character is rejected with `400`. Text values over their per key length limit return `400` naming the key and the limit. Success returns `{ ok: true }`.
+
+`GET /api/admin/settings/phone-verification` returns `{ required }`. `PATCH /api/admin/settings/phone-verification` body: `{ required }`, a boolean, and returns `{ required }`. When required is on, a saved phone must be verified before it counts as verified; when off, a saved phone works as it is. Both need the technical permission, and the PATCH also needs the TOTP window.
+
+`POST /api/admin/settings/asset` is multipart form data with a `file` field (an image of at most 2 MB) and a `key` field that must be `logo_url` or `favicon_url`. The file is stored, the previous stored object for that key is deleted, and the setting is updated to the new URL. Success returns `201 { ok: true, url, storageKey }`. When storage is not configured it returns `503`; a bad key, non-image or oversized file returns `400`; an upload failure returns `500`.
+
+`POST /api/admin/settings/purge` takes no body, clears the in-memory settings cache so the next read comes from the database, and returns `{ ok: true }`.
+
+`POST /api/admin/settings/storage-test` takes no body. It writes a small test object to the configured S3 compatible storage and deletes it again, and returns the result object `{ ok, message }`. A storage problem is reported as `ok: false` with the provider message rather than an HTTP error.
+
+`POST /api/admin/settings/telegram-test` takes no body and sends a labelled test message with Approve and Decline buttons to the configured Telegram chat or channel. The test buttons change no listing. Success returns `{ ok: true, messageId }`. When Telegram is not configured it returns `400` with a Bengali error message, and when the message cannot be sent it returns `500`, also in Bengali.
+
+`GET /api/admin/settings/telegram-webhook-status` returns `{ url, pending_update_count, last_error_message, default_url }`. The first three come from Telegram and are `null` when the bot is unconfigured or Telegram cannot be reached. `default_url` is the webhook URL the server derives for this site, or `null` when it cannot derive one.
+
+`POST /api/admin/settings/telegram-set-webhook` body: `{ url }`, optional. The URL used is the body's `url` when given, otherwise the stored webhook URL setting, otherwise the server derived default. The URL must start with `https://`. On success the effective URL is saved back to the setting and the response is `{ ok: true, url, description }`. A missing URL, a non-https URL or a missing bot token returns `400` with a Bengali error message. Telegram rejecting the registration returns `502` with Telegram's description or a Bengali fallback message.
+
+### MCP keys
+
+Deleting and revealing a key need the TOTP window.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/mcp-keys` | Super Admin | List MCP keys, never the plain key |
+| POST | `/api/admin/mcp-keys` | Super Admin | Create an MCP key, plain key returned once |
+| PATCH | `/api/admin/mcp-keys/[id]` | Super Admin | Enable or disable one key |
+| DELETE | `/api/admin/mcp-keys/[id]` | Super Admin, TOTP window | Revoke one key |
+| POST | `/api/admin/mcp-keys/[id]/reveal` | Super Admin, TOTP window | Re-view a key's plain text |
+
+`GET /api/admin/mcp-keys` returns `{ keys }`, newest first. Each key has `id`, `name`, `keyPrefix`, `hasCipher` (whether the plain key can be revealed later), `isEnabled`, `lastUsedAt`, `createdAt` and `createdBy` (creator name or `null`).
+
+`POST /api/admin/mcp-keys` body: `{ name }`, required. Success returns `201 { ok: true, id, name, key, keyPrefix }` where `key` is the plain MCP key, shown at creation. A missing name returns `400`.
+
+`PATCH /api/admin/mcp-keys/[id]` body: `{ isEnabled }`, a boolean. Returns `{ ok: true, isEnabled }`. A non-boolean value returns `400`. Note there is no existence check in this handler, so an unknown id surfaces as a server error rather than a `404`.
+
+`DELETE /api/admin/mcp-keys/[id]` deletes the key so it stops working immediately and returns `{ ok: true }`. An unknown id returns `404`.
+
+`POST /api/admin/mcp-keys/[id]/reveal` takes no body and returns `{ ok: true, key }` with the plain key. A key created before reveal support existed cannot be revealed and returns `400` with `revealUnsupported: true` alongside the error message. An unknown id returns `404`. The reveal is audit logged without the key itself.
+
+### Roles
+
+Role management is Super Admin only and can never be granted by a role. Creating, editing or deleting a role and assigning or unassigning users are sensitive actions and need the TOTP window. Every change is audit logged.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/roles` | Super Admin | List roles and the permission catalogue |
+| POST | `/api/admin/roles` | Super Admin, TOTP window | Create a role |
+| PATCH | `/api/admin/roles/[id]` | Super Admin, TOTP window | Edit labels and/or permissions |
+| DELETE | `/api/admin/roles/[id]` | Super Admin, TOTP window | Delete a role and its assignments |
+| GET | `/api/admin/roles/[id]/users` | Super Admin | Users assigned to a role, paginated |
+| POST | `/api/admin/roles/[id]/users` | Super Admin, TOTP window | Assign a user to a role |
+| DELETE | `/api/admin/roles/[id]/users` | Super Admin, TOTP window | Unassign a user from a role |
+
+`GET /api/admin/roles` returns `{ roles, permissions }`. Each role has `id`, `key`, `labelBn`, `labelEn`, `isSystem`, `permissions` (array of permission keys) and `userCount`. `permissions` is the full catalogue of `{ key, labelBn, labelEn }` for the editor. The grantable keys are the twelve `admin.*` section keys plus `documentation.view`, `site_settings.basic` and `site_settings.technical`.
+
+`POST /api/admin/roles` body: `{ labelBn, labelEn, key, permissions }`. Both labels are required (max 60 characters). `key` is optional and defaults to a slug of `labelEn`; it must start with a letter and use lowercase letters, digits, `-` or `_`. `permissions` is an array of catalogue keys. Success returns `201 { ok: true, id, key }`. A duplicate key returns `409`; an unknown permission key returns `400`.
+
+`PATCH /api/admin/roles/[id]` body: any of `{ labelBn, labelEn, permissions }`. A provided `permissions` array replaces the whole permission set. Returns `{ ok: true }`, or `404` for an unknown role.
+
+`DELETE /api/admin/roles/[id]` deletes the role and every assignment. The system Moderator role cannot be deleted and returns `400`. Unknown role returns `404`.
+
+`GET /api/admin/roles/[id]/users` accepts `page` and `perPage` and returns `{ items, total, page, perPage, totalPages }`; each item has `id`, `name`, `email`, `role` and `assignedAt`. `POST` and `DELETE` on the same path take a `{ userId }` body and return `{ ok: true }`; an unknown role or user returns `404`, a missing `userId` returns `400`.
+
+### Docs
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/docs` | Documentation permission | The API reference, split into sections |
+
+Only the Super Admin, or a dynamic role granting `documentation.view`, can call this endpoint; a plain `ADMIN` gets `403`. It serves only this API reference, never plan or setup documents. Response: `{ title, sections }` where each section is `{ id, title, html }`, split on the reference's `##` headings and rendered to safe HTML server side. A missing reference file returns `500`.
+
+## MCP Tools
+
+The MCP (Model Context Protocol) endpoint is `/api/mcp` over Streamable HTTP. `POST` carries MCP requests; `GET` and `DELETE` are handled by the same transport for the event stream and session close. The server is stateless, so every request is independent.
+
+Authentication is by MCP key, created by a Super Admin through the MCP keys endpoints above. Send the key either as a query parameter, `/api/mcp?key=<key>`, or as a header, `Authorization: Bearer <key>`. A missing, unknown or disabled key returns `401` before any MCP work runs. Tool results are returned as MCP text content holding a JSON string. A tool failure returns text content starting with `Error:` and the MCP `isError` flag set, rather than an HTTP error code. Mutations are audit logged under the key's name.
+
+| Tool | Parameters | Description |
+| --- | --- | --- |
+| `locations_list` | `parentSlug` optional, `includeDisabled` optional boolean, default false | List Divisions, or one node's children |
+| `location_create` | `nameBn`, `nameEn` required; `parentSlug`, `level`, `slug` optional | Create a location node |
+| `location_update` | `slug` required; `nameBn`, `nameEn`, `isEnabled` optional | Rename a location and/or toggle it |
+| `location_toggle` | `slug`, `isEnabled` required | Enable or disable a location |
+| `location_delete` | `slug` required; `force` optional boolean, default false | Delete a location, optionally its subtree |
+| `blog_post_list` | `status` optional (`published`, `draft`, `all`, default `published`), `limit` optional integer 1 to 50, default 10 | List blog posts, newest first |
+| `blog_post_create` | `titleBn`, `excerpt`, `content`, `category` required; `titleEn`, `tags`, `coverImageUrl`, `slug`, `status` optional | Create a blog post |
+| `blog_post_publish` | `slug` required; `publish` optional boolean, default true | Publish or unpublish a blog post |
+
+### Location tools
+
+The location hierarchy is Division, District, Upazila, Area. Areas are created manually; there is no level below Area.
+
+`locations_list` without `parentSlug` lists the Divisions. With `parentSlug` it lists that node's children. Unless `includeDisabled` is true, only effectively enabled nodes are returned, so a disabled parent hides its children. Returns `{ count, locations }`, each location `{ id, slug, nameBn, nameEn, level, isEnabled, effectivelyEnabled, childrenCount, descendantsCount }`. An unknown `parentSlug` is a tool error.
+
+`location_create` creates a node under the parent named by `parentSlug`, or a top level Division when `parentSlug` is omitted. The level is the parent's child level; `level` may be given (`DIVISION`, `DISTRICT`, `UPAZILA` or `AREA`) but must agree with that. `slug` is generated from `nameEn` when omitted and made unique on collision. Returns `{ ok: true, id, slug, level }`. Missing names, an unknown parent or a level mismatch are tool errors, under the same validation as `POST /api/admin/areas`.
+
+`location_update` renames the node named by `slug` and/or sets `isEnabled`. Turning a parent off hides it and all its descendants from public pickers, onboarding and the post flow until it is turned back on. Returns `{ ok: true, slug, nameBn, nameEn, id, isEnabled, descendants }`, where `nameBn` and `nameEn` are the names as they were before the update and `descendants` is how many nodes sit below this one. An unknown slug, or a call with nothing to change, is a tool error.
+
+`location_toggle` is `location_update` with only `isEnabled`, kept as its own tool. Returns `{ ok: true, slug, id, isEnabled, descendants }`.
+
+`location_delete` deletes the node named by `slug`. When the node has descendants and `force` is not true, it refuses with a tool error reporting how many child locations block the delete. With `force: true` the whole subtree is deleted. Returns `{ ok: true, slug, deletedCount }`. Note this tool has no TOTP or Super Admin check of its own; holding a valid MCP key is the only gate, unlike the REST area delete.
+
+### Blog tools
+
+`blog_post_list` returns `{ count, posts }` with blog cards, newest first. Drafts are only included when `status` is `draft` or `all`.
+
+`blog_post_create` body rules match the admin blog API: `titleBn`, `excerpt`, `category` and a Tiptap JSON `content` document (`{ type: "doc", content: [...] }`) are required, with the same field length limits and at most 10 tags. `coverImageUrl` is kept only when it starts with `http://` or `https://`. `slug` is generated from the title when omitted and made unique automatically. `status` is `DRAFT` (default) or `PUBLISHED`; unlike the REST create endpoint, this tool can create a post already published, which also sets `publishedAt`. The author recorded for the post is the first Super Admin user; if none exists yet, the tool errors. Returns `{ ok: true, post }` with a blog card.
+
+`blog_post_publish` publishes the post named by `slug` when `publish` is true (setting `publishedAt` on first publish) and returns it to `DRAFT` when `publish` is false. When the post is already in the target state it returns `{ ok: true, already: true, post }`; otherwise `{ ok: true, post }`. An unknown slug is a tool error.
+
+## Webhooks and Cron
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/api/telegram/webhook` | Webhook secret, when configured | Telegram Approve and Decline button callbacks |
+| GET | `/api/cron/expire-reservations` | Cron secret | Expire reservations older than 72 hours |
+| GET, POST | `/api/auth/[...nextauth]` | NextAuth | Sign-in, callback and session handling |
+
+### Telegram webhook
+
+`POST /api/telegram/webhook` receives Telegram updates. When a webhook secret is configured in site settings, the request must carry it either as the `secret` query parameter or as the `X-Telegram-Bot-Api-Secret-Token` header; a mismatch returns `401 { "error": "Unauthorized" }`. When no secret is configured, no verification is performed. Invalid JSON returns `400`.
+
+Only callback queries with data of the form `approve:<listingId>` or `decline:<listingId>` do anything. Approve moves a listing that is still in `REVIEW` to `ACTIVE`, decline moves it to `REJECTED`; the seller is notified, the decision is audit logged, the Telegram message is edited to show the outcome, and an approved listing is also posted to the Telegram channel. The response is `{ ok: true, status }` with status `ACTIVE` or `REJECTED`. The special listing id `test`, sent by the settings test message, only edits the test message and returns `{ ok: true, test: true }` without touching any listing. Every other update, including unknown commands, an unknown listing, or a listing whose decision was already taken, is answered to Telegram in Bengali and returns `{ ok: true }` with no change.
+
+### Cron
+
+`GET /api/cron/expire-reservations` requires the header `Authorization: Bearer <cron secret>`. A missing secret configuration, or a header that does not match, returns `401 { "error": "Unauthorized" }`. It moves reservations that have passed 72 hours with no action to assumed sold and returns `{ ok: true, moved }` with the number of listings moved. It never reactivates a listing.
+
+### NextAuth handler
+
+`GET` and `POST /api/auth/[...nextauth]` are the NextAuth (Auth.js) handler. All sign-in flow paths live under `/api/auth/`, including the Google provider sign-in and callback and the session endpoint the client uses. Sign-in is Google only; there is no password or email link provider. The TOTP endpoints documented under User APIs sit alongside it at `/api/auth/totp/...` and are separate route handlers, not part of NextAuth.

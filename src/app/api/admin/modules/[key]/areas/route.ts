@@ -18,7 +18,7 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ key: string }> },
 ) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.modules" });
   if (!gate.ok) return gate.response;
   const { key } = await params;
   const flag = await db.moduleFlag.findUnique({ where: { key } });
@@ -45,7 +45,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ key: string }> },
 ) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.modules" });
   if (!gate.ok) return gate.response;
   const { key } = await params;
   const flag = await db.moduleFlag.findUnique({ where: { key } });

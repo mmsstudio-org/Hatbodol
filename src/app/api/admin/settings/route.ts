@@ -1,16 +1,23 @@
-// HatBodol — site settings API. Super Admin only, both routes.
-// GET /api/admin/settings — every BASIC + TECHNICAL setting. Secret
-//   values come back DECRYPTED (this route is Super Admin only), so
+// HatBodol — site settings API.
+// Access (fix batch 4): Super Admin, or a dynamic role granting
+// site_settings.basic / site_settings.technical. A plain Admin
+// never sees Site Settings. Each segment needs its own permission.
+// GET /api/admin/settings — the BASIC and/or TECHNICAL settings the
+//   caller may access, plus access flags. Secret values come back
+//   DECRYPTED (only to a caller with the technical permission), so
 //   the UI shows dots for a set value and reveals it with the eye
 //   button; an unset secret comes back "". If decryption fails
 //   (wrong ENCRYPTION_KEY) a set secret falls back to its masked
 //   form, so it never looks empty.
 // PATCH /api/admin/settings { segment, key, value } — writes one
-//   setting. Secrets are encrypted at rest; an empty secret value
-//   means "leave the stored value unchanged". Audit-logged.
+//   setting. Saving is a sensitive action: it needs the 15-minute
+//   TOTP window (403 needTwoFactor when expired; the client shows
+//   the code modal and retries). Entering the page needs no code.
+//   Secrets are encrypted at rest; an empty secret value means
+//   "leave the stored value unchanged". Audit-logged.
 
 import { decryptSecret, isEncrypted } from "@/lib/encryption";
-import { adminSession } from "@/lib/admin-guard";
+import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { settingLimit } from "@/lib/field-limits";
 import {
@@ -23,8 +30,14 @@ import {
 import { BASIC_KEYS, TECHNICAL_KEYS, isSecretKey, settingSegment } from "./keys";
 
 export async function GET() {
-  const gate = await adminSession(true);
+  const gate = await adminSession({
+    permission: ["site_settings.basic", "site_settings.technical"],
+  });
   if (!gate.ok) return gate.response;
+  const access = {
+    basic: gate.session.permissions.includes("site_settings.basic"),
+    technical: gate.session.permissions.includes("site_settings.technical"),
+  };
   const all = await getAllSettings();
   const shape = (keys: string[], segment: SettingSegment) =>
     keys.map((key) => {
@@ -53,13 +66,16 @@ export async function GET() {
       return { key, segment, isSecret: secret, value };
     });
   return Response.json({
-    basic: shape(BASIC_KEYS, "BASIC"),
-    technical: shape(TECHNICAL_KEYS, "TECHNICAL"),
+    basic: access.basic ? shape(BASIC_KEYS, "BASIC") : [],
+    technical: access.technical ? shape(TECHNICAL_KEYS, "TECHNICAL") : [],
+    access,
   });
 }
 
 export async function PATCH(request: Request) {
-  const gate = await adminSession(true);
+  const gate = await adminSession({
+    permission: ["site_settings.basic", "site_settings.technical"],
+  });
   if (!gate.ok) return gate.response;
   let body: { segment?: unknown; key?: unknown; value?: unknown };
   try {
@@ -74,6 +90,16 @@ export async function PATCH(request: Request) {
   if (!expected || segment !== expected) {
     return Response.json({ error: "unknown setting key" }, { status: 400 });
   }
+  const segmentPermission =
+    expected === "BASIC" ? "site_settings.basic" : "site_settings.technical";
+  if (!gate.session.permissions.includes(segmentPermission)) {
+    return Response.json({ error: "Forbidden" }, { status: 403 });
+  }
+  // Saving settings is a sensitive action: the 15-minute TOTP
+  // window must be open. The client shows the code modal on
+  // needTwoFactor and retries the same save.
+  const sensitive = await sensitiveGate(gate.session.user.id);
+  if (sensitive) return sensitive;
   const secret = isSecretKey(key);
   const value = body.value;
   // Server-side length check from the central limits map (the form

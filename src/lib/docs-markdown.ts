@@ -1,9 +1,10 @@
-// HatBodol — tiny safe Markdown renderer for the admin docs viewer.
-// Server-side only: docs/*.md are read from the repo at request time
-// and rendered to HTML. No new dependency: the renderer escapes all
-// raw HTML first, then converts a small subset (headings, lists,
-// code fences, bold / italic / inline code / http links). Anything
-// outside that subset stays plain escaped text.
+// HatBodol — tiny safe Markdown renderer for the admin API docs
+// viewer. Server-side only: docs/api.md is read from the repo at
+// request time and rendered to HTML. No new dependency: the
+// renderer escapes all raw HTML first, then converts a small
+// subset (headings, lists, tables, code fences, bold / italic /
+// inline code / http links). Anything outside that subset stays
+// plain escaped text.
 
 function escapeHtml(s: string): string {
   return s
@@ -37,6 +38,25 @@ const OL = "list-decimal pl-6 mb-3 grid gap-1 text-[15px] leading-relaxed";
 const LI = "leading-relaxed";
 const PRE =
   "bg-surface2 border border-line rounded-lg p-3 mb-3 overflow-x-auto text-[13px] leading-relaxed";
+const TABLE_WRAP = "overflow-x-auto mb-4 border border-line rounded-lg";
+const TABLE = "w-full text-[13.5px] leading-relaxed border-collapse";
+const TH =
+  "text-left font-semibold bg-surface2 px-3 py-2 border-b border-line whitespace-nowrap";
+const TD = "px-3 py-2 border-b border-line align-top";
+
+/** Split one markdown table row into trimmed cells. */
+function tableCells(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((c) => c.trim());
+}
+
+function isTableSeparator(line: string): boolean {
+  return /^\s*\|[\s:|-]+\|\s*$/.test(line) && line.includes("-");
+}
 
 /** Render Markdown text to a safe HTML string. */
 export function renderMarkdownSafe(md: string): string {
@@ -80,6 +100,36 @@ export function renderMarkdownSafe(md: string): string {
       flushPara();
       flushList();
       inFence = true;
+      continue;
+    }
+    if (
+      line.trim().startsWith("|") &&
+      i < lines.length &&
+      isTableSeparator(lines[i])
+    ) {
+      flushPara();
+      flushList();
+      const head = tableCells(line);
+      i += 1; // separator row
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        rows.push(tableCells(lines[i]));
+        i += 1;
+      }
+      const thead = head
+        .map((c) => `<th class="${TH}">${inlineMd(c)}</th>`)
+        .join("");
+      const tbody = rows
+        .map(
+          (r) =>
+            `<tr>${head
+              .map((_, ci) => `<td class="${TD}">${inlineMd(r[ci] ?? "")}</td>`)
+              .join("")}</tr>`,
+        )
+        .join("");
+      out.push(
+        `<div class="${TABLE_WRAP}"><table class="${TABLE}"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>`,
+      );
       continue;
     }
     const heading = /^(#{1,3})\s+(.*)$/.exec(line);

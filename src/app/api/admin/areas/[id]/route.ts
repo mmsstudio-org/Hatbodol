@@ -9,7 +9,7 @@
 // without a fresh TOTP check the API answers 403 needTwoFactor.
 // All logic lives in src/lib/location-admin.ts, shared with MCP.
 
-import { auth, currentRole } from "@/auth";
+import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { deleteLocation, updateLocation } from "@/lib/location-admin";
 import { requireTotpWindow } from "@/lib/totp";
@@ -18,11 +18,8 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const role = await currentRole();
-  if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const session = await auth();
+  const gate = await adminSession({ permission: "admin.areas" });
+  if (!gate.ok) return gate.response;
   const { id } = await params;
   let body: { isEnabled?: unknown; nameBn?: unknown; nameEn?: unknown };
   try {
@@ -38,7 +35,7 @@ export async function PATCH(
         nameBn: typeof body.nameBn === "string" ? body.nameBn : undefined,
         nameEn: typeof body.nameEn === "string" ? body.nameEn : undefined,
       },
-      { type: "user", userId: session?.user?.id ?? null },
+      { type: "user", userId: gate.session.user.id },
     );
     return Response.json({ ok: true, ...updated });
   } catch (e) {
@@ -56,21 +53,18 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const role = await currentRole();
-  if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const session = await auth();
+  const gate = await adminSession({ permission: "admin.areas" });
+  if (!gate.ok) return gate.response;
   const { id } = await params;
-  if (role !== "SUPER_ADMIN") {
+  if (!gate.session.isSuperAdmin) {
     await db.auditLog
       .create({
         data: {
-          actorId: session?.user?.id ?? null,
+          actorId: gate.session.user.id,
           action: "area.delete.denied",
           entityType: "AddressNode",
           entityId: id,
-          details: { role },
+          details: { role: gate.session.role },
         },
       })
       .catch(() => undefined);
@@ -79,7 +73,7 @@ export async function DELETE(
       { status: 403 },
     );
   }
-  const totp = await requireTotpWindow(session?.user?.id ?? "");
+  const totp = await requireTotpWindow(gate.session.user.id);
   if (!totp.ok) {
     return Response.json(
       { error: "TOTP verification required", needTwoFactor: true },
@@ -92,7 +86,7 @@ export async function DELETE(
     const result = await deleteLocation(
       id,
       force,
-      { type: "user", userId: session?.user?.id ?? null },
+      { type: "user", userId: gate.session.user.id },
     );
     return Response.json({ ok: true, ...result });
   } catch (e) {

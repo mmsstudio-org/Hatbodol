@@ -47,9 +47,10 @@ export default function LoginClient() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Already signed in users are routed by TOTP state, then onboarding.
-  // Admins without TOTP go straight to setup, admins with TOTP but
-  // an expired 15-minute window go to the challenge; everyone else
-  // goes to onboarding. A failed status check never blocks login.
+  // Admins without TOTP go straight to setup (mandatory); everyone
+  // else goes to onboarding. No code is asked at login any more:
+  // the 15-minute window gates sensitive actions only. A failed
+  // status check never blocks login.
   useEffect(() => {
     if (status !== "authenticated") return;
     let cancelled = false;
@@ -59,15 +60,12 @@ export default function LoginClient() {
         return res.json() as Promise<{
           isAdmin?: boolean;
           needsSetup?: boolean;
-          needsChallenge?: boolean;
         }>;
       })
       .then((d) => {
         if (cancelled) return;
         if (d.needsSetup) {
           router.push("/totp-setup?next=%2Fonboarding");
-        } else if (d.isAdmin && d.needsChallenge) {
-          router.push("/totp-challenge?next=%2Fonboarding");
         } else {
           router.push("/onboarding");
         }

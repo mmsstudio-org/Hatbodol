@@ -17,7 +17,7 @@ const STATUSES = [
 ] as const;
 
 export async function GET(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.listings" });
   if (!gate.ok) return gate.response;
   const { searchParams } = new URL(request.url);
   const { page, perPage } = pageParams(request, 10);

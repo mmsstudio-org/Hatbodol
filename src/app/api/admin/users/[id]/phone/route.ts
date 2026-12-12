@@ -4,7 +4,7 @@
 // DELETE /api/admin/users/[id]/phone — unbind the phone ("Remove phone
 //   number"), e.g. after a phone_misuse report. 404 when no phone.
 
-import { currentRole, currentUser } from "@/auth";
+import { adminSession } from "@/lib/admin-guard";
 import { markPhoneVerified, removeUserPhone } from "@/lib/phone";
 import { requireTotpWindow } from "@/lib/totp";
 
@@ -12,14 +12,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const role = await currentRole();
-  if (role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
-  const admin = await currentUser();
-  if (!admin?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
+  const admin = gate.session.user;
   const { id } = await params;
   let body: { verified?: unknown };
   try {
@@ -48,14 +43,9 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const role = await currentRole();
-  if (role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
-  const admin = await currentUser();
-  if (!admin?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
+  const admin = gate.session.user;
   const totp = await requireTotpWindow(admin.id);
   if (!totp.ok) {
     return Response.json(

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import { ACCOUNT } from "./nav-config";
 import { MenuItem, useHoverMenu } from "./HoverMenu";
+import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 export default function ProfileMenu() {
   const x = useT2();
@@ -40,7 +41,7 @@ export default function ProfileMenu() {
   const photo = user?.image ?? null;
   const verifLevel =
     user?.verificationLevel === "L2" ? 2 : user?.verificationLevel === "L1" ? 1 : 0;
-  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+  const isAdmin = useAdminAccess();
   const accountLinks = ACCOUNT.filter(
     (l) => l.href !== "/admin" || isAdmin,
   );

@@ -4,7 +4,7 @@
 //   to S3-compatible storage under site/<key>-<uuid>.<ext>; the old
 //   stored object is deleted first, then the setting is updated.
 
-import { adminSession } from "@/lib/admin-guard";
+import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { setSettingValue } from "@/lib/site-settings";
 import {
@@ -17,8 +17,10 @@ import {
 const ASSET_KEYS = ["logo_url", "favicon_url"] as const;
 
 export async function POST(request: Request) {
-  const gate = await adminSession(true);
+  const gate = await adminSession({ permission: "site_settings.basic" });
   if (!gate.ok) return gate.response;
+  const sensitive = await sensitiveGate(gate.session.user.id);
+  if (sensitive) return sensitive;
   if (!(await isStorageConfigured())) {
     return Response.json(
       {

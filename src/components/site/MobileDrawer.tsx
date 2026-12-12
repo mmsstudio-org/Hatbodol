@@ -23,6 +23,7 @@ import { ACCOUNT, MODULES, NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 import BrandLogo from "./BrandLogo";
+import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 export default function MobileDrawer({
   open,
@@ -39,6 +40,7 @@ export default function MobileDrawer({
   // Same module gating as the desktop nav dropdown: module entries
   // appear only when their flag is ON, so the drawer never leaks an
   // OFF module.
+  const isAdmin = useAdminAccess();
   const modules = useModules();
   const visibleModules = MODULES.filter(
     (m) => !m.module || isModuleOn(modules, m.module),
@@ -61,7 +63,6 @@ export default function MobileDrawer({
   const photo = user?.image ?? null;
   const verifLevel =
     user?.verificationLevel === "L2" ? 2 : user?.verificationLevel === "L1" ? 1 : 0;
-  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
   const accountLinks = ACCOUNT.filter((l) => l.href !== "/admin" || isAdmin);
 
   const goSearch = () => {

@@ -9,7 +9,7 @@
 //   Super Admin only. Deletes entries older than N days, then writes
 //   one audit.clean entry so the cleanup itself stays on record.
 
-import { currentRole, currentUser } from "@/auth";
+import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { requireTotpWindow } from "@/lib/totp";
 
@@ -30,10 +30,8 @@ const KNOWN_KINDS = [
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function GET(request: Request) {
-  const role = await currentRole();
-  if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const gate = await adminSession({ permission: "admin.audit" });
+  if (!gate.ok) return gate.response;
   const { searchParams } = new URL(request.url);
   const kind = (searchParams.get("kind") ?? "all").trim();
   const range = (searchParams.get("range") ?? "all").trim();
@@ -102,12 +100,9 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const role = await currentRole();
-  if (role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
-  const user = await currentUser();
-  const totp = await requireTotpWindow(user?.id ?? "");
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
+  const totp = await requireTotpWindow(gate.session.user.id);
   if (!totp.ok) {
     return Response.json(
       { error: "TOTP verification required", needTwoFactor: true },
@@ -128,7 +123,7 @@ export async function DELETE(request: Request) {
   });
   await db.auditLog.create({
     data: {
-      actorId: user?.id ?? null,
+      actorId: gate.session.user.id,
       action: "audit.clean",
       entityType: "AuditLog",
       entityId: null,

@@ -1,49 +1,87 @@
 // HatBodol — shared guard for admin route handlers.
-// Returns the signed-in admin user, or a Response to return early
-// (401 unauthenticated, 403 forbidden). Super Admin only when
-// superOnly is true. Every admin route uses this so the role rule
-// lives in one place.
+// Returns the signed-in panel user, or a Response to return early
+// (401 unauthenticated, 403 forbidden). Every admin route uses this
+// so the access rule lives in one place.
+//
+// Access (fix batch 4): the panel opens for ADMIN / SUPER_ADMIN and
+// for a plain user whose dynamic role grants a permission. Routes
+// pass the permission their section needs; Documentation and Site
+// Settings therefore stay Super Admin only until a role grants
+// them. superOnly routes (MCP Keys, role management, phone unbind)
+// can never be granted by a dynamic role.
+//
+// TOTP: setup is mandatory for everyone who can open the panel —
+// until it is done, admin APIs answer 403 needTwoFactor +
+// totpSetupRequired and the shell sends the user to setup. The
+// 15-minute window is NOT checked here: entering the panel needs
+// no code (13 Dec 2026). The window gates sensitive actions only
+// (settings save, deletes, MCP key reveal, role changes) through
+// sensitiveGate() below / requireTotpWindow in src/lib/totp.ts.
 
 import { currentRole, currentUser } from "@/auth";
-import { getTotpUser } from "@/lib/totp";
+import type { AppRole, PermissionKey } from "@/lib/permissions";
+import { getAdminAccess } from "@/lib/roles";
+import { getTotpUser, requireTotpWindow } from "@/lib/totp";
 
 export type AdminSession = {
   user: { id: string };
-  role: "ADMIN" | "SUPER_ADMIN";
+  role: AppRole;
+  /** Effective permission keys (primary role + dynamic grants). */
+  permissions: string[];
+  isSuperAdmin: boolean;
 };
 
+export interface AdminGuardOptions {
+  /** Super Admin only; never grantable by a dynamic role. */
+  superOnly?: boolean;
+  /** Section permission(s); any one of them opens the route. */
+  permission?: PermissionKey | PermissionKey[];
+  /** Skip the mandatory-TOTP-setup gate (rare; setup routes). */
+  skipTotp?: boolean;
+}
+
 export async function adminSession(
-  superOnly = false,
-  opts?: { skipTotp?: boolean },
-): Promise<{ ok: true; session: AdminSession } | { ok: false; response: Response }> {
+  arg?: boolean | AdminGuardOptions,
+): Promise<
+  { ok: true; session: AdminSession } | { ok: false; response: Response }
+> {
+  const opts: AdminGuardOptions =
+    typeof arg === "boolean" ? { superOnly: arg } : (arg ?? {});
+  const user = await currentUser();
   const role = await currentRole();
-  if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
+  if (!user?.id || !role) {
     return {
       ok: false,
       response: Response.json({ error: "Unauthorized" }, { status: 401 }),
     };
   }
-  if (superOnly && role !== "SUPER_ADMIN") {
+  const access = await getAdminAccess(user.id, role);
+  if (opts.superOnly && !access.isSuperAdmin) {
     return {
       ok: false,
       response: Response.json({ error: "Super Admin only" }, { status: 403 }),
     };
   }
-  const user = await currentUser();
-  if (!user?.id) {
+  if (opts.permission) {
+    const wanted = Array.isArray(opts.permission)
+      ? opts.permission
+      : [opts.permission];
+    if (!wanted.some((p) => access.permissions.includes(p))) {
+      return {
+        ok: false,
+        response: Response.json({ error: "Forbidden" }, { status: 403 }),
+      };
+    }
+  } else if (!opts.superOnly && !access.canPanel) {
     return {
       ok: false,
-      response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
     };
   }
-  // TOTP (Batch 2 Step 2): an admin cannot use ANY admin API until
-  // TOTP is set up. The client reads needTwoFactor and sends the
-  // admin to the setup screen. The 15-minute window is NOT checked
-  // here: it gates sensitive actions only (Step 3), and the per-login
-  // code entry is enforced by the login / onboarding / AdminShell
-  // routing. Checking the window on every admin read would bounce
-  // admins every 15 minutes before Step 3's retry modal exists.
-  if (!opts?.skipTotp) {
+  // Mandatory TOTP setup for everyone who can open the panel. The
+  // client reads totpSetupRequired and sends the user to the setup
+  // screen; no admin API works before that.
+  if (!opts.skipTotp) {
     const totpUser = await getTotpUser(user.id);
     if (!totpUser?.totpEnabled) {
       return {
@@ -59,7 +97,31 @@ export async function adminSession(
       };
     }
   }
-  return { ok: true, session: { user: { id: user.id }, role } };
+  return {
+    ok: true,
+    session: {
+      user: { id: user.id },
+      role,
+      permissions: access.permissions,
+      isSuperAdmin: access.isSuperAdmin,
+    },
+  };
+}
+
+/** Sensitive-action gate: null when the 15-minute TOTP window is
+ *  open, otherwise a 403 needTwoFactor response. The client shows
+ *  the TOTP modal and retries the same request after a correct
+ *  code. Used by settings save, deletes, MCP key reveal and role
+ *  changes — never for panel entry or general admin work. */
+export async function sensitiveGate(
+  userId: string,
+): Promise<Response | null> {
+  const totp = await requireTotpWindow(userId);
+  if (totp.ok) return null;
+  return Response.json(
+    { error: "TOTP verification required", needTwoFactor: true },
+    { status: 403 },
+  );
 }
 
 /** Parse ?page=&perPage= the same way on every admin list route. */

@@ -39,8 +39,7 @@ export default function OnboardingClient() {
   const [checking, setChecking] = useState(true);
 
   // Signed-out users belong on /login. Signed-in users are routed
-  // by TOTP state first: admins without TOTP go to setup, admins
-  // with TOTP but an expired window go to the challenge, required
+  // by TOTP state first: admins without TOTP go to setup, required
   // users go to setup, and optional users get the setup prompt once
   // (Skip sends them back here with ?skippedTotp=1 so the prompt
   // does not loop). Only then do finished users go to /listings.
@@ -61,7 +60,6 @@ export default function OnboardingClient() {
           .catch(() => null) as Promise<{
           isAdmin?: boolean;
           needsSetup?: boolean;
-          needsChallenge?: boolean;
           usersEnabled?: boolean;
           totpEnabled?: boolean;
         } | null>,
@@ -75,10 +73,6 @@ export default function OnboardingClient() {
           if (cancelled) return;
           if (totp?.needsSetup) {
             router.push("/totp-setup?next=%2Fonboarding");
-            return;
-          }
-          if (totp?.isAdmin && totp?.needsChallenge) {
-            router.push("/totp-challenge?next=%2Fonboarding");
             return;
           }
           if (

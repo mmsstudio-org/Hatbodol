@@ -10,7 +10,7 @@ export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.reports" });
   if (!gate.ok) return gate.response;
   const { id } = await params;
   const report = await db.report.findUnique({

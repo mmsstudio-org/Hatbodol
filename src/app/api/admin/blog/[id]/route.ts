@@ -49,7 +49,7 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.blog" });
   if (!gate.ok) return gate.response;
   const { id } = await params;
   const post = await load(id);
@@ -61,7 +61,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.blog" });
   if (!gate.ok) return gate.response;
   const { id } = await params;
   const post = await load(id);
@@ -184,7 +184,7 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.blog" });
   if (!gate.ok) return gate.response;
   const totp = await requireTotpWindow(gate.session.user.id);
   if (!totp.ok) {

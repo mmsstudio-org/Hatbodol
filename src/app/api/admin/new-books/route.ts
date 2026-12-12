@@ -41,7 +41,7 @@ function toApi(b: {
 }
 
 export async function GET() {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.new_books" });
   if (!gate.ok) return gate.response;
   const items = await db.newBook.findMany({
     include: { section: true },
@@ -53,7 +53,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.new_books" });
   if (!gate.ok) return gate.response;
   let body: Record<string, unknown>;
   try {

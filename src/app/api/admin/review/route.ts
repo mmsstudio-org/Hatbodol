@@ -63,7 +63,7 @@ function toQueueItem(row: {
 }
 
 export async function GET(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.review" });
   if (!gate.ok) return gate.response;
   const { page, perPage } = pageParams(request, 10);
   const where = { status: "REVIEW" as never };
@@ -94,7 +94,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.review" });
   if (!gate.ok) return gate.response;
   let body: { ids?: unknown; action?: unknown };
   try {

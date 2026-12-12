@@ -5,19 +5,13 @@
 // plain key ONCE; its SHA-256 hash (for auth) and its encrypted
 // cipher (for later reveal) are stored.
 
-import { auth, currentRole } from "@/auth";
+import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { generateMcpKey } from "@/lib/mcp-keys";
 
-function isSuperAdmin(role: string | null | undefined) {
-  return role === "SUPER_ADMIN";
-}
-
 export async function GET() {
-  const role = await currentRole();
-  if (!isSuperAdmin(role)) {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
   const keys = await db.mcpApiKey.findMany({
     orderBy: { createdAt: "desc" },
     include: { createdBy: { select: { name: true, firstName: true } } },
@@ -41,11 +35,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const role = await currentRole();
-  if (!isSuperAdmin(role)) {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
-  const session = await auth();
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
   let body: { name?: string };
   try {
     body = await request.json();
@@ -63,12 +54,12 @@ export async function POST(request: Request) {
       keyHash: hash,
       keyCipher: cipher,
       keyPrefix: prefix,
-      createdById: session?.user?.id ?? null,
+      createdById: gate.session.user.id,
     },
   });
   await db.auditLog.create({
     data: {
-      actorId: session?.user?.id ?? null,
+      actorId: gate.session.user.id,
       action: "mcp_key.create",
       entityType: "McpApiKey",
       entityId: (created as { id: string }).id,

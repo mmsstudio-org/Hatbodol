@@ -13,13 +13,13 @@ import MobileDrawer from "./MobileDrawer";
 import SiteFooter from "./SiteFooter";
 import BrandLogo from "./BrandLogo";
 import TotpAccountGate from "@/components/auth/TotpAccountGate";
+import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   const x = useT2();
   const [drawer, setDrawer] = useState(false);
   const { data: session } = useSession();
-  const role = (session?.user as { role?: string } | undefined)?.role;
-  const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
+  const isAdmin = useAdminAccess();
 
   return (
     <div className="min-h-screen flex flex-col">

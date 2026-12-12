@@ -4,23 +4,16 @@
 // the key stops working immediately).
 // Super Admin only.
 
-import { auth, currentRole } from "@/auth";
+import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { requireTotpWindow } from "@/lib/totp";
-
-function isSuperAdmin(role: string | null | undefined) {
-  return role === "SUPER_ADMIN";
-}
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const role = await currentRole();
-  if (!isSuperAdmin(role)) {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
-  const session = await auth();
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
   const { id } = await params;
   let body: { isEnabled?: unknown };
   try {
@@ -37,7 +30,7 @@ export async function PATCH(
   });
   await db.auditLog.create({
     data: {
-      actorId: session?.user?.id ?? null,
+      actorId: gate.session.user.id,
       action: body.isEnabled ? "mcp_key.enable" : "mcp_key.disable",
       entityType: "McpApiKey",
       entityId: id,
@@ -51,12 +44,9 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const role = await currentRole();
-  if (!isSuperAdmin(role)) {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
-  const session = await auth();
-  const totp = await requireTotpWindow(session?.user?.id ?? "");
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
+  const totp = await requireTotpWindow(gate.session.user.id);
   if (!totp.ok) {
     return Response.json(
       { error: "TOTP verification required", needTwoFactor: true },
@@ -71,7 +61,7 @@ export async function DELETE(
   await db.mcpApiKey.delete({ where: { id } });
   await db.auditLog.create({
     data: {
-      actorId: session?.user?.id ?? null,
+      actorId: gate.session.user.id,
       action: "mcp_key.delete",
       entityType: "McpApiKey",
       entityId: id,

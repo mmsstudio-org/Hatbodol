@@ -8,7 +8,7 @@ import { searchUsers, type UserFilter } from "@/lib/users";
 const FILTERS: UserFilter[] = ["all", "l0", "l1", "l2", "suspended", "admin"];
 
 export async function GET(request: Request) {
-  const gate = await adminSession();
+  const gate = await adminSession({ permission: "admin.users" });
   if (!gate.ok) return gate.response;
   const { searchParams } = new URL(request.url);
   const { page, perPage } = pageParams(request, 10);

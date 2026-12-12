@@ -7,25 +7,18 @@
 // can never be revealed: the API answers 400 revealUnsupported and
 // the UI tells the user to rotate (delete + create a new key).
 
-import { auth, currentRole } from "@/auth";
+import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { decryptMcpKey } from "@/lib/mcp-keys";
 import { requireTotpWindow } from "@/lib/totp";
-
-function isSuperAdmin(role: string | null | undefined) {
-  return role === "SUPER_ADMIN";
-}
 
 export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const role = await currentRole();
-  if (!isSuperAdmin(role)) {
-    return Response.json({ error: "Super Admin only" }, { status: 403 });
-  }
-  const session = await auth();
-  const totp = await requireTotpWindow(session?.user?.id ?? "");
+  const gate = await adminSession(true);
+  if (!gate.ok) return gate.response;
+  const totp = await requireTotpWindow(gate.session.user.id);
   if (!totp.ok) {
     return Response.json(
       { error: "TOTP verification required", needTwoFactor: true },
@@ -52,7 +45,7 @@ export async function POST(
   }
   await db.auditLog.create({
     data: {
-      actorId: session?.user?.id ?? null,
+      actorId: gate.session.user.id,
       action: "mcp_key.reveal",
       entityType: "McpApiKey",
       entityId: id,

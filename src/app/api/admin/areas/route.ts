@@ -6,17 +6,15 @@
 // OFF hides its whole subtree in public pickers, but the rows stay
 // visible here so an admin can turn them back on.
 
-import { auth, currentRole } from "@/auth";
+import { adminSession } from "@/lib/admin-guard";
 import { listAddressNodes } from "@/lib/addresses";
 import { createLocation } from "@/lib/location-admin";
 
 const PER_PAGE = 20;
 
 export async function GET(request: Request) {
-  const role = await currentRole();
-  if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const gate = await adminSession({ permission: "admin.areas" });
+  if (!gate.ok) return gate.response;
   const { searchParams } = new URL(request.url);
   const parentId = searchParams.get("parentId");
   const q = (searchParams.get("q") ?? "").trim().toLowerCase();
@@ -91,11 +89,8 @@ export async function GET(request: Request) {
 // comes Area, created here (or through the MCP tools), never seeded.
 // Validation, slug and A-Z renumbering live in src/lib/location-admin.ts.
 export async function POST(request: Request) {
-  const role = await currentRole();
-  if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const session = await auth();
+  const gate = await adminSession({ permission: "admin.areas" });
+  if (!gate.ok) return gate.response;
   let body: {
     parentId?: string | null;
     level?: string;
@@ -117,7 +112,7 @@ export async function POST(request: Request) {
         nameEn: body.nameEn ?? "",
         slug: body.slug,
       },
-      { type: "user", userId: session?.user?.id ?? null },
+      { type: "user", userId: gate.session.user.id },
     );
     return Response.json({ ok: true, id: created.id, slug: created.slug }, { status: 201 });
   } catch (e) {

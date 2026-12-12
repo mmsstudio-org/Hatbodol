@@ -65,11 +65,10 @@ export default function TotpSetupClient() {
       .then((d) => {
         if (cancelled) return;
         setIsAdmin(Boolean(d.isAdmin));
-        // Already set up: the challenge screen is the right place.
+        // Already set up: nothing to do here. No code is asked on
+        // entry any more; sensitive actions ask when needed.
         if (d.totpEnabled) {
-          router.push(
-            `/totp-challenge?next=${encodeURIComponent(next)}`,
-          );
+          router.push(next);
           return;
         }
         // TOTP is not offered to plain users at all right now.
