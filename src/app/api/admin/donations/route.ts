@@ -2,8 +2,7 @@
 // GET /api/admin/donations?q=&page= — Admin / Super Admin. The
 // verification flow is gone: no status filter, no monthly verified
 // total, no monthly cost. Just the donor records, newest first,
-// with search (name / number / TrxID, for old rows that still have
-// them) and pagination. The response carries the TrxID and the
+// with search (name / TrxID) and pagination. The response carries the TrxID and the
 // donor's account email (via the donor relation) so the admin panel
 // can show who each record belongs to; email never leaves the
 // admin API.
@@ -21,7 +20,6 @@ export async function GET(request: Request) {
   if (q) {
     where.OR = [
       { senderName: { contains: q, mode: "insensitive" } },
-      { senderNumber: { contains: q, mode: "insensitive" } },
       { trxId: { contains: q, mode: "insensitive" } },
     ];
   }
@@ -42,9 +40,7 @@ export async function GET(request: Request) {
       items as {
         id: string;
         senderName: string | null;
-        senderNumber: string | null;
-        trxId: string | null;
-        amount: number | null;
+        trxId: string;
         status: string;
         createdAt: Date;
         donor: { firstName: string | null; name: string | null; email: string | null } | null;
@@ -52,9 +48,7 @@ export async function GET(request: Request) {
     ).map((d) => ({
       id: d.id,
       senderName: d.senderName,
-      senderNumber: d.senderNumber,
       trxId: d.trxId,
-      amount: d.amount,
       status: d.status,
       createdAt: d.createdAt.toISOString(),
       donorName: d.donor?.firstName || d.donor?.name || d.donor?.email || null,

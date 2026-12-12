@@ -195,8 +195,7 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   // Donation payment instructions (Batch 2 Step 8): the exact text
   // the admin writes here is what the support page shows, so donors
   // can pay and leave. Stored as Tiptap JSON (rich text) since the
-  // donations rework; a legacy plain-text value still renders as a
-  // plain paragraph. Empty means the support page shows only the
+  // donations rework. Empty means the support page shows only the
   // payment numbers, or a "not set yet" note when nothing is set.
   donation_payment_bn: "",
   donation_payment_en: "",
@@ -210,9 +209,7 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // Donations (manual, no verification — Batch 2 Step 8). The
   // payment methods are a dynamic list [{ label, number, name? }]
   // stored as one JSON setting; the support page shows only entries
-  // with a number. The old fixed bkash_number / nagad_number keys
-  // are gone: existing values migrate into the list once (see
-  // src/lib/donation-methods.ts) and are then cleared.
+  // with a number (see src/lib/donation-methods.ts).
   donation_payment_methods: JSON.stringify([
     { label: "bKash", number: "" },
     { label: "Nagad", number: "" },
@@ -244,15 +241,13 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // Storage — a dynamic list of S3-compatible providers (fix
   // batch 5), stored as one JSON setting (storage_providers) and
   // edited through its own API, not the generic settings PATCH, so
-  // it is deliberately NOT in these defaults. The old single
-  // storage_* keys migrate into the list once and are then cleared
-  // (see src/lib/storage-providers.ts).
+  // it is deliberately NOT in these defaults (see
+  // src/lib/storage-providers.ts).
   // Upload limits: the frontend shrinks images to these before
   // upload and the backend cross-checks / re-optimises to the same
   // numbers, converting to WebP. One max dimension (px) caps the
-  // longer side; max size is in KB. The old upload_max_width /
-  // upload_max_height / upload_max_bytes keys migrate once into
-  // these and are then cleared (see src/lib/storage-providers.ts).
+  // longer side; max size is in KB (see
+  // src/lib/storage-providers.ts).
   upload_max_dimension: 1000,
   upload_max_size_kb: 200,
   upload_max_photos: 4,

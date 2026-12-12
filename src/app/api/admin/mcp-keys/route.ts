@@ -1,6 +1,5 @@
 // HatBodol — MCP key management API. Super Admin only.
 // GET /api/admin/mcp-keys — list keys (never the plain key;
-// hasCipher tells the UI whether the key can be re-viewed).
 // POST /api/admin/mcp-keys { name } — create a key, returns the
 // plain key ONCE; its SHA-256 hash (for auth) and its encrypted
 // cipher (for later reveal) are stored.
@@ -21,7 +20,6 @@ export async function GET() {
       id: k.id,
       name: k.name,
       keyPrefix: k.keyPrefix,
-      hasCipher: Boolean(k.keyCipher),
       isEnabled: k.isEnabled,
       lastUsedAt: k.lastUsedAt,
       createdAt: k.createdAt,

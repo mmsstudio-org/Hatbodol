@@ -27,7 +27,6 @@ export async function GET(request: Request) {
     proposalsRange,
     salesRange,
     donationsMonth,
-    donationsMonthSum,
     recent,
     salesRows,
     areaRows,
@@ -43,10 +42,6 @@ export async function GET(request: Request) {
     }),
     db.donation.count({
       where: { status: "VERIFIED", createdAt: { gte: monthStart } },
-    }),
-    db.donation.aggregate({
-      where: { status: "VERIFIED", createdAt: { gte: monthStart } },
-      _sum: { amount: true },
     }),
     db.auditLog.findMany({
       orderBy: { createdAt: "desc" },
@@ -115,7 +110,6 @@ export async function GET(request: Request) {
       proposalsRange,
       salesRange,
       donationsMonth,
-      donationsMonthAmount: donationsMonthSum._sum.amount ?? 0,
     },
     salesByDay,
     topAreas,

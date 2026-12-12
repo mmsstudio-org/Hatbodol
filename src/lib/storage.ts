@@ -221,8 +221,8 @@ async function deleteRaw(p: StorageProvider, key: string): Promise<void> {
 
 /** Delete an object from the provider it was stored on.
  *  Resolution: explicit providerId, then the StoredFile row for
- *  the key, then — only for legacy files with no record at all —
- *  the active provider. When the recorded provider is in trash or
+ *  the key. With no record the object is left alone. When the
+ *  recorded provider is in trash or
  *  already purged, the object is NOT deleted (a trashed provider's
  *  files stay undeletable until it is restored) and the StoredFile
  *  row is kept, so restoring makes the file deletable again and
@@ -240,18 +240,12 @@ export async function deleteObject(
       .catch(() => null);
     recordedId = row?.providerId ?? null;
   }
-  if (recordedId) {
-    const all = await getAllStorageProviders();
-    const provider = all.find((p) => p.id === recordedId) ?? null;
-    if (!provider || provider.deletedAt) return; // trash/purged: keep file + row
-    if (!isProviderConfigured(provider)) return; // unconfigured: keep row for later
-    await deleteRaw(provider, key);
-  } else {
-    const active = await getActiveStorageProvider();
-    if (active && isProviderConfigured(active)) {
-      await deleteRaw(active, key);
-    }
-  }
+  if (!recordedId) return; // no record: never guess a bucket
+  const all = await getAllStorageProviders();
+  const provider = all.find((p) => p.id === recordedId) ?? null;
+  if (!provider || provider.deletedAt) return; // trash/purged: keep file + row
+  if (!isProviderConfigured(provider)) return; // unconfigured: keep row for later
+  await deleteRaw(provider, key);
   await db.storedFile
     .deleteMany({ where: { key } })
     .catch(() => undefined);

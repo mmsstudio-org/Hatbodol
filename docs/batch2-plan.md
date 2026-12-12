@@ -76,8 +76,7 @@ Nothing here is built yet. Work starts only after the user approves.
 
 - Schema: `McpApiKey.keyCipher` (plain key encrypted with
   ENCRYPTION_KEY) next to the existing hash. Auth still uses the
-  hash; reveal uses the cipher. Keys created before this change have
-  no cipher and cannot be revealed (UI says so, rotate to reveal).
+  hash; reveal uses the cipher.
 - API: `POST /api/admin/mcp-keys/[id]/reveal` — Super Admin only,
   requires the 2FA window from Step 2, audit-logged. UI gets a
   Reveal button per key plus copy.

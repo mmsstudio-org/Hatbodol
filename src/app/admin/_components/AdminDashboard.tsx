@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
-import { useT2, useLang, num } from "@/lib/i18n";
+import { useT2, useLang } from "@/lib/i18n";
 import {
   BarChart,
   BarLabels,
@@ -31,7 +31,6 @@ interface DashboardData {
     proposalsRange: number;
     salesRange: number;
     donationsMonth: number;
-    donationsMonthAmount: number;
   };
   salesByDay: { label: string; count: number }[];
   topAreas: { areaId: string; nameBn: string; nameEn: string; count: number }[];
@@ -119,7 +118,6 @@ export default function AdminDashboard() {
             <KPI
               label={x("অনুদান (মাস)", "Donations (month)")}
               v={t?.donationsMonth ?? 0}
-              d={`৳${lang === "bn" ? num(t?.donationsMonthAmount ?? 0, "bn") : t?.donationsMonthAmount ?? 0}`}
               icon="HandCoins"
             />
           </div>

@@ -212,28 +212,19 @@ const NUMBER_RANGES: Record<string, [number, number]> = {
   upload_quality: [1, 100],
 };
 
-/** A stored donation-instruction value as a Tiptap document for the
- *  editor. Stored values are Tiptap JSON; a legacy plain-text value
- *  becomes one paragraph so nothing the admin wrote before is lost. */
+/** A stored donation-instruction value as a Tiptap document for
+ *  the editor. Stored values are Tiptap JSON; anything else opens
+ *  as an empty document. */
 function richTextFromStored(value: string): Record<string, unknown> {
-  if (!value) {
-    return { type: "doc", content: [{ type: "paragraph" }] };
-  }
+  const empty = { type: "doc", content: [{ type: "paragraph" }] };
+  if (!value) return empty;
   try {
     const parsed: unknown = JSON.parse(value);
     if (isValidTiptapDoc(parsed)) return parsed;
   } catch {
-    // Not JSON: fall through to the plain-text paragraph below.
+    // Not JSON: open empty.
   }
-  return {
-    type: "doc",
-    content: [
-      {
-        type: "paragraph",
-        content: [{ type: "text", text: value }],
-      },
-    ],
-  };
+  return empty;
 }
 const COLOR_KEYS = new Set(["colour_accent", "colour_bg"]);
 

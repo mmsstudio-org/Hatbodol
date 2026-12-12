@@ -3,8 +3,6 @@
 // is shown once at creation; its SHA-256 hash is used for auth and
 // the plain key is also stored encrypted (ENCRYPTION_KEY) so a Super
 // Admin can re-view it later via the reveal endpoint (Step 5).
-// Keys created before the cipher field existed have no cipher and
-// can never be revealed; they must be rotated (delete + create).
 // Clients send the key either in the URL
 // (/api/mcp?key=hb_mcp_...) or in the Authorization header
 // (Bearer hb_mcp_...).
@@ -21,9 +19,8 @@ export function generateMcpKey(): { plain: string; hash: string; cipher: string;
 }
 
 /** Decrypt a stored key cipher back to the plain key (reveal only).
- *  Returns null when the cipher is missing or cannot be decrypted. */
-export function decryptMcpKey(cipher: string | null | undefined): string | null {
-  if (!cipher) return null;
+ *  Returns null when the cipher cannot be decrypted. */
+export function decryptMcpKey(cipher: string): string | null {
   try {
     return decryptSecret(cipher);
   } catch {

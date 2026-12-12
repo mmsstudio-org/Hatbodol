@@ -3,9 +3,8 @@
 // newest first, capped at the latest 50 records. The shareName flag
 // is applied HERE, in the public response only: a donor who chose
 // not to share their name shows as null (the page renders
-// "নাম প্রকাশে অনিচ্ছুক"). Amount shows ONLY when the record has
-// one (legacy rows from before the TrxID flow); new records never
-// carry an amount. No phone numbers, no TrxIDs, no emails, nothing
+// "নাম প্রকাশে অনিচ্ছুক"). No amounts, no phone numbers, no
+// TrxIDs, no emails, nothing
 // private ever leaves this endpoint. The admin donations API reads
 // DB rows directly and keeps the real name + TrxID + donor email.
 // POST /api/donations { trxId, shareName } — records a
@@ -54,7 +53,6 @@ export async function GET(request: Request) {
       rows as {
         id: string;
         senderName: string | null;
-        amount: number | null;
         shareName: boolean;
         createdAt: Date;
         donor: { firstName: string | null; name: string | null } | null;
@@ -64,7 +62,6 @@ export async function GET(request: Request) {
       name: d.shareName
         ? d.senderName || d.donor?.firstName || d.donor?.name || null
         : null,
-      amount: d.amount ?? null,
       createdAt: d.createdAt.toISOString(),
     })),
     page,
@@ -115,17 +112,11 @@ export async function POST(request: Request) {
   }
   try {
     const created = await db.donation.create({
-      // shareName / shareAmount are in prisma/schema.prisma; the
-      // generated client in this VM predates them, so the data
-      // object is cast the same way other libs cast new fields.
       data: {
         donorId,
         senderName,
-        senderNumber: null,
         trxId,
-        amount: null,
         shareName,
-        shareAmount: true,
         // No verification step exists yet; the record is the
         // public list entry itself.
         status: "VERIFIED",

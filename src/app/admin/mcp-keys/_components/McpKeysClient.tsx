@@ -27,7 +27,6 @@ interface McpKey {
   id: string;
   name: string;
   keyPrefix: string;
-  hasCipher: boolean;
   isEnabled: boolean;
   lastUsedAt: string | null;
   createdAt: string;
@@ -160,17 +159,7 @@ export default function McpKeysClient() {
         return;
       }
       if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as {
-          revealUnsupported?: boolean;
-        } | null;
-        toast.error(
-          data?.revealUnsupported
-            ? x(
-                "এই key reveal করা যাবে না। মুছে নতুন key তৈরি করুন।",
-                "This key cannot be revealed. Delete it and create a new key.",
-              )
-            : x("Key দেখা যায়নি।", "Could not show the key."),
-        );
+        toast.error(x("Key দেখা যায়নি।", "Could not show the key."));
         return;
       }
       const data = (await res.json()) as { key: string };
@@ -304,24 +293,15 @@ export default function McpKeysClient() {
                         : x("কখনো ব্যবহার হয়নি", "Never used")}
                     </div>
                   </div>
-                  {k.hasCipher ? (
-                    <button
-                      type="button"
-                      onClick={() => void reveal(k)}
+                  <button
+                    type="button"
+                    onClick={() => void reveal(k)}
                       aria-label={x("Key দেখুন", "Reveal key")}
-                      title={x("Key দেখুন", "Reveal key")}
-                      className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-                    >
-                      <Icon n="Eye" s={16} c="text-muted" />
-                    </button>
-                  ) : (
-                    <span className="text-[12px] text-muted max-w-52 text-right">
-                      {x(
-                        "reveal চালুর আগে তৈরি, তাই দেখা যাবে না। মুছে নতুন key তৈরি করুন।",
-                        "Created before reveal support, so it cannot be shown. Delete it and create a new key.",
-                      )}
-                    </span>
-                  )}
+                    title={x("Key দেখুন", "Reveal key")}
+                    className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+                  >
+                    <Icon n="Eye" s={16} c="text-muted" />
+                  </button>
                   <Switch on={k.isEnabled} onChange={() => void toggle(k)} />
                   <button
                     type="button"

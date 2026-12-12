@@ -92,7 +92,7 @@ async function main(): Promise<void> {
   const { plain, hash, cipher } = generateMcpKey();
   check("generateMcpKey hash matches sha256 of plain", hashMcpKey(plain) === hash);
   check("decryptMcpKey(cipher) returns the plain key", decryptMcpKey(cipher) === plain);
-  check("decryptMcpKey(null) is null (pre-reveal key)", decryptMcpKey(null) === null);
+  check("decryptMcpKey(invalid) is null", decryptMcpKey("not-a-cipher") === null);
 
   // 1. Tiptap validation, direct.
   check("isValidTiptapDoc accepts the sample doc", isValidTiptapDoc(SAMPLE_DOC));

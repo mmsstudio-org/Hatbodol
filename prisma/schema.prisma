@@ -500,19 +500,11 @@ model Donation {
   donorId     String?
   donor       User?          @relation("DonorDonations", fields: [donorId], references: [id])
   senderName  String?
-  // Batch 2 Step 8: no verification flow any more. A donor record is
-  // just an optional name + optional amount, so the old payment
-  // fields are all nullable now (old rows keep their values).
-  senderNumber String?
-  trxId       String?        @unique
-  amount      Int?
-  // Payment-verify flow: the donor chooses whether their name and
-  // amount appear on the public list. Defaults true so rows saved
-  // before the flags existed keep showing as before. The admin
-  // donations API reads the real values straight from the DB and
-  // never applies these flags.
+  // TrxID payment-verify record: the donor enters only the TrxID
+  // and chooses whether their account name appears on the public
+  // list. No amount is asked or stored.
+  trxId       String         @unique
   shareName   Boolean        @default(true)
-  shareAmount Boolean        @default(true)
   status      DonationStatus @default(PENDING)
   verifiedAt  DateTime?
   verifiedById String?
@@ -667,7 +659,7 @@ model McpApiKey {
   id          String    @id @default(cuid())
   name        String
   keyHash     String    @unique
-  keyCipher   String? // plain key encrypted with ENCRYPTION_KEY (Step 5 reveal); keys created before this have none and can never be revealed
+  keyCipher   String // plain key encrypted with ENCRYPTION_KEY, for Super Admin reveal
   keyPrefix   String // first 12 chars of the plain key, shown in the list
   createdById String?
   createdBy   User?     @relation("McpKeyCreator", fields: [createdById], references: [id], onDelete: SetNull)
@@ -752,22 +744,22 @@ model NewBook {
 }
 
 // ---------------------------------------------------------------------------
-// Hall of Fame (13 Dec 2026): awards, photos and YouTube videos
-// listed together on the home page and /hall-of-fame. Videos are
+// Gallery (13 Dec 2026): professional content, tutorials,
+// photos and YouTube videos listed together on the home page and /gallery. Videos are
 // YouTube only (thumbnail + embed modal); photos go through the
 // storage system provider-tracked like every other upload, with no
 // forced aspect-ratio crop. Descriptions are rich text (Tiptap
 // JSON), Bangla and English, same as blog/donation instructions.
 // ---------------------------------------------------------------------------
 
-enum HallOfFameType {
+enum GalleryType {
   VIDEO
   PHOTO
 }
 
-model HallOfFameItem {
+model GalleryItem {
   id            String         @id @default(cuid())
-  type          HallOfFameType
+  type          GalleryType
   titleBn       String
   titleEn       String?
   descriptionBn Json? // Tiptap JSON document

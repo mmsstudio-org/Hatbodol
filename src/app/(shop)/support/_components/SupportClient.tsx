@@ -10,8 +10,7 @@
 // signed-in account, and the saved name is the account name, never
 // free text. The donor's email is never public. The public donor
 // list below is real data from GET /api/donations, 10 per page.
-// An amount shows only on legacy rows that still have one.
-// Nothing here invents statistics, donor names or amounts.
+// Nothing here invents statistics or donor names.
 
 "use client";
 
@@ -21,7 +20,7 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
-import { useT2, useLang, num } from "@/lib/i18n";
+import { useT2, useLang } from "@/lib/i18n";
 import { isValidTiptapDoc } from "@/lib/blog";
 import { BlogContent } from "@/components/blog/BlogContent";
 import { Btn, Icon, LinkBtn, Switch } from "@/components/ui";
@@ -38,7 +37,6 @@ interface SupportInfo {
 interface Donor {
   id: string;
   name: string | null;
-  amount: number | null;
   createdAt: string;
 }
 
@@ -187,7 +185,6 @@ export default function SupportClient() {
     verifyMutation.mutate({ trxId: cleanTrxId, shareName });
   };
 
-  const t = (n: number) => (lang === "bn" ? num(n, "bn") : String(n));
   const when = (iso: string) =>
     new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
       day: "numeric",
@@ -200,8 +197,7 @@ export default function SupportClient() {
       ? info.paymentBn ?? info.paymentEn
       : info.paymentEn ?? info.paymentBn
     : null;
-  // The instructions are stored as Tiptap JSON (rich text). A legacy
-  // plain-text value renders as a plain paragraph instead.
+  // The instructions are stored as Tiptap JSON (rich text).
   const paymentDoc = (() => {
     if (!paymentText) return null;
     try {
@@ -403,9 +399,8 @@ export default function SupportClient() {
             </div>
           </section>
 
-          {/* Public donor list: real records only, 10 per page. An
-              amount shows only on legacy rows that still have one;
-              new TrxID rows show name and date only. */}
+          {/* Public donor list: real records only, 10 per page,
+              name and date only. */}
           <section className="bg-surface border border-line rounded-lg overflow-hidden">
             <SectionHead
               icon="Heart"
@@ -435,11 +430,6 @@ export default function SupportClient() {
                         </span>
                         <span className="text-[12px] text-muted">{when(d.createdAt)}</span>
                       </span>
-                      {d.amount !== null ? (
-                        <span className="font-serif font-bold text-[15px] shrink-0">
-                          ৳{t(d.amount)}
-                        </span>
-                      ) : null}
                     </li>
                   ))}
                 </ul>

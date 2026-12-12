@@ -2,10 +2,12 @@
 // listings feed. No lorem ipsum, no invented contact details.
 
 import Link from "next/link";
+import BrandLogo from "@/components/site/BrandLogo";
 
 export default function NotFound() {
   return (
     <div className="container mx-auto p-6 text-center grid gap-3 justify-items-center py-24">
+      <BrandLogo size={56} />
       <div className="font-serif font-bold text-[56px] text-accent leading-none">
         ৪০৪
       </div>

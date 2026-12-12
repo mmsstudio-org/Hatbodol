@@ -3,9 +3,6 @@
 // Super Admin only, and requires the 15-minute TOTP window from
 // Step 2 (403 needTwoFactor when expired). Audit-logged as
 // mcp_key.reveal. The plain key is NEVER written to the audit log.
-// Keys created before the cipher field existed have no cipher and
-// can never be revealed: the API answers 400 revealUnsupported and
-// the UI tells the user to rotate (delete + create a new key).
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
@@ -33,12 +30,11 @@ export async function POST(
   if (!row) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
-  const plain = decryptMcpKey((row as { keyCipher: string | null }).keyCipher);
+  const plain = decryptMcpKey((row as { keyCipher: string }).keyCipher);
   if (!plain) {
     return Response.json(
       {
-        error: "This key was created before reveal support and cannot be revealed",
-        revealUnsupported: true,
+        error: "Could not reveal this key",
       },
       { status: 400 },
     );

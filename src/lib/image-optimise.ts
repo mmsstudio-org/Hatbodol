@@ -82,7 +82,7 @@ export async function optimiseImageBuffer(
   }
 
   const maxBytes = limits.maxSizeKb * 1024;
-  // Hall of Fame photos keep their original ratio (no forced
+  // Gallery photos keep their original ratio (no forced
   // centre-crop); only dimension, format and bytes are checked.
   const compliant =
     meta.format === "webp" &&

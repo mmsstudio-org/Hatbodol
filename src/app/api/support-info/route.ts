@@ -1,7 +1,7 @@
 // HatBodol — public support info.
 // GET /api/support-info — the admin-configured donation payment
-// instructions (BN + EN, stored as Tiptap JSON, legacy plain text
-// still accepted) and the dynamic payment methods list (only entries
+// instructions (BN + EN, stored as Tiptap JSON) and the dynamic
+// payment methods list (only entries
 // with a number). No monthly cost, no collected total, no meter.
 // A method that is not configured never appears. Reading
 // searchParams keeps the route dynamic (never prerendered with

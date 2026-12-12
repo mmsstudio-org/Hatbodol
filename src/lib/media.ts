@@ -73,7 +73,7 @@ export async function optimiseImageFile(
   const limits = await fetchUploadLimits();
   const maxBytes = limits.maxSizeKb * 1024;
   const bitmap = await createImageBitmap(file);
-  // Hall of Fame photos keep their original ratio (award/event
+  // Gallery photos keep their original ratio (event/tutorial
   // photos must not be centre-cropped): shrink the longer side to
   // the max dimension only. Everything else centre-crops to the
   // configured ratio, in source pixels.

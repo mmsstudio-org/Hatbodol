@@ -24,9 +24,6 @@
 // decrypted server-side only; the settings API returns them
 // decrypted to a caller with the technical permission, exactly
 // like other secret settings, so the eye button can reveal them.
-//
-// Legacy: the old single storage_* keys migrate into the list ONCE
-// (first entry, active), then are cleared so they never come back.
 
 import {
   decryptSecret,
@@ -34,7 +31,6 @@ import {
   isEncrypted,
 } from "./encryption";
 import {
-  getSecretSetting,
   getSetting,
   maskSecret,
   setSettingValue,
@@ -202,93 +198,15 @@ export function isProviderConfigured(p: StorageProvider): boolean {
   return true;
 }
 
-const LEGACY_KEYS = [
-  "storage_provider",
-  "storage_endpoint",
-  "storage_region",
-  "storage_bucket",
-  "storage_access_key_id",
-  "storage_secret_access_key",
-  "storage_public_base_url",
-] as const;
-
-function legacyLabel(type: string, bucket: string): string {
-  const name =
-    type === "neon"
-      ? "Neon Storage"
-      : type === "s3"
-        ? "AWS S3"
-        : type === "r2"
-          ? "Cloudflare R2"
-          : "Storage";
-  return bucket ? `${name} (${bucket})` : name;
-}
-
-/** Every entry including trash (with the one-time legacy
- *  migration). Settings APIs use this; upload/delete paths use
- *  getStorageProviders(), which excludes trash. */
+/** Every entry including trash. Settings APIs use this;
+ *  upload/delete paths use getStorageProviders(), which excludes
+ *  trash. */
 export async function getAllStorageProviders(): Promise<StorageProvider[]> {
   const raw = await getSetting<string>("TECHNICAL", SETTING_KEY, "");
-  const stored = parseStorageProviders(raw);
-  if (stored.length > 0) return stored;
-
-  const [type, endpoint, region, bucket, publicBaseUrl] =
-    await Promise.all([
-      getSetting<string>("TECHNICAL", "storage_provider", ""),
-      getSetting<string>("TECHNICAL", "storage_endpoint", ""),
-      getSetting<string>("TECHNICAL", "storage_region", ""),
-      getSetting<string>("TECHNICAL", "storage_bucket", ""),
-      getSetting<string>("TECHNICAL", "storage_public_base_url", ""),
-    ]);
-  const [accessKeyId, secretAccessKey] = await Promise.all([
-    getSecretSetting("TECHNICAL", "storage_access_key_id").catch(
-      () => "",
-    ),
-    getSecretSetting("TECHNICAL", "storage_secret_access_key").catch(
-      () => "",
-    ),
-  ]);
-  const configured = Boolean(
-    endpoint.trim() || accessKeyId || secretAccessKey,
-  );
-  if (!configured) return [];
-
-  const migrated: StorageProvider[] = [
-    {
-      id: "primary",
-      label: legacyLabel(type, bucket.trim()),
-      type: isType(type) ? type : "s3-compatible",
-      endpoint: endpoint.trim(),
-      region: region.trim() || "auto",
-      bucket: bucket.trim(),
-      accessKeyId,
-      secretAccessKey,
-      publicBaseUrl: publicBaseUrl.trim(),
-      capacityGb: 0,
-      active: true,
-      deletedAt: null,
-    },
-  ];
-  await setSettingValue(
-    "TECHNICAL",
-    SETTING_KEY,
-    serializeStorageProviders(migrated),
-    null,
-    false,
-  ).catch(() => undefined);
-  // Clear the legacy keys so the migration never runs again and a
-  // later "remove all providers" cannot resurrect them.
-  await Promise.all(
-    LEGACY_KEYS.map((k) =>
-      setSettingValue("TECHNICAL", k, "", null, false),
-    ),
-  ).catch(() => undefined);
-  return migrated;
+  return parseStorageProviders(raw);
 }
 
-/** The live provider list (trash excluded): the stored list when
- *  it has entries, otherwise the one-time legacy migration,
- *  otherwise []. */
+/** The live provider list (trash excluded). */
 export async function getStorageProviders(): Promise<StorageProvider[]> {
   const all = await getAllStorageProviders();
   return all.filter((p) => !p.deletedAt);
@@ -517,12 +435,7 @@ export async function purgeExpiredTrashProviders(
 // height, whichever is bigger — neither may exceed it), combined
 // with the aspect-ratio centre crop: ratio 4:3 + dimension 1000
 // gives at most 1000x750. Max size is in kilobytes; quality steps
-// down until the WebP fits. Legacy upload_max_width /
-// upload_max_height / upload_max_bytes migrate once into
-// upload_max_dimension / upload_max_size_kb and are then cleared.
-// Values still at the old seeded defaults (1600 / 1600 / 2097152)
-// count as never customised, so they land on the new defaults
-// (1000 px, 200 KB) instead of carrying the old numbers over.
+// down until the WebP fits. Defaults: 1000 px, 200 KB.
 // ---------------------------------------------------------------------------
 
 export interface UploadLimits {
@@ -550,15 +463,6 @@ export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
 /** Allowed ranges for the two numeric limits (settings UI + API). */
 export const UPLOAD_DIMENSION_RANGE = { min: 200, max: 4000 } as const;
 export const UPLOAD_SIZE_KB_RANGE = { min: 20, max: 5000 } as const;
-
-const LEGACY_UPLOAD_KEYS = [
-  "upload_max_width",
-  "upload_max_height",
-  "upload_max_bytes",
-] as const;
-// Old seeded defaults: still holding these means never customised.
-const LEGACY_DEFAULT_DIMENSION = 1600;
-const LEGACY_DEFAULT_BYTES = 2097152;
 
 /** Parse "4:3" / "16/9" / "1.5" into a ratio number, or null. */
 export function parseRatio(raw: unknown): number | null {
@@ -591,71 +495,22 @@ function clamp(v: number, range: { min: number; max: number }): number {
 }
 
 export async function getUploadLimits(): Promise<UploadLimits> {
-  const [dim, sizeKb, legacyW, legacyH, legacyBytes, photos, ratioRaw, quality] =
-    await Promise.all([
-      getSetting<unknown>("TECHNICAL", "upload_max_dimension", null),
-      getSetting<unknown>("TECHNICAL", "upload_max_size_kb", null),
-      getSetting<unknown>("TECHNICAL", "upload_max_width", null),
-      getSetting<unknown>("TECHNICAL", "upload_max_height", null),
-      getSetting<unknown>("TECHNICAL", "upload_max_bytes", null),
-      getSetting<unknown>("TECHNICAL", "upload_max_photos", 4),
-      getSetting<unknown>("TECHNICAL", "upload_aspect_ratio", "4:3"),
-      getSetting<unknown>("TECHNICAL", "upload_quality", 82),
-    ]);
-
-  // One-time legacy migration. Customised legacy values win (even
-  // over a seed-created new key, so running db:seed first cannot
-  // lose them); untouched old defaults fall through to the new
-  // defaults. Legacy keys are cleared so this never runs again.
-  const w = storedInt(legacyW);
-  const h = storedInt(legacyH);
-  const bytes = storedInt(legacyBytes);
-  const legacyDimensionCustom =
-    (w !== null || h !== null) &&
-    !(
-      (w ?? LEGACY_DEFAULT_DIMENSION) === LEGACY_DEFAULT_DIMENSION &&
-      (h ?? LEGACY_DEFAULT_DIMENSION) === LEGACY_DEFAULT_DIMENSION
-    );
-  const legacySizeCustom = bytes !== null && bytes !== LEGACY_DEFAULT_BYTES;
+  const [dim, sizeKb, photos, ratioRaw, quality] = await Promise.all([
+    getSetting<unknown>("TECHNICAL", "upload_max_dimension", null),
+    getSetting<unknown>("TECHNICAL", "upload_max_size_kb", null),
+    getSetting<unknown>("TECHNICAL", "upload_max_photos", 4),
+    getSetting<unknown>("TECHNICAL", "upload_aspect_ratio", "4:3"),
+    getSetting<unknown>("TECHNICAL", "upload_quality", 82),
+  ]);
 
   const maxDimension = clamp(
-    legacyDimensionCustom
-      ? Math.max(w ?? 0, h ?? 0)
-      : (storedInt(dim) ?? DEFAULT_UPLOAD_LIMITS.maxDimension),
+    storedInt(dim) ?? DEFAULT_UPLOAD_LIMITS.maxDimension,
     UPLOAD_DIMENSION_RANGE,
   );
   const maxSizeKb = clamp(
-    legacySizeCustom
-      ? Math.round((bytes as number) / 1024)
-      : (storedInt(sizeKb) ?? DEFAULT_UPLOAD_LIMITS.maxSizeKb),
+    storedInt(sizeKb) ?? DEFAULT_UPLOAD_LIMITS.maxSizeKb,
     UPLOAD_SIZE_KB_RANGE,
   );
-
-  const legacyPresent = w !== null || h !== null || bytes !== null;
-  if (legacyPresent || storedInt(dim) === null || storedInt(sizeKb) === null) {
-    // Persist the resolved values and clear the legacy keys. A
-    // failed write (e.g. DB briefly unavailable) never breaks the
-    // read; the next call simply retries the migration.
-    await Promise.all([
-      setSettingValue(
-        "TECHNICAL",
-        "upload_max_dimension",
-        maxDimension,
-        null,
-        false,
-      ),
-      setSettingValue(
-        "TECHNICAL",
-        "upload_max_size_kb",
-        maxSizeKb,
-        null,
-        false,
-      ),
-      ...LEGACY_UPLOAD_KEYS.map((k) =>
-        setSettingValue("TECHNICAL", k, "", null, false),
-      ),
-    ]).catch(() => undefined);
-  }
 
   const ratio = parseRatio(ratioRaw) ?? DEFAULT_UPLOAD_LIMITS.ratio;
   const q = Number(quality);

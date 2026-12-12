@@ -21,6 +21,8 @@ import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { settingLimit } from "@/lib/field-limits";
 import {
+  DEFAULT_BASIC_SETTINGS,
+  DEFAULT_TECHNICAL_SETTINGS,
   encryptSettingValue,
   getAllSettings,
   maskSecret,
@@ -28,7 +30,6 @@ import {
   type SettingSegment,
 } from "@/lib/site-settings";
 import {
-  getUploadLimits,
   UPLOAD_DIMENSION_RANGE,
   UPLOAD_SIZE_KB_RANGE,
 } from "@/lib/storage-providers";
@@ -50,12 +51,6 @@ export async function GET() {
     basic: gate.session.permissions.includes("site_settings.basic"),
     technical: gate.session.permissions.includes("site_settings.technical"),
   };
-  if (access.technical) {
-    // One-time legacy upload-limits migration (width/height/bytes
-    // into dimension/KB); writes purge the settings cache, so the
-    // read below sees the resolved values.
-    await getUploadLimits().catch(() => undefined);
-  }
   const all = await getAllSettings();
   const shape = (keys: string[], segment: SettingSegment) =>
     keys.map((key) => {
@@ -63,23 +58,17 @@ export async function GET() {
       const secret = isSecretKey(key);
       // The value column is Prisma Json; in practice settings hold
       // a string, number or boolean.
-      const raw = (row?.value ?? null) as
+      const defaults =
+        segment === "BASIC"
+          ? DEFAULT_BASIC_SETTINGS
+          : DEFAULT_TECHNICAL_SETTINGS;
+      const raw = (row ? row.value : (defaults[key] ?? null)) as
         | string
         | number
         | boolean
         | null;
       let value: string | number | boolean | null = raw;
-      const range = NUMBER_RANGES[key];
-  if (range) {
-    const n = Number(value);
-    if (!Number.isFinite(n) || n < range.min || n > range.max) {
-      return Response.json(
-        { error: `${key} must be between ${range.min} and ${range.max}` },
-        { status: 400 },
-      );
-    }
-  }
-  if (secret) {
+      if (secret) {
         if (raw === null || raw === "") {
           value = "";
         } else {
@@ -130,6 +119,16 @@ export async function PATCH(request: Request) {
   if (sensitive) return sensitive;
   const secret = isSecretKey(key);
   const value = body.value;
+  const range = NUMBER_RANGES[key];
+  if (range) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < range.min || n > range.max) {
+      return Response.json(
+        { error: `${key} must be between ${range.min} and ${range.max}` },
+        { status: 400 },
+      );
+    }
+  }
   // Server-side length check from the central limits map (the form
   // also enforces maxLength). Over-long values are rejected with a
   // clear error, never silently truncated.

@@ -222,7 +222,7 @@ async function main() {
     "admin.users",
     "admin.listings",
     "admin.blog",
-    "admin.hall_of_fame",
+    "admin.gallery",
     "admin.new_books",
     "admin.donations",
     "admin.limits",

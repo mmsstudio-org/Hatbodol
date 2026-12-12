@@ -27,7 +27,7 @@ const KINDS = new Set([
   "listing",
   "blog-cover",
   "blog-inline",
-  "hall-of-fame",
+  "gallery",
   "upload",
 ]);
 
@@ -69,10 +69,10 @@ export async function POST(request: Request) {
   const raw = Buffer.from(await file.arrayBuffer());
   let optimised;
   try {
-    // Hall of Fame photos keep their original ratio (no forced
+    // Gallery photos keep their original ratio (no forced
     // centre-crop); dimension, WebP and the KB cap still apply.
     optimised = await optimiseImageBuffer(raw, limits, {
-      keepRatio: kind === "hall-of-fame",
+      keepRatio: kind === "gallery",
     });
   } catch (e) {
     if (e instanceof ImageProcessingUnavailable) {
@@ -93,8 +93,8 @@ export async function POST(request: Request) {
   }
 
   const key =
-    kind === "hall-of-fame"
-      ? `hall-of-fame/uploads/${session.user.id}/${crypto.randomUUID()}.webp`
+    kind === "gallery"
+      ? `gallery/uploads/${session.user.id}/${crypto.randomUUID()}.webp`
       : `listings/uploads/${session.user.id}/${crypto.randomUUID()}.webp`;
   try {
     const uploaded = await uploadObject({

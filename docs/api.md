@@ -49,12 +49,14 @@ No login is needed for these endpoints. Module flags still apply: a module that 
 | GET | `/api/addresses` | Public | Children of an address node for the location picker |
 | GET | `/api/blog` | Public | Published blog posts, 8 per page |
 | GET | `/api/blog/[slug]` | Public | One published blog post with related posts |
-| GET | `/api/hall-of-fame` | Public | Published Hall of Fame items (awards, photos, YouTube videos) |
+| GET | `/api/gallery` | Public | Published Gallery items (photos and YouTube videos) |
 | GET | `/api/donations` | Public | Public donor list, 10 per page, latest 50 only |
 | POST | `/api/donations` | Public, signed-in to share a name | Record a donation by TrxID |
 | GET | `/api/support-info` | Public | Donation payment instructions and methods |
 | GET | `/api/users/[id]` | Public | Public profile and the user's active listings, 8 per page |
 | GET | `/api/new-books` | Public | New books catalogue, 8 per page |
+| GET | `/api/brand/logo` | Public | Redirect to the Site Settings logo |
+| GET | `/api/brand/favicon` | Public | Redirect to the Site Settings favicon |
 
 ### Listing feed and detail
 
@@ -78,17 +80,21 @@ No login is needed for these endpoints. Module flags still apply: a module that 
 
 `GET /api/blog/[slug]` returns `{ item }`, a full blog post with `content` and up to 3 `related` cards from the same category. A draft or unknown slug returns `404 { "error": "post not found" }`.
 
-### Hall of Fame
+### Gallery
 
-`GET /api/hall-of-fame` query parameters: `type` (`all`, `video` or `photo`; anything else means `all`), `sort` (`manual` for the admin-arranged order, `newest` or `oldest`; anything else means `manual`), `page` and `perPage` (default 12, max 50; the home section asks for `perPage=6`). Only published items are returned. Response: `{ items, total, page, perPage, totalPages }` where each item is `{ id, type, titleBn, titleEn, descriptionBn, descriptionEn, youtubeId, photoUrl, createdAt }`. `type` is `VIDEO` or `PHOTO`. Descriptions are Tiptap JSON documents or `null`. Videos are YouTube only: `youtubeId` is the extracted video id (thumbnail `https://i.ytimg.com/vi/<id>/hqdefault.jpg`, embed `https://www.youtube-nocookie.com/embed/<id>`).
+`GET /api/gallery` query parameters: `type` (`all`, `video` or `photo`; anything else means `all`), `sort` (`manual` for the admin-arranged order, `newest` or `oldest`; anything else means `manual`), `page` and `perPage` (default 12, max 50; the home section asks for `perPage=6`). Only published items are returned. Response: `{ items, total, page, perPage, totalPages }` where each item is `{ id, type, titleBn, titleEn, descriptionBn, descriptionEn, youtubeId, photoUrl, createdAt }`. `type` is `VIDEO` or `PHOTO`. Descriptions are Tiptap JSON documents or `null`. Videos are YouTube only: `youtubeId` is the extracted video id (thumbnail `https://i.ytimg.com/vi/<id>/hqdefault.jpg`, embed `https://www.youtube-nocookie.com/embed/<id>`).
 
 ### Donations and support info
 
-`GET /api/donations` takes `page` and returns `{ donors, page, totalPages, total }`, 10 per page, newest first, capped at the latest 50 records. Each donor is `{ id, name, amount, createdAt }`. `name` is `null` when the donor did not agree to share it. `amount` is `null` for records created through the TrxID flow and only carries a value on older records. Phone numbers, TrxIDs and emails are never returned here.
+`GET /api/donations` takes `page` and returns `{ donors, page, totalPages, total }`, 10 per page, newest first, capped at the latest 50 records. Each donor is `{ id, name, createdAt }`. `name` is `null` when the donor did not agree to share it. Amounts, phone numbers, TrxIDs and emails are never returned here.
 
 `POST /api/donations` body: `{ trxId, shareName }`. `trxId` is required, whitespace is stripped, it is uppercased, and it must be at least 6 characters. No amount is read from the body. When `shareName` is `true` the caller must be signed in (`401` otherwise) and the saved name is the account name; when it is `false` or absent the record is fully anonymous even for a signed-in caller. A TrxID that was already recorded returns `400`. Both the short TrxID error and the duplicate TrxID error are bilingual, Bengali first and English second, for example a duplicate returns an error saying in Bengali and then in English that this TrxID has already been verified. Success returns `201 { ok: true, donation: { id, trxId } }`. The record appears on the public list immediately; no payment gateway verification happens in this handler.
 
-`GET /api/support-info` returns `{ paymentBn, paymentEn, verifyNoteBn, verifyNoteEn, methods }`. The four text fields are the admin configured donation instructions and verification notes (Tiptap JSON stored as a string, or legacy plain text), each `null` when unset. `methods` lists only configured payment methods that have a number, each `{ label, number, name }` with `name` possibly `null`.
+`GET /api/support-info` returns `{ paymentBn, paymentEn, verifyNoteBn, verifyNoteEn, methods }`. The four text fields are the admin configured donation instructions and verification notes (Tiptap JSON stored as a string), each `null` when unset. `methods` lists only configured payment methods that have a number, each `{ label, number, name }` with `name` possibly `null`.
+
+### Brand logo and favicon
+
+`GET /api/brand/logo` and `GET /api/brand/favicon` answer `307` with `Cache-Control: no-store`, redirecting to the logo/favicon configured in Site Settings, or to the bundled fallback logo when the setting is empty or invalid. Every logo surface (header, mobile drawer, footer, login, onboarding, admin chrome, 404, offline), the browser tab icon, the apple touch icon, Open Graph / Twitter images and the PWA manifest point at these endpoints, and `/favicon.ico` redirects to the favicon endpoint so the configured favicon wins over the static file. Any other asset name returns `404`.
 
 ### Public profile and new books
 
@@ -158,7 +164,7 @@ Errors: `400` for invalid fields, unknown module, unknown or unavailable area, i
 
 `POST /api/reports` body: `{ listingId, targetUserId, reason, details }`. Exactly one of `listingId` and `targetUserId` must be given. `reason` must be one of `suspicious_price`, `phone_or_address`, `fake_book`, `safety_issue`, `phone_misuse` or `other`. `details` is optional, max 1000 characters. Reporting yourself returns `400`; an unknown listing or user returns `404`. A `safety_issue` report is stored with urgent priority, others with normal priority. Reporting a listing increments its report count. Success returns `201 { ok: true, id }`.
 
-`POST /api/uploads` is multipart form data with one `file` field holding an image (raw cap 20 MB) and an optional `kind` field (`listing`, `blog-cover`, `blog-inline`, `hall-of-fame` or `upload`). The frontend shrinks to the configured max dimension and ratio as WebP before sending, stepping quality down to the configured KB limit, and the server cross-checks: anything oversized, off-ratio or not WebP is re-optimised server-side (centre crop, resize so the longer side fits the max dimension, WebP, quality stepped down to the KB limit) before it is stored on the active storage provider. The `hall-of-fame` kind is the one exception to the crop: the original ratio is kept and only the dimension, WebP format and KB limit apply. Success returns `201 { ok: true, url, storageKey, providerId, sizeBytes, width, height }`, and the returned values are what `POST /api/listings` expects in its `images` array. A non-image, an unprocessable image, or a result still over the configured size returns `400`. When image storage is not configured the endpoint returns `503` and the caller is expected to fall back to a Google Drive link in the listing body. An upload failure returns `500`.
+`POST /api/uploads` is multipart form data with one `file` field holding an image (raw cap 20 MB) and an optional `kind` field (`listing`, `blog-cover`, `blog-inline`, `gallery` or `upload`). The frontend shrinks to the configured max dimension and ratio as WebP before sending, stepping quality down to the configured KB limit, and the server cross-checks: anything oversized, off-ratio or not WebP is re-optimised server-side (centre crop, resize so the longer side fits the max dimension, WebP, quality stepped down to the KB limit) before it is stored on the active storage provider. The `gallery` kind is the one exception to the crop: the original ratio is kept and only the dimension, WebP format and KB limit apply. Success returns `201 { ok: true, url, storageKey, providerId, sizeBytes, width, height }`, and the returned values are what `POST /api/listings` expects in its `images` array. A non-image, an unprocessable image, or a result still over the configured size returns `400`. When image storage is not configured the endpoint returns `503` and the caller is expected to fall back to a Google Drive link in the listing body. An upload failure returns `500`.
 
 `GET /api/uploads/limits` is public and returns the configured upload limits `{ maxDimension, maxSizeKb, maxPhotos, ratio, ratioLabel, quality }` from Site Settings, so the frontend shrinks images to the same limits the server enforces. `maxDimension` (px, default 1000) caps the longer side of the image (width or height, whichever is bigger), combined with the aspect-ratio centre crop, so ratio 4:3 at dimension 1000 gives at most 1000x750 and smaller images are never upscaled. `maxSizeKb` (default 200) caps the stored WebP file size; quality steps down until the file fits.
 
@@ -174,7 +180,7 @@ Errors: `400` for invalid fields, unknown module, unknown or unavailable area, i
 
 ## Admin APIs
 
-Admin endpoints need the permission for their section unless the Auth column says Super Admin. The section permissions are `admin.dashboard`, `admin.review`, `admin.reports`, `admin.users`, `admin.listings`, `admin.blog`, `admin.hall_of_fame`, `admin.new_books`, `admin.donations`, `admin.limits`, `admin.modules`, `admin.areas`, `admin.audit`, `documentation.view`, `site_settings.basic` and `site_settings.technical`. The shared guard and TOTP rules from Conventions apply, including the `403 needTwoFactor` response for the sensitive actions listed there. Most write actions are written to the audit log. List endpoints accept `page` and `perPage` (default 10, max 50) unless noted otherwise.
+Admin endpoints need the permission for their section unless the Auth column says Super Admin. The section permissions are `admin.dashboard`, `admin.review`, `admin.reports`, `admin.users`, `admin.listings`, `admin.blog`, `admin.gallery`, `admin.new_books`, `admin.donations`, `admin.limits`, `admin.modules`, `admin.areas`, `admin.audit`, `documentation.view`, `site_settings.basic` and `site_settings.technical`. The shared guard and TOTP rules from Conventions apply, including the `403 needTwoFactor` response for the sensitive actions listed there. Most write actions are written to the audit log. List endpoints accept `page` and `perPage` (default 10, max 50) unless noted otherwise.
 
 ### Dashboard
 
@@ -182,7 +188,7 @@ Admin endpoints need the permission for their section unless the Auth column say
 | --- | --- | --- | --- |
 | GET | `/api/admin/dashboard` | Admin | Dashboard totals, sales chart data, top areas, recent activity |
 
-`GET /api/admin/dashboard` takes an optional `range` query parameter: `30` means the last 30 days, anything else means the last 7 days. Response: `{ range, totals, salesByDay, topAreas, recentActivity }`. `totals` has `users`, `activeListings`, `pendingReview`, `openReports`, `proposalsToday`, `proposalsRange`, `salesRange`, `donationsMonth` and `donationsMonthAmount`. `salesByDay` is an array of `{ label, count }`, oldest first, with Bengali weekday labels. `topAreas` holds up to 5 items of `{ areaId, nameBn, nameEn, count }` by active listings. `recentActivity` holds the latest 10 audit entries as `{ id, action, entityType, entityId, createdAt, actorName }`.
+`GET /api/admin/dashboard` takes an optional `range` query parameter: `30` means the last 30 days, anything else means the last 7 days. Response: `{ range, totals, salesByDay, topAreas, recentActivity }`. `totals` has `users`, `activeListings`, `pendingReview`, `openReports`, `proposalsToday`, `proposalsRange`, `salesRange`, `donationsMonth`. `salesByDay` is an array of `{ label, count }`, oldest first, with Bengali weekday labels. `topAreas` holds up to 5 items of `{ areaId, nameBn, nameEn, count }` by active listings. `recentActivity` holds the latest 10 audit entries as `{ id, action, entityType, entityId, createdAt, actorName }`.
 
 ### Review queue
 
@@ -261,21 +267,21 @@ Both phone endpoints are Super Admin only through the shared guard. `PATCH /api/
 
 `GET /api/admin/blog/[id]` returns `{ item, content }`, the blog card plus the Tiptap content document. `PATCH /api/admin/blog/[id]` either takes `{ action: "publish" }` or `{ action: "unpublish" }`, or edits any subset of `titleBn`, `titleEn`, `excerpt`, `category`, `content`, `coverImageUrl` and `tags` under the same rules as create. Publishing sets `publishedAt` on first publish only. Editing never changes the status, and editing `titleBn` regenerates the slug. Publish and unpublish are idempotent. All forms return `{ ok: true, item }`. An empty edit returns `400`. `DELETE /api/admin/blog/[id]` deletes the post and returns `{ ok: true }`. An unknown post returns `404` on all three.
 
-### Hall of Fame
+### Gallery
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| GET | `/api/admin/hall-of-fame` | Admin | All Hall of Fame items including hidden, manual order |
-| POST | `/api/admin/hall-of-fame` | Admin | Create an item at the end of the manual order |
-| GET | `/api/admin/hall-of-fame/[id]` | Admin | One item, for the editor |
-| PATCH | `/api/admin/hall-of-fame/[id]` | Admin | Edit, toggle visibility, or reorder |
-| DELETE | `/api/admin/hall-of-fame/[id]` | Admin, TOTP window | Delete an item and its photo file |
+| GET | `/api/admin/gallery` | Admin | All Gallery items including hidden, manual order |
+| POST | `/api/admin/gallery` | Admin | Create an item at the end of the manual order |
+| GET | `/api/admin/gallery/[id]` | Admin | One item, for the editor |
+| PATCH | `/api/admin/gallery/[id]` | Admin | Edit, toggle visibility, or reorder |
+| DELETE | `/api/admin/gallery/[id]` | Admin, TOTP window | Delete an item and its photo file |
 
-Section permission is `admin.hall_of_fame` (plain Admin included; dynamic roles can grant it). `GET /api/admin/hall-of-fame` takes the pagination parameters and returns `{ items, total, page, perPage, totalPages }` in manual order. Admin items carry everything the public card has plus `youtubeUrl`, `photoStorageKey`, `photoProviderId`, `photoSizeBytes`, `sortOrder`, `isPublished` and `updatedAt`.
+Section permission is `admin.gallery` (plain Admin included; dynamic roles can grant it). `GET /api/admin/gallery` takes the pagination parameters and returns `{ items, total, page, perPage, totalPages }` in manual order. Admin items carry everything the public card has plus `youtubeUrl`, `photoStorageKey`, `photoProviderId`, `photoSizeBytes`, `sortOrder`, `isPublished` and `updatedAt`.
 
-`POST /api/admin/hall-of-fame` body: `{ type, titleBn, titleEn, descriptionBn, descriptionEn, youtubeUrl, photoUrl, photoStorageKey, photoProviderId, photoSizeBytes, isPublished }`. `type` is `VIDEO` or `PHOTO`. `titleBn` is required (titles max 200 characters); `titleEn` is optional. Descriptions are Tiptap JSON documents or `null`; an empty document is stored as `null`. A `VIDEO` requires a valid YouTube URL (the video id is extracted and stored; anything else returns `400`). A `PHOTO` requires an `http(s)` `photoUrl`, normally from `POST /api/uploads` with `kind=hall-of-fame` (original ratio kept, no forced crop), with its storage key, provider id and size so deletes remove the file from its own provider. The other type's fields are always cleared. `isPublished` defaults to `true`. Success returns `201 { ok: true, item }`.
+`POST /api/admin/gallery` body: `{ type, titleBn, titleEn, descriptionBn, descriptionEn, youtubeUrl, photoUrl, photoStorageKey, photoProviderId, photoSizeBytes, isPublished }`. `type` is `VIDEO` or `PHOTO`. `titleBn` is required (titles max 200 characters); `titleEn` is optional. Descriptions are Tiptap JSON documents or `null`; an empty document is stored as `null`. A `VIDEO` requires a valid YouTube URL (the video id is extracted and stored; anything else returns `400`). A `PHOTO` requires an `http(s)` `photoUrl`, normally from `POST /api/uploads` with `kind=gallery` (original ratio kept, no forced crop), with its storage key, provider id and size so deletes remove the file from its own provider. The other type's fields are always cleared. `isPublished` defaults to `true`. Success returns `201 { ok: true, item }`.
 
-`PATCH /api/admin/hall-of-fame/[id]` takes one of three forms: `{ action: "move", direction: "up" | "down" }` swaps the manual order with the neighbour (a no-op at either end), `{ isPublished }` toggles visibility, or the full create body to edit the item (replacing the photo deletes the old file from its provider). All forms return `{ ok: true, item }`. `DELETE /api/admin/hall-of-fame/[id]` needs the TOTP window, deletes the item, removes its photo from the storage it lives on, and returns `{ ok: true }`. An unknown item returns `404` on all three.
+`PATCH /api/admin/gallery/[id]` takes one of three forms: `{ action: "move", direction: "up" | "down" }` swaps the manual order with the neighbour (a no-op at either end), `{ isPublished }` toggles visibility, or the full create body to edit the item (replacing the photo deletes the old file from its provider). All forms return `{ ok: true, item }`. `DELETE /api/admin/gallery/[id]` needs the TOTP window, deletes the item, removes its photo from the storage it lives on, and returns `{ ok: true }`. An unknown item returns `404` on all three.
 
 ### New books
 
@@ -299,7 +305,7 @@ Section permission is `admin.hall_of_fame` (plain Admin included; dynamic roles 
 | GET | `/api/admin/donations` | Admin | Donor records including TrxID and donor email |
 | PATCH | `/api/admin/donations/[id]` | None | Removed endpoint, always returns 410 |
 
-`GET /api/admin/donations` query parameters: `q` (searches sender name, sender number and TrxID) and the pagination parameters. Response: `{ items, total, page, perPage, totalPages }`, newest first. Each item has `id`, `senderName`, `senderNumber`, `trxId`, `amount`, `status`, `createdAt`, `donorName` and `donorEmail`. Unlike the public donor list, this admin response includes the real name, TrxID and account email.
+`GET /api/admin/donations` query parameters: `q` (searches sender name and TrxID) and the pagination parameters. Response: `{ items, total, page, perPage, totalPages }`, newest first. Each item has `id`, `senderName`, `trxId`, `status`, `createdAt`, `donorName` and `donorEmail`. Unlike the public donor list, this admin response includes the real name, TrxID and account email.
 
 `PATCH /api/admin/donations/[id]` is a leftover stub. Donation verification was removed, so it always returns `410` with an error saying donations are recorded directly. It performs no authentication and changes nothing.
 
@@ -392,7 +398,7 @@ Settings endpoints need the permission for their segment: `site_settings.basic` 
 
 `POST /api/admin/settings/purge` takes no body, clears the in-memory settings cache so the next read comes from the database, and returns `{ ok: true }`.
 
-`GET /api/admin/settings/storage-providers` returns `{ providers, trash, trashDays, isSuperAdmin }`. Each provider has `id`, `label`, `type` (`r2`, `neon`, `s3` or `s3-compatible`), `endpoint`, `region`, `bucket`, `accessKeyId`, `secretAccessKey` (decrypted for the caller, treat as sensitive), `publicBaseUrl`, `capacityGb`, `active`, plus `fileCount` and `usedBytes` tracked in the database. Exactly one live provider is active and receives new uploads; switching active affects only new uploads, and every stored file remembers its provider so deletes always hit the right bucket. Trash entries additionally carry `deletedAt` and `daysLeft`; expired trash (older than 30 days) is purged on load. The old single `storage_*` settings are migrated into this list once and then ignored.
+`GET /api/admin/settings/storage-providers` returns `{ providers, trash, trashDays, isSuperAdmin }`. Each provider has `id`, `label`, `type` (`r2`, `neon`, `s3` or `s3-compatible`), `endpoint`, `region`, `bucket`, `accessKeyId`, `secretAccessKey` (decrypted for the caller, treat as sensitive), `publicBaseUrl`, `capacityGb`, `active`, plus `fileCount` and `usedBytes` tracked in the database. Exactly one live provider is active and receives new uploads; switching active affects only new uploads, and every stored file remembers its provider so deletes always hit the right bucket. Trash entries additionally carry `deletedAt` and `daysLeft`; expired trash (older than 30 days) is purged on load.
 
 `PUT /api/admin/settings/storage-providers` body: `{ providers }`, the whole live list (at most 10). An empty or masked secret keeps the stored secret for that provider id. Removing a saved provider from the list is refused with `400`; deletion goes through the trash flow below. Success returns `{ ok: true, providers }`.
 
@@ -420,7 +426,7 @@ Deleting and revealing a key need the TOTP window.
 | DELETE | `/api/admin/mcp-keys/[id]` | Super Admin, TOTP window | Revoke one key |
 | POST | `/api/admin/mcp-keys/[id]/reveal` | Super Admin, TOTP window | Re-view a key's plain text |
 
-`GET /api/admin/mcp-keys` returns `{ keys }`, newest first. Each key has `id`, `name`, `keyPrefix`, `hasCipher` (whether the plain key can be revealed later), `isEnabled`, `lastUsedAt`, `createdAt` and `createdBy` (creator name or `null`).
+`GET /api/admin/mcp-keys` returns `{ keys }`, newest first. Each key has `id`, `name`, `keyPrefix`, `isEnabled`, `lastUsedAt`, `createdAt` and `createdBy` (creator name or `null`).
 
 `POST /api/admin/mcp-keys` body: `{ name }`, required. Success returns `201 { ok: true, id, name, key, keyPrefix }` where `key` is the plain MCP key, shown at creation. A missing name returns `400`.
 
@@ -428,7 +434,7 @@ Deleting and revealing a key need the TOTP window.
 
 `DELETE /api/admin/mcp-keys/[id]` deletes the key so it stops working immediately and returns `{ ok: true }`. An unknown id returns `404`.
 
-`POST /api/admin/mcp-keys/[id]/reveal` takes no body and returns `{ ok: true, key }` with the plain key. A key created before reveal support existed cannot be revealed and returns `400` with `revealUnsupported: true` alongside the error message. An unknown id returns `404`. The reveal is audit logged without the key itself.
+`POST /api/admin/mcp-keys/[id]/reveal` takes no body and returns `{ ok: true, key }` with the plain key. An unknown id returns `404`. The reveal is audit logged without the key itself.
 
 ### Roles
 

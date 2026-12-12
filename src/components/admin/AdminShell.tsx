@@ -33,7 +33,7 @@ export const ADMIN_NAV: {
   { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"], permission: "admin.users" },
   { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"], permission: "admin.listings" },
   { href: "/admin/blog", icon: "Newspaper", label: ["ব্লগ", "Blog"], permission: "admin.blog" },
-  { href: "/admin/hall-of-fame", icon: "Trophy", label: ["হল অব ফেম", "Hall of Fame"], permission: "admin.hall_of_fame" },
+  { href: "/admin/gallery", icon: "Images", label: ["গ্যালারি", "Gallery"], permission: "admin.gallery" },
   { href: "/admin/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], permission: "admin.new_books" },
   { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"], permission: "admin.donations" },
   { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"], permission: "admin.limits" },

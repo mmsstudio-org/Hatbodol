@@ -6,6 +6,31 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  // The configured favicon (Site Settings) must win over the
+  // static src/app/favicon.ico file convention, which otherwise
+  // overrides metadata icons. Redirects run before the
+  // filesystem, so /favicon.ico loads the brand endpoint, which
+  // redirects on to the configured favicon (bundled fallback when
+  // none is set).
+  async redirects() {
+    return [
+      {
+        source: "/favicon.ico",
+        destination: "/api/brand/favicon",
+        permanent: false,
+      },
+      {
+        source: "/apple-touch-icon.png",
+        destination: "/api/brand/favicon",
+        permanent: false,
+      },
+      {
+        source: "/apple-touch-icon-precomposed.png",
+        destination: "/api/brand/favicon",
+        permanent: false,
+      },
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

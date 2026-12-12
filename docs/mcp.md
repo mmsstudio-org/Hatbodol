@@ -23,10 +23,7 @@ Keys are created by a **Super Admin only** in Admin > MCP Keys.
 The plain key is shown **once** at creation; its SHA-256 hash is
 stored for auth, and the plain key is also stored **encrypted**
 with `ENCRYPTION_KEY` (`McpApiKey.keyCipher`) so a Super Admin can
-re-view it later (see "Re-viewing a key" below). Keys created
-before the cipher field existed have no cipher and can never be
-revealed; they must be rotated (delete the old key, create a new
-one).
+re-view it later (see "Re-viewing a key" below).
 
 **1. URL-based** (handy for clients that cannot set headers):
 
@@ -97,8 +94,7 @@ curl -X POST "https://<domain>/api/mcp" \
 
 ## Re-viewing a key
 
-A Super Admin can re-view a key that was created after the cipher
-field was added (Step 5, 9 Dec 2026):
+A Super Admin can re-view a key:
 
 1. Admin > MCP Keys, click the eye icon on the key's row.
 2. If the 15-minute TOTP window has expired, enter the 6-digit
@@ -109,9 +105,7 @@ field was added (Step 5, 9 Dec 2026):
 Rules: `POST /api/admin/mcp-keys/[id]/reveal`, Super Admin only
 (403 otherwise), TOTP window required (403 `needTwoFactor` when
 expired), audit-logged as `mcp_key.reveal` (the plain key is never
-written to the log). A key created before reveal support answers
-400 `revealUnsupported`, and the row says so: delete it and create
-a new key to reveal. Auth still uses the SHA-256 hash only; the
+written to the log). Auth still uses the SHA-256 hash only; the
 cipher is only for reveal.
 
 ## Local test
