@@ -40,6 +40,15 @@ export default function BlogEditor({ postId }: { postId?: string }) {
   const [category, setCategory] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
+  // Where an uploaded cover file lives (fix batch 5), so replacing
+  // it later deletes it from the right storage. Null for Drive
+  // links and for covers loaded from an existing post (the server
+  // keeps the stored values when these arrive null).
+  const [coverMeta, setCoverMeta] = useState<{
+    storageKey: string;
+    providerId: string;
+    sizeBytes: number;
+  } | null>(null);
   const [driveInput, setDriveInput] = useState("");
   const [content, setContent] = useState<Record<string, unknown>>(EMPTY_DOC);
   const [editorKey, setEditorKey] = useState(0);
@@ -106,6 +115,9 @@ export default function BlogEditor({ postId }: { postId?: string }) {
       category: string;
       tags: string[];
       coverImageUrl: string | null;
+      coverStorageKey: string | null;
+      coverProviderId: string | null;
+      coverSizeBytes: number | null;
       content: Record<string, unknown>;
     }) =>
       apiSend<{ item: ApiBlogCard }>(
@@ -145,6 +157,9 @@ export default function BlogEditor({ postId }: { postId?: string }) {
         category: category.trim(),
         tags,
         coverImageUrl: coverUrl.trim() || null,
+        coverStorageKey: coverMeta?.storageKey ?? null,
+        coverProviderId: coverMeta?.providerId ?? null,
+        coverSizeBytes: coverMeta?.sizeBytes ?? null,
         content,
       });
       toast.success(x("খসড়া সংরক্ষিত হয়েছে।", "Draft saved."));
@@ -194,10 +209,26 @@ export default function BlogEditor({ postId }: { postId?: string }) {
       const optimised = await optimiseImageFile(file);
       const form = new FormData();
       form.append("file", optimised);
+      form.append("kind", "blog-cover");
       const res = await fetch("/api/uploads", { method: "POST", body: form });
-      const d = (await res.json()) as { url?: string; error?: string };
+      const d = (await res.json()) as {
+        url?: string;
+        storageKey?: string;
+        providerId?: string;
+        sizeBytes?: number;
+        error?: string;
+      };
       if (!res.ok || !d.url) throw new Error(d.error ?? "upload failed");
       setCoverUrl(d.url);
+      setCoverMeta(
+        d.storageKey && d.providerId
+          ? {
+              storageKey: d.storageKey,
+              providerId: d.providerId,
+              sizeBytes: d.sizeBytes ?? 0,
+            }
+          : null,
+      );
     } catch {
       setError(
         x("কভার ছবি আপলোড হয়নি; Drive লিংক ব্যবহার করুন।", "Cover upload failed; use a Drive link instead."),
@@ -215,6 +246,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
     }
     setError(null);
     setCoverUrl(direct);
+    setCoverMeta(null);
     setDriveInput("");
   };
 
@@ -302,7 +334,14 @@ export default function BlogEditor({ postId }: { postId?: string }) {
             <div className="grid gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={coverUrl} alt="" className="w-full rounded-lg border border-line" />
-              <Btn size="sm" v="ghost" onClick={() => setCoverUrl("")}>
+              <Btn
+                size="sm"
+                v="ghost"
+                onClick={() => {
+                  setCoverUrl("");
+                  setCoverMeta(null);
+                }}
+              >
                 {x("ছবি সরান", "Remove image")}
               </Btn>
             </div>

@@ -8,6 +8,7 @@
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { BLOG_LIMITS, validateBlogFields } from "@/lib/field-limits";
+import { deleteObject, deleteObjectByUrl } from "@/lib/storage";
 import { requireTotpWindow } from "@/lib/totp";
 import {
   blogSlug,
@@ -151,9 +152,47 @@ export async function PATCH(
     }
     data.content = body.content as never;
   }
-  if (typeof body.coverImageUrl === "string") {
-    const v = str(body, "coverImageUrl");
-    data.coverImageUrl = v && /^https?:\/\//.test(v) ? v : null;
+  // Cover change (fix batch 5): remember the old cover so its file
+  // can be deleted from the storage it lives on after the update.
+  let oldCover: {
+    url: string | null;
+    key: string | null;
+    providerId: string | null;
+  } | null = null;
+  if (typeof body.coverImageUrl === "string" || body.coverImageUrl === null) {
+    const v =
+      typeof body.coverImageUrl === "string"
+        ? str(body, "coverImageUrl")
+        : "";
+    const newUrl = v && /^https?:\/\//.test(v) ? v : null;
+    if (newUrl !== post.coverImageUrl) {
+      oldCover = {
+        url: post.coverImageUrl,
+        key: post.coverStorageKey ?? null,
+        providerId: post.coverProviderId ?? null,
+      };
+      data.coverImageUrl = newUrl;
+      data.coverStorageKey = newUrl
+        ? str(body, "coverStorageKey") || null
+        : null;
+      data.coverProviderId = newUrl
+        ? str(body, "coverProviderId") || null
+        : null;
+      data.coverSizeBytes =
+        newUrl &&
+        typeof body.coverSizeBytes === "number" &&
+        body.coverSizeBytes > 0
+          ? Math.round(body.coverSizeBytes)
+          : null;
+    } else if (newUrl && !post.coverStorageKey && str(body, "coverStorageKey")) {
+      // Same cover, storage record arrived late: fill it in.
+      data.coverStorageKey = str(body, "coverStorageKey");
+      data.coverProviderId = str(body, "coverProviderId") || null;
+      data.coverSizeBytes =
+        typeof body.coverSizeBytes === "number" && body.coverSizeBytes > 0
+          ? Math.round(body.coverSizeBytes)
+          : null;
+    }
   }
   if (Array.isArray(body.tags)) {
     data.tags = body.tags
@@ -168,6 +207,14 @@ export async function PATCH(
     data: data as never,
     include: { author: { select: { name: true, firstName: true } } },
   })) as BlogPostRow;
+  if (oldCover && (oldCover.key || oldCover.url)) {
+    // Best-effort: the post already points at the new cover; a
+    // failed object delete leaves an orphan, never a broken post.
+    const cleanup = oldCover.key
+      ? deleteObject(oldCover.key, oldCover.providerId)
+      : deleteObjectByUrl(oldCover.url ?? "", oldCover.providerId);
+    await cleanup.catch(() => undefined);
+  }
   await db.auditLog.create({
     data: {
       actorId,
@@ -197,6 +244,17 @@ export async function DELETE(
   const post = await load(id);
   if (!post) return err("post not found", 404);
   await db.blogPost.delete({ where: { id } });
+  // Remove the cover file from the storage it lives on (fix batch
+  // 5). Best-effort: the post is already gone.
+  if (post.coverStorageKey) {
+    await deleteObject(post.coverStorageKey, post.coverProviderId).catch(
+      () => undefined,
+    );
+  } else if (post.coverImageUrl) {
+    await deleteObjectByUrl(post.coverImageUrl, post.coverProviderId).catch(
+      () => undefined,
+    );
+  }
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,

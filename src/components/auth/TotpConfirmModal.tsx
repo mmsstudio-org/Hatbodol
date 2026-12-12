@@ -49,7 +49,7 @@ export default function TotpConfirmModal({
         onClick={onClose}
         className="absolute inset-0 bg-ink/45"
       />
-      <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
+      <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <TotpChallenge
           title={
             title ??

@@ -105,6 +105,20 @@ export async function POST(request: Request) {
   const excerpt = str(body, "excerpt");
   const category = str(body, "category");
   const coverImageUrl = optUrl(body, "coverImageUrl");
+  // Where an uploaded cover lives (fix batch 5). Only kept when a
+  // cover URL came with it; Drive covers have no storage record.
+  const coverStorageKey = coverImageUrl
+    ? str(body, "coverStorageKey") || null
+    : null;
+  const coverProviderId = coverImageUrl
+    ? str(body, "coverProviderId") || null
+    : null;
+  const coverSizeBytes =
+    coverImageUrl &&
+    typeof body.coverSizeBytes === "number" &&
+    body.coverSizeBytes > 0
+      ? Math.round(body.coverSizeBytes)
+      : null;
   const tags = tagsOf(body);
   if (!titleBn) return err("Title (Bangla) is required", 400);
   if (!excerpt) return err("Excerpt is required", 400);
@@ -121,6 +135,9 @@ export async function POST(request: Request) {
       excerpt,
       content: body.content as never,
       coverImageUrl,
+      coverStorageKey,
+      coverProviderId,
+      coverSizeBytes,
       category,
       tags,
       status: "DRAFT",

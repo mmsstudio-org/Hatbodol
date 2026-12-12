@@ -329,7 +329,15 @@ export interface CreateListingInput {
   description: string;
   areaId: string;
   youtubeVideoId?: string;
-  images: { url: string; source: "UPLOAD" | "DRIVE"; storageKey?: string }[];
+  images: {
+    url: string;
+    source: "UPLOAD" | "DRIVE";
+    storageKey?: string;
+    providerId?: string;
+    sizeBytes?: number;
+    width?: number;
+    height?: number;
+  }[];
   /** Phase 4: Listing.module enum value, default "BOOKS". */
   module?: string;
   /** Mess seats only: "MALE" | "FEMALE", mandatory there. */
@@ -382,6 +390,11 @@ export async function createListing(input: CreateListingInput) {
           source: img.source,
           storageKey: img.storageKey ?? null,
           storageProvider: img.source === "DRIVE" ? "drive" : null,
+          storageProviderId:
+            img.source === "DRIVE" ? null : (img.providerId ?? null),
+          sizeBytes: img.source === "DRIVE" ? null : (img.sizeBytes ?? null),
+          width: img.width ?? null,
+          height: img.height ?? null,
           isCover: i === 0,
           sortOrder: i,
         })),

@@ -8,6 +8,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { deleteObject, deleteObjectByUrl } from "@/lib/storage";
 import { requireTotpWindow } from "@/lib/totp";
 
 export async function PATCH(
@@ -49,7 +50,29 @@ export async function PATCH(
   }
 
   if (action === "delete") {
+    // Remember the images first: each file is deleted from the
+    // storage provider it was uploaded to (fix batch 5), even if
+    // that provider is no longer the active one. Drive images have
+    // no storage key and are skipped.
+    const images = (await db.listingImage.findMany({
+      where: { listingId: id },
+      select: {
+        url: true,
+        storageKey: true,
+        storageProviderId: true,
+      },
+    })) as {
+      url: string;
+      storageKey: string | null;
+      storageProviderId: string | null;
+    }[];
     await db.listing.delete({ where: { id } });
+    for (const img of images) {
+      const cleanup = img.storageKey
+        ? deleteObject(img.storageKey, img.storageProviderId)
+        : deleteObjectByUrl(img.url, img.storageProviderId);
+      await cleanup.catch(() => undefined);
+    }
     await db.auditLog.create({
       data: {
         actorId,

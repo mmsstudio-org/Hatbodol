@@ -245,20 +245,45 @@ export async function POST(request: Request) {
     return err("Weekly post limit reached", 429);
   }
 
-  const images: { url: string; source: "UPLOAD" | "DRIVE"; storageKey?: string }[] = [];
+  const images: {
+    url: string;
+    source: "UPLOAD" | "DRIVE";
+    storageKey?: string;
+    providerId?: string;
+    sizeBytes?: number;
+    width?: number;
+    height?: number;
+  }[] = [];
   for (const raw of imagesRaw.slice(0, 4)) {
-    const img = raw as { url?: unknown; source?: unknown; storageKey?: unknown };
+    const img = raw as {
+      url?: unknown;
+      source?: unknown;
+      storageKey?: unknown;
+      providerId?: unknown;
+      sizeBytes?: unknown;
+      width?: unknown;
+      height?: unknown;
+    };
     if (typeof img.url !== "string" || !img.url) continue;
     if (img.source === "drive") {
       const direct = driveDirectUrl(img.url);
       if (!direct) return err("Invalid Google Drive link", 400);
       images.push({ url: direct, source: "DRIVE" });
     } else {
+      const num = (v: unknown) =>
+        typeof v === "number" && Number.isFinite(v) && v > 0
+          ? Math.round(v)
+          : undefined;
       images.push({
         url: img.url,
         source: "UPLOAD",
         storageKey:
           typeof img.storageKey === "string" ? img.storageKey : undefined,
+        providerId:
+          typeof img.providerId === "string" ? img.providerId : undefined,
+        sizeBytes: num(img.sizeBytes),
+        width: num(img.width),
+        height: num(img.height),
       });
     }
   }

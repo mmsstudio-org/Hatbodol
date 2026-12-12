@@ -46,19 +46,24 @@ export const Modal = ({
   foot?: ReactNode;
   w?: string;
 }) => (
+  // Fixed header + fixed footer, only the body scrolls (fix batch
+  // 5 addition): the card never grows past the viewport, so at
+  // small heights the title and action buttons stay visible and
+  // the middle scrolls internally instead of the whole window.
   <div
     className={cx(
       "w-full bg-surface border border-line rounded-xl shadow-xl",
+      "flex flex-col max-h-[calc(100dvh-2rem)]",
       w,
     )}
   >
-    <div className="flex items-center justify-between px-5 h-14 border-b border-line">
+    <div className="flex items-center justify-between px-5 h-14 border-b border-line shrink-0">
       <h3 className="font-serif font-bold text-[17px]">{title}</h3>
       <Icon n="X" c="text-muted" />
     </div>
-    <div className="p-5 grid gap-4">{children}</div>
+    <div className="p-5 grid gap-4 overflow-y-auto min-h-0">{children}</div>
     {foot && (
-      <div className="flex justify-end gap-2 px-5 py-3 border-t border-line">
+      <div className="flex justify-end gap-2 px-5 py-3 border-t border-line shrink-0">
         {foot}
       </div>
     )}

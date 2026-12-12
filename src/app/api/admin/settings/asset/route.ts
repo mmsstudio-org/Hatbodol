@@ -1,16 +1,22 @@
 // HatBodol — logo / favicon upload for Site Settings.
 // POST /api/admin/settings/asset (multipart FormData: file + key)
-//   Super Admin only. key is logo_url or favicon_url. The file goes
-//   to S3-compatible storage under site/<key>-<uuid>.<ext>; the old
-//   stored object is deleted first, then the setting is updated.
+//   key is logo_url or favicon_url (site_settings.basic permission
+//   + 2FA window). The file goes to the ACTIVE storage provider
+//   under site/<key>-<uuid>.<ext>, keeping its original format
+//   (SVG/PNG logos are not forced through the WebP pipeline). The
+//   provider id + size are recorded next to the URL (SYSTEM
+//   settings <key>_provider_id / <key>_size_bytes, plus a
+//   StoredFile row), and the old object is deleted from the
+//   provider it actually lives on, even after the active provider
+//   changed. Upload happens before the old file is removed, so a
+//   failed upload never loses the current logo.
 
 import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
-import { setSettingValue } from "@/lib/site-settings";
+import { getSetting, setSettingValue } from "@/lib/site-settings";
 import {
-  deleteObject,
+  deleteObjectByUrl,
   isStorageConfigured,
-  keyFromPublicUrl,
   uploadObject,
 } from "@/lib/storage";
 
@@ -53,42 +59,75 @@ export async function POST(request: Request) {
   if (file.size > 2 * 1024 * 1024) {
     return Response.json({ error: "Image is too large" }, { status: 400 });
   }
-  const ext = file.type === "image/png" ? "png" : file.type === "image/svg+xml" ? "svg" : "jpg";
+  const ext =
+    file.type === "image/png"
+      ? "png"
+      : file.type === "image/svg+xml"
+        ? "svg"
+        : file.type === "image/webp"
+          ? "webp"
+          : "jpg";
   const storageKey = `site/${key}-${crypto.randomUUID()}.${ext}`;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  // Delete the old stored object first (local /logo.png has no
-  // storage key, so keyFromPublicUrl returns null and nothing is
-  // deleted for it).
-  const all = await db.siteSetting.findUnique({
-    where: { segment_key: { segment: "BASIC", key } },
-  });
-  const oldUrl =
-    (all as { value: unknown } | null)?.value != null
-      ? String((all as { value: unknown }).value)
-      : "";
-  const oldKey = oldUrl ? await keyFromPublicUrl(oldUrl) : null;
-  if (oldKey) {
-    await deleteObject(oldKey).catch(() => undefined);
-  }
-  let url: string;
+
+  const [oldUrl, oldProviderId] = await Promise.all([
+    getSetting<string>("BASIC", key, ""),
+    getSetting<string>("SYSTEM", `${key}_provider_id`, ""),
+  ]);
+
+  let uploaded;
   try {
-    url = await uploadObject({
+    uploaded = await uploadObject({
       key: storageKey,
       body: Buffer.from(bytes),
       contentType: file.type,
+      kind: key === "logo_url" ? "logo" : "favicon",
     });
   } catch {
     return Response.json({ error: "Upload failed" }, { status: 500 });
   }
-  await setSettingValue("BASIC", key, url, gate.session.user.id, false);
+
+  await setSettingValue("BASIC", key, uploaded.url, gate.session.user.id, false);
+  await setSettingValue(
+    "SYSTEM",
+    `${key}_provider_id`,
+    uploaded.providerId,
+    gate.session.user.id,
+    false,
+  );
+  await setSettingValue(
+    "SYSTEM",
+    `${key}_size_bytes`,
+    uploaded.sizeBytes,
+    gate.session.user.id,
+    false,
+  );
+
+  // Remove the old object from its own provider (local /logo.png
+  // matches no provider, so nothing is deleted for it).
+  if (oldUrl && oldUrl !== uploaded.url) {
+    await deleteObjectByUrl(oldUrl, oldProviderId || null).catch(
+      () => undefined,
+    );
+  }
+
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,
       action: "settings.asset",
       entityType: "SiteSetting",
       entityId: `BASIC:${key}`,
-      details: { storageKey },
+      details: { storageKey, providerId: uploaded.providerId },
     },
   });
-  return Response.json({ ok: true, url, storageKey }, { status: 201 });
+  return Response.json(
+    {
+      ok: true,
+      url: uploaded.url,
+      storageKey,
+      providerId: uploaded.providerId,
+      sizeBytes: uploaded.sizeBytes,
+    },
+    { status: 201 },
+  );
 }

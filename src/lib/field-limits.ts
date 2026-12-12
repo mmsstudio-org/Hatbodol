@@ -38,12 +38,8 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   smtp_user: 120,
   smtp_password: 200,
   smtp_from: 120,
-  storage_endpoint: 200,
-  storage_region: 40,
-  storage_bucket: 63,
-  storage_access_key_id: 128,
-  storage_secret_access_key: 128,
-  storage_public_base_url: 200,
+  // Upload aspect ratio is a short text like "4:3".
+  upload_aspect_ratio: 10,
 };
 
 /** Max characters for a site setting key, or null when the key has

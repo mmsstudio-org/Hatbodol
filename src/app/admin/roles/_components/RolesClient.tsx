@@ -361,14 +361,14 @@ export default function RolesClient() {
 
       {/* Create / edit role */}
       {editing && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setEditing(null)}
             className="absolute inset-0 bg-ink/45"
           />
-          <div className="relative w-full sm:w-[560px] my-auto">
+          <div className="relative w-full sm:w-[560px]">
             <Modal
               title={
                 editing === "new"
@@ -477,14 +477,14 @@ export default function RolesClient() {
 
       {/* Assigned users + picker */}
       {usersRole && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setUsersRole(null)}
             className="absolute inset-0 bg-ink/45"
           />
-          <div className="relative w-full sm:w-[560px] my-auto">
+          <div className="relative w-full sm:w-[560px]">
             <Modal
               title={`${x(usersRole.labelBn, usersRole.labelEn)} · ${x("ব্যবহারকারী", "Users")}`}
               w="w-full"
@@ -609,7 +609,7 @@ export default function RolesClient() {
             onClick={() => setDeleteTarget(null)}
             className="absolute inset-0 bg-ink/45"
           />
-          <div className="relative w-full">
+          <div className="relative w-full sm:w-[448px]">
             <Modal
               title={x("রোল মুছবেন?", "Delete this role?")}
               foot={

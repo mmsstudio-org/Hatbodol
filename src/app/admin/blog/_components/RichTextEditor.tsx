@@ -112,6 +112,7 @@ export default function RichTextEditor({
       const optimised = await optimiseImageFile(file);
       const form = new FormData();
       form.append("file", optimised);
+      form.append("kind", "blog-inline");
       const res = await fetch("/api/uploads", { method: "POST", body: form });
       const d = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !d.url) throw new Error(d.error ?? "upload failed");

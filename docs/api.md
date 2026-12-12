@@ -114,7 +114,8 @@ All endpoints in this section need a signed-in session and return `401 { "error"
 | GET | `/api/notifications` | Signed-in user | Own notifications, 20 per page |
 | PATCH | `/api/notifications` | Signed-in user | Mark one or all notifications read |
 | POST | `/api/reports` | Signed-in user | Report a listing or a user |
-| POST | `/api/uploads` | Signed-in user | Upload one listing image (multipart) |
+| POST | `/api/uploads` | Signed-in user | Upload one image (multipart), optimised to WebP server-side |
+| GET | `/api/uploads/limits` | Public | Configured upload limits (size, ratio, quality) |
 | POST | `/api/auth/totp/setup` | Signed-in user | Start TOTP setup, returns secret and QR code |
 | POST | `/api/auth/totp/verify` | Signed-in user | Confirm TOTP setup with a first code |
 | POST | `/api/auth/totp/challenge` | Signed-in user | Answer a TOTP challenge, opens the 15 minute window |
@@ -122,7 +123,7 @@ All endpoints in this section need a signed-in session and return `401 { "error"
 
 ### Creating and managing listings
 
-`POST /api/listings` body fields: `title` (required, max 120 characters), `author` (required for the `books` module), `categoryKey` (defaults to `general` when empty), `areaSlug` (required, must be an effectively enabled AREA), `description` (required, max 1000 characters, must not contain a run of 5 or more digits, which is how phone numbers are blocked), `price` (required and above 0, max 100000; forced to 0 for the `giveaway` module), `originalPrice` (optional), `module` (module key, default `books`), `condition` (`NEW`, `GOOD` or `FAIR`, default `GOOD`), `edition` (optional), `gender` (`MALE` or `FEMALE`, required for `mess_seats`), `swapWanted` (required for `book_swap`), `bundleItems` (array of strings, at least one required for `mess_leaving_bundle`, at most 20 kept), `youtubeUrl` (optional, must be a valid YouTube link) and `images` (array of at most 4 items, each `{ url, source, storageKey }`; with `source: "drive"` the URL must be a valid Google Drive link and is converted to a direct link, otherwise it is stored as an uploaded image URL with its optional `storageKey`).
+`POST /api/listings` body fields: `title` (required, max 120 characters), `author` (required for the `books` module), `categoryKey` (defaults to `general` when empty), `areaSlug` (required, must be an effectively enabled AREA), `description` (required, max 1000 characters, must not contain a run of 5 or more digits, which is how phone numbers are blocked), `price` (required and above 0, max 100000; forced to 0 for the `giveaway` module), `originalPrice` (optional), `module` (module key, default `books`), `condition` (`NEW`, `GOOD` or `FAIR`, default `GOOD`), `edition` (optional), `gender` (`MALE` or `FEMALE`, required for `mess_seats`), `swapWanted` (required for `book_swap`), `bundleItems` (array of strings, at least one required for `mess_leaving_bundle`, at most 20 kept), `youtubeUrl` (optional, must be a valid YouTube link) and `images` (array of at most 4 items, each `{ url, source, storageKey, providerId, sizeBytes, width, height }`; with `source: "drive"` the URL must be a valid Google Drive link and is converted to a direct link, otherwise it is stored as an uploaded image URL with its optional `storageKey`, `providerId` and `sizeBytes` so the file can later be deleted from the storage provider it was uploaded to).
 
 Errors: `400` for invalid fields, unknown module, unknown or unavailable area, invalid Drive or YouTube link; `403 { "error": "This section is not live yet" }` when the module is off; `403` when a `mess_seats` post comes from a seller below phone verification level L1; `429 { "error": "Weekly post limit reached" }` when the weekly post limit is used up. Success returns `201 { ok: true, id, slug, status }`. New listings normally start in `REVIEW`; trusted users go live at once, so `status` says which happened. There is no endpoint for editing a listing after creation.
 
@@ -152,7 +153,9 @@ Errors: `400` for invalid fields, unknown module, unknown or unavailable area, i
 
 `POST /api/reports` body: `{ listingId, targetUserId, reason, details }`. Exactly one of `listingId` and `targetUserId` must be given. `reason` must be one of `suspicious_price`, `phone_or_address`, `fake_book`, `safety_issue`, `phone_misuse` or `other`. `details` is optional, max 1000 characters. Reporting yourself returns `400`; an unknown listing or user returns `404`. A `safety_issue` report is stored with urgent priority, others with normal priority. Reporting a listing increments its report count. Success returns `201 { ok: true, id }`.
 
-`POST /api/uploads` is multipart form data with one `file` field holding an image of at most 2 MB. Success returns `201 { ok: true, url, storageKey }`, and the returned `url` and `storageKey` are what `POST /api/listings` expects in its `images` array. A non-image or oversized file returns `400`. When image storage is not configured the endpoint returns `503` and the caller is expected to fall back to a Google Drive link in the listing body. An upload failure returns `500`.
+`POST /api/uploads` is multipart form data with one `file` field holding an image (raw cap 20 MB) and an optional `kind` field (`listing`, `blog-cover`, `blog-inline` or `upload`). The frontend shrinks to the configured size and ratio as WebP before sending, and the server cross-checks: anything oversized or off-ratio is re-optimised server-side (centre crop, resize, WebP) to the Site Settings upload limits before it is stored on the active storage provider. Success returns `201 { ok: true, url, storageKey, providerId, sizeBytes, width, height }`, and the returned values are what `POST /api/listings` expects in its `images` array. A non-image, an unprocessable image, or a result still over the configured size returns `400`. When image storage is not configured the endpoint returns `503` and the caller is expected to fall back to a Google Drive link in the listing body. An upload failure returns `500`.
+
+`GET /api/uploads/limits` is public and returns the configured upload limits `{ maxWidth, maxHeight, maxBytes, maxPhotos, aspectRatio, quality }` from Site Settings, so the frontend shrinks images to the same fixed size and ratio the server enforces.
 
 ### TOTP two-factor authentication
 
@@ -347,7 +350,13 @@ Settings endpoints need the permission for their segment: `site_settings.basic` 
 | PATCH | `/api/admin/settings/phone-verification` | Technical permission, TOTP window | Set whether phone verification is required |
 | POST | `/api/admin/settings/asset` | Basic permission, TOTP window | Upload the logo or favicon (multipart) |
 | POST | `/api/admin/settings/purge` | Settings permission, TOTP window | Purge the site settings cache |
-| POST | `/api/admin/settings/storage-test` | Technical permission | Test the configured image storage |
+| GET | `/api/admin/settings/storage-providers` | Technical permission | Storage providers, trash, and per-provider usage |
+| PUT | `/api/admin/settings/storage-providers` | Technical permission, TOTP window | Save the storage provider list |
+| POST | `/api/admin/settings/storage-providers/delete` | Super Admin, TOTP window | Move a storage provider to trash |
+| POST | `/api/admin/settings/storage-providers/restore` | Super Admin, TOTP window | Restore a trashed storage provider |
+| POST | `/api/admin/settings/storage-providers/purge` | Super Admin, TOTP window | Permanently delete a trashed storage provider |
+| POST | `/api/admin/settings/storage-test` | Technical permission | Test a storage provider connection |
+| POST | `/api/admin/settings/storage-usage` | Technical permission | Real bucket usage for one provider |
 | POST | `/api/admin/settings/telegram-test` | Technical permission | Send a Telegram test message |
 | GET | `/api/admin/settings/telegram-webhook-status` | Technical permission | Telegram webhook status |
 | POST | `/api/admin/settings/telegram-set-webhook` | Technical permission, TOTP window | Register the Telegram webhook |
@@ -358,11 +367,19 @@ Settings endpoints need the permission for their segment: `site_settings.basic` 
 
 `GET /api/admin/settings/phone-verification` returns `{ required }`. `PATCH /api/admin/settings/phone-verification` body: `{ required }`, a boolean, and returns `{ required }`. When required is on, a saved phone must be verified before it counts as verified; when off, a saved phone works as it is. Both need the technical permission, and the PATCH also needs the TOTP window.
 
-`POST /api/admin/settings/asset` is multipart form data with a `file` field (an image of at most 2 MB) and a `key` field that must be `logo_url` or `favicon_url`. The file is stored, the previous stored object for that key is deleted, and the setting is updated to the new URL. Success returns `201 { ok: true, url, storageKey }`. When storage is not configured it returns `503`; a bad key, non-image or oversized file returns `400`; an upload failure returns `500`.
+`POST /api/admin/settings/asset` is multipart form data with a `file` field (an image of at most 2 MB) and a `key` field that must be `logo_url` or `favicon_url`. The file is stored on the active storage provider in its original format, the setting is updated to the new URL together with the provider id and size, and the previous stored object is deleted from the provider it was originally stored on. Success returns `201 { ok: true, url, storageKey, providerId, sizeBytes }`. When storage is not configured it returns `503`; a bad key, non-image or oversized file returns `400`; an upload failure returns `500`.
 
 `POST /api/admin/settings/purge` takes no body, clears the in-memory settings cache so the next read comes from the database, and returns `{ ok: true }`.
 
-`POST /api/admin/settings/storage-test` takes no body. It writes a small test object to the configured S3 compatible storage and deletes it again, and returns the result object `{ ok, message }`. A storage problem is reported as `ok: false` with the provider message rather than an HTTP error.
+`GET /api/admin/settings/storage-providers` returns `{ providers, trash, trashDays, isSuperAdmin }`. Each provider has `id`, `label`, `type` (`r2`, `neon`, `s3` or `s3-compatible`), `endpoint`, `region`, `bucket`, `accessKeyId`, `secretAccessKey` (decrypted for the caller, treat as sensitive), `publicBaseUrl`, `capacityGb`, `active`, plus `fileCount` and `usedBytes` tracked in the database. Exactly one live provider is active and receives new uploads; switching active affects only new uploads, and every stored file remembers its provider so deletes always hit the right bucket. Trash entries additionally carry `deletedAt` and `daysLeft`; expired trash (older than 30 days) is purged on load. The old single `storage_*` settings are migrated into this list once and then ignored.
+
+`PUT /api/admin/settings/storage-providers` body: `{ providers }`, the whole live list (at most 10). An empty or masked secret keeps the stored secret for that provider id. Removing a saved provider from the list is refused with `400`; deletion goes through the trash flow below. Success returns `{ ok: true, providers }`.
+
+`POST /api/admin/settings/storage-providers/delete` body: `{ id }`. Super Admin only, TOTP window required. The active provider cannot be deleted (`400`); activate another provider first. The entry moves to trash: it receives no new uploads, its files cannot be deleted through it while trashed, and it is permanently purged after 30 days. Success returns `{ ok: true, fileCount }`, the number of recorded files still referencing the provider. `POST .../restore` body `{ id }` brings a trashed entry back (inactive). `POST .../purge` body `{ id }` permanently removes a trashed entry and its credentials; files in that bucket can no longer be deleted from the panel, and their URLs break if the bucket goes away. All three are audit-logged.
+
+`POST /api/admin/settings/storage-test` body is optional: `{}` tests the active provider, `{ providerId }` tests a saved entry, and `{ draft }` tests unsaved editor values (an empty or masked secret in the draft falls back to the stored secret for that id). It writes a small test object to the provider's S3 compatible storage and deletes it again, and returns the result object `{ ok, message }`. A storage problem is reported as `ok: false` with the provider message rather than an HTTP error.
+
+`POST /api/admin/settings/storage-usage` body: `{ providerId }`. It lists the bucket with the provider's credentials (paginated, capped) and returns `{ ok: true, objectCount, totalBytes, truncated }`, the real usage as opposed to the database-tracked approximation. A provider error returns `502`.
 
 `POST /api/admin/settings/telegram-test` takes no body and sends a labelled test message with Approve and Decline buttons to the configured Telegram chat or channel. The test buttons change no listing. Success returns `{ ok: true, messageId }`. When Telegram is not configured it returns `400` with a Bengali error message, and when the message cannot be sent it returns `500`, also in Bengali.
 

@@ -28,6 +28,7 @@ import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
 import DonationMethodsEditor from "./DonationMethodsEditor";
+import StorageProvidersEditor from "./StorageProvidersEditor";
 
 interface SettingRow {
   key: string;
@@ -72,17 +73,12 @@ const LABELS: Record<string, [string, string]> = {
   smtp_user: ["SMTP ব্যবহারকারী", "SMTP user"],
   smtp_password: ["SMTP পাসওয়ার্ড", "SMTP password"],
   smtp_from: ["SMTP প্রেরক", "SMTP from"],
-  storage_provider: ["স্টোরেজ প্রোভাইডার", "Storage provider"],
-  storage_endpoint: ["স্টোরেজ এন্ডপয়েন্ট", "Storage endpoint"],
-  storage_region: ["স্টোরেজ রিজিয়ন", "Storage region"],
-  storage_bucket: ["স্টোরেজ বাকেট", "Storage bucket"],
-  storage_access_key_id: ["স্টোরেজ অ্যাক্সেস কী", "Storage access key ID"],
-  storage_secret_access_key: ["স্টোরেজ সিক্রেট কী", "Storage secret key"],
-  storage_public_base_url: ["স্টোরেজ পাবলিক বেস URL", "Storage public base URL"],
   upload_max_width: ["আপলোড সর্বোচ্চ প্রস্থ (px)", "Upload max width (px)"],
   upload_max_height: ["আপলোড সর্বোচ্চ উচ্চতা (px)", "Upload max height (px)"],
   upload_max_bytes: ["আপলোড সর্বোচ্চ সাইজ (বাইট)", "Upload max size (bytes)"],
   upload_max_photos: ["প্রতি বিজ্ঞাপনে ছবি", "Photos per listing"],
+  upload_aspect_ratio: ["ছবির অনুপাত (যেমন 4:3)", "Image aspect ratio (e.g. 4:3)"],
+  upload_quality: ["WebP কোয়ালিটি (1-100)", "WebP quality (1-100)"],
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
   two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
   two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
@@ -166,20 +162,15 @@ const SECTIONS: SettingsSection[] = [
     id: "storage",
     titleBn: "স্টোরেজ",
     titleEn: "Storage",
-    descBn: "ছবি আপলোডের স্টোরেজ (S3 সামঞ্জস্যপূর্ণ)",
-    descEn: "Image upload storage (S3-compatible)",
+    descBn: "ছবি আপলোডের স্টোরেজ প্রোভাইডার ও আপলোড সীমা",
+    descEn: "Image storage providers and upload limits",
     keys: [
-      "storage_provider",
-      "storage_endpoint",
-      "storage_region",
-      "storage_bucket",
-      "storage_access_key_id",
-      "storage_secret_access_key",
-      "storage_public_base_url",
       "upload_max_width",
       "upload_max_height",
       "upload_max_bytes",
       "upload_max_photos",
+      "upload_aspect_ratio",
+      "upload_quality",
     ],
   },
   {
@@ -256,8 +247,6 @@ export default function AdminSettings() {
   const [edits, setEdits] = useState<Record<string, string | number | boolean>>({});
   const [saving, setSaving] = useState(false);
   const [purging, setPurging] = useState(false);
-  const [testingStorage, setTestingStorage] = useState(false);
-  const [storageTest, setStorageTest] = useState<string | null>(null);
   const [testingTelegram, setTestingTelegram] = useState(false);
   const [telegramTest, setTelegramTest] = useState<string | null>(null);
   const [webhookStatus, setWebhookStatus] =
@@ -446,21 +435,6 @@ export default function AdminSettings() {
       .finally(() => setPurging(false));
   };
 
-  const testStorage = () => {
-    setTestingStorage(true);
-    setStorageTest(null);
-    fetch("/api/admin/settings/storage-test", { method: "POST" })
-      .then(async (res) => {
-        const d = (await res.json()) as { ok?: boolean; message?: string };
-        if (!res.ok) throw new Error("test failed");
-        setStorageTest(
-          d.message ?? (d.ok ? x("সংযোগ ঠিক আছে", "Connection OK") : x("সংযোগ হয়নি", "Connection failed")),
-        );
-      })
-      .catch(() => setStorageTest(x("পরীক্ষা হয়নি। আবার চেষ্টা করুন।", "Test failed. Try again.")))
-      .finally(() => setTestingStorage(false));
-  };
-
   const testTelegram = () => {
     setTestingTelegram(true);
     setTelegramTest(null);
@@ -611,21 +585,6 @@ export default function AdminSettings() {
             onChange={(val) => setEdits((prev) => ({ ...prev, [id]: val }))}
           />
         </div>
-      );
-    }
-    if (row.key === "storage_provider") {
-      return (
-        <label key={row.key} className="grid gap-1">
-          <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
-          <select
-            value={String(v)}
-            onChange={(e) => setEdits((prev) => ({ ...prev, [id]: e.target.value }))}
-            className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
-          >
-            <option value="r2">Cloudflare R2</option>
-            <option value="neon">Neon Object Storage</option>
-          </select>
-        </label>
       );
     }
     if (COLOR_KEYS.has(row.key)) {
@@ -853,22 +812,9 @@ export default function AdminSettings() {
                 </Btn>
               </div>
               {section.id === "storage" && (
-                <div className="flex items-center gap-3 flex-wrap">
-                  <Btn
-                    v="secondary"
-                    size="sm"
-                    icon="Wifi"
-                    st={testingStorage ? "disabled" : "default"}
-                    onClick={testStorage}
-                  >
-                    {testingStorage
-                      ? x("পরীক্ষা চলছে…", "Testing…")
-                      : x("স্টোরেজ সংযোগ পরীক্ষা করুন", "Test storage connection")}
-                  </Btn>
-                  {storageTest && (
-                    <span className="text-[13px] text-muted break-words">{storageTest}</span>
-                  )}
-                </div>
+                <StorageProvidersEditor
+                  onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}
+                />
               )}
               {section.id === "telegram" && (
                 <div className="grid gap-1.5">

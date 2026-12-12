@@ -14,6 +14,10 @@ export interface PostPhoto {
   url: string;
   source: "upload" | "drive";
   storageKey?: string;
+  providerId?: string;
+  sizeBytes?: number;
+  width?: number;
+  height?: number;
 }
 
 export default function PhotoStep({
@@ -47,10 +51,11 @@ export default function PhotoStep({
       .then((optimised) => {
         const form = new FormData();
         form.append("file", optimised);
+        form.append("kind", "listing");
         return fetch("/api/uploads", { method: "POST", body: form });
       })
       .then((res) =>
-        res.json().then((d) => ({ ok: res.ok, data: d as { url?: string; storageKey?: string; error?: string } })),
+        res.json().then((d) => ({ ok: res.ok, data: d as { url?: string; storageKey?: string; providerId?: string; sizeBytes?: number; width?: number; height?: number; error?: string } })),
       )
       .then(({ ok, data }) => {
         setUploading(false);
@@ -62,7 +67,15 @@ export default function PhotoStep({
         }
         onPhotos([
           ...photos,
-          { url: data.url, source: "upload", storageKey: data.storageKey },
+          {
+            url: data.url,
+            source: "upload",
+            storageKey: data.storageKey,
+            providerId: data.providerId,
+            sizeBytes: data.sizeBytes,
+            width: data.width,
+            height: data.height,
+          },
         ]);
       })
       .catch(() => {

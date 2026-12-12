@@ -241,20 +241,21 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   smtp_user: "",
   smtp_password: "",
   smtp_from: "",
-  // Storage — S3-compatible (Neon Object Storage or Cloudflare R2).
-  // Switch providers by changing these values only.
-  storage_provider: "r2",
-  storage_endpoint: "",
-  storage_region: "auto",
-  storage_bucket: "hatbodol",
-  storage_access_key_id: "",
-  storage_secret_access_key: "",
-  storage_public_base_url: "",
-  // Upload limits (frontend optimises images down to these)
+  // Storage — a dynamic list of S3-compatible providers (fix
+  // batch 5), stored as one JSON setting (storage_providers) and
+  // edited through its own API, not the generic settings PATCH, so
+  // it is deliberately NOT in these defaults. The old single
+  // storage_* keys migrate into the list once and are then cleared
+  // (see src/lib/storage-providers.ts).
+  // Upload limits: the frontend shrinks images to these before
+  // upload and the backend cross-checks / re-optimises to the same
+  // numbers, converting to WebP.
   upload_max_width: 1600,
   upload_max_height: 1600,
   upload_max_bytes: 2097152,
   upload_max_photos: 4,
+  upload_aspect_ratio: "4:3",
+  upload_quality: 82,
   // Phone numbers: when ON, a saved phone must be verified before it
   // counts as verified (L1). When OFF (default), a saved phone just
   // works. SMS OTP comes later, when an SMS provider is configured;

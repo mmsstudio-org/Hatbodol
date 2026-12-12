@@ -13,6 +13,9 @@ export interface BlogPostRow {
   excerpt: string;
   content: unknown;
   coverImageUrl: string | null;
+  coverStorageKey?: string | null;
+  coverProviderId?: string | null;
+  coverSizeBytes?: number | null;
   category: string;
   tags: string[];
   status: string;

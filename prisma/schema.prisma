@@ -358,20 +358,45 @@ model Listing {
 }
 
 model ListingImage {
-  id              String      @id @default(cuid())
-  listingId       String
-  listing         Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  url             String
-  source          ImageSource @default(UPLOAD)
-  storageKey      String? // S3 object key, for delete-on-replace; null for DRIVE
-  storageProvider String? // e.g. "r2" | "neon" | "drive"
-  width           Int?
-  height          Int?
-  isCover         Boolean     @default(false)
-  sortOrder       Int         @default(0)
-  createdAt       DateTime    @default(now())
+  id                String      @id @default(cuid())
+  listingId         String
+  listing           Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url               String
+  source            ImageSource @default(UPLOAD)
+  storageKey        String? // S3 object key, for delete-on-replace; null for DRIVE
+  storageProvider   String? // provider type, e.g. "r2" | "neon" | "s3" | "drive"
+  // Fix batch 5: which configured storage entry holds this file
+  // (Site Settings > Storage list id) and its size, so deletes go
+  // to the right bucket and per-storage usage can be summed.
+  storageProviderId String?
+  sizeBytes         Int?
+  width             Int?
+  height            Int?
+  isCover           Boolean     @default(false)
+  sortOrder         Int         @default(0)
+  createdAt         DateTime    @default(now())
 
   @@index([listingId, sortOrder])
+  @@index([storageProviderId])
+}
+
+// Fix batch 5: every object we put in any configured storage gets
+// one row here (listing photos, blog covers and inline images,
+// logo, favicon). Per-storage usage in Site Settings is the sum of
+// sizeBytes per providerId; deleting a file looks its provider up
+// here (or on the owning row) so the object is removed from the
+// bucket it actually lives in, even after the active provider
+// changes. Rows are removed when the object is deleted.
+model StoredFile {
+  id         String   @id @default(cuid())
+  providerId String // Site Settings > Storage entry id
+  key        String   @unique // S3 object key
+  url        String
+  sizeBytes  Int
+  kind       String // "listing" | "blog-cover" | "blog-inline" | "logo" | "favicon" | "upload"
+  createdAt  DateTime @default(now())
+
+  @@index([providerId])
 }
 
 model Proposal {
@@ -670,6 +695,11 @@ model BlogPost {
   excerpt     String     @db.Text
   content     Json // Tiptap JSON document
   coverImageUrl String?
+  // Fix batch 5: where the cover file lives, so replacing or
+  // deleting the post removes it from the right storage.
+  coverStorageKey   String?
+  coverProviderId   String?
+  coverSizeBytes    Int?
   category    String // free text, e.g. "নিরাপত্তা" / "গাইড"
   tags        String[]   @default([])
   status      BlogStatus @default(DRAFT)
