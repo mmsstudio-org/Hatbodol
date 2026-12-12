@@ -1,15 +1,19 @@
-// HatBodol — API documentation viewer (fix batch 4).
+// HatBodol — API documentation viewer (fix batch 4; sticky TOC +
+// hash routing 13 Dec 2026).
 // Super Admin only, unless a dynamic role grants
 // documentation.view; the API enforces it server-side and a plain
 // Admin never sees this page. Only the API reference lives here:
-// no plan or setup documents. The whole reference loads once;
-// the table of contents smooth-scrolls between sections with no
-// reload and no refetch. Desktop gets a sticky TOC sidebar,
-// mobile a sticky chip bar on top.
+// no plan or setup documents. The whole reference loads once.
+// Desktop: the TOC sidebar sticks full-height beside the content
+// (its own scroll when long) and never scrolls away with the
+// page. Mobile: a sticky chip bar under the header. The current
+// section is always in the URL hash: clicking a TOC entry pushes
+// #section and smooth-scrolls, scrolling updates the hash, and
+// opening a link with a hash lands on that section.
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
@@ -26,6 +30,9 @@ export default function DocsClient() {
   const x = useT2();
   const [active, setActive] = useState<string | null>(null);
   const sectionRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const navRef = useRef<HTMLElement | null>(null);
+  const chipRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const didInitialHash = useRef(false);
 
   const { data, isPending: loading, isError } = useQuery({
     queryKey: ["admin", "docs", "api"],
@@ -34,14 +41,45 @@ export default function DocsClient() {
   });
   const sections = useMemo(() => data?.sections ?? [], [data]);
 
-  // Scroll-spy: highlight the section currently near the top.
+  const writeHash = useCallback((id: string, push: boolean) => {
+    const hash = `#${id}`;
+    if (window.location.hash === hash) return;
+    if (push) window.history.pushState(null, "", hash);
+    else window.history.replaceState(null, "", hash);
+  }, []);
+
+  const scrollToSection = useCallback(
+    (id: string, behavior: ScrollBehavior) => {
+      sectionRefs.current
+        .get(id)
+        ?.scrollIntoView({ behavior, block: "start" });
+    },
+    [],
+  );
+
+  // Opening a link with a hash lands on that section.
+  useEffect(() => {
+    if (sections.length === 0 || didInitialHash.current) return;
+    didInitialHash.current = true;
+    const id = window.location.hash.replace(/^#/, "");
+    if (!id || !sections.some((s) => s.id === id)) return;
+    requestAnimationFrame(() => {
+      setActive(id);
+      scrollToSection(id, "auto");
+    });
+  }, [sections, scrollToSection]);
+
+  // Scroll-spy: highlight the section near the top and keep the
+  // URL hash pointing at it.
   useEffect(() => {
     if (sections.length === 0) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setActive(entry.target.id.replace(/^docs-/, ""));
+            const id = entry.target.id.replace(/^docs-/, "");
+            setActive(id);
+            writeHash(id, false);
           }
         }
       },
@@ -49,13 +87,39 @@ export default function DocsClient() {
     );
     for (const el of sectionRefs.current.values()) observer.observe(el);
     return () => observer.disconnect();
-  }, [sections]);
+  }, [sections, writeHash]);
+
+  // Back/forward or a pasted hash smooth-scrolls to the section.
+  // pushState/replaceState never fire hashchange, so this cannot
+  // loop with the writes above.
+  useEffect(() => {
+    if (sections.length === 0) return;
+    const onHashChange = () => {
+      const id = window.location.hash.replace(/^#/, "");
+      if (!id || !sections.some((s) => s.id === id)) return;
+      setActive(id);
+      scrollToSection(id, "smooth");
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [sections, scrollToSection]);
+
+  // Keep the active chip visible in the mobile chip bar.
+  useEffect(() => {
+    if (!active) return;
+    const nav = navRef.current;
+    const chip = chipRefs.current.get(active);
+    if (!nav || !chip || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({
+      left: chip.offsetLeft - nav.clientWidth / 2 + chip.clientWidth / 2,
+      behavior: "smooth",
+    });
+  }, [active]);
 
   const jumpTo = (id: string) => {
     setActive(id);
-    sectionRefs.current
-      .get(id)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    writeHash(id, true);
+    scrollToSection(id, "smooth");
   };
 
   if (isError) {
@@ -97,16 +161,24 @@ export default function DocsClient() {
         </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[240px_1fr] items-start">
-          {/* Mobile: sticky chip bar. Desktop: sticky sidebar TOC. */}
-          <div className="lg:sticky lg:top-20">
+          {/* Sticky TOC: chip bar under the header on mobile,
+              full-height sidebar on desktop. It never scrolls
+              away with the content; a long TOC scrolls inside
+              itself. */}
+          <div className="sticky top-14 lg:top-24 z-20 bg-bg">
             <Card className="p-2">
               <nav
+                ref={navRef}
                 aria-label={x("সূচিপত্র", "Table of contents")}
-                className="flex lg:grid gap-0.5 overflow-x-auto lg:overflow-visible"
+                className="flex lg:grid gap-0.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[calc(100dvh-8.5rem)]"
               >
                 {sections.map((s) => (
                   <button
                     key={s.id}
+                    ref={(el) => {
+                      if (el) chipRefs.current.set(s.id, el);
+                      else chipRefs.current.delete(s.id);
+                    }}
                     type="button"
                     onClick={() => jumpTo(s.id)}
                     aria-current={active === s.id ? true : undefined}
@@ -133,7 +205,7 @@ export default function DocsClient() {
                   if (el) sectionRefs.current.set(s.id, el);
                   else sectionRefs.current.delete(s.id);
                 }}
-                className="scroll-mt-24"
+                className="scroll-mt-32 lg:scroll-mt-24"
               >
                 <div dangerouslySetInnerHTML={{ __html: s.html }} />
               </section>

@@ -286,7 +286,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <Avatar n={x("প্র", "A")} s={32} />
           </div>
         </header>
-        <main className="flex-1 overflow-x-hidden">
+        {/* overflow-x-clip, not hidden: hidden creates a scroll
+            container and breaks position:sticky for everything
+            inside main (docs TOC, settings index). Clip still
+            prevents horizontal overflow. */}
+        <main className="flex-1 overflow-x-clip">
           <div className="container py-4 lg:py-6">{children}</div>
         </main>
       </div>
