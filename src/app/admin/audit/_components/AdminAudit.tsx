@@ -250,6 +250,8 @@ export default function AdminAudit() {
           />
           <div className="relative">
             <Modal
+              onClose={() => setCleanOpen(false)}
+              closeLabel={x("বন্ধ", "Close")}
               title={x("ইতিহাস মুছুন", "Clean history")}
               foot={
                 <>

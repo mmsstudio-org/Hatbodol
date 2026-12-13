@@ -50,7 +50,7 @@ export const Modal = ({
   children: ReactNode;
   foot?: ReactNode;
   w?: string;
-  onClose?: () => void;
+  onClose: () => void;
   closeLabel?: string;
 }) => (
   // Fixed header + fixed footer, only the body scrolls (fix batch
@@ -69,19 +69,15 @@ export const Modal = ({
         <h3 className="font-serif font-bold text-[17px] leading-tight">{title}</h3>
         {sub && <span className="text-[12.5px] text-muted leading-snug">{sub}</span>}
       </span>
-      {onClose ? (
-        <button
-          type="button"
-          aria-label={closeLabel}
-          title={closeLabel}
-          onClick={onClose}
-          className="w-10 h-10 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-        >
-          <Icon n="X" c="text-muted" />
-        </button>
-      ) : (
+      <button
+        type="button"
+        aria-label={closeLabel}
+        title={closeLabel}
+        onClick={onClose}
+        className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+      >
         <Icon n="X" c="text-muted" />
-      )}
+      </button>
     </div>
     <div className="p-5 grid gap-4 overflow-y-auto min-h-0">{children}</div>
     {foot && (
@@ -96,16 +92,28 @@ export const Sheet = ({
   title,
   children,
   foot,
+  onClose,
+  closeLabel = "Close",
 }: {
   title: string;
   children: ReactNode;
   foot?: ReactNode;
+  onClose: () => void;
+  closeLabel?: string;
 }) => (
   <div className="w-full bg-surface border border-line rounded-t-2xl shadow-xl">
     <div className="w-10 h-1 rounded-full bg-line mx-auto mt-2" />
     <div className="flex items-center justify-between px-4 h-12">
       <h3 className="font-serif font-bold text-[17px]">{title}</h3>
-      <Icon n="X" c="text-muted" />
+      <button
+        type="button"
+        aria-label={closeLabel}
+        title={closeLabel}
+        onClick={onClose}
+        className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+      >
+        <Icon n="X" c="text-muted" />
+      </button>
     </div>
     <div className="px-4 pb-4 grid gap-3">{children}</div>
     {foot && <div className="px-4 py-3 border-t border-line">{foot}</div>}

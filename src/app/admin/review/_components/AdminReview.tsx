@@ -359,6 +359,8 @@ export default function AdminReview() {
           />
           <div className="relative w-full max-w-md">
             <Modal
+              onClose={() => setRejectId(null)}
+              closeLabel={x("বন্ধ", "Close")}
               title={x("প্রত্যাখ্যানের কারণ", "Reason for rejection")}
               foot={
                 <>

@@ -40,6 +40,8 @@ export default function ReportModal({
       />
       <div className="relative w-full max-w-md">
         <Modal
+          onClose={onClose}
+          closeLabel={x("বন্ধ", "Close")}
           title={x("বিজ্ঞাপন রিপোর্ট করুন", "Report listing")}
           foot={
             <>

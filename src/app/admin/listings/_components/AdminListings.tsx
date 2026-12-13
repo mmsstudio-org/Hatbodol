@@ -429,6 +429,8 @@ export default function AdminListings() {
           />
           <div className="relative w-full max-w-md">
             <Modal
+              onClose={() => setConfirmDelete(null)}
+              closeLabel={x("বন্ধ", "Close")}
               title={x("বিজ্ঞাপন মুছে ফেলবেন?", "Delete this listing?")}
               foot={
                 <>
@@ -467,6 +469,8 @@ export default function AdminListings() {
           />
           <div className="relative w-full max-w-md">
             <Modal
+              onClose={() => setRejectRow(null)}
+              closeLabel={x("বন্ধ", "Close")}
               title={x("প্রত্যাখ্যানের কারণ", "Reason for rejection")}
               foot={
                 <>

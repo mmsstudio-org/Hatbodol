@@ -1,5 +1,5 @@
 // HatBodol — public blog list (Phase 5).
-// PUBLISHED posts only, newest first, title search + category filter,
+// PUBLISHED posts only, newest first, title search,
 // shared Pagination. Cover: the post's uploaded/Drive image when set,
 // otherwise a flat title cover in the BookCover style (deterministic
 // palette from the title).
@@ -13,7 +13,6 @@ import Link from "next/link";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Btn,
-  Chip,
   Empty,
   Pagination,
   SkeletonCardGrid,
@@ -63,20 +62,18 @@ export default function BlogListClient() {
   const x = useT2();
   const lang = useLang();
   const [page, setPage] = useState(1);
-  const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
 
   const { data, isFetching: loading, isError: loadError, refetch } = useQuery({
-    queryKey: ["blog", q, category, page],
+    queryKey: ["blog", q, page],
     queryFn: () =>
       apiGet<{
         items: ApiBlogCard[];
         total: number;
         totalPages: number;
-        categories: { category: string; count: number }[];
       }>(
-        `/api/blog?q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}&page=${page}`,
+        `/api/blog?q=${encodeURIComponent(q)}&page=${page}`,
       ),
   });
   const items = data?.items ?? [];
@@ -86,14 +83,8 @@ export default function BlogListClient() {
     blogViewFired.current = true;
     trackEvent("blog_view", { view_type: "list", page_path: "/blog" });
   }, []);
-  const categories = data?.categories ?? [];
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
-
-  const changeCategory = (c: string) => {
-    setCategory(c);
-    setPage(1);
-  };
 
   const changePage = (p: number) => {
     setPage(p);
@@ -127,29 +118,19 @@ export default function BlogListClient() {
         </p>
       </div>
 
-      <div className="flex gap-2 flex-wrap items-center rounded-lg border border-line bg-surface p-2">
-        <Chip on={category === ""} onClick={() => changeCategory("")}>
-          {x("সব", "All")}
-        </Chip>
-        {categories.map((c) => (
-          <Chip key={c.category} on={category === c.category} onClick={() => changeCategory(c.category)}>
-            {c.category} ({lang === "bn" ? c.count.toLocaleString("bn-BD") : c.count})
-          </Chip>
-        ))}
-        <span className="flex gap-2 items-stretch w-full sm:w-80 sm:ml-auto">
-          <input
-            value={qInput}
-            onChange={(e) => setQInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") search();
-            }}
-            placeholder={x("শিরোনাম খুঁজুন…", "Search titles…")}
-            className="h-11 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent flex-1 min-w-0"
-          />
-          <Btn onClick={search} icon="Search">
-            {x("খুঁজুন", "Search")}
-          </Btn>
-        </span>
+      <div className="flex gap-2 items-stretch rounded-lg border border-line bg-surface p-2">
+        <input
+          value={qInput}
+          onChange={(e) => setQInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") search();
+          }}
+          placeholder={x("শিরোনাম খুঁজুন…", "Search titles…")}
+          className="h-11 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent flex-1 min-w-0"
+        />
+        <Btn onClick={search} icon="Search">
+          {x("খুঁজুন", "Search")}
+        </Btn>
       </div>
 
       {loading ? (
@@ -173,24 +154,24 @@ export default function BlogListClient() {
         <Empty
           icon="BookOpen"
           title={
-            q || category
+            q
               ? x("কিছু পাওয়া যায়নি", "Nothing found")
               : x("এখনো কোনো লেখা নেই", "No articles yet")
           }
           text={
-            q || category
-              ? x("অন্য শব্দ বা বিভাগ দিয়ে খুঁজে দেখুন।", "Try another search or category.")
+            q
+              ? x("অন্য শব্দ দিয়ে খুঁজে দেখুন।", "Try another search.")
               : x("লেখা প্রকাশিত হলে এখানে দেখা যাবে।", "Articles will appear here once published.")
           }
           action={
-            q || category ? (
+            q ? (
               <Btn
                 size="sm"
                 v="secondary"
                 onClick={() => {
                   setQ("");
                   setQInput("");
-                  changeCategory("");
+                  setPage(1);
                 }}
               >
                 {x("সব লেখা দেখুন", "Show all articles")}

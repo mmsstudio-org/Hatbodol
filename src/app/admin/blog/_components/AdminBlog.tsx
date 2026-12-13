@@ -259,6 +259,8 @@ export default function AdminBlog() {
           />
           <div className="relative w-full">
             <Modal
+              onClose={() => setDeleteTarget(null)}
+              closeLabel={x("বন্ধ", "Close")}
               title={x("পোস্ট মুছবেন?", "Delete this post?")}
               foot={
                 <>

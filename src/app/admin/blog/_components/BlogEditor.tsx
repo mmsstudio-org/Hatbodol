@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { BLOG_LIMITS } from "@/lib/field-limits";
-import { Btn, SkeletonBlock, SkeletonForm } from "@/components/ui";
+import { Btn, Empty, SkeletonBlock, SkeletonForm } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import RichTextEditor from "./RichTextEditor";
 import { driveDirectUrl, optimiseImageFile } from "@/lib/media";
@@ -60,8 +60,9 @@ export default function BlogEditor({ postId }: { postId?: string }) {
 
   const {
     data: loadedPost,
-    isPending: loading,
+    isPending,
     isError: loadError,
+    refetch: refetchPost,
   } = useQuery({
     queryKey: ["admin", "blog", postId],
     queryFn: () =>
@@ -70,6 +71,10 @@ export default function BlogEditor({ postId }: { postId?: string }) {
       ),
     enabled: !!postId,
   });
+  // A disabled query (new post, no postId) reports isPending
+  // forever in TanStack Query; only an edit load may show the
+  // skeleton, otherwise /admin/blog/new never renders the form.
+  const loading = !!postId && isPending;
   // Prefill the editable fields once when the post loads.
   const postPrefilled = useRef(false);
   /* eslint-disable react-hooks/set-state-in-effect -- prefilling the
@@ -269,6 +274,32 @@ export default function BlogEditor({ postId }: { postId?: string }) {
           <SkeletonBlock className="h-4 w-80" />
         </div>
         <SkeletonForm fields={6} label={x("ব্লগ এডিটর লোড হচ্ছে", "Loading blog editor")} />
+      </div>
+    );
+  }
+
+  if (postId && loadError && !loadedPost) {
+    return (
+      <div className="grid gap-4">
+        <AdminTitle
+          title={x("পোস্ট সম্পাদনা", "Edit post")}
+          sub={x("প্রকাশের আগে সবসময় খসড়া হিসেবে সংরক্ষিত হয়", "Always saved as a draft before publishing")}
+        />
+        <Empty
+          icon="TriangleAlert"
+          title={x("পোস্টটি লোড হয়নি", "Post did not load")}
+          text={x("আবার চেষ্টা করুন, বা ব্লগ তালিকায় ফিরে যান।", "Please try again, or go back to the blog list.")}
+          action={
+            <span className="flex gap-2 flex-wrap justify-center">
+              <Btn size="sm" onClick={() => void refetchPost()}>
+                {x("আবার চেষ্টা", "Retry")}
+              </Btn>
+              <Btn size="sm" v="secondary" onClick={() => router.push("/admin/blog")}>
+                {x("ব্লগ তালিকা", "Blog list")}
+              </Btn>
+            </span>
+          }
+        />
       </div>
     );
   }

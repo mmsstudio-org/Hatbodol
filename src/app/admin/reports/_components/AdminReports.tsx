@@ -309,6 +309,8 @@ export default function AdminReports() {
           />
           <div className="relative w-full max-w-md">
             <Modal
+              onClose={() => setResolveId(null)}
+              closeLabel={x("বন্ধ", "Close")}
               title={
                 resolveStatus === "DISMISSED"
                   ? x("রিপোর্ট খারিজ করুন", "Dismiss report")

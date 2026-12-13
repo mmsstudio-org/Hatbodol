@@ -350,6 +350,8 @@ export default function AdminReviewBar({
           />
           <div className="relative w-full sm:w-[440px]">
             <Modal
+              onClose={() => setConfirm(null)}
+              closeLabel={x("বন্ধ", "Close")}
               title={confirmCopy[confirm].title}
               w="sm:w-[440px]"
               foot={

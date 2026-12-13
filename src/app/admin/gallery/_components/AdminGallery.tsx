@@ -390,6 +390,8 @@ export default function AdminGallery() {
           />
           <div className="relative w-full sm:w-[640px]">
             <Modal
+              onClose={() => setForm(null)}
+              closeLabel={x("বন্ধ", "Close")}
               title={
                 form.id
                   ? x("আইটেম সম্পাদনা", "Edit item")
@@ -591,6 +593,8 @@ export default function AdminGallery() {
           />
           <div className="relative w-full">
             <Modal
+              onClose={() => setDeleteTarget(null)}
+              closeLabel={x("বন্ধ", "Close")}
               title={x("আইটেম মুছবেন?", "Delete this item?")}
               foot={
                 <>
