@@ -25,6 +25,8 @@ export default function ProposalRow({
   p,
   box,
   onAct,
+  onDecline,
+  onUnblock,
   acting,
 }: {
   p: ApiProposal;
@@ -32,10 +34,11 @@ export default function ProposalRow({
   onAct: (
     action:
       | { kind: "accept"; proposalId: string }
-      | { kind: "reject"; proposalId: string }
       | { kind: "sold"; listingId: string }
       | { kind: "release"; listingId: string },
   ) => void;
+  onDecline: (p: ApiProposal) => void;
+  onUnblock: (p: ApiProposal) => void;
   acting: boolean;
 }) {
   const x = useT2();
@@ -45,6 +48,7 @@ export default function ProposalRow({
   const left = hoursLeftUntil(p.reservedUntil);
   const otherName =
     box === "sent" ? (p.sellerName ?? x("বিক্রেতা", "Seller")) : (p.buyerName ?? x("ক্রেতা", "Buyer"));
+  const otherImage = box === "sent" ? p.sellerImage : p.buyerImage;
 
   return (
     <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
@@ -73,7 +77,7 @@ export default function ProposalRow({
       </div>
 
       <div className="flex items-center gap-2 text-[14px] bg-surface2 rounded-[6px] p-2">
-        <Avatar n={otherName} s={28} />
+        <Avatar n={otherName} s={28} img={otherImage} />
         <span className="flex-1">“{p.note}”</span>
       </div>
 
@@ -90,6 +94,28 @@ export default function ProposalRow({
           <PhoneVerifiedBadge verified={box === "sent" ? p.sellerPhoneVerified : p.buyerPhoneVerified} />
         </span>
       </div>
+
+      {p.status === "DECLINED" && p.declineReason && (
+        <p className="text-[13px] text-muted">
+          {x("প্রত্যাখ্যানের কারণ", "Decline reason")}: {p.declineReason}
+        </p>
+      )}
+
+      {box === "received" && p.buyerBlocked && (
+        <div className="flex items-center gap-2 text-[13px]">
+          <span className="text-bad">
+            {x("এই বিজ্ঞাপনে ব্লক করা", "Blocked on this listing")}
+          </span>
+          <Btn
+            size="sm"
+            v="secondary"
+            st={acting ? "disabled" : "default"}
+            onClick={() => onUnblock(p)}
+          >
+            {x("ব্লক তুলুন", "Unblock")}
+          </Btn>
+        </div>
+      )}
 
       {accepted ? (
         <>
@@ -164,7 +190,7 @@ export default function ProposalRow({
             size="sm"
             v="ghost"
             st={acting ? "disabled" : "default"}
-            onClick={() => onAct({ kind: "reject", proposalId: p.id })}
+            onClick={() => onDecline(p)}
           >
             {x("অগ্রাহ্য", "Decline")}
           </Btn>

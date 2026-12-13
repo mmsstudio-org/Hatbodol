@@ -12,6 +12,10 @@
 import { cache } from "react";
 import db from "@/lib/db";
 import { decryptSecret, encryptSecret, isEncrypted } from "@/lib/encryption";
+import {
+  DEFAULT_MEETUP_POINTS,
+  meetupPointsJson,
+} from "@/lib/meetup-points";
 
 export type SettingSegment = "BASIC" | "TECHNICAL" | "SYSTEM";
 
@@ -204,6 +208,13 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   // page (plain text, either language). Empty means no note.
   donation_verify_note_bn: "",
   donation_verify_note_en: "",
+  // Proposal meetup points: a dynamic list of Bangla + English label
+  // pairs shown as chips in the proposal modal (see
+  // src/lib/meetup-points.ts). BASIC because the labels are public
+  // copy with no secret in them. Seeded with the four points the
+  // modal used to hardcode; an empty list is a real choice and the
+  // modal then offers only the custom place input.
+  proposal_meetup_points: meetupPointsJson(DEFAULT_MEETUP_POINTS),
 };
 
 export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {

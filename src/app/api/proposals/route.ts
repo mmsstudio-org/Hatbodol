@@ -12,6 +12,10 @@ import {
 } from "@/lib/proposals";
 import { getUserLimit, getActiveProposalsCount } from "@/lib/limits";
 import { statusLower, type ApiProposal } from "@/lib/shop";
+import {
+  MAX_MEETUP_POINT_LENGTH,
+  MAX_PREFERRED_TIME_LENGTH,
+} from "@/lib/proposal-rules";
 
 function err(message: string, status: number) {
   return Response.json({ error: message }, { status });
@@ -22,6 +26,8 @@ function toApiProposal(
   viewerId: string,
 ): ApiProposal {
   const listing = row.listing as Record<string, unknown>;
+  const blocks = (listing.listingBlocks as { buyerId: string }[]) ?? [];
+  const viewerIsSeller = viewerId === String(listing.sellerId);
   const seller = listing.seller as Record<string, unknown>;
   const buyer = row.buyer as Record<string, unknown>;
   const images = listing.images as { url: string }[];
@@ -39,13 +45,19 @@ function toApiProposal(
     listingSlug: String(listing.slug),
     buyerId: String(row.buyerId),
     buyerName: (buyer.name as string | null) ?? null,
+    buyerImage: (buyer.image as string | null) ?? null,
     buyerPhoneVerified: Boolean(buyer.phoneVerifiedAt),
     buyerDeals: Number(buyer.confirmedDeals ?? 0),
     sellerId: String(listing.sellerId),
     sellerName: (seller.name as string | null) ?? null,
+    sellerImage: (seller.image as string | null) ?? null,
     sellerPhoneVerified: Boolean(seller.phoneVerifiedAt),
     sellerDeals: Number(seller.confirmedDeals ?? 0),
     sellerPhone: revealed ? ((seller.phone as string | null) ?? null) : null,
+    declineReason: (row.declineReason as string | null) ?? null,
+    // Block state is seller-only information in this view.
+    buyerBlocked:
+      viewerIsSeller && blocks.some((b) => b.buyerId === String(row.buyerId)),
     offerPrice: Number(row.offerPrice),
     meetupPoint: String(row.meetupPoint),
     preferredTime: String(row.preferredTime),
@@ -129,7 +141,19 @@ export async function POST(request: Request) {
     }
   }
   if (!meetupPoint) return err("Meetup point is required", 400);
+  if (meetupPoint.length > MAX_MEETUP_POINT_LENGTH) {
+    return err(
+      `Meetup point is too long (max ${MAX_MEETUP_POINT_LENGTH} characters)`,
+      400,
+    );
+  }
   if (!preferredTime) return err("Preferred time is required", 400);
+  if (preferredTime.length > MAX_PREFERRED_TIME_LENGTH) {
+    return err(
+      `Preferred time is too long (max ${MAX_PREFERRED_TIME_LENGTH} characters)`,
+      400,
+    );
+  }
   if (!note || note.length > 500) return err("Note is required", 400);
   if (!riskUnderstood) return err("Please confirm you understand the risks", 400);
 
@@ -163,6 +187,13 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (e) {
-    return err((e as Error).message || "Could not send proposal", 400);
+    const code = (e as Error & { code?: string }).code;
+    return Response.json(
+      {
+        error: (e as Error).message || "Could not send proposal",
+        ...(code ? { code } : {}),
+      },
+      { status: code ? 409 : 400 },
+    );
   }
 }

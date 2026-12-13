@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useLang, num, fix } from "@/lib/i18n";
 import type { St } from "./types";
 
@@ -20,7 +21,9 @@ export const Tx = ({ bn, en }: { bn: string; en?: string }) => {
 };
 
 // Shows the user's photo when one exists (Google profile photo),
-// otherwise the first letter of the name, as before.
+// otherwise the first letter of the name, as before. A photo that
+// fails to load falls back to the letter at the same size, so the
+// layout never shifts.
 export const Avatar = ({
   n,
   s = 36,
@@ -29,19 +32,24 @@ export const Avatar = ({
   n: string;
   s?: number;
   img?: string | null;
-}) =>
-  img ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={img}
-      alt=""
-      width={s}
-      height={s}
-      style={{ width: s, height: s }}
-      className="rounded-full object-cover shrink-0"
-      referrerPolicy="no-referrer"
-    />
-  ) : (
+}) => {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (img && failedSrc !== img) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={img}
+        alt=""
+        width={s}
+        height={s}
+        style={{ width: s, height: s }}
+        className="rounded-full object-cover shrink-0"
+        referrerPolicy="no-referrer"
+        onError={() => setFailedSrc(img)}
+      />
+    );
+  }
+  return (
     <span
       style={{ width: s, height: s }}
       className="rounded-full bg-accent-s text-accent grid place-items-center font-semibold shrink-0 text-[14px]"
@@ -49,3 +57,4 @@ export const Avatar = ({
       {n[0]}
     </span>
   );
+};

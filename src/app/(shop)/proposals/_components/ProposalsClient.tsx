@@ -19,13 +19,15 @@ import {
 } from "@/components/ui";
 import type { ApiProposal } from "@/lib/shop";
 import ProposalRow from "./ProposalRow";
+import DeclineProposalModal from "@/components/proposals/DeclineProposalModal";
 
 const TAB_STATUS = ["PENDING", "ACCEPTED", "RESERVED", "past"];
 const PER_PAGE = 10;
 
 type Action =
   | { kind: "accept"; proposalId: string }
-  | { kind: "reject"; proposalId: string }
+  | { kind: "reject"; proposalId: string; reason: string; block: boolean }
+  | { kind: "unblock"; listingId: string; buyerId: string }
   | { kind: "sold"; listingId: string }
   | { kind: "release"; listingId: string };
 
@@ -41,6 +43,7 @@ export default function ProposalsClient() {
   const [box, setBox] = useState<"sent" | "received">("received");
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
+  const [declineTarget, setDeclineTarget] = useState<ApiProposal | null>(null);
 
   const {
     data,
@@ -59,13 +62,28 @@ export default function ProposalsClient() {
 
   const actMutation = useMutation({
     mutationFn: (action: Action) => {
+      if (action.kind === "unblock") {
+        return apiSend(`/api/listings/${action.listingId}/unblock`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ buyerId: action.buyerId }),
+        });
+      }
       const url =
         action.kind === "accept"
           ? `/api/proposals/${action.proposalId}/accept`
           : action.kind === "reject"
             ? `/api/proposals/${action.proposalId}/reject`
             : `/api/listings/${action.listingId}/${action.kind}`;
-      return apiSend(url, { method: "POST" });
+      return apiSend(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          action.kind === "reject"
+            ? { reason: action.reason, block: action.block }
+            : {},
+        ),
+      });
     },
     onSuccess: (_d, action) => {
       toast.success(
@@ -73,10 +91,13 @@ export default function ProposalsClient() {
           ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
           : action.kind === "reject"
             ? x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined")
+            : action.kind === "unblock"
+              ? x("ব্লক তুলে নেওয়া হয়েছে", "Buyer unblocked")
             : action.kind === "sold"
               ? x("বিক্রি সম্পন্ন", "Marked as sold")
               : x("রিজার্ভ ছেড়ে দেওয়া হয়েছে", "Reservation released"),
       );
+      setDeclineTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["proposals"] });
       void queryClient.invalidateQueries({ queryKey: ["my-listings"] });
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
@@ -155,10 +176,40 @@ export default function ProposalsClient() {
           </div>
         ) : (
           items.map((p) => (
-            <ProposalRow key={p.id} p={p} box={box} onAct={onAct} acting={acting} />
+            <ProposalRow
+              key={p.id}
+              p={p}
+              box={box}
+              onAct={onAct}
+              onDecline={setDeclineTarget}
+              onUnblock={(row) =>
+                onAct({
+                  kind: "unblock",
+                  listingId: row.listingId,
+                  buyerId: row.buyerId,
+                })
+              }
+              acting={acting}
+            />
           ))
         )}
       </div>
+
+      {declineTarget && (
+        <DeclineProposalModal
+          buyerName={declineTarget.buyerName ?? x("ক্রেতা", "Buyer")}
+          acting={acting}
+          onClose={() => setDeclineTarget(null)}
+          onConfirm={(reason, block) =>
+            onAct({
+              kind: "reject",
+              proposalId: declineTarget.id,
+              reason,
+              block,
+            })
+          }
+        />
+      )}
 
       <div className="mt-4">
         <Pagination

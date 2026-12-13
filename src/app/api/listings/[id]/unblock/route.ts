@@ -1,0 +1,35 @@
+// HatBodol — unblock a buyer on one listing (seller only).
+// POST /api/listings/[id]/unblock { buyerId }
+
+import { auth } from "@/auth";
+import { unblockBuyer } from "@/lib/proposals";
+
+export async function POST(
+  request: Request,
+  props: { params: Promise<{ id: string }> },
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const { id } = await props.params;
+  let body: { buyerId?: unknown };
+  try {
+    body = (await request.json()) as { buyerId?: unknown };
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const buyerId = typeof body.buyerId === "string" ? body.buyerId.trim() : "";
+  if (!buyerId) {
+    return Response.json({ error: "buyerId is required" }, { status: 400 });
+  }
+  try {
+    await unblockBuyer(id, buyerId, session.user.id);
+    return Response.json({ ok: true });
+  } catch (e) {
+    return Response.json(
+      { error: (e as Error).message || "Could not unblock" },
+      { status: 400 },
+    );
+  }
+}

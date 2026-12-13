@@ -29,6 +29,8 @@ export type MyListingItem = ApiListingCard & {
 export default function MyListingCard({
   item,
   onAction,
+  onDecline,
+  onUnblock,
   acting,
 }: {
   item: MyListingItem;
@@ -37,9 +39,10 @@ export default function MyListingCard({
       | { kind: "sold"; listingId: string }
       | { kind: "release"; listingId: string }
       | { kind: "reactivate"; listingId: string }
-      | { kind: "accept"; proposalId: string }
-      | { kind: "reject"; proposalId: string },
+      | { kind: "accept"; proposalId: string },
   ) => void;
+  onDecline: (proposal: ApiProposalMini) => void;
+  onUnblock: (listingId: string, buyerId: string) => void;
   acting: boolean;
 }) {
   const x = useT2();
@@ -47,6 +50,13 @@ export default function MyListingCard({
   const tab = item.status;
   const left = hoursLeftUntil(item.reservedUntil);
   const pending = item.proposals.filter((p) => p.status === "PENDING");
+  const blockedBuyers = [
+    ...new Map(
+      item.proposals
+        .filter((p) => p.buyerBlocked)
+        .map((p) => [p.buyerId, p] as const),
+    ).values(),
+  ];
 
   return (
     <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
@@ -90,7 +100,7 @@ export default function MyListingCard({
               key={p.id}
               className="flex items-center gap-2 p-2 rounded-lg border border-line"
             >
-              <Avatar n={p.buyerFirstName ?? p.buyerName ?? "?"} s={30} />
+              <Avatar n={p.buyerFirstName ?? p.buyerName ?? "?"} s={30} img={p.buyerImage} />
               <div className="flex-1 text-[14px] min-w-0">
                 <b>{p.buyerFirstName ?? p.buyerName ?? x("ক্রেতা", "Buyer")}</b>
                 {" · "}৳{lang === "bn" ? num(p.offerPrice, "bn") : p.offerPrice}
@@ -110,7 +120,7 @@ export default function MyListingCard({
                   size="sm"
                   v="ghost"
                   st={acting ? "disabled" : "default"}
-                  onClick={() => onAction({ kind: "reject", proposalId: p.id })}
+                  onClick={() => onDecline(p)}
                 >
                   {x("অগ্রাহ্য", "Decline")}
                 </Btn>
@@ -123,6 +133,32 @@ export default function MyListingCard({
               "Only one buyer can be reserved per product.",
             )}
           </div>
+          {blockedBuyers.map((p) => (
+            <div
+              key={p.buyerId}
+              className="flex items-center gap-2 p-2 rounded-lg border border-line"
+            >
+              <Avatar
+                n={p.buyerFirstName ?? p.buyerName ?? "?"}
+                s={30}
+                img={p.buyerImage}
+              />
+              <div className="flex-1 text-[14px] min-w-0">
+                <b>{p.buyerFirstName ?? p.buyerName ?? x("ক্রেতা", "Buyer")}</b>
+                <div className="text-[12px] text-bad">
+                  {x("এই বিজ্ঞাপনে ব্লক করা", "Blocked on this listing")}
+                </div>
+              </div>
+              <Btn
+                size="sm"
+                v="secondary"
+                st={acting ? "disabled" : "default"}
+                onClick={() => onUnblock(item.id, p.buyerId)}
+              >
+                {x("ব্লক তুলুন", "Unblock")}
+              </Btn>
+            </div>
+          ))}
         </>
       )}
 

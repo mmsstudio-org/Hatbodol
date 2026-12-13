@@ -29,6 +29,7 @@ const sellerSelect = {
   id: true,
   firstName: true,
   name: true,
+  image: true,
   phoneVerifiedAt: true,
   confirmedDeals: true,
 };
@@ -299,6 +300,7 @@ export async function getListingById(id: string) {
               id: true,
               name: true,
               firstName: true,
+              image: true,
               phoneVerifiedAt: true,
               confirmedDeals: true,
             },
@@ -306,6 +308,10 @@ export async function getListingById(id: string) {
         },
         orderBy: { createdAt: "desc" },
       },
+      // Buyer ids blocked on this listing. The API route only
+      // exposes the viewer's own block state and, to the seller,
+      // a per-proposal flag; the raw list never leaves the server.
+      listingBlocks: { select: { buyerId: true } },
     },
   });
 }
@@ -435,6 +441,7 @@ export async function getMyListingsPaged(
           include: { buyer: { select: sellerSelect } },
           orderBy: { createdAt: "desc" },
         },
+        listingBlocks: { select: { buyerId: true } },
         _count: { select: { proposals: true } },
       },
       orderBy: { createdAt: "desc" },

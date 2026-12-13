@@ -73,6 +73,14 @@ export interface ApiProposalMini {
   buyerId: string;
   buyerName: string | null;
   buyerFirstName: string | null;
+  /** Buyer Google profile picture, null when none. Only sent to the
+   *  listing seller, or to the buyer for their own proposal. */
+  buyerImage: string | null;
+  /** Seller decline note, only for the two parties. */
+  declineReason: string | null;
+  /** True when the seller blocked this buyer on this listing.
+   *  Only meaningful in seller views. */
+  buyerBlocked: boolean;
   buyerPhoneVerified: boolean;
   buyerDeals: number;
   offerPrice: number;
@@ -104,8 +112,12 @@ export interface ApiListingDetail extends ApiListingCard {
   isReservedBuyer: boolean;
   /** Seller phone, only when isReservedBuyer. Never shown publicly. */
   sellerPhone: string | null;
-  /** The viewer's own proposal on this listing, if any. */
+  /** The viewer's latest proposal on this listing, if any. */
   myProposal: ApiProposalMini | null;
+  /** How many proposals the viewer has sent on this listing. */
+  myProposalCount: number;
+  /** The seller blocked the viewer from this listing. */
+  myBlocked: boolean;
   /** All proposals, only when isOwn. */
   proposals: ApiProposalMini[];
   similar: ApiListingCard[];
@@ -121,15 +133,22 @@ export interface ApiProposal {
   listingSlug: string;
   buyerId: string;
   buyerName: string | null;
+  buyerImage: string | null;
   buyerPhoneVerified: boolean;
   buyerDeals: number;
   sellerId: string;
   sellerName: string | null;
+  sellerImage: string | null;
   sellerPhoneVerified: boolean;
   sellerDeals: number;
   /** Seller phone, only when this proposal is ACCEPTED / RESERVED and
    *  the viewer is its buyer. */
   sellerPhone: string | null;
+  /** Seller decline note, only for the two parties. */
+  declineReason: string | null;
+  /** True when the seller blocked this buyer on this listing.
+   *  Only filled in the seller (received) view. */
+  buyerBlocked: boolean;
   offerPrice: number;
   meetupPoint: string;
   preferredTime: string;
@@ -173,6 +192,7 @@ export interface SellerRow {
   id: string;
   name: string | null;
   firstName: string | null;
+  image?: string | null;
   phoneVerifiedAt: Date | null;
   confirmedDeals: number;
 }
@@ -204,6 +224,7 @@ export type ListingWithRelations = ListingRow & {
 export interface ProposalRow {
   id: string;
   buyerId: string;
+  declineReason?: string | null;
   offerPrice: number;
   meetupPoint: string;
   preferredTime: string;
@@ -270,12 +291,16 @@ export function toListingCard(
 
 export function toProposalMini(
   p: ProposalRow & { buyer: SellerRow },
+  buyerBlocked = false,
 ): ApiProposalMini {
   return {
     id: p.id,
     buyerId: p.buyerId,
     buyerName: p.buyer.name,
     buyerFirstName: p.buyer.firstName,
+    buyerImage: p.buyer.image ?? null,
+    declineReason: p.declineReason ?? null,
+    buyerBlocked,
     buyerPhoneVerified: Boolean(p.buyer.phoneVerifiedAt),
     buyerDeals: p.buyer.confirmedDeals,
     offerPrice: p.offerPrice,

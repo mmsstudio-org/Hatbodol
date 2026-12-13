@@ -28,6 +28,7 @@ import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
 import DonationMethodsEditor from "./DonationMethodsEditor";
+import MeetupPointsEditor from "./MeetupPointsEditor";
 import StorageProvidersEditor from "./StorageProvidersEditor";
 
 interface SettingRow {
@@ -63,6 +64,7 @@ const LABELS: Record<string, [string, string]> = {
   donation_verify_note_bn: ["ভেরিফাই নোট (বাংলা)", "Verify note (Bangla)"],
   donation_verify_note_en: ["ভেরিফাই নোট (English)", "Verify note (English)"],
   donation_payment_methods: ["পেমেন্ট মাধ্যম", "Payment methods"],
+  proposal_meetup_points: ["সাক্ষাতের স্থানের পরামর্শ", "Meetup point suggestions"],
   payment_verify_enabled: ["পেমেন্ট ভেরিফিকেশন চালু করুন", "Enable payment verification"],
   payment_verify_base_url: ["Base URL", "Base URL"],
   payment_verify_path: ["Endpoint path", "Endpoint path"],
@@ -131,6 +133,14 @@ const SECTIONS: SettingsSection[] = [
     descBn: "লোগো ও ফেভিকন — আপলোড করলে পুরনো ফাইল মুছে যাবে",
     descEn: "Logo and favicon — uploading replaces the old file",
     keys: ["logo_url", "favicon_url"],
+  },
+  {
+    id: "proposals",
+    titleBn: "প্রস্তাব",
+    titleEn: "Proposals",
+    descBn: "প্রস্তাবের ফর্মে সাক্ষাতের স্থানের পরামর্শ, ক্রেতা নিজে লিখেও জায়গা দিতে পারবেন",
+    descEn: "Meetup place suggestions in the proposal form; buyers can also type any place",
+    keys: ["proposal_meetup_points"],
   },
   {
     id: "donations",
@@ -704,6 +714,18 @@ export default function AdminSettings() {
       return (
         <div key={row.key}>
           <DonationMethodsEditor
+            value={String(v)}
+            onChange={(json) =>
+              setEdits((prev) => ({ ...prev, [id]: json }))
+            }
+          />
+        </div>
+      );
+    }
+    if (row.key === "proposal_meetup_points") {
+      return (
+        <div key={row.key}>
+          <MeetupPointsEditor
             value={String(v)}
             onChange={(json) =>
               setEdits((prev) => ({ ...prev, [id]: json }))

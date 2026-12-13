@@ -38,6 +38,11 @@ import ListingGallery from "./ListingGallery";
 import ListingSpecs from "./ListingSpecs";
 import SellerCard from "./SellerCard";
 import ProposalModal from "./ProposalModal";
+import DeclineProposalModal from "@/components/proposals/DeclineProposalModal";
+import {
+  MAX_PROPOSALS_PER_LISTING,
+  PROPOSAL_SEND_MESSAGES,
+} from "@/lib/proposal-rules";
 import ReportModal, { REPORT_REASONS } from "./ReportModal";
 import SimilarListings from "./SimilarListings";
 import AdminReviewBar from "./AdminReviewBar";
@@ -53,11 +58,13 @@ export default function ListingDetail({ id }: { id: string }) {
   const [fav, setFav] = useState(false);
   const [modal, setModal] = useState<null | "proposal" | "report">(null);
   const [offer, setOffer] = useState("");
-  const [meetup, setMeetup] = useState(1);
-  const [time, setTime] = useState("tomorrow-4");
   const [note, setNote] = useState("");
   const [contact, setContact] = useState("");
   const [proposalError, setProposalError] = useState<string | null>(null);
+  const [declineTarget, setDeclineTarget] = useState<{
+    proposalId: string;
+    buyerName: string;
+  } | null>(null);
   const [reportReason, setReportReason] = useState(0);
   const [reportDetails, setReportDetails] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -103,8 +110,14 @@ export default function ListingDetail({ id }: { id: string }) {
       invalidateDetail();
     },
     onError: (e) => {
+      const known = Object.values(PROPOSAL_SEND_MESSAGES).find(
+        (m) => m[1] === e.message,
+      );
       setProposalError(
-        e.message || x("প্রস্তাব পাঠানো যায়নি", "Proposal could not be sent"),
+        known
+          ? x(known[0], known[1])
+          : e.message ||
+              x("প্রস্তাব পাঠানো যায়নি", "Proposal could not be sent"),
       );
     },
   });
@@ -174,16 +187,30 @@ export default function ListingDetail({ id }: { id: string }) {
     mutationFn: ({
       proposalId,
       action,
+      reason,
+      block,
     }: {
       proposalId: string;
       action: "accept" | "reject";
-    }) => apiSend(`/api/proposals/${proposalId}/${action}`, { method: "POST" }),
+      reason?: string;
+      block?: boolean;
+    }) =>
+      apiSend(`/api/proposals/${proposalId}/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          action === "reject"
+            ? { reason: reason ?? "", block: Boolean(block) }
+            : {},
+        ),
+      }),
     onSuccess: (_d, { action }) => {
       toast.success(
         action === "accept"
           ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
           : x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined"),
       );
+      setDeclineTarget(null);
       invalidateDetail();
     },
     onError: (e) => {
@@ -201,6 +228,22 @@ export default function ListingDetail({ id }: { id: string }) {
   const actOnProposal = (proposalId: string, action: "accept" | "reject") => {
     actOnProposalMutation.mutate({ proposalId, action });
   };
+
+  const unblockMutation = useMutation({
+    mutationFn: (buyerId: string) =>
+      apiSend(`/api/listings/${detail?.id}/unblock`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ buyerId }),
+      }),
+    onSuccess: () => {
+      toast.success(x("ব্লক তুলে নেওয়া হয়েছে", "Buyer unblocked"));
+      invalidateDetail();
+    },
+    onError: (e) => {
+      toast.error(e.message || x("কাজটি হয়নি", "Action failed"));
+    },
+  });
 
   if (loading) {
     return (
@@ -235,7 +278,15 @@ export default function ListingDetail({ id }: { id: string }) {
   const d = detail;
   const status = d.status;
   const isOwn = d.isOwn;
-  const canPropose = status === "active" && !isOwn && !d.myProposal;
+  const myActiveProposal =
+    d.myProposal &&
+    ["PENDING", "ACCEPTED", "RESERVED"].includes(d.myProposal.status);
+  const canPropose =
+    status === "active" &&
+    !isOwn &&
+    !d.myBlocked &&
+    !myActiveProposal &&
+    d.myProposalCount < MAX_PROPOSALS_PER_LISTING;
   const showAdminBar =
     !isOwn &&
     ((d.canReview && status === "review") ||
@@ -248,13 +299,23 @@ export default function ListingDetail({ id }: { id: string }) {
       key={p.id}
       className="flex items-center gap-2 p-2 rounded-lg border border-line"
     >
-      <Avatar n={p.buyerFirstName ?? p.buyerName ?? "?"} s={30} />
+      <Avatar n={p.buyerFirstName ?? p.buyerName ?? "?"} s={30} img={p.buyerImage} />
       <div className="flex-1 text-[14px] min-w-0">
         <b>{p.buyerFirstName ?? p.buyerName ?? x("ক্রেতা", "Buyer")}</b>
         {" · "}৳{lang === "bn" ? String(p.offerPrice).replace(/\d/g, (c) => "০১২৩৪৫৬৭৮৯"[+c]) : p.offerPrice}
         <div className="text-[12px] text-muted truncate">
           {p.note} · {p.meetupPoint} · {p.preferredTime}
         </div>
+        {p.status === "DECLINED" && p.declineReason && (
+          <div className="text-[12px] text-muted">
+            {x("কারণ", "Reason")}: {p.declineReason}
+          </div>
+        )}
+        {p.buyerBlocked && (
+          <div className="text-[12px] text-bad">
+            {x("এই বিজ্ঞাপনে ব্লক করা", "Blocked on this listing")}
+          </div>
+        )}
       </div>
       {p.status === "PENDING" && status === "active" && (
         <span className="flex gap-1.5">
@@ -269,7 +330,13 @@ export default function ListingDetail({ id }: { id: string }) {
             size="sm"
             v="ghost"
             st={acting ? "disabled" : "default"}
-            onClick={() => actOnProposal(p.id, "reject")}
+            onClick={() =>
+              setDeclineTarget({
+                proposalId: p.id,
+                buyerName:
+                  p.buyerFirstName ?? p.buyerName ?? x("ক্রেতা", "Buyer"),
+              })
+            }
           >
             {x("অগ্রাহ্য", "Decline")}
           </Btn>
@@ -287,6 +354,16 @@ export default function ListingDetail({ id }: { id: string }) {
                   ? x("প্রত্যাখ্যাত", "Declined")
                   : x("ছেড়ে দেওয়া", "Released")}
         </span>
+      )}
+      {p.buyerBlocked && (
+        <Btn
+          size="sm"
+          v="secondary"
+          st={unblockMutation.isPending ? "disabled" : "default"}
+          onClick={() => unblockMutation.mutate(p.buyerId)}
+        >
+          {x("ব্লক তুলুন", "Unblock")}
+        </Btn>
       )}
     </div>
   );
@@ -470,6 +547,29 @@ export default function ListingDetail({ id }: { id: string }) {
                         : x("ছেড়ে দেওয়া", "Released")}
               {" · "}
               {relativeTime(d.myProposal.createdAt, lang)}
+              {d.myProposal.status === "DECLINED" &&
+                d.myProposal.declineReason && (
+                  <span className="block mt-1">
+                    {x("কারণ", "Reason")}: {d.myProposal.declineReason}
+                  </span>
+                )}
+              {d.myBlocked && (
+                <span className="block mt-1">
+                  {x(
+                    "এই বিজ্ঞাপনে আপনি আর প্রস্তাব পাঠাতে পারবেন না।",
+                    "You cannot send another proposal on this listing.",
+                  )}
+                </span>
+              )}
+              {!d.myBlocked &&
+                d.myProposalCount >= MAX_PROPOSALS_PER_LISTING && (
+                  <span className="block mt-1">
+                    {x(
+                      "এই বিজ্ঞাপনে প্রস্তাব পাঠানোর সীমা শেষ হয়েছে।",
+                      "You have reached the proposal limit for this listing.",
+                    )}
+                  </span>
+                )}
             </Banner>
           )}
 
@@ -549,9 +649,11 @@ export default function ListingDetail({ id }: { id: string }) {
                   if (canPropose) setModal("proposal");
                 }}
               >
-                {d.myProposal
-                  ? x("প্রস্তাব পাঠানো হয়েছে", "Proposal sent")
-                  : x("প্রস্তাব পাঠান", "Send proposal")}
+                {canPropose && d.myProposal
+                  ? x("আবার প্রস্তাব পাঠান", "Send proposal again")
+                  : d.myProposal
+                    ? x("প্রস্তাব পাঠানো হয়েছে", "Proposal sent")
+                    : x("প্রস্তাব পাঠান", "Send proposal")}
               </Btn>
               <Btn
                 size="lg"
@@ -598,10 +700,6 @@ export default function ListingDetail({ id }: { id: string }) {
           coverUrl={d.coverUrl}
           offer={offer}
           setOffer={setOffer}
-          time={time}
-          setTime={setTime}
-          meetup={meetup}
-          setMeetup={setMeetup}
           note={note}
           setNote={setNote}
           contact={contact}
@@ -638,6 +736,22 @@ export default function ListingDetail({ id }: { id: string }) {
               queryKey: ["admin", "reports"],
             });
           }}
+        />
+      )}
+
+      {declineTarget && (
+        <DeclineProposalModal
+          buyerName={declineTarget.buyerName}
+          acting={acting}
+          onClose={() => setDeclineTarget(null)}
+          onConfirm={(reason, block) =>
+            actOnProposalMutation.mutate({
+              proposalId: declineTarget.proposalId,
+              action: "reject",
+              reason,
+              block,
+            })
+          }
         />
       )}
 

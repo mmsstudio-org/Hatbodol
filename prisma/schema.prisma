@@ -179,6 +179,8 @@ model User {
   mcpKeysCreated McpApiKey[] @relation("McpKeyCreator")
   listings      Listing[]   @relation("SellerListings")
   proposals     Proposal[]  @relation("BuyerProposals")
+  listingBlocksMade    ListingBlock[] @relation("ListingBlockSeller")
+  listingBlocksAgainst ListingBlock[] @relation("ListingBlockBuyer")
   favorites     Favorite[]
   notifications Notification[]
   reportsMade   Report[]    @relation("ReporterReports")
@@ -337,6 +339,7 @@ model Listing {
 
   images      ListingImage[]
   proposals   Proposal[]    @relation("ListingProposals")
+  listingBlocks ListingBlock[]
   favorites   Favorite[]
   notifications Notification[]
   reports     Report[]
@@ -405,6 +408,9 @@ model Proposal {
   contact        String?
   riskUnderstood Boolean        @default(false)
   status         ProposalStatus @default(PENDING)
+  // Optional seller note shown to the proposer when DECLINED.
+  // Null when the seller declined without a reason.
+  declineReason  String?
   sellerContactRevealed Boolean @default(false)
   acceptedAt     DateTime?
   reservedAt     DateTime?
@@ -416,8 +422,28 @@ model Proposal {
   notifications  Notification[]
 
   @@index([listingId, status])
+  @@index([listingId, buyerId])
   @@index([buyerId, status])
   @@index([createdAt])
+}
+
+// Per-listing proposal block: the seller blocks one buyer from
+// proposing again on this listing only. Other listings are
+// unaffected. Created from the decline modal, removed by the
+// seller's unblock action; both are audit-logged.
+model ListingBlock {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyerId   String
+  buyer     User     @relation("ListingBlockBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  sellerId  String
+  seller    User     @relation("ListingBlockSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId])
+  @@index([sellerId])
 }
 
 model Favorite {

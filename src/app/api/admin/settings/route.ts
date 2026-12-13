@@ -34,6 +34,10 @@ import {
   UPLOAD_SIZE_KB_RANGE,
 } from "@/lib/storage-providers";
 import { BASIC_KEYS, TECHNICAL_KEYS, isSecretKey, settingSegment } from "./keys";
+import {
+  MEETUP_POINTS_SETTING_KEY,
+  validateMeetupPoints,
+} from "@/lib/meetup-points";
 
 // Numeric settings with an allowed range. Out-of-range saves are
 // rejected with a clear error; the form sets the same min/max.
@@ -119,6 +123,16 @@ export async function PATCH(request: Request) {
   if (sensitive) return sensitive;
   const secret = isSecretKey(key);
   const value = body.value;
+  // Meetup points save strict: every row needs both labels within
+  // the caps, so a half-typed row is rejected with a clear error
+  // instead of silently dropping out of the proposal modal. The
+  // TOTP gate above runs first, so save behaviour is unchanged.
+  if (key === MEETUP_POINTS_SETTING_KEY) {
+    const meetupError = validateMeetupPoints(value);
+    if (meetupError) {
+      return Response.json({ error: meetupError }, { status: 400 });
+    }
+  }
   const range = NUMBER_RANGES[key];
   if (range) {
     const n = Number(value);

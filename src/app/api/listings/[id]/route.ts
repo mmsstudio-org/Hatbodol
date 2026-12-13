@@ -57,6 +57,7 @@ export async function GET(
     reservedUntil: Date | null;
     images: { url: string; source: string }[];
     proposals: never[];
+    listingBlocks?: { buyerId: string }[];
     description: string;
     edition: string | null;
     youtubeVideoId: string | null;
@@ -114,11 +115,18 @@ export async function GET(
   }
 
   const card = toListingCard(row as never);
-  const myProposal = viewerId
-    ? (l.proposals as never[]).find(
+  // Proposals come newest first, so the first match is the
+  // viewer's latest. A declined latest proposal does not bar a
+  // fresh one; the client checks status, count and block state.
+  const myProposals = viewerId
+    ? (l.proposals as never[]).filter(
         (p) => (p as { buyerId: string }).buyerId === viewerId,
       )
-    : null;
+    : [];
+  const myProposal = myProposals[0] ?? null;
+  const blockedBuyerIds = new Set(
+    (l.listingBlocks ?? []).map((b) => b.buyerId),
+  );
 
   const similar =
     l.status === "ACTIVE"
@@ -149,8 +157,15 @@ export async function GET(
     myProposal: myProposal
       ? toProposalMini(myProposal as never)
       : null,
+    myProposalCount: myProposals.length,
+    myBlocked: viewerId ? blockedBuyerIds.has(viewerId) : false,
     proposals: isOwn
-      ? (l.proposals as never[]).map((p) => toProposalMini(p as never))
+      ? (l.proposals as never[]).map((p) =>
+          toProposalMini(
+            p as never,
+            blockedBuyerIds.has((p as { buyerId: string }).buyerId),
+          ),
+        )
       : [],
     similar: (similar.items as never[])
       .map((s) => toListingCard(s as never))

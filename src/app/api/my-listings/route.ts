@@ -23,9 +23,18 @@ export async function GET(request: Request) {
     items: (result.items as never[]).map((l) => {
       const row = l as {
         proposals: never[];
+        listingBlocks?: { buyerId: string }[];
         reservedProposalId: string | null;
         reservedUntil: Date | null;
       };
+      const blockedBuyerIds = new Set(
+        (row.listingBlocks ?? []).map((b) => b.buyerId),
+      );
+      const mini = (p: never) =>
+        toProposalMini(
+          p,
+          blockedBuyerIds.has((p as { buyerId: string }).buyerId),
+        );
       const reservedProposal = row.reservedProposalId
         ? row.proposals.find(
             (p) => (p as { id: string }).id === row.reservedProposalId,
@@ -37,9 +46,9 @@ export async function GET(request: Request) {
           ? row.reservedUntil.toISOString()
           : null,
         reservedProposal: reservedProposal
-          ? toProposalMini(reservedProposal as never)
+          ? mini(reservedProposal as never)
           : null,
-        proposals: row.proposals.map((p) => toProposalMini(p as never)),
+        proposals: row.proposals.map((p) => mini(p as never)),
       };
     }),
     total: result.total,

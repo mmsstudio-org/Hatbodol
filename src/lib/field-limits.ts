@@ -30,6 +30,8 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   donation_verify_note_bn: 500,
   donation_verify_note_en: 500,
   donation_payment_methods: 5000,
+  // Meetup points list is one JSON string too.
+  proposal_meetup_points: 5000,
   telegram_bot_token: 200,
   telegram_chat_id: 64,
   telegram_channel_id: 64,

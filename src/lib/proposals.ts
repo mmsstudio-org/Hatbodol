@@ -6,6 +6,12 @@
 // active-proposal limits in src/lib/limits.ts.
 
 import db from "@/lib/db";
+import {
+  ACTIVE_PROPOSAL_STATUSES,
+  PROPOSAL_SEND_MESSAGES,
+  normalizeDeclineReason,
+  proposalSendBlocker,
+} from "@/lib/proposal-rules";
 
 export interface SendProposalInput {
   listingId: string;
@@ -30,6 +36,43 @@ export async function sendProposal(input: SendProposalInput) {
   }
   if ((listing as { sellerId: string }).sellerId === input.buyerId) {
     throw new Error("You cannot propose on your own listing");
+  }
+  // Re-proposal rules: a DECLINED or RELEASED proposal never bars a
+  // fresh one. What bars sending is a per-listing block by the
+  // seller, an already active proposal, or the total cap of
+  // MAX_PROPOSALS_PER_LISTING proposals on this listing.
+  const [totalCount, activeCount, block] = await Promise.all([
+    db.proposal.count({
+      where: { listingId: input.listingId, buyerId: input.buyerId },
+    }),
+    db.proposal.count({
+      where: {
+        listingId: input.listingId,
+        buyerId: input.buyerId,
+        status: { in: [...ACTIVE_PROPOSAL_STATUSES] as never },
+      },
+    }),
+    db.listingBlock.findUnique({
+      where: {
+        listingId_buyerId: {
+          listingId: input.listingId,
+          buyerId: input.buyerId,
+        },
+      },
+      select: { id: true },
+    }),
+  ]);
+  const blocker = proposalSendBlocker({
+    blocked: Boolean(block),
+    totalCount,
+    hasActiveProposal: activeCount > 0,
+  });
+  if (blocker) {
+    const err = new Error(PROPOSAL_SEND_MESSAGES[blocker][1]) as Error & {
+      code?: string;
+    };
+    err.code = blocker;
+    throw err;
   }
   const proposal = await db.proposal.create({
     data: {
@@ -70,6 +113,7 @@ export async function getProposalsForListing(listingId: string, sellerId: string
           id: true,
           firstName: true,
           name: true,
+          image: true,
           phoneVerifiedAt: true,
           confirmedDeals: true,
         },
@@ -86,7 +130,7 @@ export async function getMyProposals(buyerId: string, status?: string) {
       listing: {
         include: {
           images: { orderBy: { sortOrder: "asc" }, take: 1 },
-          seller: { select: { id: true, firstName: true, name: true } },
+          seller: { select: { id: true, firstName: true, name: true, image: true } },
         },
       },
     },
@@ -125,8 +169,20 @@ export async function acceptProposal(proposalId: string, sellerId: string) {
   return updated;
 }
 
-/** Seller declines a pending proposal. The buyer is notified. */
-export async function rejectProposal(proposalId: string, sellerId: string) {
+/** Seller declines a pending proposal, with an optional reason the
+ *  proposer sees, and an optional per-listing block. Only the
+ *  listing seller can decline or block; an admin cannot block on
+ *  the seller's behalf. The buyer is notified, and decline plus
+ *  block are audit-logged. */
+export async function rejectProposal(
+  proposalId: string,
+  sellerId: string,
+  options: { reason?: unknown; block?: boolean } = {},
+) {
+  const normalized = normalizeDeclineReason(options.reason);
+  if ("error" in normalized) throw new Error(normalized.error);
+  const reason = normalized.reason;
+  const block = options.block === true;
   const proposal = await db.proposal.findUnique({
     where: { id: proposalId },
     include: { listing: true },
@@ -140,21 +196,95 @@ export async function rejectProposal(proposalId: string, sellerId: string) {
   if (p.status !== "PENDING") {
     throw new Error("Only a pending proposal can be declined");
   }
-  const updated = await db.proposal.update({
-    where: { id: proposalId },
-    data: { status: "DECLINED" },
+  return db.$transaction(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async (tx: any) => {
+      const updated = await tx.proposal.update({
+        where: { id: proposalId },
+        data: { status: "DECLINED", declineReason: reason },
+      });
+      if (block) {
+        await tx.listingBlock.upsert({
+          where: {
+            listingId_buyerId: { listingId: p.listingId, buyerId: p.buyerId },
+          },
+          update: { sellerId },
+          create: { listingId: p.listingId, buyerId: p.buyerId, sellerId },
+        });
+      }
+      await tx.notification.create({
+        data: {
+          userId: p.buyerId,
+          type: "REPORT_UPDATE",
+          titleBn: "আপনার প্রস্তাব গৃহীত হয়নি",
+          titleEn: "Your proposal was not accepted",
+          bodyBn: reason ? `কারণ: ${reason}` : null,
+          bodyEn: reason ? `Reason: ${reason}` : null,
+          listingId: p.listingId,
+          proposalId,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: sellerId,
+          action: "proposal.decline",
+          entityType: "Proposal",
+          entityId: proposalId,
+          details: {
+            listingId: p.listingId,
+            buyerId: p.buyerId,
+            hasReason: Boolean(reason),
+            blocked: block,
+          },
+        },
+      });
+      if (block) {
+        await tx.auditLog.create({
+          data: {
+            actorId: sellerId,
+            action: "listing_block.create",
+            entityType: "Listing",
+            entityId: p.listingId,
+            details: { buyerId: p.buyerId, proposalId },
+          },
+        });
+      }
+      return updated;
+    },
+  );
+}
+
+/** Seller removes a per-listing block, so the buyer may propose on
+ *  that listing again (the total cap still applies). Only the
+ *  listing seller can unblock. Audit-logged. */
+export async function unblockBuyer(
+  listingId: string,
+  buyerId: string,
+  sellerId: string,
+) {
+  const listing = await db.listing.findUnique({
+    where: { id: listingId },
+    select: { sellerId: true },
   });
-  await db.notification.create({
+  if (!listing || (listing as { sellerId: string }).sellerId !== sellerId) {
+    throw new Error("Only the seller can unblock a buyer on this listing");
+  }
+  const removed = await db.listingBlock.deleteMany({
+    where: { listingId, buyerId },
+  });
+  if ((removed as { count: number }).count === 0) {
+    throw new Error("This user is not blocked on this listing");
+  }
+  await db.auditLog.create({
     data: {
-      userId: p.buyerId,
-      type: "REPORT_UPDATE",
-      titleBn: "আপনার প্রস্তাব গৃহীত হয়নি",
-      titleEn: "Your proposal was not accepted",
-      listingId: p.listingId,
-      proposalId,
+      actorId: sellerId,
+      action: "listing_block.remove",
+      entityType: "Listing",
+      entityId: listingId,
+      details: { buyerId },
     },
   });
-  return updated;
+  return { ok: true };
 }
 
 export type ProposalBox = "sent" | "received";
@@ -188,11 +318,13 @@ export async function getProposalsPaged(
                 id: true,
                 firstName: true,
                 name: true,
+                image: true,
                 phone: true,
                 phoneVerifiedAt: true,
                 confirmedDeals: true,
               },
             },
+            listingBlocks: { select: { buyerId: true } },
           },
         },
         buyer: {
@@ -200,6 +332,7 @@ export async function getProposalsPaged(
             id: true,
             firstName: true,
             name: true,
+            image: true,
             phoneVerifiedAt: true,
             confirmedDeals: true,
           },

@@ -1,10 +1,14 @@
-// HatBodol — decline a proposal. POST /api/proposals/[id]/reject (seller).
+// HatBodol — decline a proposal (seller only).
+// POST /api/proposals/[id]/reject { reason?, block? }
+// reason is optional, trimmed, max 300 characters, shown to the
+// proposer. block true also blocks the buyer from proposing again
+// on this listing only. An empty body declines with no reason.
 
 import { auth } from "@/auth";
 import { rejectProposal } from "@/lib/proposals";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
   const session = await auth();
@@ -12,8 +16,18 @@ export async function POST(
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await props.params;
+  let body: { reason?: unknown; block?: unknown } = {};
   try {
-    await rejectProposal(id, session.user.id);
+    const text = await request.text();
+    if (text.trim()) body = JSON.parse(text) as typeof body;
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  try {
+    await rejectProposal(id, session.user.id, {
+      reason: body.reason,
+      block: body.block === true,
+    });
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json(
