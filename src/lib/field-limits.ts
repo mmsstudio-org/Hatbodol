@@ -8,10 +8,14 @@
 // enforced (title 200, excerpt 500, category 60, tag 40, cover URL
 // 1000, slug 60); nothing here invents a conflicting one.
 
+import { HOME_COPY_LIMITS } from "@/lib/home-copy";
+
 /** Max characters per site setting key. Number settings (ports,
  *  upload sizes, monthly cost) and the storage provider select have
  *  no entry here — they are not text. */
 export const SITE_SETTING_LIMITS: Record<string, number> = {
+  // Homepage + footer copy limits come from the registry.
+  ...HOME_COPY_LIMITS,
   site_title_bn: 40,
   site_title_en: 40,
   tagline_bn: 120,

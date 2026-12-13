@@ -20,6 +20,11 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { settingLimit } from "@/lib/field-limits";
+import {
+  HOME_COPY_FIELDS,
+  HOME_COPY_SECTIONS,
+  homeCopySettingKey,
+} from "@/lib/home-copy";
 import { isValidTiptapDoc } from "@/lib/blog";
 import { Banner, Btn, Icon, Switch, SkeletonInline, SkeletonSettings } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -50,7 +55,21 @@ interface SettingsSection {
   keys: string[];
 }
 
+// Homepage + footer copy fields are generated from the registry
+// in src/lib/home-copy.ts: one BASIC setting pair per sentence,
+// labelled with its section position and language.
+const HOME_COPY_LABELS: Record<string, [string, string]> = Object.fromEntries(
+  HOME_COPY_FIELDS.flatMap((field) => {
+    const base = homeCopySettingKey(field);
+    return [
+      [`${base}_bn`, [`${field.label[0]} (বাংলা)`, `${field.label[1]} (Bangla)`]],
+      [`${base}_en`, [`${field.label[0]} (English)`, `${field.label[1]} (English)`]],
+    ] as [string, [string, string]][];
+  }),
+);
+
 const LABELS: Record<string, [string, string]> = {
+  ...HOME_COPY_LABELS,
   site_title_bn: ["সাইটের নাম (বাংলা)", "Site title (Bangla)"],
   site_title_en: ["সাইটের নাম (English)", "Site title (English)"],
   tagline_bn: ["ট্যাগলাইন (বাংলা)", "Tagline (Bangla)"],
@@ -121,9 +140,9 @@ const SECTIONS: SettingsSection[] = [
     id: "identity",
     titleBn: "সাইট পরিচয়",
     titleEn: "Site identity",
-    descBn: "সাইটের নাম ও ট্যাগলাইন: হোমপেজ ও ব্রাউজার ট্যাবে দেখায়",
-    descEn: "Site name and tagline, shown on the homepage and browser tab",
-    keys: ["site_title_bn", "site_title_en", "tagline_bn", "tagline_en"],
+    descBn: "সাইটের নাম: ব্রাউজার ট্যাব, ফুটার ও হোমপেজের তথ্যের কার্ডে দেখায়",
+    descEn: "Site name, shown in the browser tab, footer and the homepage information card",
+    keys: ["site_title_bn", "site_title_en"],
   },
   {
     id: "social",
@@ -142,14 +161,23 @@ const SECTIONS: SettingsSection[] = [
       "social_x",
     ],
   },
-  {
-    id: "homepage",
-    titleBn: "হোমপেজ",
-    titleEn: "Homepage",
-    descBn: "হোমপেজের মূল শিরোনাম",
-    descEn: "The main headline on the homepage",
-    keys: ["hero_headline_bn", "hero_headline_en"],
-  },
+  // Homepage + footer copy, one card per section. Every public
+  // sentence is editable here; a blank field keeps the shipped
+  // default text, so a section can never go empty by accident.
+  ...HOME_COPY_SECTIONS.map((section) => ({
+    id: `copy-${section.id}`,
+    titleBn: section.titleBn,
+    titleEn: section.titleEn,
+    descBn: `${section.descBn}। খালি রাখলে আগের লেখাই দেখাবে।`,
+    descEn: `${section.descEn}. Leave a field blank to keep the current text.`,
+    keys: HOME_COPY_FIELDS.filter((field) => field.section === section.id)
+      // site_title_* already lives in the identity card above.
+      .filter((field) => homeCopySettingKey(field) !== "site_title")
+      .flatMap((field) => {
+        const base = homeCopySettingKey(field);
+        return [`${base}_bn`, `${base}_en`];
+      }),
+  })),
   {
     id: "colours",
     titleBn: "রং",
@@ -299,11 +327,41 @@ const SECTIONS: SettingsSection[] = [
   },
 ];
 
-const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "donation_verify_note_bn", "donation_verify_note_en"]);
+const TEXTAREA_KEYS = new Set([
+  "donation_verify_note_bn",
+  "donation_verify_note_en",
+  ...HOME_COPY_FIELDS.filter((field) => field.textarea).flatMap((field) => {
+    const base = homeCopySettingKey(field);
+    return [`${base}_bn`, `${base}_en`];
+  }),
+]);
 
 // Short help line under a field, for settings whose meaning is not
 // obvious from the label alone.
+const HOME_COPY_HELP: Record<string, [string, string]> = Object.fromEntries(
+  HOME_COPY_FIELDS.filter((field) => field.textarea).flatMap((field) => {
+    const base = homeCopySettingKey(field);
+    const help: [string, string] = [
+      "হোমপেজ বা ফুটারে এই লেখাটিই দেখাবে। খালি রাখলে আগের লেখাই থাকবে।",
+      "This is the exact text shown on the homepage or footer. Leave blank to keep the current text.",
+    ];
+    return [
+      [`${base}_bn`, help],
+      [`${base}_en`, help],
+    ] as [string, [string, string]][];
+  }),
+);
+
 const HELP: Record<string, [string, string]> = {
+  ...HOME_COPY_HELP,
+  footer_credit_url_bn: [
+    "ফুটারের কৃতিত্বের নামে ক্লিক করলে এই ঠিকানা খুলবে। পুরো https লিংক দিন।",
+    "Clicking the credit name in the footer opens this address. Use a full https link.",
+  ],
+  footer_credit_url_en: [
+    "ফুটারের কৃতিত্বের নামে ক্লিক করলে এই ঠিকানা খুলবে। পুরো https লিংক দিন।",
+    "Clicking the credit name in the footer opens this address. Use a full https link.",
+  ],
   site_public_url: [
     "ডিপ্লয় করা ডোমেইন বা টানেল URL, যেমন https://hatbodol.example.com। Telegram-এর View Product বাটন, ইমেইলের লিংক, sitemap, robots.txt ও llms.txt-এর ঠিকানা এই URL দিয়ে তৈরি হয়। খালি থাকলে NEXTAUTH_URL ব্যবহার হবে। localhost দিলে লিংক শুধু এই মেশিনেই খুলবে, ফোন থেকে খুলবে না।",
     "Deployed domain or tunnel URL, e.g. https://hatbodol.example.com. Telegram View Product buttons, email links, and the sitemap, robots.txt and llms.txt addresses are built from this URL. Empty falls back to NEXTAUTH_URL. A localhost address only opens on this machine, not from a phone.",
@@ -1000,9 +1058,14 @@ export default function AdminSettings() {
             value={String(v)}
             maxLength={maxLengthOf(row.key)}
             onChange={(e) => setEdits((prev) => ({ ...prev, [id]: e.target.value }))}
-            rows={2}
+            rows={3}
             className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[14px] focus:border-accent"
           />
+          {HELP[row.key] && (
+            <span className="text-[12px] text-muted">
+              {x(HELP[row.key][0], HELP[row.key][1])}
+            </span>
+          )}
         </label>
       );
     }
@@ -1195,7 +1258,7 @@ export default function AdminSettings() {
       {/* Masonry columns: each card keeps its natural height and
           packs tightly, so a short card never stretches to match a
           long neighbour. Stacked single column on mobile. */}
-      <div className="columns-1 lg:columns-2 gap-4 mt-4">
+      <div className="columns-1 lg:columns-2 xl:columns-3 gap-4 mt-4">
         {visibleSections.map((section) => (
           <div
             key={section.id}

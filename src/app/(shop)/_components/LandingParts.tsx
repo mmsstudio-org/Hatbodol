@@ -12,7 +12,7 @@ export function SectionHead({
   sub?: string;
 }) {
   return (
-    <div className="max-w-2xl">
+    <div className="lg:w-3/5">
       {eyebrow && (
         <div className="text-[13px] font-semibold uppercase tracking-wide text-accent mb-1.5">
           {eyebrow}
@@ -36,7 +36,7 @@ export function FeatureCard({
   text: string;
 }) {
   return (
-    <div className="bg-surface border border-line rounded-lg p-4 grid gap-2 content-start">
+    <div className="bg-surface border border-line rounded-lg p-5 grid gap-2 content-start h-full">
       <span className="w-11 h-11 rounded-lg bg-accent-s text-accent grid place-items-center">
         <Icon n={icon} s={22} />
       </span>

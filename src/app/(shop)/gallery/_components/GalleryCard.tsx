@@ -52,7 +52,7 @@ export function GalleryCard({
     <button
       type="button"
       onClick={() => onOpen(item)}
-      className="text-left bg-surface border border-line rounded-lg overflow-hidden cursor-pointer hover:border-accent transition-colors grid content-start"
+      className="text-left bg-surface border border-line rounded-lg overflow-hidden cursor-pointer hover:border-accent transition-colors grid content-start h-full w-full"
     >
       <span className="relative block aspect-video bg-surface2">
         {thumb ? (

@@ -14,6 +14,7 @@
 import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { getSetting, setSettingValue } from "@/lib/site-settings";
+import { revalidateSettings } from "@/lib/revalidate-public";
 import {
   deleteObjectByUrl,
   isStorageConfigured,
@@ -102,6 +103,8 @@ export async function POST(request: Request) {
     gate.session.user.id,
     false,
   );
+
+  revalidateSettings();
 
   // Remove the old object from its own provider (local /logo.png
   // matches no provider, so nothing is deleted for it).

@@ -141,7 +141,7 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
               <Link
                 key={r.id}
                 href={`/blog/${r.slug}`}
-                className="bg-surface border border-line rounded-lg p-4 hover:border-accent block"
+                className="bg-surface border border-line rounded-lg p-4 hover:border-accent block h-full"
               >
                 <p className="text-[12px] text-accent font-semibold">{r.category}</p>
                 <h3 className="font-serif font-bold text-[16px] leading-snug mt-1">

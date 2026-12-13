@@ -270,7 +270,7 @@ export default function ListingsClient() {
                 {loading && !feed ? (
                   <SkeletonInline className="h-4 w-28" />
                 ) : (
-                  `${lang === "bn" ? numBn(total) : total} ${x("টি বিজ্ঞাপন", "listings")}`
+                  `${lang === "bn" ? numBn(total) : total} ${total === 1 ? x("টি বিজ্ঞাপন", "listing") : x("টি বিজ্ঞাপন", "listings")}`
                 )}
               </div>
             </div>
@@ -287,7 +287,7 @@ export default function ListingsClient() {
                   setPage(1);
                   setSort(v as Sort);
                 }}
-                className="w-40"
+                className="w-48 shrink-0"
                 options={[
                   { value: "newest", label: x("নতুন আগে", "Newest") },
                   { value: "price-asc", label: x("দাম: কম থেকে বেশি", "Price: low to high") },
@@ -355,7 +355,7 @@ export default function ListingsClient() {
                 </span>
               )}
             </button>
-            <div className="lg:hidden w-36">
+            <div className="lg:hidden w-40">
               <NativeSelect
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}

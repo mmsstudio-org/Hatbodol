@@ -240,9 +240,9 @@ export default function ProfileClient() {
         </section>
 
         {/* Verification and quick links */}
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch">
           <section
-            className="bg-surface border border-line rounded-lg p-4 grid gap-3"
+            className="bg-surface border border-line rounded-lg p-4 grid gap-3 content-start h-full"
             aria-labelledby="profile-verification"
           >
             <h2 id="profile-verification" className="font-bold">
@@ -289,7 +289,7 @@ export default function ProfileClient() {
           </section>
 
           <nav
-            className="bg-surface border border-line rounded-lg p-4 grid gap-1"
+            className="bg-surface border border-line rounded-lg p-4 grid gap-1 content-start h-full"
             aria-labelledby="profile-quick-links"
           >
             <h2 id="profile-quick-links" className="font-bold mb-1">
@@ -321,18 +321,22 @@ export default function ProfileClient() {
         >
           {x("সেটিংস", "Settings")}
         </h2>
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-          <div className="grid gap-5 content-start">
-            <AreaCard user={u} />
-            <PhoneCard />
-            <ModulesCard />
-          </div>
-          <div className="grid gap-5 content-start">
-            <AppearanceCard />
-            <NotificationPrefsCard initial={data.notify} />
-            <PushSettingsCard />
-            <DangerZoneCard />
-          </div>
+        {/* Masonry: cards pack by natural height, so neither
+            column ends with a void under its last card. */}
+        <div className="columns-1 lg:columns-2 gap-5">
+          {[
+            <AreaCard key="area" user={u} />,
+            <AppearanceCard key="appearance" />,
+            <PhoneCard key="phone" />,
+            <NotificationPrefsCard key="notify" initial={data.notify} />,
+            <ModulesCard key="modules" />,
+            <PushSettingsCard key="push" />,
+            <DangerZoneCard key="danger" />,
+          ].map((card) => (
+            <div key={card.key} className="mb-5 break-inside-avoid">
+              {card}
+            </div>
+          ))}
         </div>
       </div>
     </div>

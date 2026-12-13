@@ -71,7 +71,7 @@ export default function GalleryClient() {
   const totalPages = Math.max(1, data?.totalPages ?? 1);
 
   return (
-    <div className="container py-10 md:py-14">
+    <div className="container py-6 md:py-10">
       <div className="flex items-center gap-3">
         <span className="w-12 h-12 rounded-full bg-accent-s text-accent grid place-items-center shrink-0">
           <Icon n="Images" s={24} />
@@ -89,7 +89,7 @@ export default function GalleryClient() {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="mt-6 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-2">
         {FILTERS.map((f) => (
           <Chip
             key={f.key}
@@ -102,8 +102,7 @@ export default function GalleryClient() {
             {x(f.label[0], f.label[1])}
           </Chip>
         ))}
-        <span className="flex-1" />
-        <label className="flex items-center gap-2 text-[13px] text-muted">
+        <label className="flex items-center gap-2 text-[13px] text-muted ml-auto">
           {x("সাজান", "Sort")}
           <select
             value={sort}

@@ -1,17 +1,11 @@
 // HatBodol — real home page counts. No invented statistics.
+// Cached (docs/cache.md): listing mutations and Purge Cache
+// expire the tag, so counts stay correct without a DB hit
+// per visitor.
 import { connection } from "next/server";
-import db from "@/lib/db";
-import { listAvailableAddresses } from "@/lib/addresses";
+import { getHomeStatsCached } from "@/lib/public-data";
 
 export async function GET() {
   await connection();
-  const [activeListings, students, completedExchanges, addresses] =
-    await Promise.all([
-      db.listing.count({ where: { status: "ACTIVE" } }),
-      db.user.count(),
-      db.listing.count({ where: { status: "SOLD" } }),
-      listAvailableAddresses(),
-    ]);
-  const areas = addresses.filter((a) => a.level === "AREA").length;
-  return Response.json({ activeListings, students, areas, completedExchanges });
+  return Response.json(await getHomeStatsCached());
 }

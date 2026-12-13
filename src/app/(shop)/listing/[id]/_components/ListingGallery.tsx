@@ -128,7 +128,7 @@ export default function ListingGallery({
     "inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 lg:sticky lg:top-24">
       <div className="relative aspect-[4/3] rounded-lg overflow-hidden border border-line bg-surface2">
         <button
           type="button"

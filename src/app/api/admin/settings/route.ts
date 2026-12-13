@@ -35,6 +35,7 @@ import {
   UPLOAD_SIZE_KB_RANGE,
 } from "@/lib/storage-providers";
 import { normalizeAdsensePublisherId } from "@/lib/seo";
+import { revalidateSettings } from "@/lib/revalidate-public";
 import { BASIC_KEYS, TECHNICAL_KEYS, isSecretKey, settingSegment } from "./keys";
 import {
   MEETUP_POINTS_SETTING_KEY,
@@ -221,6 +222,8 @@ export async function PATCH(request: Request) {
       false,
     );
   }
+  // Expire cached public reads (homepage/footer copy) at once.
+  revalidateSettings();
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,

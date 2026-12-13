@@ -6,6 +6,7 @@
 import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { purgeSettingsCache } from "@/lib/site-settings";
+import { revalidateAllPublic } from "@/lib/revalidate-public";
 
 export async function POST() {
   const gate = await adminSession({
@@ -15,6 +16,9 @@ export async function POST() {
   const sensitive = await sensitiveGate(gate.session.user.id);
   if (sensitive) return sensitive;
   purgeSettingsCache();
+  // Purge Cache covers the whole public site: settings copy,
+  // home data, listings, gallery, blog and new books.
+  revalidateAllPublic();
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,

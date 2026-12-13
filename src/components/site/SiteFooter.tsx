@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useLang, useT2, num } from "@/lib/i18n";
-import { COMPANY } from "@/lib/data";
+import { useHomeCopy, type HomeCopy } from "@/lib/home-copy-client";
 import { Icon } from "@/components/ui";
 import BrandLogo from "./BrandLogo";
 import { useAdminAccess } from "@/components/auth/useAdminAccess";
@@ -23,9 +23,15 @@ export default function SiteFooter() {
       apiGet<{
         contactEmail: string | null;
         socials?: Partial<Record<string, string>>;
+        copy?: HomeCopy;
       }>("/api/site-info").catch(() => null),
   });
   const contactEmail = siteInfo?.contactEmail ?? null;
+  // Footer copy from Site Settings; shipped defaults show until
+  // site-info loads, so there is never an empty footer.
+  const c = useHomeCopy(siteInfo?.copy);
+  const creditUrl = c("footer_credit_url");
+  const safeCreditUrl = /^https?:\/\//.test(creditUrl) ? creditUrl : "#";
   // Social links come from Site Settings (BASIC, Social section).
   // Only filled ones render; empty means hidden.
   const allSocials: { key: string; label: [string, string]; icon: string }[] = [
@@ -98,10 +104,10 @@ export default function SiteFooter() {
     },
   ];
 
-  const trust: { icon: string; label: [string, string] }[] = [
-    { icon: "ShieldCheck", label: ["অগ্রিম পেমেন্ট নেই", "No advance payment"] },
-    { icon: "HandCoins", label: ["কোনো কমিশন নেই", "No commission"] },
-    { icon: "Heart", label: ["অলাভজনক, স্বেচ্ছাসেবী পরিচালিত", "Non-profit, volunteer-run"] },
+  const trust = [
+    { icon: "ShieldCheck", label: c("footer_trust_1") },
+    { icon: "HandCoins", label: c("footer_trust_2") },
+    { icon: "Heart", label: c("footer_trust_3") },
   ];
 
   return (
@@ -109,9 +115,10 @@ export default function SiteFooter() {
       <div className="container py-12 grid gap-10">
         <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.7fr_1.4fr_0.8fr]">
           <div className="order-0 grid gap-3 content-start sm:col-span-2 lg:order-1 lg:col-span-1">
+            <div className="font-semibold text-[14px]">{c("home_about_org_value")}</div>
             <BrandLogo size={56} className="mb-1" />
             <p className="text-[14px] text-muted">
-              {x(COMPANY.tagline[0], COMPANY.tagline[1])}
+              {c("footer_tagline")}
             </p>
             <div className="grid gap-1.5 mt-1">
               {contactEmail && (
@@ -125,11 +132,17 @@ export default function SiteFooter() {
               )}
               <div className="text-[13px] text-muted inline-flex items-center gap-1.5">
                 <Icon n="MapPin" s={14} c="text-accent" />
-                {x(COMPANY.city[0], COMPANY.city[1])}
+                {c("footer_city")}
               </div>
             </div>
             {socials.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-1.5">
+              <div
+                className="grid gap-1.5 mt-1.5 w-full sm:w-3/5 lg:w-full"
+                style={{
+                  gridTemplateColumns: `repeat(${socials.length}, minmax(0, 44px))`,
+                  justifyContent: "space-between",
+                }}
+              >
                 {socials.map((item) => (
                   <a
                     key={item.key}
@@ -138,7 +151,7 @@ export default function SiteFooter() {
                     rel="noopener noreferrer"
                     aria-label={x(item.label[0], item.label[1])}
                     title={x(item.label[0], item.label[1])}
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-accent hover:bg-accent-s hover:text-accent"
+                    className="grid aspect-square w-full place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-accent hover:bg-accent-s hover:text-accent"
                   >
                     <SocialIcon name={item.icon} />
                   </a>
@@ -203,7 +216,7 @@ export default function SiteFooter() {
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface2 px-3 h-8 text-[12.5px] text-muted"
             >
               <Icon n={t.icon} s={14} c="text-accent" />
-              {x(t.label[0], t.label[1])}
+              {t.label}
             </span>
           ))}
         </div>
@@ -211,22 +224,19 @@ export default function SiteFooter() {
         <div className="pt-6 border-t border-line flex flex-col md:flex-row md:items-center justify-between gap-x-6 gap-y-2 text-[13.5px] leading-relaxed text-ink">
           <span>
             © {lang === "bn" ? yearBn : yearEn}{" "}
-            {x(COMPANY.name[0], COMPANY.name[1])}{" "}<span aria-hidden className="mx-1 text-muted">·</span>{" "}
-            {x(
-              "অলাভজনক, স্বেচ্ছাসেবী পরিচালিত। কোনো কমিশন নেই।",
-              "Non-profit, volunteer-run. No commission.",
-            )}
+            {c("home_about_org_value")}{" "}<span aria-hidden className="mx-1 text-muted">·</span>{" "}
+            {c("footer_copyright_note")}
           </span>
           <span className="inline-flex items-center gap-1.5 text-muted">
             <Icon n="Code" s={15} c="text-accent" />
-            {x("নির্মিত ও রক্ষণাবেক্ষণে", "Developed and maintained by")}{" "}
+            {c("footer_credit_label")}{" "}
             <a
-              href="https://mmsstudio-org.github.io"
+              href={safeCreditUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-accent hover:underline"
             >
-              MMS Studio
+              {c("footer_credit_name")}
             </a>
           </span>
         </div>

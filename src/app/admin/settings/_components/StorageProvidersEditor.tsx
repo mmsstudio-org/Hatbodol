@@ -20,7 +20,7 @@ import { responseNeedsTotp } from "@/components/auth/TotpConfirmModal";
 import {
   STORAGE_PROVIDER_TYPES,
   type StorageProviderType,
-} from "@/lib/storage-providers";
+} from "@/lib/storage-provider-types";
 
 interface ProviderRow {
   id: string;

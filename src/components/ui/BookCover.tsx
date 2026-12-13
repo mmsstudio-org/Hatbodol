@@ -45,7 +45,7 @@ export function BookCover({
     >
       <div className="absolute inset-0 grid place-items-center">
         <div
-          className="relative h-[78%] aspect-[3/4] rounded-[2px] flex"
+          className="relative h-[88%] aspect-[4/5] rounded-[2px] flex"
           style={{ background: bg, boxShadow: "3px 3px 0 rgba(0,0,0,.18)" }}
         >
           <div

@@ -127,7 +127,7 @@ export default function BlogListClient() {
         </p>
       </div>
 
-      <div className="flex gap-2 flex-wrap items-center">
+      <div className="flex gap-2 flex-wrap items-center rounded-lg border border-line bg-surface p-2">
         <Chip on={category === ""} onClick={() => changeCategory("")}>
           {x("সব", "All")}
         </Chip>
@@ -136,8 +136,7 @@ export default function BlogListClient() {
             {c.category} ({lang === "bn" ? c.count.toLocaleString("bn-BD") : c.count})
           </Chip>
         ))}
-        <span className="flex-1" />
-        <span className="flex gap-2 items-stretch w-full sm:w-auto">
+        <span className="flex gap-2 items-stretch w-full sm:w-80 sm:ml-auto">
           <input
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
@@ -145,7 +144,7 @@ export default function BlogListClient() {
               if (e.key === "Enter") search();
             }}
             placeholder={x("শিরোনাম খুঁজুন…", "Search titles…")}
-            className="h-11 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent flex-1 min-w-0 sm:w-52 sm:flex-none"
+            className="h-11 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent flex-1 min-w-0"
           />
           <Btn onClick={search} icon="Search">
             {x("খুঁজুন", "Search")}
@@ -157,7 +156,7 @@ export default function BlogListClient() {
         <SkeletonCardGrid
           cards={6}
           label={x("ব্লগ লোড হচ্ছে", "Loading blog")}
-          className="grid gap-4 sm:grid-cols-2"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         />
       ) : loadError ? (
         <Empty
@@ -200,12 +199,12 @@ export default function BlogListClient() {
           }
         />
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((p) => (
             <Link
               key={p.id}
               href={`/blog/${p.slug}`}
-              className="bg-surface border border-line rounded-lg overflow-hidden hover:border-accent block"
+              className="bg-surface border border-line rounded-lg overflow-hidden hover:border-accent flex flex-col h-full"
             >
               <div className="relative aspect-[16/9] overflow-hidden">
                 {p.coverImageUrl ? (

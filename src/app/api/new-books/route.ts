@@ -6,6 +6,7 @@
 
 import db from "@/lib/db";
 import { isModuleEnabled } from "@/lib/modules";
+import { getPublicNewBooksCached } from "@/lib/public-data";
 
 const PER_PAGE = 8;
 
@@ -16,6 +17,11 @@ export async function GET(request: Request) {
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   if (!(await isModuleEnabled("new_books"))) {
     return Response.json({ items: [], total: 0, page, perPage: PER_PAGE, totalPages: 0 });
+  }
+  if (!q) {
+    return Response.json(
+      await getPublicNewBooksCached(section ?? "", page, PER_PAGE),
+    );
   }
   const where: Record<string, unknown> = {};
   if (section && section !== "all") where.section = { key: section };

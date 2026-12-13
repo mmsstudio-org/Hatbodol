@@ -17,7 +17,9 @@
 import { after } from "next/server";
 import { auth } from "@/auth";
 import db from "@/lib/db";
-import { getPublicListings, createListing } from "@/lib/listings";
+import { getPublicListings, createListing, type ListingFilters } from "@/lib/listings";
+import { getPublicFeedCached } from "@/lib/public-data";
+import { revalidateListings } from "@/lib/revalidate-public";
 import { getWeeklyPostsLeft } from "@/lib/limits";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
@@ -91,33 +93,40 @@ export async function GET(request: Request) {
     }
   }
 
-  const result = await getPublicListings(
-    {
-      search: q,
-      categoryKey: category && category !== "all" ? category : undefined,
-      areaId,
-      condition,
-      maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
-      sort,
-      module: meta.enumValue,
-      areaIds: selectedAreas ?? undefined,
-    },
-    page,
-    PER_PAGE,
-  );
+  const filters: ListingFilters = {
+    categoryKey: category && category !== "all" ? category : undefined,
+    areaId,
+    condition,
+    maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
+    sort,
+    module: meta.enumValue,
+    areaIds: selectedAreas ?? undefined,
+  };
+  // Browsing reads the cached anonymous feed (docs/cache.md);
+  // a text search is a one-off variant and reads directly.
+  // Favorites are personal, so they are overlaid after either
+  // path and never enter the cache.
+  const feed = q
+    ? await getPublicListings({ ...filters, search: q }, page, PER_PAGE).then(
+        (result) => ({
+          items: (result.items as never[]).map((l) =>
+            toListingCard(l as never),
+          ),
+          total: result.total,
+          page: result.page,
+          perPage: result.perPage,
+          totalPages: result.totalPages,
+        }),
+      )
+    : await getPublicFeedCached(filters, page, PER_PAGE);
   const session = await auth();
   const favIds = await favoriteIdSet(
     session?.user?.id,
-    (result.items as never[]).map((l) => (l as { id: string }).id),
+    feed.items.map((l) => l.id),
   );
   return Response.json({
-    items: (result.items as never[]).map((l) =>
-      toListingCard(l as never, favIds.has((l as { id: string }).id)),
-    ),
-    total: result.total,
-    page: result.page,
-    perPage: result.perPage,
-    totalPages: result.totalPages,
+    ...feed,
+    items: feed.items.map((l) => ({ ...l, isFavorite: favIds.has(l.id) })),
   });
 }
 
@@ -344,6 +353,7 @@ export async function POST(request: Request) {
     // buttons. Fire-and-forget: Telegram never breaks posting, and
     // a listing that goes live at once (trusted user) is never
     // announced.
+    if (c.status === "ACTIVE") revalidateListings();
     if (c.status === "REVIEW") {
       after(async () => {
         await notifyListingForReview(c.id);

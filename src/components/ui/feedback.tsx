@@ -38,14 +38,20 @@ export function Banner({
 
 export const Modal = ({
   title,
+  sub,
   children,
   foot,
   w = "max-w-md",
+  onClose,
+  closeLabel = "Close",
 }: {
   title: string;
+  sub?: string;
   children: ReactNode;
   foot?: ReactNode;
   w?: string;
+  onClose?: () => void;
+  closeLabel?: string;
 }) => (
   // Fixed header + fixed footer, only the body scrolls (fix batch
   // 5 addition): the card never grows past the viewport, so at
@@ -58,9 +64,24 @@ export const Modal = ({
       w,
     )}
   >
-    <div className="flex items-center justify-between px-5 h-14 border-b border-line shrink-0">
-      <h3 className="font-serif font-bold text-[17px]">{title}</h3>
-      <Icon n="X" c="text-muted" />
+    <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-line shrink-0">
+      <span className="grid gap-0.5 min-w-0">
+        <h3 className="font-serif font-bold text-[17px] leading-tight">{title}</h3>
+        {sub && <span className="text-[12.5px] text-muted leading-snug">{sub}</span>}
+      </span>
+      {onClose ? (
+        <button
+          type="button"
+          aria-label={closeLabel}
+          title={closeLabel}
+          onClick={onClose}
+          className="w-10 h-10 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+        >
+          <Icon n="X" c="text-muted" />
+        </button>
+      ) : (
+        <Icon n="X" c="text-muted" />
+      )}
     </div>
     <div className="p-5 grid gap-4 overflow-y-auto min-h-0">{children}</div>
     {foot && (
@@ -102,12 +123,12 @@ export const Empty = ({
   text: string;
   action?: ReactNode;
 }) => (
-  <div className="border border-dashed border-line rounded-lg p-8 text-center grid gap-2 justify-items-center bg-surface">
+  <div className="border border-dashed border-line rounded-lg p-6 sm:p-8 text-center grid gap-2 justify-items-center bg-surface">
     <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
       <Icon n={icon} s={24} />
     </span>
     <div className="font-serif font-bold text-[17px]">{title}</div>
-    <p className="text-[14px] text-muted max-w-xs">{text}</p>
+    <p className="text-[14px] text-muted sm:w-2/3 lg:w-1/2">{text}</p>
     {action}
   </div>
 );

@@ -507,7 +507,7 @@ export default function ListingDetail({ id }: { id: string }) {
         <span> / {x(d.categoryBn, d.categoryEn)}</span>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-8">
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:items-start">
         <ListingGallery
           title={d.title}
           author={d.author}

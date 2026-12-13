@@ -1,8 +1,13 @@
 // HatBodol — admin MCP Keys page. Super Admin only.
 // Lists keys, creates a new one (plain key shown once, and later
-// re-viewable with the Reveal button when the key has a cipher),
-// toggles and revokes. The endpoint is /api/mcp; clients authenticate
-// with ?key= or Authorization: Bearer.
+// re-viewable with the Reveal button), toggles and revokes. The
+// endpoint is /api/mcp; clients authenticate with ?key= or
+// Authorization: Bearer.
+//
+// Create and edit share ONE modal component (McpKeyModal): fixed
+// header, scrollable body (name, then permission groups), fixed
+// footer with Cancel and Create/Save. There is no inline create
+// form and no second, different-looking edit dialog.
 
 "use client";
 
@@ -11,13 +16,27 @@ import { toast } from "react-toastify";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiSend } from "@/lib/api";
-import { useLang, useT2 } from "@/lib/i18n";
-import { Btn, Icon, Pagination, Switch, SkeletonTable } from "@/components/ui";
-import { AdminTitle, Card, formatAdminDate } from "@/app/admin/_components/AdminUI";
+import { num, useLang, useT2 } from "@/lib/i18n";
 import {
+  Badge,
+  Btn,
+  Icon,
+  Modal,
+  Pagination,
+  Switch,
+  SkeletonTable,
+} from "@/components/ui";
+import {
+  AdminTitle,
+  Card,
+  formatAdminDate,
+} from "@/app/admin/_components/AdminUI";
+import {
+  ALL_MCP_SCOPES,
   DEFAULT_MCP_SCOPES,
   MCP_SCOPES,
   MCP_SCOPE_GROUPS,
+  READ_MCP_SCOPES,
   type McpScope,
 } from "@/lib/mcp-scopes";
 import TotpConfirmModal, {
@@ -28,6 +47,7 @@ import TotpConfirmModal, {
 // the list still paginates client-side with the shared component,
 // 10 per page, like every other admin list.
 const PER_PAGE = 10;
+const NAME_MAX = 80;
 
 interface McpKey {
   id: string;
@@ -40,6 +60,8 @@ interface McpKey {
   createdBy: string | null;
 }
 
+/** Permission groups as masonry cards: natural heights pack
+ *  tightly, so an odd number of groups leaves no empty cell. */
 function ScopeSwitches({
   value,
   onChange,
@@ -48,41 +70,73 @@ function ScopeSwitches({
   onChange: (next: McpScope[]) => void;
 }) {
   const x = useT2();
+  const lang = useLang();
   const toggle = (scope: McpScope, on: boolean) =>
-    onChange(
-      on ? [...value, scope] : value.filter((v) => v !== scope),
-    );
+    onChange(on ? [...value, scope] : value.filter((v) => v !== scope));
+  const readOn = READ_MCP_SCOPES.filter((s) => value.includes(s)).length;
+  const seriousOn = value.length - readOn;
   return (
-    <div className="grid gap-4">
-      <p className="text-[12px] text-muted">
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge t="acc">
+          {x(
+            `দেখার অনুমতি ${num(readOn, lang)}/${num(READ_MCP_SCOPES.length, lang)}`,
+            `Read ${readOn}/${READ_MCP_SCOPES.length}`,
+          )}
+        </Badge>
+        <Badge t={seriousOn > 0 ? "warn" : "mute"}>
+          {x(
+            `গুরুতর অনুমতি ${num(seriousOn, lang)}/${num(ALL_MCP_SCOPES.length - READ_MCP_SCOPES.length, lang)}`,
+            `Serious ${seriousOn}/${ALL_MCP_SCOPES.length - READ_MCP_SCOPES.length}`,
+          )}
+        </Badge>
+        <span className="flex-1" />
+        <Btn
+          size="sm"
+          v="secondary"
+          onClick={() => onChange([...DEFAULT_MCP_SCOPES])}
+        >
+          {x("ডিফল্টে ফিরুন", "Reset to defaults")}
+        </Btn>
+      </div>
+      <p className="text-[12.5px] text-muted leading-relaxed">
         {x(
           "দেখার অনুমতি সব key-তে ডিফল্ট চালু থাকে। লেখা, মুছে ফেলা, সম্প্রচারের মতো গুরুতর অনুমতি ডিফল্ট বন্ধ, দরকার হলে চালু করুন।",
           "Read permissions are on by default for every key. Serious permissions like write, delete and broadcast are off by default; switch them on only when needed.",
         )}
       </p>
-      {MCP_SCOPE_GROUPS.map((group) => {
-        const scopes = MCP_SCOPES.filter((scope) => scope.group === group.key);
-        if (scopes.length === 0) return null;
-        return (
-          <div key={group.key} className="grid gap-1.5">
-            <div className="text-[13px] font-semibold">
-              {x(group.labelBn, group.labelEn)}
-            </div>
-            <div className="grid gap-1 sm:grid-cols-2">
+      <div className="columns-1 md:columns-2 gap-3">
+        {MCP_SCOPE_GROUPS.map((group) => {
+          const scopes = MCP_SCOPES.filter((scope) => scope.group === group.key);
+          if (scopes.length === 0) return null;
+          const groupOn = scopes.filter((s) => value.includes(s.key)).length;
+          return (
+            <section
+              key={group.key}
+              className="mb-3 break-inside-avoid rounded-lg border border-line bg-surface2/50 p-3 grid gap-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-[13px] font-semibold">
+                  {x(group.labelBn, group.labelEn)}
+                </h4>
+                <span className="text-[11.5px] text-muted tabular-nums">
+                  {num(groupOn, lang)}/{num(scopes.length, lang)}
+                </span>
+              </div>
               {scopes.map((scope) => (
                 <div
                   key={scope.key}
-                  className="flex items-center gap-3 rounded-[8px] border border-line px-3 py-2 min-h-11"
+                  className="flex items-start gap-3 rounded-[8px] border border-line bg-surface px-3 py-2.5"
                 >
                   <div className="flex-1 min-w-0">
-                    <div className="text-[14px] font-medium">
+                    <div className="text-[14px] font-medium leading-snug">
                       {x(scope.labelBn, scope.labelEn)}
                     </div>
-                    <div className="text-[12px] text-muted">
+                    <div className="text-[12px] text-muted leading-snug mt-0.5">
                       {x(scope.descBn, scope.descEn)}
                     </div>
-                    <div className="text-[11px] text-muted break-all">
-                      {scope.key} · {scope.tools.join(", ")}
+                    <div className="text-[11px] text-muted break-all mt-1 font-mono">
+                      {scope.tools.join(", ")}
                     </div>
                   </div>
                   <Switch
@@ -92,10 +146,134 @@ function ScopeSwitches({
                   />
                 </div>
               ))}
-            </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The one create/edit dialog. Fixed header and footer, only the
+ * body scrolls. Name first, permissions after, submit in the
+ * footer after everything it submits.
+ */
+function McpKeyModal({
+  mode,
+  name,
+  scopes,
+  saving,
+  onName,
+  onScopes,
+  onCancel,
+  onSubmit,
+}: {
+  mode: "create" | "edit";
+  name: string;
+  scopes: McpScope[];
+  saving: boolean;
+  onName: (v: string) => void;
+  onScopes: (v: McpScope[]) => void;
+  onCancel: () => void;
+  onSubmit: () => void;
+}) {
+  const x = useT2();
+  const lang = useLang();
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center p-3 sm:p-4">
+      <button
+        type="button"
+        aria-label={x("বন্ধ", "Close")}
+        onClick={onCancel}
+        className="absolute inset-0 bg-black/50"
+      />
+      <div className="relative w-full md:w-4/5 lg:w-3/4 xl:w-2/3">
+        <Modal
+          w="w-full"
+          onClose={onCancel}
+          closeLabel={x("বন্ধ", "Close")}
+          title={
+            mode === "create"
+              ? x("নতুন MCP Key তৈরি করুন", "Create a new MCP key")
+              : x("MCP Key সম্পাদনা", "Edit MCP key")
+          }
+          sub={x(
+            "নাম দিন, তারপর এই key কোন কোন কাজ করতে পারবে তা ঠিক করুন।",
+            "Give it a name, then choose exactly what this key may do.",
+          )}
+          foot={
+            <>
+              <Btn v="secondary" onClick={onCancel}>
+                {x("বাতিল", "Cancel")}
+              </Btn>
+              <Btn
+                icon={mode === "create" ? "KeyRound" : "Check"}
+                st={saving || !name.trim() ? "disabled" : "default"}
+                onClick={onSubmit}
+              >
+                {saving
+                  ? mode === "create"
+                    ? x("তৈরি হচ্ছে…", "Creating…")
+                    : x("সংরক্ষণ হচ্ছে…", "Saving…")
+                  : mode === "create"
+                    ? x("Key তৈরি করুন", "Create key")
+                    : x("সংরক্ষণ করুন", "Save changes")}
+              </Btn>
+            </>
+          }
+        >
+          <label className="grid gap-1.5">
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="text-[13px] font-semibold">
+                {x("Key-এর নাম", "Key name")}{" "}
+                <span className="text-bad" aria-hidden>
+                  *
+                </span>
+              </span>
+              <span className="text-[11.5px] text-muted tabular-nums">
+                {num(name.length, lang)}/{num(NAME_MAX, lang)}
+              </span>
+            </span>
+            <input
+              value={name}
+              autoFocus
+              maxLength={NAME_MAX}
+              onChange={(e) => onName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && name.trim() && onSubmit()}
+              placeholder={x(
+                "যেমন: Claude Desktop, MCP Inspector",
+                "e.g. Claude Desktop, MCP Inspector",
+              )}
+              className="h-11 px-3 rounded-lg bg-surface border border-line outline-none focus:border-accent text-[15px] w-full sm:w-2/3"
+            />
+            <span className="text-[12px] text-muted">
+              {x(
+                "কোন ক্লায়েন্ট এই key ব্যবহার করবে, সেই নাম দিন। পরে বদলানো যাবে।",
+                "Name the client that will use this key. You can rename it later.",
+              )}
+            </span>
+          </label>
+
+          <div className="grid gap-2">
+            <h4 className="text-[13px] font-semibold">
+              {x("অনুমতি", "Permissions")}
+            </h4>
+            <ScopeSwitches value={scopes} onChange={onScopes} />
+            <p className="text-[12px] text-muted">
+              {mode === "create"
+                ? x(
+                    "পরে যেকোনো সময় নাম ও অনুমতি বদলানো যাবে। অনুমতি বদলাতে 2FA লাগবে।",
+                    "Name and permissions can be changed anytime later. Permission changes need 2FA.",
+                  )
+                : x(
+                    "বদল সাথে সাথে কার্যকর হবে। অনুমতি বদলাতে 2FA যাচাই লাগবে।",
+                    "Changes take effect immediately. Permission changes need 2FA verification.",
+                  )}
+            </p>
           </div>
-        );
-      })}
+        </Modal>
+      </div>
     </div>
   );
 }
@@ -108,6 +286,7 @@ export default function McpKeysClient({
   const x = useT2();
   const lang = useLang();
   const queryClient = useQueryClient();
+  const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [createScopes, setCreateScopes] =
     useState<McpScope[]>(DEFAULT_MCP_SCOPES);
@@ -118,12 +297,9 @@ export default function McpKeysClient({
   const [editRetry, setEditRetry] = useState<(() => void) | null>(null);
   const [newKey, setNewKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<McpKey | null>(null);
-  // Set when the revoke API answers needTwoFactor: the TOTP modal
-  // opens and, after a correct code, retries the same revoke once.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
-  // Same pattern for reveal: the TOTP modal opens and, after a
-  // correct code, retries the same reveal once.
   const [revealRetry, setRevealRetry] = useState<(() => void) | null>(null);
   const [revealed, setRevealed] = useState<{ id: string; key: string } | null>(null);
   const [revealingId, setRevealingId] = useState<string | null>(null);
@@ -174,13 +350,14 @@ export default function McpKeysClient({
     onSuccess: (data) => {
       setNewKey(data.key);
       setName("");
+      setCreateScopes(DEFAULT_MCP_SCOPES);
+      setCreating(false);
       void queryClient.invalidateQueries({ queryKey: ["admin", "mcp-keys"] });
     },
     onError: () => {
       toast.error(x("Key তৈরি করা যায়নি।", "Could not create the key."));
     },
   });
-  const creating = createMutation.isPending;
 
   const create = () => {
     if (!name.trim()) return;
@@ -213,10 +390,6 @@ export default function McpKeysClient({
       toast.error(x("বদল করা যায়নি।", "Could not change."));
     },
   });
-
-  const toggle = (key: McpKey) => {
-    toggleMutation.mutate(key);
-  };
 
   const openEdit = (key: McpKey) => {
     setEditing(key);
@@ -294,25 +467,17 @@ export default function McpKeysClient({
     }
   };
 
-  const copyRevealed = async () => {
-    if (!revealed) return;
+  const copyText = async (text: string, done: () => void) => {
     try {
-      await navigator.clipboard.writeText(revealed.key);
-      setCopiedKeyId(revealed.id);
-      setTimeout(() => setCopiedKeyId(null), 2000);
+      await navigator.clipboard.writeText(text);
+      done();
+      setTimeout(() => {
+        setCopied(false);
+        setCopiedEndpoint(false);
+        setCopiedKeyId(null);
+      }, 2000);
     } catch {
-      /* clipboard unavailable, the key is still visible */
-    }
-  };
-
-  const copyKey = async () => {
-    if (!newKey) return;
-    try {
-      await navigator.clipboard.writeText(newKey);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard unavailable, the key is still visible */
+      /* clipboard unavailable, the value is still visible */
     }
   };
 
@@ -338,15 +503,37 @@ export default function McpKeysClient({
           "MCP ক্লায়েন্ট (Claude Desktop, MCP Inspector) এই key দিয়ে /api/mcp-এ যুক্ত হয়। Key শুধু Super Admin তৈরি করতে পারে।",
           "MCP clients (Claude Desktop, MCP Inspector) connect to /api/mcp with these keys. Only a Super Admin can create them.",
         )}
+        actions={
+          <Btn
+            icon="Plus"
+            onClick={() => {
+              setName("");
+              setCreateScopes(DEFAULT_MCP_SCOPES);
+              setCreating(true);
+            }}
+          >
+            {x("নতুন MCP Key", "Create new MCP key")}
+          </Btn>
+        }
       />
 
       <Card className="mb-4 grid gap-2">
         <div className="text-[13px] font-semibold text-muted uppercase tracking-wide">
           {x("এন্ডপয়েন্ট", "Endpoint")}
         </div>
-        <code className="text-[14px] break-all bg-surface2 rounded-[6px] px-3 py-2">
-          {endpoint}
-        </code>
+        <div className="flex items-center gap-2 flex-wrap">
+          <code className="flex-1 min-w-52 text-[14px] break-all bg-surface2 rounded-[6px] px-3 py-2.5">
+            {endpoint}
+          </code>
+          <Btn
+            size="sm"
+            v="secondary"
+            icon={copiedEndpoint ? "Check" : "Copy"}
+            onClick={() => void copyText(endpoint, () => setCopiedEndpoint(true))}
+          >
+            {copiedEndpoint ? x("কপি হয়েছে", "Copied") : x("কপি করুন", "Copy")}
+          </Btn>
+        </div>
         <p className="text-[13px] text-muted">
           {x(
             "দুইভাবে প্রমাণীকরণ: URL-এ ?key=hb_mcp_... অথবা Authorization: Bearer hb_mcp_... হেডার।",
@@ -355,138 +542,174 @@ export default function McpKeysClient({
         </p>
       </Card>
 
-      <Card className="mb-4">
-        <div className="flex gap-2 flex-wrap">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void create()}
-            placeholder={x("Key-এর নাম, যেমন: Claude Desktop", "Key name, e.g. Claude Desktop")}
-            className="flex-1 min-w-52 h-11 px-3 rounded-[8px] bg-surface border border-line outline-none focus:border-accent text-[15px]"
-          />
-          <Btn st={creating || !name.trim() ? "disabled" : "default"} onClick={() => void create()}>
-            {creating ? x("তৈরি হচ্ছে…", "Creating…") : x("নতুন Key", "New key")}
-          </Btn>
-        </div>
-        <div className="mt-4 grid gap-2">
-          <div className="text-[13px] font-semibold text-muted uppercase tracking-wide">
-            {x("অনুমতি", "Permissions")}
+      {newKey && (
+        <Card className="mb-4 grid gap-2 border-accent">
+          <b className="text-[14px]">{x("নতুন Key তৈরি হয়েছে", "New key created")}</b>
+          <div className="flex items-center gap-2 flex-wrap">
+            <code className="flex-1 min-w-52 break-all bg-surface2 rounded-[6px] px-3 py-2.5 text-[13px]">
+              {newKey}
+            </code>
+            <Btn
+              size="sm"
+              v="secondary"
+              icon={copied ? "Check" : "Copy"}
+              onClick={() => void copyText(newKey, () => setCopied(true))}
+            >
+              {copied ? x("কপি হয়েছে", "Copied") : x("কপি করুন", "Copy")}
+            </Btn>
+            <Btn size="sm" v="ghost" icon="X" onClick={() => setNewKey(null)}>
+              {x("বন্ধ", "Dismiss")}
+            </Btn>
           </div>
-          <ScopeSwitches value={createScopes} onChange={setCreateScopes} />
-          <p className="text-[12px] text-muted">
+          <p className="text-[13px] text-muted">
             {x(
-              "পরে যেকোনো সময় নাম ও অনুমতি বদলানো যাবে। অনুমতি বদলাতে 2FA লাগবে।",
-              "Name and permissions can be changed anytime later. Permission changes need 2FA.",
+              "এখনই কপি করে নিরাপদ জায়গায় রাখুন। পরে দরকার হলে Reveal বোতাম দিয়ে আবার দেখা যাবে।",
+              "Copy it now and store it safely. You can view it again later with the Reveal button.",
             )}
           </p>
-        </div>
-        {newKey && (
-          <div className="mt-4 grid gap-2">
-            <div className="flex items-center gap-2">
-              <code className="flex-1 min-w-0 break-all bg-surface2 rounded-[6px] px-3 py-2 text-[13px]">
-                {newKey}
-              </code>
-              <Btn size="sm" v="secondary" icon="Copy" onClick={() => void copyKey()}>
-                {copied ? x("কপি হয়েছে", "Copied") : x("কপি", "Copy")}
-              </Btn>
-            </div>
-            <p className="text-[13px] text-muted">
-              {x(
-                "এখনই কপি করে নিরাপদ জায়গায় রাখুন। পরে দরকার হলে Reveal বোতাম দিয়ে আবার দেখা যাবে।",
-                "Copy it now and store it safely. You can view it again later with the Reveal button.",
-              )}
-            </p>
-          </div>
-        )}
-      </Card>
+        </Card>
+      )}
 
       <Card className="p-0 overflow-hidden">
         {loading ? (
           <SkeletonTable rows={4} columns={4} label={x("MCP কী লোড হচ্ছে", "Loading MCP keys")} className="rounded-none border-0" />
         ) : keys.length === 0 ? (
-          <p className="p-4 text-[14px] text-muted">
-            {x("এখনো কোনো key নেই।", "No keys yet.")}
-          </p>
+          <div className="p-8 grid gap-3 justify-items-center text-center">
+            <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
+              <Icon n="KeyRound" s={24} />
+            </span>
+            <b>{x("এখনো কোনো key নেই", "No keys yet")}</b>
+            <p className="text-[14px] text-muted sm:w-2/3 lg:w-1/2">
+              {x(
+                "প্রথম key তৈরি করুন, তারপর MCP ক্লায়েন্টে এন্ডপয়েন্ট আর key বসিয়ে যুক্ত হোন।",
+                "Create your first key, then connect an MCP client with the endpoint and the key.",
+              )}
+            </p>
+            <Btn icon="Plus" onClick={() => setCreating(true)}>
+              {x("নতুন MCP Key", "Create new MCP key")}
+            </Btn>
+          </div>
         ) : (
-          <ul>
-            {pagedKeys.map((k) => (
-              <li
-                key={k.id}
-                className="px-3 py-2 border-b border-dashed border-line last:border-0"
-              >
-                <div className="flex items-center gap-2 min-h-12 flex-wrap">
-                  <Icon n="KeyRound" s={16} c="text-muted shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-[14px] font-medium truncate ${k.isEnabled ? "" : "text-muted"}`}>
-                      {k.name}
+          <>
+            <div
+              className="hidden lg:grid grid-cols-[2fr_1fr_1fr_1.4fr_auto] gap-3 px-4 py-2.5 border-b border-line bg-surface2/60 text-[12px] font-semibold text-muted uppercase tracking-wide"
+              aria-hidden
+            >
+              <span>{x("Key", "Key")}</span>
+              <span>{x("অনুমতি", "Permissions")}</span>
+              <span>{x("অবস্থা", "Status")}</span>
+              <span>{x("তৈরি ও শেষ ব্যবহার", "Created & last used")}</span>
+              <span>{x("কাজ", "Actions")}</span>
+            </div>
+            <ul>
+              {pagedKeys.map((k) => {
+                const readCount = READ_MCP_SCOPES.filter((s) =>
+                  (k.permissions ?? []).includes(s),
+                ).length;
+                const seriousCount = (k.permissions ?? []).length - readCount;
+                return (
+                  <li
+                    key={k.id}
+                    className="px-4 py-3 border-b border-dashed border-line last:border-0"
+                  >
+                    <div className="grid gap-3 lg:grid-cols-[2fr_1fr_1fr_1.4fr_auto] lg:items-center">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="w-9 h-9 rounded-lg bg-accent-s text-accent grid place-items-center shrink-0">
+                          <Icon n="KeyRound" s={17} />
+                        </span>
+                        <span className="min-w-0">
+                          <span
+                            className={`block text-[14.5px] font-semibold truncate ${k.isEnabled ? "" : "text-muted"}`}
+                          >
+                            {k.name}
+                          </span>
+                          <span className="block text-[12px] text-muted font-mono truncate">
+                            {k.keyPrefix}…
+                          </span>
+                        </span>
+                      </div>
+                      <div className="text-[13px]">
+                        <span className="font-semibold tabular-nums">
+                          {num((k.permissions ?? []).length, lang)}
+                        </span>{" "}
+                        <span className="text-muted">
+                          {x(
+                            `টি (দেখা ${num(readCount, lang)}, গুরুতর ${num(seriousCount, lang)})`,
+                            `(${readCount} read, ${seriousCount} serious)`,
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          on={k.isEnabled}
+                          ariaLabel={x("Key চালু বা বন্ধ করুন", "Enable or disable key")}
+                          onChange={() => toggleMutation.mutate(k)}
+                        />
+                        <Badge t={k.isEnabled ? "ok" : "mute"}>
+                          {k.isEnabled ? x("চালু", "Enabled") : x("বন্ধ", "Disabled")}
+                        </Badge>
+                      </div>
+                      <div className="text-[12.5px] text-muted grid gap-0.5">
+                        <span>
+                          {x("তৈরি", "Created")}: {formatAdminDate(k.createdAt, lang)}
+                          {k.createdBy ? ` · ${k.createdBy}` : ""}
+                        </span>
+                        <span>
+                          {k.lastUsedAt
+                            ? `${x("শেষ ব্যবহার", "Last used")}: ${formatAdminDate(k.lastUsedAt, lang)}`
+                            : x("কখনো ব্যবহার হয়নি", "Never used")}
+                        </span>
+                      </div>
+                      <div className="flex gap-1.5 flex-wrap">
+                        <Btn size="sm" v="secondary" icon="Pencil" onClick={() => openEdit(k)}>
+                          {x("সম্পাদনা", "Edit")}
+                        </Btn>
+                        <Btn
+                          size="sm"
+                          v="secondary"
+                          icon="Eye"
+                          st={revealingId === k.id ? "disabled" : "default"}
+                          onClick={() => void reveal(k)}
+                        >
+                          {revealingId === k.id
+                            ? x("যাচাই হচ্ছে…", "Verifying…")
+                            : x("Key দেখুন", "Reveal")}
+                        </Btn>
+                        <Btn
+                          size="sm"
+                          v="danger"
+                          icon="Trash2"
+                          onClick={() => setConfirmDelete(k)}
+                        >
+                          {x("মুছুন", "Delete")}
+                        </Btn>
+                      </div>
                     </div>
-                    <div className="text-[12px] text-muted truncate">
-                      {k.keyPrefix}… ·{" "}
-                      {x(
-                        `${(k.permissions ?? []).length}টি অনুমতি`,
-                        `${(k.permissions ?? []).length} permissions`,
-                      )}{" "}
-                      ·{" "}
-                      {k.lastUsedAt
-                        ? `${x("শেষ ব্যবহার", "Last used")}: ${formatAdminDate(k.lastUsedAt, lang)}`
-                        : x("কখনো ব্যবহার হয়নি", "Never used")}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openEdit(k)}
-                    aria-label={x("নাম ও অনুমতি বদলান", "Edit name and permissions")}
-                    title={x("নাম ও অনুমতি বদলান", "Edit name and permissions")}
-                    className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-                  >
-                    <Icon n="Pencil" s={16} c="text-muted" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void reveal(k)}
-                      aria-label={x("Key দেখুন", "Reveal key")}
-                    title={x("Key দেখুন", "Reveal key")}
-                    className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-                  >
-                    <Icon n="Eye" s={16} c="text-muted" />
-                  </button>
-                  <Switch on={k.isEnabled} onChange={() => void toggle(k)} />
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(k)}
-                    aria-label={x("মুছে ফেলুন", "Delete")}
-                    className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-                  >
-                    <Icon n="Trash2" s={16} c="text-bad" />
-                  </button>
-                </div>
-                {revealingId === k.id && (
-                  <p className="text-[13px] text-muted mt-1">
-                    {x("যাচাই হচ্ছে…", "Verifying…")}
-                  </p>
-                )}
-                {revealed?.id === k.id && (
-                  <div className="flex items-center gap-2 mt-2">
-                    <code className="flex-1 min-w-0 break-all bg-surface2 rounded-[6px] px-3 py-2 text-[13px]">
-                      {revealed.key}
-                    </code>
-                    <Btn size="sm" v="secondary" icon="Copy" onClick={() => void copyRevealed()}>
-                      {copiedKeyId === k.id ? x("কপি হয়েছে", "Copied") : x("কপি", "Copy")}
-                    </Btn>
-                    <button
-                      type="button"
-                      onClick={() => setRevealed(null)}
-                      aria-label={x("লুকান", "Hide")}
-                      title={x("লুকান", "Hide")}
-                      className="w-9 h-9 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-                    >
-                      <Icon n="EyeOff" s={16} c="text-muted" />
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+                    {revealed?.id === k.id && (
+                      <div className="flex items-center gap-2 mt-3 flex-wrap">
+                        <code className="flex-1 min-w-52 break-all bg-surface2 rounded-[6px] px-3 py-2.5 text-[13px]">
+                          {revealed.key}
+                        </code>
+                        <Btn
+                          size="sm"
+                          v="secondary"
+                          icon={copiedKeyId === k.id ? "Check" : "Copy"}
+                          onClick={() =>
+                            void copyText(revealed.key, () => setCopiedKeyId(k.id))
+                          }
+                        >
+                          {copiedKeyId === k.id ? x("কপি হয়েছে", "Copied") : x("কপি করুন", "Copy")}
+                        </Btn>
+                        <Btn size="sm" v="ghost" icon="EyeOff" onClick={() => setRevealed(null)}>
+                          {x("লুকান", "Hide")}
+                        </Btn>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </Card>
 
@@ -500,58 +723,30 @@ export default function McpKeysClient({
         />
       </div>
 
+      {creating && (
+        <McpKeyModal
+          mode="create"
+          name={name}
+          scopes={createScopes}
+          saving={createMutation.isPending}
+          onName={setName}
+          onScopes={setCreateScopes}
+          onCancel={() => setCreating(false)}
+          onSubmit={create}
+        />
+      )}
+
       {editing && !editRetry && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
-          <button
-            type="button"
-            aria-label={x("বন্ধ", "Close")}
-            onClick={() => setEditing(null)}
-            className="absolute inset-0 bg-black/50"
-          />
-          <div className="relative bg-surface border border-line rounded-lg shadow-xl grid w-full sm:w-[760px] max-h-[90vh]">
-            <div className="p-5 pb-3">
-              <h3 className="font-serif font-bold text-[19px]">
-                {x("Key সম্পাদনা", "Edit key")}
-              </h3>
-            </div>
-            <div className="px-5 grid gap-4 overflow-y-auto">
-              <label className="grid gap-1.5">
-                <span className="text-[13px] font-semibold text-muted uppercase tracking-wide">
-                  {x("নাম", "Name")}
-                </span>
-                <input
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  maxLength={80}
-                  className="h-11 px-3 rounded-[8px] bg-surface border border-line outline-none focus:border-accent text-[15px]"
-                />
-              </label>
-              <div className="grid gap-2">
-                <div className="text-[13px] font-semibold text-muted uppercase tracking-wide">
-                  {x("অনুমতি", "Permissions")}
-                </div>
-                <ScopeSwitches value={editScopes} onChange={setEditScopes} />
-                <p className="text-[12px] text-muted">
-                  {x(
-                    "বদল সাথে সাথে কার্যকর হবে। অনুমতি বদলাতে 2FA যাচাই লাগবে।",
-                    "Changes take effect immediately. Permission changes need 2FA verification.",
-                  )}
-                </p>
-              </div>
-            </div>
-            <div className="p-5 pt-3 flex gap-2 justify-end">
-              <Btn v="secondary" onClick={() => setEditing(null)}>
-                {x("বাতিল", "Cancel")}
-              </Btn>
-              <Btn
-                st={savingEdit || !editName.trim() ? "disabled" : "default"}
-                onClick={() => void saveEdit()}
-              >
-                {savingEdit ? x("সংরক্ষণ হচ্ছে…", "Saving…") : x("সংরক্ষণ করুন", "Save")}
-              </Btn>
-            </div>
-          </div>
-        </div>
+        <McpKeyModal
+          mode="edit"
+          name={editName}
+          scopes={editScopes}
+          saving={savingEdit}
+          onName={setEditName}
+          onScopes={setEditScopes}
+          onCancel={() => setEditing(null)}
+          onSubmit={() => void saveEdit()}
+        />
       )}
 
       {confirmDelete && !totpRetry && !revealRetry && (
@@ -562,23 +757,31 @@ export default function McpKeysClient({
             onClick={() => setConfirmDelete(null)}
             className="absolute inset-0 bg-black/50"
           />
-          <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
-            <h3 className="font-serif font-bold text-[19px]">{x("Key মুছে ফেলবেন?", "Delete this key?")}</h3>
-            <p className="text-[14px] text-muted">
-              <b className="text-ink">{confirmDelete.name}</b>
-              {x(
-                " মুছলে এই key দিয়ে আর কেউ MCP-তে যুক্ত হতে পারবে না।",
-                " will stop working for every client that uses it.",
-              )}
-            </p>
-            <div className="flex gap-2 justify-end">
-              <Btn v="secondary" onClick={() => setConfirmDelete(null)}>
-                {x("বাতিল", "Cancel")}
-              </Btn>
-              <Btn v="danger" onClick={() => void remove()}>
-                {x("মুছে ফেলুন", "Delete")}
-              </Btn>
-            </div>
+          <div className="relative w-full sm:w-2/3 lg:w-1/2 xl:w-2/5">
+            <Modal
+              w="w-full"
+              onClose={() => setConfirmDelete(null)}
+              closeLabel={x("বন্ধ", "Close")}
+              title={x("Key মুছে ফেলবেন?", "Delete this key?")}
+              foot={
+                <>
+                  <Btn v="secondary" onClick={() => setConfirmDelete(null)}>
+                    {x("বাতিল", "Cancel")}
+                  </Btn>
+                  <Btn v="danger" icon="Trash2" onClick={() => void remove()}>
+                    {x("মুছে ফেলুন", "Delete")}
+                  </Btn>
+                </>
+              }
+            >
+              <p className="text-[14px] text-muted">
+                <b className="text-ink">{confirmDelete.name}</b>
+                {x(
+                  " মুছলে এই key দিয়ে আর কেউ MCP-তে যুক্ত হতে পারবে না।",
+                  " will stop working for every client that uses it.",
+                )}
+              </p>
+            </Modal>
           </div>
         </div>
       )}
@@ -604,8 +807,6 @@ export default function McpKeysClient({
           }}
         />
       )}
-
-      
     </div>
   );
 }

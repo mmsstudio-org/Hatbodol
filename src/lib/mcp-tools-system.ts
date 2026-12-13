@@ -19,6 +19,7 @@ import {
   setSettingValue,
 } from "@/lib/site-settings";
 import { isSocialKey, validateSocialUrl } from "@/lib/social-links";
+import { revalidateSettings } from "@/lib/revalidate-public";
 import {
   auditMcp,
   err,
@@ -139,6 +140,7 @@ export function registerSystemTools(tool: GatedTool, ctx: McpCtx): void {
           updated[k] = v;
         }
         purgeSettingsCache();
+        revalidateSettings();
         return text({ ok: true, segment: "BASIC", updated });
       }),
   );

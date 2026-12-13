@@ -13,7 +13,7 @@ import {
   donationMethodsJson,
   parseDonationMethods,
   type DonationMethod,
-} from "@/lib/donation-methods";
+} from "@/lib/donation-methods-shared";
 
 const MAX_METHODS = 10;
 

@@ -35,23 +35,13 @@ import {
   maskSecret,
   setSettingValue,
 } from "./site-settings";
+import {
+  STORAGE_PROVIDER_TYPES,
+  type StorageProviderType,
+} from "./storage-provider-types";
 
-export type StorageProviderType = "r2" | "neon" | "s3" | "s3-compatible";
+export { STORAGE_PROVIDER_TYPES, type StorageProviderType };
 
-export const STORAGE_PROVIDER_TYPES: {
-  value: StorageProviderType;
-  labelBn: string;
-  labelEn: string;
-}[] = [
-  { value: "r2", labelBn: "Cloudflare R2", labelEn: "Cloudflare R2" },
-  { value: "neon", labelBn: "Neon Storage", labelEn: "Neon Storage" },
-  { value: "s3", labelBn: "AWS S3", labelEn: "AWS S3" },
-  {
-    value: "s3-compatible",
-    labelBn: "অন্য S3-সামঞ্জস্যপূর্ণ",
-    labelEn: "Other S3-compatible",
-  },
-];
 
 export interface StorageProvider {
   id: string;

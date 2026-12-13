@@ -1,5 +1,6 @@
 "use client";
 
+import type { HomeCopy } from "@/lib/home-copy-client";
 import LandingHero from "./LandingHero";
 import LandingFeatures from "./LandingFeatures";
 import LandingHow from "./LandingHow";
@@ -9,17 +10,20 @@ import LandingAbout from "./LandingAbout";
 import LandingSafety from "./LandingSafety";
 import LandingPromos from "./LandingPromos";
 
-export default function LandingClient() {
+// Copy is resolved on the server from Site Settings (defaults in
+// src/lib/home-copy.ts) and passed down, so the homepage shows
+// the admin copy immediately, in whichever language is active.
+export default function LandingClient({ copy }: { copy: HomeCopy }) {
   return (
     <div>
-      <LandingHero />
-      <LandingFeatures />
-      <LandingHow />
-      <LandingCatalog />
-      <LandingGallery />
-      <LandingAbout />
-      <LandingSafety />
-      <LandingPromos />
+      <LandingHero copy={copy} />
+      <LandingFeatures copy={copy} />
+      <LandingHow copy={copy} />
+      <LandingCatalog copy={copy} />
+      <LandingGallery copy={copy} />
+      <LandingAbout copy={copy} />
+      <LandingSafety copy={copy} />
+      <LandingPromos copy={copy} />
     </div>
   );
 }

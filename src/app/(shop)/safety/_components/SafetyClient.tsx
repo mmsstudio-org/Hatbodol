@@ -122,8 +122,8 @@ export default function SafetyClient() {
   ];
 
   return (
-    <div className="container py-4 md:py-6">
-      <div className="mx-auto grid w-[min(960px,100%)] gap-4">
+    <div className="container py-6 md:py-10">
+      <div className="grid gap-5">
         <div>
           <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
             {x("নিরাপত্তা নির্দেশিকা", "Safety Guide")}
@@ -143,11 +143,14 @@ export default function SafetyClient() {
           )}
         </Banner>
 
-        <div className="grid gap-4 md:grid-cols-2 md:items-start">
+        {/* Masonry columns: each card keeps its natural height
+            and the next card packs under it, so a short card
+            never leaves a void beside a long one. */}
+        <div className="columns-1 md:columns-2 gap-5">
         {sections.map((s) => (
           <section
             key={s.title[1]}
-            className="bg-surface border border-line rounded-lg p-4 grid gap-2"
+            className="bg-surface border border-line rounded-lg p-5 grid gap-2.5 mb-5 break-inside-avoid"
           >
             <div className="flex items-center gap-2 font-semibold">
               <Icon n={s.icon} s={18} c="text-accent" />
@@ -168,23 +171,22 @@ export default function SafetyClient() {
         ))}
         </div>
 
-        <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
-          <b>{x("সন্দেহজনক বিজ্ঞাপন দেখেছেন?", "Spotted a suspicious listing?")}</b>
-          <p className="text-[14px] text-muted">
-            {x(
-              "বিজ্ঞাপনটি খুলে রিপোর্ট বোতাম ব্যবহার করুন। রিপোর্ট করতে লগইন লাগে।",
-              "Open the listing and use the Report button. You need to be signed in to report.",
-            )}
-          </p>
-          <div>
-            <LinkBtn href="/listings" v="secondary" icon="Flag">
-              {x("বিজ্ঞাপন দেখুন", "Browse listings")}
-            </LinkBtn>
+        <div className="bg-surface border border-line rounded-lg p-5 flex flex-wrap items-center gap-4">
+          <span className="w-12 h-12 rounded-full bg-accent-s text-accent grid place-items-center shrink-0">
+            <Icon n="ShieldCheck" s={24} />
+          </span>
+          <div className="flex-1 min-w-52 grid gap-1">
+            <b>{x("সন্দেহজনক বিজ্ঞাপন দেখেছেন?", "Spotted a suspicious listing?")}</b>
+            <p className="text-[14px] text-muted">
+              {x(
+                "বিজ্ঞাপনটি খুলে রিপোর্ট বোতাম ব্যবহার করুন। রিপোর্ট করতে লগইন লাগে।",
+                "Open the listing and use the Report button. You need to be signed in to report.",
+              )}
+            </p>
           </div>
-        </div>
-
-        <div className="flex justify-center">
-          <Icon n="ShieldCheck" s={28} c="text-accent" />
+          <LinkBtn href="/listings" v="secondary" icon="Flag">
+            {x("বিজ্ঞাপন দেখুন", "Browse listings")}
+          </LinkBtn>
         </div>
       </div>
     </div>

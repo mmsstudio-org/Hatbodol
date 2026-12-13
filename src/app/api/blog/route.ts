@@ -5,6 +5,7 @@
 
 import db from "@/lib/db";
 import { toBlogCard, type BlogPostRow } from "@/lib/blog";
+import { getPublicBlogListCached } from "@/lib/public-data";
 
 const PER_PAGE = 8;
 
@@ -13,6 +14,11 @@ export async function GET(request: Request) {
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const q = (sp.get("q") ?? "").trim().slice(0, 100);
   const category = (sp.get("category") ?? "").trim().slice(0, 60);
+  // Browsing is cached (docs/cache.md); a text search is a
+  // one-off variant and reads the database directly.
+  if (!q) {
+    return Response.json(await getPublicBlogListCached(category, page, PER_PAGE));
+  }
   const where: Record<string, unknown> = { status: "PUBLISHED" };
   if (category) where.category = category;
   if (q) {

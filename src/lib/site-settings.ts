@@ -16,6 +16,7 @@ import {
   DEFAULT_MEETUP_POINTS,
   meetupPointsJson,
 } from "@/lib/meetup-points";
+import { HOME_COPY_SETTING_DEFAULTS } from "@/lib/home-copy";
 
 export type SettingSegment = "BASIC" | "TECHNICAL" | "SYSTEM";
 
@@ -37,6 +38,11 @@ let cached: Record<string, SiteSettingRow> | null = null;
 export function purgeSettingsCache(): void {
   cached = null;
   cacheAt = 0;
+  // Callers in route handlers / MCP tools also expire the
+  // Next.js cache tags (revalidateSettings in
+  // src/lib/revalidate-public.ts). It cannot happen here: this
+  // module is reachable from a client component through
+  // storage-providers, and next/cache is server-only.
 }
 
 /** Mask a secret value for display, e.g. "abcd...wxyz" or "••••". */
@@ -186,12 +192,10 @@ export async function getPublicSettings(): Promise<Record<string, unknown>> {
 
 /** Default BASIC settings, seeded on first setup (see prisma/seed.ts). */
 export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
-  site_title_bn: "হাতবদল",
-  site_title_en: "HatBodol",
-  tagline_bn: "ময়মনসিংহের ছাত্রছাত্রীদের স্থানীয় বই কেনাবেচার বোর্ড",
-  tagline_en: "A local book exchange board for the students of Mymensingh",
-  hero_headline_bn: "পুরনো বই, নতুন হাতে",
-  hero_headline_en: "Used books, new hands",
+  // Homepage + footer copy (site_title_*, tagline_* and
+  // hero_headline_* included): every public sentence is a BASIC
+  // setting pair, defaults in src/lib/home-copy.ts.
+  ...HOME_COPY_SETTING_DEFAULTS,
   colour_accent: "#1F5A44",
   colour_bg: "#FAF7F0",
   logo_url: "/logo.png",

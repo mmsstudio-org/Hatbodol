@@ -286,16 +286,31 @@ export default function RolesClient() {
       {rolesQuery.isPending ? (
 <SkeletonCardGrid cards={4} image={false} label={x("রোল লোড হচ্ছে", "Loading roles")} className="grid gap-4 lg:grid-cols-2" />
       ) : roles.length === 0 ? (
-        <Card>
-          <p className="text-[14px] text-muted">
-            {x("এখনো কোনো রোল নেই।", "No roles yet.")}
+        <Card className="py-12 grid gap-3 justify-items-center text-center">
+          <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
+            <Icon n="Users" s={24} />
+          </span>
+          <b className="font-serif text-[17px]">
+            {x("এখনো কোনো রোল তৈরি হয়নি", "No roles created yet")}
+          </b>
+          <p className="text-[14px] text-muted sm:w-2/3 lg:w-1/2">
+            {x(
+              "রোল বানিয়ে ঠিক করুন কে কোন অংশ দেখতে বা বদলাতে পারবে। অনুমতি না পাওয়া পর্যন্ত সবকিছু শুধু Super Admin-এর হাতে থাকে।",
+              "Create a role to decide who can see or change each part. Until a permission is granted, everything stays with the Super Admin.",
+            )}
           </p>
+          <Btn icon="Plus" onClick={openCreate}>
+            {x("প্রথম রোল তৈরি করুন", "Create the first role")}
+          </Btn>
         </Card>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2 items-start">
+          <div className="grid gap-4 lg:grid-cols-2 items-stretch">
             {pageRoles.map((role) => (
-              <Card key={role.id} className="grid gap-3 content-start">
+              <Card
+                key={role.id}
+                className={`grid gap-3 content-start h-full ${pageRoles.length === 1 ? "lg:col-span-2" : ""}`}
+              >
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <span className="grid gap-0.5">
                     <b className="flex items-center gap-2 flex-wrap">
@@ -369,107 +384,173 @@ export default function RolesClient() {
             onClick={() => setEditing(null)}
             className="absolute inset-0 bg-black/50"
           />
-          <div className="relative w-full sm:w-[560px]">
+          <div className="relative w-full md:w-4/5 lg:w-3/4 xl:w-2/3">
             <Modal
               title={
                 editing === "new"
-                  ? x("নতুন রোল", "New role")
+                  ? x("নতুন রোল তৈরি করুন", "Create a new role")
                   : x("রোল সম্পাদনা", "Edit role")
               }
+              sub={x(
+                "নাম দিন, তারপর এই রোলের অনুমতিগুলো চালু করুন।",
+                "Give it a name, then switch on the permissions this role gets.",
+              )}
+              onClose={() => setEditing(null)}
+              closeLabel={x("বন্ধ", "Close")}
               w="w-full"
               foot={
                 <>
-                  <Btn v="ghost" onClick={() => setEditing(null)}>
+                  <span className="mr-auto text-[12.5px] text-muted">
+                    {labelBn.trim() && labelEn.trim()
+                      ? x(
+                          `অনুমতি বাছাই: ${num(picked.length, lang)}টি`,
+                          `${picked.length} permission${picked.length === 1 ? "" : "s"} selected`,
+                        )
+                      : x(
+                          "বাংলা ও ইংরেজি নাম দুটোই লাগবে।",
+                          "Both the Bangla and English name are required.",
+                        )}
+                  </span>
+                  <Btn v="secondary" onClick={() => setEditing(null)}>
                     {x("বাতিল", "Cancel")}
                   </Btn>
-                  <Btn st={busy ? "disabled" : "default"} onClick={() => void saveRole()}>
-                    {x("সংরক্ষণ", "Save")}
+                  <Btn
+                    icon={editing === "new" ? "Plus" : "Check"}
+                    st={busy || !labelBn.trim() || !labelEn.trim() ? "disabled" : "default"}
+                    onClick={() => void saveRole()}
+                  >
+                    {busy
+                      ? x("সংরক্ষণ হচ্ছে…", "Saving…")
+                      : editing === "new"
+                        ? x("রোল তৈরি করুন", "Create role")
+                        : x("সংরক্ষণ করুন", "Save changes")}
                   </Btn>
                 </>
               }
             >
-              <div className="grid gap-3">
-                <label className="grid gap-1">
-                  <span className="text-[13px] font-medium">
-                    {x("বাংলা নাম", "Bangla name")}
-                  </span>
-                  <input
-                    value={labelBn}
-                    maxLength={60}
-                    onChange={(e) => setLabelBn(e.target.value)}
-                    className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
-                  />
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-[13px] font-medium">
-                    {x("ইংরেজি নাম", "English name")}
-                  </span>
-                  <input
-                    value={labelEn}
-                    maxLength={60}
-                    onChange={(e) => setLabelEn(e.target.value)}
-                    className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
-                  />
-                </label>
+              <div className="grid gap-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="grid gap-1.5 content-start">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-[13px] font-semibold">
+                        {x("বাংলা নাম", "Bangla name")}{" "}
+                        <span className="text-bad" aria-hidden>
+                          *
+                        </span>
+                      </span>
+                      <span className="text-[11.5px] text-muted tabular-nums">
+                        {num(labelBn.length, lang)}/{num(60, lang)}
+                      </span>
+                    </span>
+                    <input
+                      value={labelBn}
+                      autoFocus
+                      maxLength={60}
+                      onChange={(e) => setLabelBn(e.target.value)}
+                      placeholder={x("যেমন: সহায়তা দল", "e.g. সহায়তা দল")}
+                      className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent w-full"
+                    />
+                  </label>
+                  <label className="grid gap-1.5 content-start">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-[13px] font-semibold">
+                        {x("ইংরেজি নাম", "English name")}{" "}
+                        <span className="text-bad" aria-hidden>
+                          *
+                        </span>
+                      </span>
+                      <span className="text-[11.5px] text-muted tabular-nums">
+                        {num(labelEn.length, lang)}/{num(60, lang)}
+                      </span>
+                    </span>
+                    <input
+                      value={labelEn}
+                      maxLength={60}
+                      onChange={(e) => setLabelEn(e.target.value)}
+                      placeholder={x("যেমন: Support Team", "e.g. Support Team")}
+                      className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent w-full"
+                    />
+                  </label>
+                </div>
                 {editing === "new" && (
-                  <label className="grid gap-1">
-                    <span className="text-[13px] font-medium">
-                      {x("কী (ঐচ্ছিক)", "Key (optional)")}
+                  <label className="grid gap-1.5 sm:w-1/2">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-[13px] font-semibold">
+                        {x("কী (ঐচ্ছিক)", "Key (optional)")}
+                      </span>
+                      <span className="text-[11.5px] text-muted tabular-nums">
+                        {num(roleKey.length, lang)}/{num(40, lang)}
+                      </span>
                     </span>
                     <input
                       value={roleKey}
                       maxLength={40}
                       onChange={(e) => setRoleKey(e.target.value)}
-                      placeholder="moderator"
-                      className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+                      placeholder="support-team"
+                      className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent w-full font-mono"
                     />
                     <span className="text-[12px] text-muted">
                       {x(
-                        "খালি রাখলে ইংরেজি নাম থেকে তৈরি হবে।",
-                        "Leave empty to build it from the English name.",
+                        "খালি রাখলে ইংরেজি নাম থেকে তৈরি হবে। ছোট হাতের ইংরেজি অক্ষর, সংখ্যা আর হাইফেন।",
+                        "Leave empty to build it from the English name. Lowercase letters, numbers and hyphens.",
                       )}
                     </span>
                   </label>
                 )}
-                {GROUPS.map((group) => {
-                  const items = catalogue.filter((c) => group.match(c.key));
-                  if (items.length === 0) return null;
-                  return (
-                    <div key={group.id} className="grid gap-1.5">
-                      <b className="text-[13px]">
-                        {x(group.title[0], group.title[1])}
-                      </b>
-                      {items.map((info) => {
-                        const on = picked.includes(info.key);
-                        return (
-                          <div
-                            key={info.key}
-                            className="flex items-center justify-between gap-3 py-1"
-                          >
-                            <span className="grid">
-                              <span className="text-[14px]">
-                                {x(info.labelBn, info.labelEn)}
+                <h4 className="text-[13px] font-semibold">
+                  {x("অনুমতি", "Permissions")}
+                </h4>
+                <div className="columns-1 md:columns-2 gap-3">
+                  {GROUPS.map((group) => {
+                    const items = catalogue.filter((c) => group.match(c.key));
+                    if (items.length === 0) return null;
+                    const groupOn = items.filter((c) => picked.includes(c.key)).length;
+                    return (
+                      <section
+                        key={group.id}
+                        className="mb-3 break-inside-avoid rounded-lg border border-line bg-surface2/50 p-3 grid gap-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <h5 className="text-[13px] font-semibold">
+                            {x(group.title[0], group.title[1])}
+                          </h5>
+                          <span className="text-[11.5px] text-muted tabular-nums">
+                            {num(groupOn, lang)}/{num(items.length, lang)}
+                          </span>
+                        </div>
+                        {items.map((info) => {
+                          const on = picked.includes(info.key);
+                          return (
+                            <div
+                              key={info.key}
+                              className="flex items-center justify-between gap-3 rounded-[8px] border border-line bg-surface px-3 py-2.5"
+                            >
+                              <span className="grid min-w-0">
+                                <span className="text-[14px] font-medium leading-snug">
+                                  {x(info.labelBn, info.labelEn)}
+                                </span>
+                                <span className="text-[11px] text-muted font-mono break-all">
+                                  {info.key}
+                                </span>
                               </span>
-                              <span className="text-[11px] text-muted">
-                                {x("কী", "Key")}: <span className="font-mono">{info.key}</span>
-                              </span>
-                            </span>
-                            <Switch
-                              on={on}
-                              onChange={(v) =>
-                                setPicked((prev) =>
-                                  v
-                                    ? [...prev, info.key]
-                                    : prev.filter((k) => k !== info.key),
-                                )
-                              }
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
+                              <Switch
+                                on={on}
+                                ariaLabel={x(info.labelBn, info.labelEn)}
+                                onChange={(v) =>
+                                  setPicked((prev) =>
+                                    v
+                                      ? [...prev, info.key]
+                                      : prev.filter((k) => k !== info.key),
+                                  )
+                                }
+                              />
+                            </div>
+                          );
+                        })}
+                      </section>
+                    );
+                  })}
+                </div>
               </div>
             </Modal>
           </div>
@@ -485,12 +566,18 @@ export default function RolesClient() {
             onClick={() => setUsersRole(null)}
             className="absolute inset-0 bg-black/50"
           />
-          <div className="relative w-full sm:w-[560px]">
+          <div className="relative w-full md:w-3/4 lg:w-2/3 xl:w-3/5">
             <Modal
               title={`${x(usersRole.labelBn, usersRole.labelEn)} · ${x("ব্যবহারকারী", "Users")}`}
+              sub={x(
+                "এই রোলের ব্যবহারকারী দেখুন, নতুন কাউকে যোগ করুন বা সরিয়ে দিন।",
+                "See who has this role, assign someone new, or remove them.",
+              )}
+              onClose={() => setUsersRole(null)}
+              closeLabel={x("বন্ধ", "Close")}
               w="w-full"
               foot={
-                <Btn v="ghost" onClick={() => setUsersRole(null)}>
+                <Btn v="secondary" onClick={() => setUsersRole(null)}>
                   {x("বন্ধ", "Close")}
                 </Btn>
               }
@@ -606,12 +693,15 @@ export default function RolesClient() {
             onClick={() => setDeleteTarget(null)}
             className="absolute inset-0 bg-black/50"
           />
-          <div className="relative w-full sm:w-[448px]">
+          <div className="relative w-full sm:w-2/3 lg:w-1/2 xl:w-2/5">
             <Modal
               title={x("রোল মুছবেন?", "Delete this role?")}
+              onClose={() => setDeleteTarget(null)}
+              closeLabel={x("বন্ধ", "Close")}
+              w="w-full"
               foot={
                 <>
-                  <Btn v="ghost" onClick={() => setDeleteTarget(null)}>
+                  <Btn v="secondary" onClick={() => setDeleteTarget(null)}>
                     {x("বাতিল", "Cancel")}
                   </Btn>
                   <Btn

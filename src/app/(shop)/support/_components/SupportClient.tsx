@@ -276,7 +276,7 @@ export default function SupportClient() {
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px] lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="grid gap-4 content-start">
           <div>
             <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
@@ -613,14 +613,14 @@ export default function SupportClient() {
               />
             ) : loadingDonors && donors.length === 0 ? (
               <div
-                className="grid gap-x-8 gap-y-1 lg:grid-cols-2"
+                className="grid gap-x-8 gap-y-1 md:grid-cols-2 xl:grid-cols-3"
                 aria-busy="true"
                 aria-label={x("সহায়তাকারীদের তালিকা লোড হচ্ছে", "Loading supporters")}
               >
                 {Array.from({ length: 6 }, (_, i) => (
                   <div
                     key={i}
-                    className="flex min-h-11 items-center justify-between gap-3 border-b border-dashed border-line py-1.5"
+                    className="flex min-h-11 items-center justify-between gap-3 border-b border-dashed border-line py-2"
                     aria-hidden
                   >
                     <SkeletonBlock className="h-4 w-32" />
@@ -638,11 +638,11 @@ export default function SupportClient() {
                 )}
               />
             ) : (
-              <ul className="grid gap-x-8 gap-y-1 lg:grid-cols-2">
+              <ul className="grid gap-x-8 gap-y-1 md:grid-cols-2 xl:grid-cols-3">
                 {donors.map((d) => (
                   <li
                     key={d.id}
-                    className="flex min-h-11 items-center justify-between gap-3 border-b border-dashed border-line py-1.5"
+                    className="flex min-h-11 items-center justify-between gap-3 border-b border-dashed border-line py-2"
                   >
                     <span className="min-w-0 truncate font-medium text-[14px]">
                       {d.name ?? x("নাম প্রকাশে অনিচ্ছুক", "Anonymous")}

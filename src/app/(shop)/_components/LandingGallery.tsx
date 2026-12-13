@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
+import { useHomeCopy, type HomeCopy } from "@/lib/home-copy-client";
 import type { GalleryCard as GalleryCardData } from "@/lib/gallery";
 import { SkeletonBlock, SkeletonCardGrid } from "@/components/ui";
 import { SectionHead } from "./LandingParts";
@@ -19,8 +20,9 @@ import {
   GalleryViewer,
 } from "../gallery/_components/GalleryCard";
 
-export default function LandingGallery() {
+export default function LandingGallery({ copy }: { copy: HomeCopy }) {
   const x = useT2();
+  const c = useHomeCopy(copy);
   const [open, setOpen] = useState<GalleryCardData | null>(null);
 
   const { data, isPending, isError } = useQuery({
@@ -53,22 +55,27 @@ export default function LandingGallery() {
     <section className="container py-12 md:py-16">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionHead
-          eyebrow={x("গ্যালারি", "Gallery")}
-          title={x("ছবি ও ভিডিওতে আমাদের কাজ", "Our work in photos and videos")}
-          sub={x(
-            "পেশাদার কনটেন্ট, টিউটোরিয়াল, ছবি আর ভিডিও এক জায়গায়",
-            "Professional content, tutorials, photos and videos in one place",
-          )}
+          eyebrow={c("home_gallery_eyebrow")}
+          title={c("home_gallery_title")}
+          sub={c("home_gallery_sub")}
         />
         <Link
           href="/gallery"
           className="inline-flex items-center gap-1.5 h-10 px-4 rounded-[6px] border border-line font-semibold text-[14px] hover:bg-surface2"
         >
-          {x("আরো দেখুন", "See more")}
+          {c("home_gallery_see_more")}
         </Link>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        className={
+          items.length <= 1
+            ? "mt-6 grid gap-4 sm:w-1/2 lg:w-1/3"
+            : items.length === 2
+              ? "mt-6 grid gap-4 sm:grid-cols-2 lg:w-2/3"
+              : "mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        }
+      >
         {items.map((item) => (
           <GalleryCard key={item.id} item={item} onOpen={setOpen} />
         ))}

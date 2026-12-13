@@ -69,7 +69,7 @@ export default function ListingsResults({
           <div className="font-serif font-bold text-[17px]">
             {x("কিছু পাওয়া যায়নি", "Nothing found")}
           </div>
-          <p className="text-[14px] text-muted max-w-sm">
+          <p className="text-[14px] text-muted sm:w-2/3">
             {x(
               "ফিল্টার কমিয়ে বা অন্য এলাকা বেছে দেখুন।",
               "Try fewer filters or choose another area.",
@@ -112,7 +112,7 @@ export default function ListingsResults({
         </div>
       )}
 
-      <div className="mt-8 w-full [&>div]:w-full">
+      <div className="mt-6 w-full [&>div]:w-full">
         <Banner t="ok" title={x("নিরাপদ লেনদেন", "Safe dealing")}>
           {bannerText
             ? x(bannerText[0], bannerText[1])
