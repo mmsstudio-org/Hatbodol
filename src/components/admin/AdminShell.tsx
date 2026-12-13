@@ -316,7 +316,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <div className="hidden sm:block shrink-0">
               <ThemeSwitcher />
             </div>
-            <Avatar n={x("প্র", "A")} s={32} />
+            <Link
+              href="/profile"
+              aria-label={x("আমার প্রোফাইল", "My profile")}
+              title={session?.user?.name ?? undefined}
+              className="w-11 h-11 grid place-items-center rounded-full shrink-0"
+            >
+              <Avatar
+                n={session?.user?.name ?? x("প্রশাসক", "Admin")}
+                img={session?.user?.image}
+                s={36}
+              />
+            </Link>
           </div>
         </header>
         {/* overflow-x-clip, not hidden: hidden creates a scroll

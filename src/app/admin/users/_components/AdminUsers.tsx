@@ -35,6 +35,7 @@ import PhoneVerificationToggle from "./PhoneVerificationToggle";
 interface AdminUserRow {
   id: string;
   name: string;
+  image: string | null;
   email: string | null;
   phone: string | null;
   phoneVerified: boolean;
@@ -279,7 +280,7 @@ export default function AdminUsers() {
             return (
             <Card key={u.id} className="grid gap-3">
               <div className="flex items-center gap-3 flex-wrap">
-                <Avatar n={u.name} s={40} />
+                <Avatar n={u.name} img={u.image} s={40} />
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold flex items-center gap-2 flex-wrap">
                     <Link href={`/user/${u.id}`} className="hover:underline">

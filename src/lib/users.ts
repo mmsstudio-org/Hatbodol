@@ -45,6 +45,7 @@ export async function searchUsers(
         id: true,
         name: true,
         firstName: true,
+        image: true,
         email: true,
         phone: true,
         phoneVerifiedAt: true,

@@ -50,7 +50,7 @@ export const Avatar = ({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={img}
-        alt=""
+        alt={n}
         width={s}
         height={s}
         style={{ width: s, height: s }}

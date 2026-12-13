@@ -32,6 +32,7 @@ export async function GET(request: Request) {
         id: string;
         name: string | null;
         firstName: string | null;
+        image: string | null;
         email: string | null;
         phone: string | null;
         phoneVerifiedAt: Date | null;
@@ -45,6 +46,7 @@ export async function GET(request: Request) {
     ).map((u) => ({
       id: u.id,
       name: u.firstName || u.name || u.email || "",
+      image: u.image,
       email: u.email,
       phone: u.phone,
       phoneVerified: Boolean(u.phoneVerifiedAt),
