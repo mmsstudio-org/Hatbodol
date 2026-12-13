@@ -44,7 +44,7 @@ export const viewport: Viewport = {
   themeColor: "#1f5a44",
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem('hb-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem('hb-theme');if(t==='dark'||t==='gray'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { cx } from "./base";
 
 const tone = {
-  ok: "bg-accent-s text-ok",
+  ok: "bg-ok-s text-ok",
   warn: "bg-warn-s text-warn",
   bad: "bg-bad-s text-bad",
   info: "bg-info-s text-info",

@@ -752,7 +752,7 @@ export default function AdminSettings() {
           />
           {counter(row.key, shown)}
           {shown && isLocalOrPrivateUrl(shown) && (
-            <span className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-800 dark:text-amber-200">
+            <span className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
               {x(
                 "সতর্কতা: এটি localhost/private URL। Telegram সার্ভার এখানে পৌঁছাতে পারবে না, তাই Approve/Decline বাটন কাজ করবে না। Public https tunnel বা deployed domain দিয়ে তারপর Set webhook চাপুন।",
                 "Warning: this is a localhost/private URL. Telegram servers cannot reach it, so Approve/Decline buttons will not work. Use a public HTTPS tunnel or deployed domain, then press Set webhook.",
@@ -1143,7 +1143,7 @@ export default function AdminSettings() {
                               )}
                   </p>
                   {webhookStatus?.url && webhookStatus.url_is_public === false && (
-                    <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-800 dark:text-amber-200">
+                    <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
                       {x(
                         "সতর্কতা: Telegram-এ সেট করা webhook URL public নয়। Telegram localhost/private address-এ callback পাঠাতে পারে না। Tunnel বা deployed domain ব্যবহার করে আবার Set webhook চাপুন।",
                         "Warning: the webhook URL registered with Telegram is not public. Telegram cannot send callbacks to localhost/private addresses. Use a tunnel or deployed domain and press Set webhook again.",
@@ -1153,7 +1153,7 @@ export default function AdminSettings() {
                   {webhookStatus !== null &&
                     webhookStatus.pending_update_count !== null &&
                     webhookStatus.pending_update_count > 0 && (
-                      <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-[12px] leading-relaxed text-amber-800 dark:text-amber-200">
+                      <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
                         {x(
                           `অপেক্ষমাণ আপডেট: ${num(webhookStatus.pending_update_count, lang)}টি। এর মানে Telegram callback পৌঁছাতে ব্যর্থ হচ্ছে। Public webhook URL ঠিক করে আবার Set webhook চাপুন।`,
                           `Pending updates: ${webhookStatus.pending_update_count}. Telegram callback delivery is failing. Fix the public webhook URL and press Set webhook again.`,
@@ -1161,7 +1161,7 @@ export default function AdminSettings() {
                       </p>
                     )}
                   {webhookStatus?.last_error_message && (
-                    <p className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-[12px] leading-relaxed text-red-800 dark:text-red-200 break-words">
+                    <p className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad break-words">
                       {x(
                         `Telegram শেষ ত্রুটি: ${webhookStatus.last_error_message}`,
                         `Telegram last error: ${webhookStatus.last_error_message}`,
@@ -1169,7 +1169,7 @@ export default function AdminSettings() {
                     </p>
                   )}
                   {webhookStatus?.last_failure && (
-                    <p className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-[12px] leading-relaxed text-red-800 dark:text-red-200 break-words">
+                    <p className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad break-words">
                       {x(
                         `সাইটে রেকর্ড করা শেষ Telegram ব্যর্থতা: ${webhookStatus.last_failure.message}`,
                         `Last Telegram failure recorded by the site: ${webhookStatus.last_failure.message}`,

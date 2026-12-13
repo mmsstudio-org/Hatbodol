@@ -69,7 +69,7 @@ export function GalleryCard({
         )}
         {item.type === "VIDEO" && (
           <span className="absolute inset-0 grid place-items-center">
-            <span className="w-12 h-12 rounded-full bg-ink/55 text-white grid place-items-center">
+            <span className="w-12 h-12 rounded-full bg-ink/55 text-bg grid place-items-center">
               <Icon n="Play" s={20} />
             </span>
           </span>

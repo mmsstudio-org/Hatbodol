@@ -66,7 +66,7 @@ export const Countdown = ({
   <div
     className={cx(
       "inline-flex items-center gap-2 px-3 h-9 rounded-lg border text-[14px] font-semibold",
-      warn ? "bg-warn-s text-warn border-warn" : "bg-surface2 border-line",
+      warn ? "bg-warn-s text-warn border-warn-b" : "bg-surface2 border-line",
     )}
   >
     <Icon n="Timer" s={16} />

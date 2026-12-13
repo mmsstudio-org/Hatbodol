@@ -362,7 +362,7 @@ export default function PostFlow() {
         )}
 
         {phoneGateBlocked && (
-          <div className="mb-4 rounded-lg bg-warn-s border border-warn/40 px-4 py-3 grid gap-2">
+          <div className="mb-4 rounded-lg bg-warn-s border border-warn-b text-ink px-4 py-3 grid gap-2">
             <p className="text-[14px] leading-relaxed">
               {phoneStatus?.otpAvailable
                 ? x(

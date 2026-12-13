@@ -17,10 +17,10 @@ export function Banner({
   children?: ReactNode;
 }) {
   const m = {
-    warn: ["bg-warn-s border-warn/40 text-ink", "TriangleAlert", "text-warn"],
-    bad: ["bg-bad-s border-bad/40 text-ink", "OctagonAlert", "text-bad"],
-    info: ["bg-info-s border-info/40 text-ink", "Info", "text-info"],
-    ok: ["bg-accent-s border-accent/30 text-ink", "CircleCheck", "text-accent"],
+    warn: ["bg-warn-s border-warn-b text-ink", "TriangleAlert", "text-warn"],
+    bad: ["bg-bad-s border-bad-b text-ink", "OctagonAlert", "text-bad"],
+    info: ["bg-info-s border-info-b text-ink", "Info", "text-info"],
+    ok: ["bg-ok-s border-ok-b text-ink", "CircleCheck", "text-ok"],
   }[t];
   return (
     <div

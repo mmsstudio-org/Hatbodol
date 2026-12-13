@@ -198,7 +198,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           <Icon n={n.icon} s={18} />
           <span className="flex-1">{x(n.label[0], n.label[1])}</span>
           {n.badge !== undefined && (
-            <span className="text-[11px] bg-bad text-white rounded-full px-1.5 min-w-5 text-center">
+            <span className="text-[11px] bg-bad text-bad-c rounded-full px-1.5 min-w-5 text-center">
               {lang === "bn" ? num(n.badge, "bn") : n.badge}
             </span>
           )}

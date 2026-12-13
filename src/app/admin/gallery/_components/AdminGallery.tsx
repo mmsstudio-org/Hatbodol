@@ -282,7 +282,7 @@ export default function AdminGallery() {
                   </span>
                 )}
                 {item.type === "VIDEO" && (
-                  <span className="absolute inset-0 grid place-items-center text-white">
+                  <span className="absolute inset-0 grid place-items-center text-bg">
                     <span className="w-7 h-7 rounded-full bg-ink/55 grid place-items-center">
                       <Icon n="Play" s={14} />
                     </span>

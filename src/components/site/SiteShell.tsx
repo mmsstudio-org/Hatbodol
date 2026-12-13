@@ -33,7 +33,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const unread = notificationData?.unread ?? 0;
   const unreadBadge =
     unread > 0 ? (
-      <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-bad text-white text-[11px] font-bold grid place-items-center">
+      <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-bad text-bad-c text-[11px] font-bold grid place-items-center">
         {num(Math.min(unread, 99), lang)}
         {unread > 99 ? "+" : ""}
       </span>

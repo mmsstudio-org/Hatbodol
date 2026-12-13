@@ -1,6 +1,11 @@
 @import url("https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;700&display=swap");
 @import "tailwindcss";
 
+/* The app theme is the data-theme attribute, never the OS scheme.
+ * Without this, dark: utilities follow prefers-color-scheme and can
+ * put pale dark-mode text on the light app background. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -16,9 +21,18 @@
   --color-warn: var(--warning);
   --color-bad: var(--danger);
   --color-info: var(--info);
+  --color-ok-s: var(--success-soft);
   --color-warn-s: var(--warning-soft);
   --color-bad-s: var(--danger-soft);
   --color-info-s: var(--info-soft);
+  --color-ok-b: var(--success-border);
+  --color-warn-b: var(--warning-border);
+  --color-bad-b: var(--danger-border);
+  --color-info-b: var(--info-border);
+  --color-ok-c: var(--on-success);
+  --color-warn-c: var(--on-warning);
+  --color-bad-c: var(--on-danger);
+  --color-info-c: var(--on-info);
   --font-sans: "Hind Siliguri", system-ui, sans-serif;
   --font-serif: "Noto Serif Bengali", Georgia, serif;
 }
@@ -39,9 +53,18 @@
   --warning: #8a5a12;
   --danger: #b3261e;
   --info: #2f5d8a;
+  --success-soft: #dff0e4;
   --warning-soft: #f8ebd0;
   --danger-soft: #f9e3e0;
   --info-soft: #e2ecf5;
+  --success-border: #4d8a68;
+  --warning-border: #a8741f;
+  --danger-border: #c4554d;
+  --info-border: #527fa8;
+  --on-success: #ffffff;
+  --on-warning: #ffffff;
+  --on-danger: #ffffff;
+  --on-info: #ffffff;
 }
 
 [data-theme="gray"] {
@@ -56,12 +79,21 @@
   --accent-contrast: #ffffff;
   --accent-soft: #d7e5dc;
   --success: #1f6b45;
-  --warning: #8a5a12;
+  --warning: #7a4d0d;
   --danger: #b3261e;
   --info: #2f5d8a;
+  --success-soft: #d3e7d8;
   --warning-soft: #f0dfbd;
   --danger-soft: #f2d5d1;
   --info-soft: #d5e2ee;
+  --success-border: #4d8a68;
+  --warning-border: #a8741f;
+  --danger-border: #c4554d;
+  --info-border: #527fa8;
+  --on-success: #ffffff;
+  --on-warning: #ffffff;
+  --on-danger: #ffffff;
+  --on-info: #ffffff;
 }
 
 [data-theme="dark"] {
@@ -79,9 +111,18 @@
   --warning: #e0a94a;
   --danger: #f0877f;
   --info: #8db4da;
+  --success-soft: #173326;
   --warning-soft: #33290f;
   --danger-soft: #3a1e1b;
   --info-soft: #1b2a39;
+  --success-border: #478a66;
+  --warning-border: #97742f;
+  --danger-border: #aa5d55;
+  --info-border: #5d84a8;
+  --on-success: #0d2417;
+  --on-warning: #241a05;
+  --on-danger: #2a0f0d;
+  --on-info: #10243a;
 }
 
 @layer base {
@@ -142,6 +183,51 @@
     animation: none;
     background-image: none;
   }
+}
+
+/*
+ * Toasts follow the app theme variables instead of the library's
+ * fixed light palette, so success/error/warning/info stay readable
+ * in Light, Gray and Dark.
+ */
+.Toastify__toast {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  font-family: var(--font-sans);
+}
+.Toastify__close-button {
+  color: var(--text-muted);
+  opacity: 1;
+}
+.Toastify__toast-icon svg {
+  fill: currentColor;
+}
+.Toastify__toast--success .Toastify__toast-icon {
+  color: var(--success);
+}
+.Toastify__toast--error .Toastify__toast-icon {
+  color: var(--danger);
+}
+.Toastify__toast--warning .Toastify__toast-icon {
+  color: var(--warning);
+}
+.Toastify__toast--info .Toastify__toast-icon {
+  color: var(--info);
+}
+.Toastify__progress-bar--success {
+  background: var(--success);
+}
+.Toastify__progress-bar--error {
+  background: var(--danger);
+}
+.Toastify__progress-bar--warning {
+  background: var(--warning);
+}
+.Toastify__progress-bar--info {
+  background: var(--info);
 }
 
 .ledger {

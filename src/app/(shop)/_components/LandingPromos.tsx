@@ -16,7 +16,7 @@ export default function LandingPromos() {
       <section className="container py-12 md:py-16">
         <div className="rounded-2xl bg-ink text-bg p-6 md:p-10 grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div className="grid gap-3 content-start">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 h-8 text-[12px] font-semibold">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-bg/10 px-3 h-8 text-[12px] font-semibold">
               <Icon n="Sparkles" s={14} />
               {modules === null
                 ? x("নতুন বই", "New books")
@@ -44,7 +44,7 @@ export default function LandingPromos() {
               {NEW_BOOK_SECTIONS.map((s) => (
                 <span
                   key={s.key}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 h-8 text-[13px]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-bg/25 px-3 h-8 text-[13px]"
                 >
                   <Icon n={s.icon} s={14} />
                   {x(s.label[0], s.label[1])}
@@ -68,9 +68,9 @@ export default function LandingPromos() {
             ].map(([ic, label]) => (
               <div
                 key={label}
-                className="flex items-center gap-3 rounded-lg bg-white/10 p-3"
+                className="flex items-center gap-3 rounded-lg bg-bg/10 p-3"
               >
-                <span className="w-9 h-9 rounded-lg bg-white/15 grid place-items-center">
+                <span className="w-9 h-9 rounded-lg bg-bg/15 grid place-items-center">
                   <Icon n={ic} s={18} />
                 </span>
                 <span className="text-[14px]">{label}</span>

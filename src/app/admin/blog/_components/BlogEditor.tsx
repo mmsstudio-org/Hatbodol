@@ -270,7 +270,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
       />
 
       {error && (
-        <p className="mb-4 px-4 py-3 rounded-lg bg-bad-s border border-bad/40 text-[14px]">
+        <p className="mb-4 px-4 py-3 rounded-lg bg-bad-s border border-bad-b text-ink text-[14px]">
           {error}
         </p>
       )}

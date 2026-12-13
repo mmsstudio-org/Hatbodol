@@ -80,7 +80,7 @@ export const Switch = ({
     >
       <span
         className={cx(
-          "block w-5 h-5 shrink-0 rounded-full bg-white transition-transform",
+          "block w-5 h-5 shrink-0 rounded-full bg-surface ring-1 ring-ink/25 transition-transform",
           loading ? "opacity-0" : v ? "translate-x-5" : "translate-x-0",
         )}
       />

@@ -151,7 +151,7 @@ export function SideNav({
             <Icon n={ic} s={18} />
             <span className="flex-1">{l}</span>
             {b !== undefined && (
-              <span className="text-[11px] bg-bad text-white rounded-full px-1.5 min-w-5 text-center">
+              <span className="text-[11px] bg-bad text-bad-c rounded-full px-1.5 min-w-5 text-center">
                 <P v={b} />
               </span>
             )}
