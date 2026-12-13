@@ -34,6 +34,7 @@ import {
   UPLOAD_DIMENSION_RANGE,
   UPLOAD_SIZE_KB_RANGE,
 } from "@/lib/storage-providers";
+import { normalizeAdsensePublisherId } from "@/lib/seo";
 import { BASIC_KEYS, TECHNICAL_KEYS, isSecretKey, settingSegment } from "./keys";
 import {
   MEETUP_POINTS_SETTING_KEY,
@@ -125,7 +126,31 @@ export async function PATCH(request: Request) {
   const sensitive = await sensitiveGate(gate.session.user.id);
   if (sensitive) return sensitive;
   const secret = isSecretKey(key);
-  const value = body.value;
+  let value = body.value;
+  // AdSense publisher ID: empty clears it (ads.txt then carries no
+  // seller line). A non-empty value must normalise to pub- plus
+  // digits, and the normalised form is what gets stored, so the
+  // admin always sees the exact ID ads.txt publishes.
+  if (key === "adsense_publisher_id") {
+    if (typeof value !== "string") {
+      return Response.json({ error: "invalid value" }, { status: 400 });
+    }
+    if (value.trim() === "") {
+      value = "";
+    } else {
+      const normalized = normalizeAdsensePublisherId(value);
+      if (!normalized) {
+        return Response.json(
+          {
+            error:
+              "adsense_publisher_id must look like pub- followed by digits",
+          },
+          { status: 400 },
+        );
+      }
+      value = normalized;
+    }
+  }
   // Meetup points save strict: every row needs both labels within
   // the caps, so a half-typed row is rejected with a clear error
   // instead of silently dropping out of the proposal modal. The

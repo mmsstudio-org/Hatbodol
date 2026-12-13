@@ -3,6 +3,14 @@ import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
 import { ToastContainer } from "react-toastify";
 import { Providers } from "@/components/providers";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  envBaseUrl,
+  jsonLdScript,
+  siteJsonLd,
+} from "@/lib/seo";
 
 // Icons and social images point at the brand endpoints, which
 // redirect to the logo/favicon configured in Site Settings (or
@@ -11,29 +19,66 @@ import { Providers } from "@/components/providers";
 // The static src/app/favicon.ico file would otherwise win over
 // this metadata; next.config.ts redirects /favicon.ico to the
 // favicon endpoint, so the configured favicon is what loads.
+//
+// Layout metadata is static, so the canonical base here comes
+// from the environment only (NEXTAUTH_URL, then
+// NEXT_PUBLIC_SITE_URL). Reading Site Settings in the root layout
+// would put a database read in front of every page and fight
+// cacheComponents. The dynamic text routes (robots.txt,
+// sitemap.xml, llms.txt) resolve the fuller order, including the
+// TECHNICAL site_public_url setting. No alternates.canonical or
+// openGraph.url is set here on purpose: both would be inherited
+// by every child page and point them all at the home page.
+// Pages that need a canonical (listing detail) set their own.
+const baseUrl = envBaseUrl();
+
 export const metadata: Metadata = {
-  ...(process.env.NEXTAUTH_URL
-    ? { metadataBase: new URL(process.env.NEXTAUTH_URL) }
-    : {}),
-  title: "হাতবদল · HatBodol",
-  description:
-    "HatBodol, a local marketplace for students of Mymensingh.",
+  ...(baseUrl ? { metadataBase: new URL(baseUrl) } : {}),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME }],
+  creator: "MMS Studio",
+  publisher: SITE_NAME,
+  keywords: [
+    "HatBodol",
+    "হাতবদল",
+    "used books",
+    "পুরনো বই",
+    "Mymensingh",
+    "ময়মনসিংহ",
+    "student marketplace",
+    "book exchange",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
     icon: [{ url: "/api/brand/favicon" }],
     shortcut: [{ url: "/api/brand/favicon" }],
     apple: [{ url: "/api/brand/favicon" }],
   },
   openGraph: {
-    title: "হাতবদল · HatBodol",
-    description:
-      "HatBodol, a local marketplace for students of Mymensingh.",
-    images: [{ url: "/api/brand/logo", alt: "HatBodol" }],
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "bn_BD",
+    alternateLocale: ["en_US"],
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [{ url: "/api/brand/logo", alt: SITE_NAME }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "হাতবদল · HatBodol",
-    description:
-      "HatBodol, a local marketplace for students of Mymensingh.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     images: ["/api/brand/logo"],
   },
 };
@@ -51,6 +96,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="bn" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript(siteJsonLd(baseUrl)),
+          }}
+        />
         <Providers>
           {children}
           <ToastContainer position="top-right" />

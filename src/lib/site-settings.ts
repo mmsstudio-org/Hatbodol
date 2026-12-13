@@ -239,6 +239,12 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // View Product buttons, email links). Deployed domain or tunnel
   // URL. Empty falls back to NEXTAUTH_URL.
   site_public_url: "",
+  // Google AdSense publisher ID for /ads.txt, e.g. pub- followed
+  // by digits (the ca-pub- form from ad code is accepted and
+  // normalised). Public by design, not a secret: ads.txt exists
+  // so anyone can verify the authorized seller. Empty serves a
+  // comment-only ads.txt with no seller line.
+  adsense_publisher_id: "",
   // Telegram (bot is created later; token/chat/channel are set here)
   telegram_bot_token: "",
   telegram_chat_id: "",

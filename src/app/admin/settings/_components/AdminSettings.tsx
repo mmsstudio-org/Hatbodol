@@ -86,6 +86,7 @@ const LABELS: Record<string, [string, string]> = {
   sms_bulk_path: ["Bulk SMS path", "Bulk SMS path"],
   sms_bearer_key: ["Bearer key", "Bearer key"],
   site_public_url: ["পাবলিক সাইট URL", "Public site URL"],
+  adsense_publisher_id: ["Google AdSense Publisher ID", "Google AdSense Publisher ID"],
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
   telegram_chat_id: ["অ্যাডমিন রিভিউ চ্যাট আইডি (প্রাইভেট)", "Admin review chat ID (private)"],
   telegram_channel_id: ["পাবলিক চ্যানেল আইডি", "Public channel ID"],
@@ -227,6 +228,14 @@ const SECTIONS: SettingsSection[] = [
     ],
   },
   {
+    id: "seo",
+    titleBn: "SEO ও বিজ্ঞাপন",
+    titleEn: "SEO & ads",
+    descBn: "ads.txt-এর জন্য AdSense Publisher ID। পাবলিক সাইট URL টেলিগ্রাম অংশে আছে, সেটাই sitemap ও robots-এর ঠিকানা ঠিক করে",
+    descEn: "AdSense Publisher ID for ads.txt. The public site URL in the Telegram section also sets the sitemap and robots address",
+    keys: ["adsense_publisher_id"],
+  },
+  {
     id: "push",
     titleBn: "পুশ নোটিফিকেশন",
     titleEn: "Push notifications",
@@ -296,8 +305,12 @@ const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "donation_verify_note
 // obvious from the label alone.
 const HELP: Record<string, [string, string]> = {
   site_public_url: [
-    "ডিপ্লয় করা ডোমেইন বা টানেল URL, যেমন https://hatbodol.example.com। Telegram-এর View Product বাটন ও ইমেইলের লিংক এই ঠিকানা দিয়ে তৈরি হয়। খালি থাকলে NEXTAUTH_URL ব্যবহার হবে। localhost দিলে লিংক শুধু এই মেশিনেই খুলবে, ফোন থেকে খুলবে না।",
-    "Deployed domain or tunnel URL, e.g. https://hatbodol.example.com. Telegram View Product buttons and email links are built from this address. Empty falls back to NEXTAUTH_URL. A localhost address only opens on this machine, not from a phone.",
+    "ডিপ্লয় করা ডোমেইন বা টানেল URL, যেমন https://hatbodol.example.com। Telegram-এর View Product বাটন, ইমেইলের লিংক, sitemap, robots.txt ও llms.txt-এর ঠিকানা এই URL দিয়ে তৈরি হয়। খালি থাকলে NEXTAUTH_URL ব্যবহার হবে। localhost দিলে লিংক শুধু এই মেশিনেই খুলবে, ফোন থেকে খুলবে না।",
+    "Deployed domain or tunnel URL, e.g. https://hatbodol.example.com. Telegram View Product buttons, email links, and the sitemap, robots.txt and llms.txt addresses are built from this URL. Empty falls back to NEXTAUTH_URL. A localhost address only opens on this machine, not from a phone.",
+  ],
+  adsense_publisher_id: [
+    "AdSense অ্যাকাউন্টের Publisher ID, pub- দিয়ে শুরু। শুধু সংখ্যা বা ca-pub- দিয়ে শুরু হলেও চলবে, সেভ করার সময় ঠিক করে নেওয়া হবে। এটি সিক্রেট নয়: /ads.txt ফাইলে সবার জন্য প্রকাশিত হয়, যাতে Google যাচাই করতে পারে বিজ্ঞাপন বিক্রির অনুমতি আছে। খালি রাখলে ads.txt-তে কোনো seller লাইন থাকবে না।",
+    "The Publisher ID from your AdSense account, starting with pub-. Bare digits or the ca-pub- form also work and are normalised on save. This is not a secret: it is published in /ads.txt so Google can verify the authorized seller. Leave empty and ads.txt carries no seller line.",
   ],
   social_facebook_page: [
     "পুরো https লিংক দিন। খালি রাখলে ফুটারে এই আইকন দেখাবে না।",
@@ -391,6 +404,7 @@ const HELP: Record<string, [string, string]> = {
 
 const PLACEHOLDERS: Record<string, string> = {
   site_public_url: "https://your-domain.example.com",
+  adsense_publisher_id: "pub-XXXXXXXXXXXXXXXX",
   social_facebook_page: "https://www.facebook.com/…",
   social_facebook_group: "https://www.facebook.com/groups/…",
   social_youtube: "https://www.youtube.com/@…",

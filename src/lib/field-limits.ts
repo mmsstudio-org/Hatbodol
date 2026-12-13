@@ -41,6 +41,8 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   proposal_meetup_points: 5000,
   telegram_bot_token: 200,
   site_public_url: 500,
+  // pub- plus up to 20 digits, or the ca-pub- form: 32 is ample.
+  adsense_publisher_id: 32,
   telegram_chat_id: 64,
   telegram_channel_id: 64,
   telegram_webhook_url: 500,
