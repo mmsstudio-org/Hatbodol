@@ -20,9 +20,11 @@ export async function generateMetadata(props: {
     }
     if (listing) return { title: "বিজ্ঞাপন · হাতবদল" };
   } catch {
-    // Fall back to the readable slug during setup/build.
+    // Fall through during setup/build.
   }
-  return { title: `${readable || "বিজ্ঞাপন"} · হাতবদল` };
+  // A slug reads like words; a bare cuid must never become the title.
+  const looksLikeSlug = /[-_]/.test(id) && readable.length > 0;
+  return { title: `${looksLikeSlug ? readable : "বিজ্ঞাপন"} · হাতবদল` };
 }
 
 import { Suspense } from "react";

@@ -5,19 +5,17 @@ export async function generateMetadata(props: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await props.params;
-  const readable = decodeURIComponent(id)
-    .replace(/[-_]+/g, " ")
-    .trim();
   try {
     const listing = (await db.listing.findFirst({
       where: { OR: [{ id }, { slug: id }] },
-      select: { title: true },
-    })) as { title: string } | null;
-    if (listing?.title) return { title: `${listing.title} · হাতবদল` };
+      select: { title: true, status: true },
+    })) as { title: string; status: string } | null;
+    if (listing?.title && listing.status === "ACTIVE")
+      return { title: `${listing.title} · হাতবদল` };
   } catch {
-    // Fall back to the readable slug during setup/build.
+    // Fall through to the generic title during setup/build.
   }
-  return { title: `${readable || "বিজ্ঞাপন"} · হাতবদল` };
+  return { title: "বিজ্ঞাপন · হাতবদল" };
 }
 
 import { Suspense } from "react";

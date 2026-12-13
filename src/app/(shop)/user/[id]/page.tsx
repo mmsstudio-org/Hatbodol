@@ -1,13 +1,53 @@
 import type { Metadata } from "next";
+import db from "@/lib/db";
 
 export async function generateMetadata(props: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await props.params;
-  const readable = decodeURIComponent(id)
-    .replace(/[-_]+/g, " ")
-    .trim();
-  return { title: `${readable || "প্রোফাইল"} · হাতবদল` };
+  try {
+    const user = (await db.user.findUnique({
+      where: { id },
+      select: {
+        name: true,
+        firstName: true,
+        image: true,
+        area: { select: { nameBn: true } },
+      },
+    })) as {
+      name: string | null;
+      firstName: string | null;
+      image: string | null;
+      area: { nameBn: string } | null;
+    } | null;
+    const displayName = user?.name?.trim() || user?.firstName?.trim();
+    if (user && displayName) {
+      const title = `${displayName} · হাতবদল`;
+      const description = user.area?.nameBn
+        ? `${displayName} (${user.area.nameBn}) এর বিজ্ঞাপন ও বিক্রির ইতিহাস হাতবদলে দেখুন।`
+        : `${displayName} এর বিজ্ঞাপন ও বিক্রির ইতিহাস হাতবদলে দেখুন।`;
+      const image = user.image || "/api/brand/logo";
+      return {
+        title,
+        description,
+        openGraph: {
+          title,
+          description,
+          images: [{ url: image, alt: displayName }],
+        },
+        twitter: {
+          card: "summary_large_image",
+          title,
+          description,
+          images: [image],
+        },
+      };
+    }
+  } catch {
+    // Fall through to the generic title during setup/build.
+  }
+  // Unknown user or lookup failure: never put the raw id in the title.
+  return { title: "প্রোফাইল · হাতবদল" };
 }
 
 import { Suspense } from "react";
