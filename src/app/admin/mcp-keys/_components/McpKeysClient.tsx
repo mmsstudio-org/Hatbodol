@@ -17,6 +17,7 @@ import { AdminTitle, Card, formatAdminDate } from "@/app/admin/_components/Admin
 import {
   DEFAULT_MCP_SCOPES,
   MCP_SCOPES,
+  MCP_SCOPE_GROUPS,
   type McpScope,
 } from "@/lib/mcp-scopes";
 import TotpConfirmModal, {
@@ -52,27 +53,49 @@ function ScopeSwitches({
       on ? [...value, scope] : value.filter((v) => v !== scope),
     );
   return (
-    <div className="grid gap-1 sm:grid-cols-2">
-      {MCP_SCOPES.map((scope) => (
-        <div
-          key={scope.key}
-          className="flex items-center gap-3 rounded-[8px] border border-line px-3 py-2 min-h-11"
-        >
-          <div className="flex-1 min-w-0">
-            <div className="text-[14px] font-medium">
-              {x(scope.labelBn, scope.labelEn)}
+    <div className="grid gap-4">
+      <p className="text-[12px] text-muted">
+        {x(
+          "দেখার অনুমতি সব key-তে ডিফল্ট চালু থাকে। লেখা, মুছে ফেলা, সম্প্রচারের মতো গুরুতর অনুমতি ডিফল্ট বন্ধ, দরকার হলে চালু করুন।",
+          "Read permissions are on by default for every key. Serious permissions like write, delete and broadcast are off by default; switch them on only when needed.",
+        )}
+      </p>
+      {MCP_SCOPE_GROUPS.map((group) => {
+        const scopes = MCP_SCOPES.filter((scope) => scope.group === group.key);
+        if (scopes.length === 0) return null;
+        return (
+          <div key={group.key} className="grid gap-1.5">
+            <div className="text-[13px] font-semibold">
+              {x(group.labelBn, group.labelEn)}
             </div>
-            <div className="text-[12px] text-muted">
-              {x(scope.descBn, scope.descEn)}
+            <div className="grid gap-1 sm:grid-cols-2">
+              {scopes.map((scope) => (
+                <div
+                  key={scope.key}
+                  className="flex items-center gap-3 rounded-[8px] border border-line px-3 py-2 min-h-11"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[14px] font-medium">
+                      {x(scope.labelBn, scope.labelEn)}
+                    </div>
+                    <div className="text-[12px] text-muted">
+                      {x(scope.descBn, scope.descEn)}
+                    </div>
+                    <div className="text-[11px] text-muted break-all">
+                      {scope.key} · {scope.tools.join(", ")}
+                    </div>
+                  </div>
+                  <Switch
+                    on={value.includes(scope.key)}
+                    ariaLabel={x(scope.labelBn, scope.labelEn)}
+                    onChange={(on) => toggle(scope.key, on)}
+                  />
+                </div>
+              ))}
             </div>
           </div>
-          <Switch
-            on={value.includes(scope.key)}
-            ariaLabel={x(scope.labelBn, scope.labelEn)}
-            onChange={(on) => toggle(scope.key, on)}
-          />
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -485,7 +508,7 @@ export default function McpKeysClient({
             onClick={() => setEditing(null)}
             className="absolute inset-0 bg-black/50"
           />
-          <div className="relative bg-surface border border-line rounded-lg shadow-xl grid w-full sm:w-[560px] max-h-[90vh]">
+          <div className="relative bg-surface border border-line rounded-lg shadow-xl grid w-full sm:w-[760px] max-h-[90vh]">
             <div className="p-5 pb-3">
               <h3 className="font-serif font-bold text-[19px]">
                 {x("Key সম্পাদনা", "Edit key")}

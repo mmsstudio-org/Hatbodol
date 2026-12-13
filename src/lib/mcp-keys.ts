@@ -10,7 +10,7 @@
 import { randomBytes, createHash } from "node:crypto";
 import db from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/encryption";
-import { normalizeMcpScopes, type McpScope } from "@/lib/mcp-scopes";
+import { effectiveMcpScopes, type McpScope } from "@/lib/mcp-scopes";
 
 export const MCP_KEY_PREFIX = "hb_mcp_";
 
@@ -58,8 +58,11 @@ export async function validateMcpKey(
   return {
     id: (row as { id: string }).id,
     name: (row as { name: string }).name,
-    permissions:
-      normalizeMcpScopes((row as { permissions?: unknown }).permissions) ?? [],
+    // Effective scopes: stored scopes plus the implicit new read
+    // scopes (see src/lib/mcp-scopes.ts for the exact rule).
+    permissions: effectiveMcpScopes(
+      (row as { permissions?: unknown }).permissions,
+    ),
   };
 }
 

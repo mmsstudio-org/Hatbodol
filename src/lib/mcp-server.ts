@@ -1,8 +1,10 @@
 // HatBodol — MCP server (Model Context Protocol, official SDK).
-// Tools start with locations and grow from here: list, create,
-// update (rename / toggle), delete. Every mutation is validated by
-// the same service the admin REST API uses and written to the audit
-// log with the MCP key name as the actor.
+// Locations and blog tools live here; listings, content, admin
+// and system tool groups live in src/lib/mcp-tools-*.ts. Every
+// mutation is validated the same way as the admin panel and
+// written to the audit log with the MCP key name as the actor.
+// Read scopes are on by default for every key; serious scopes
+// are off until a Super Admin enables them (src/lib/mcp-scopes.ts).
 // Hierarchy: Division > District > Upazila > Area (manual).
 // Post offices are NOT a level.
 
@@ -20,6 +22,10 @@ import {
   type BlogPostRow,
 } from "@/lib/blog";
 import { ALL_MCP_SCOPES, type McpScope } from "@/lib/mcp-scopes";
+import { registerAdminTools } from "@/lib/mcp-tools-admin";
+import { registerContentTools } from "@/lib/mcp-tools-content";
+import { registerListingTools } from "@/lib/mcp-tools-listings";
+import { registerSystemTools } from "@/lib/mcp-tools-system";
 import {
   createLocation,
   deleteLocation,
@@ -48,19 +54,32 @@ export function createMcpServer(
     can(scope)
       ? (server.tool.bind(server) as McpServer["tool"])
       : ((() => undefined) as unknown as McpServer["tool"]);
-  const server = new McpServer({
-    name: "hatbodol",
-    version: "0.1.0",
-  });
+  const server = new McpServer(
+    {
+      name: "hatbodol",
+      version: "0.1.0",
+    },
+    // Declare the tools capability up front so a key with every
+    // scope switched off still answers tools/list with an empty
+    // list instead of a method-not-found error.
+    { capabilities: { tools: {} } },
+  );
+
+  registerListingTools(gatedTool, { keyName, can });
+  registerContentTools(gatedTool, { keyName, can });
+  registerAdminTools(gatedTool, { keyName, can });
+  registerSystemTools(gatedTool, { keyName, can });
 
   gatedTool("locations.read")(
     "locations_list",
-    "List locations. No parentSlug lists the Divisions (A-Z). With parentSlug lists that node's children. includeDisabled also returns disabled nodes; otherwise only effectively enabled ones (a disabled parent hides its children).",
+    "List locations, paginated (page, perPage, total). No parentSlug lists the Divisions (A-Z). With parentSlug lists that node's children. includeDisabled also returns disabled nodes; otherwise only effectively enabled ones (a disabled parent hides its children).",
     {
       parentSlug: z.string().optional().describe("Slug of the parent node, e.g. 'mymensingh'. Omit for Divisions."),
       includeDisabled: z.boolean().optional().default(false),
+      page: z.number().int().min(1).optional().default(1),
+      perPage: z.number().int().min(1).max(100).optional().default(100),
     },
-    async ({ parentSlug, includeDisabled }) => {
+    async ({ parentSlug, includeDisabled, page, perPage }) => {
       try {
         let parentId: string | null = null;
         if (parentSlug) {
@@ -72,9 +91,13 @@ export function createMcpServer(
           parentId = (parent as { id: string }).id;
         }
         const rows = await listLocationChildren(parentId, includeDisabled);
+        const pageRows = rows.slice((page - 1) * perPage, page * perPage);
         return text({
-          count: rows.length,
-          locations: rows.map((r) => ({
+          total: rows.length,
+          page,
+          perPage,
+          totalPages: Math.max(1, Math.ceil(rows.length / perPage)),
+          locations: pageRows.map((r) => ({
             id: r.id,
             slug: r.slug,
             nameBn: r.nameBn,
@@ -214,24 +237,35 @@ export function createMcpServer(
 
   gatedTool("blog.read")(
     "blog_post_list",
-    "List blog posts, newest first. status 'published' (default) lists only public posts; 'draft' only drafts; 'all' both. Returns cards with slug, titles, excerpt, category, tags, author and reading time.",
+    "List blog posts, newest first, paginated (page, perPage, total; limit is kept as an alias for perPage). status 'published' (default) lists only public posts; 'draft' only drafts; 'all' both. Returns cards with slug, titles, excerpt, category, tags, author and reading time.",
     {
       status: z.enum(["published", "draft", "all"]).optional().default("published"),
-      limit: z.number().int().min(1).max(50).optional().default(10),
+      page: z.number().int().min(1).optional().default(1),
+      perPage: z.number().int().min(1).max(100).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
     },
-    async ({ status, limit }) => {
+    async ({ status, page, perPage, limit }) => {
       try {
+        const take = perPage ?? limit ?? 20;
         const where: Record<string, unknown> = {};
         if (status !== "all") where.status = status.toUpperCase();
-        const rows = (await db.blogPost.findMany({
-          where,
-          include: { author: { select: { name: true, firstName: true } } },
-          orderBy: { createdAt: "desc" },
-          take: limit,
-        })) as BlogPostRow[];
+        const [rows, total] = await Promise.all([
+          db.blogPost.findMany({
+            where,
+            include: { author: { select: { name: true, firstName: true } } },
+            orderBy: { createdAt: "desc" },
+            skip: (page - 1) * take,
+            take,
+          }) as Promise<BlogPostRow[]>,
+          db.blogPost.count({ where }),
+        ]);
         return text({
-          count: rows.length,
+          items: rows.map(toBlogCard),
           posts: rows.map(toBlogCard),
+          total,
+          page,
+          perPage: take,
+          totalPages: Math.max(1, Math.ceil(total / take)),
         });
       } catch (e) {
         return err(e instanceof Error ? e.message : "List failed");

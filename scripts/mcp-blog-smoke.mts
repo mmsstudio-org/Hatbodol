@@ -4,7 +4,7 @@
 // document, then blog_post_publish and blog_post_list.
 //
 // What it proves here (VM, Prisma client NOT generated, no DATABASE_URL):
-//   - all 8 tools are registered, blog_post_create accepts the Tiptap
+//   - all 38 tools are registered, blog_post_create accepts the Tiptap
 //     JSON in its input schema, and a VALID doc passes validation
 //     (it fails only at the DB call), while an INVALID doc fails at
 //     validation with the Tiptap error. That separates tool wiring
@@ -110,7 +110,7 @@ async function main(): Promise<void> {
 
   const tools = await client.listTools();
   const names = tools.tools.map((t) => t.name);
-  check("8 tools registered", names.length === 8, names.join(", "));
+  check("38 tools registered", names.length === 38, names.join(", "));
   for (const want of ["blog_post_create", "blog_post_publish", "blog_post_list"]) {
     check(`tool ${want} registered`, names.includes(want));
   }

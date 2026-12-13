@@ -9,6 +9,8 @@ import db from "@/lib/db";
 import { generateMcpKey } from "@/lib/mcp-keys";
 import {
   DEFAULT_MCP_SCOPES,
+  effectiveMcpScopes,
+  encodeMcpScopes,
   normalizeMcpScopes,
 } from "@/lib/mcp-scopes";
 
@@ -25,7 +27,7 @@ export async function GET() {
       name: k.name,
       keyPrefix: k.keyPrefix,
       isEnabled: k.isEnabled,
-      permissions: normalizeMcpScopes(k.permissions) ?? [],
+      permissions: effectiveMcpScopes(k.permissions),
       lastUsedAt: k.lastUsedAt,
       createdAt: k.createdAt,
       createdBy:
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
       keyHash: hash,
       keyCipher: cipher,
       keyPrefix: prefix,
-      permissions,
+      permissions: encodeMcpScopes(permissions),
       createdById: gate.session.user.id,
     },
   });

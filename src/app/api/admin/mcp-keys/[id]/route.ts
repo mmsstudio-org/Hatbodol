@@ -8,7 +8,11 @@
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { requireTotpWindow } from "@/lib/totp";
-import { normalizeMcpScopes } from "@/lib/mcp-scopes";
+import {
+  effectiveMcpScopes,
+  encodeMcpScopes,
+  normalizeMcpScopes,
+} from "@/lib/mcp-scopes";
 
 export async function PATCH(
   request: Request,
@@ -44,7 +48,7 @@ export async function PATCH(
       );
     }
     permissions = normalized;
-    data.permissions = normalized;
+    data.permissions = encodeMcpScopes(normalized);
   }
   if (body.isEnabled !== undefined) {
     if (typeof body.isEnabled !== "boolean") {
@@ -100,7 +104,7 @@ export async function PATCH(
   if (permissions !== undefined) {
     await audit("mcp_key.permissions", {
       name: u.name,
-      from: normalizeMcpScopes(
+      from: effectiveMcpScopes(
         (existing as { permissions?: unknown }).permissions,
       ),
       to: permissions,
@@ -115,7 +119,7 @@ export async function PATCH(
     ok: true,
     name: u.name,
     isEnabled: u.isEnabled,
-    permissions: normalizeMcpScopes(u.permissions) ?? [],
+    permissions: effectiveMcpScopes(u.permissions),
   });
 }
 

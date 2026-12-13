@@ -461,7 +461,7 @@ Deleting and revealing a key need the TOTP window.
 
 `GET /api/admin/mcp-keys` returns `{ keys }`, newest first. Each key has `id`, `name`, `keyPrefix`, `isEnabled`, `permissions` (scope array), `lastUsedAt`, `createdAt` and `createdBy` (creator name or `null`).
 
-`POST /api/admin/mcp-keys` body: `{ name, permissions? }`. `name` is required (max 80 characters). `permissions` is an array of scopes (`locations.read`, `locations.write`, `locations.delete`, `blog.read`, `blog.create`, `blog.publish`); omitted means the default set (everything except `locations.delete`), an unknown scope returns `400`. Success returns `201 { ok: true, id, name, key, keyPrefix, permissions }` where `key` is the plain MCP key, shown at creation.
+`POST /api/admin/mcp-keys` body: `{ name, permissions? }`. `name` is required (max 80 characters). `permissions` is an array of effective scopes from the catalogue in `docs/mcp.md` (28 scopes); omitted means the default set (the 12 read scopes on, every serious scope off), an unknown scope returns `400`. `GET` also returns effective scopes: keys created before 13 Dec 2026 automatically include the new read scopes, while new serious scopes stay off until enabled, and a new read scope switched off is stored as an `off:<scope>` marker that never appears in API responses. Success returns `201 { ok: true, id, name, key, keyPrefix, permissions }` where `key` is the plain MCP key, shown at creation.
 
 `PATCH /api/admin/mcp-keys/[id]` body: any of `{ name, permissions, isEnabled }`. Returns `{ ok: true, name, isEnabled, permissions }`. Invalid values return `400`, an unknown id returns `404`. Changing `permissions` needs the TOTP window and returns `403 { needTwoFactor: true }` without it. Changes take effect on the next MCP request and are audit-logged (`mcp_key.rename`, `mcp_key.permissions`, `mcp_key.enable` / `mcp_key.disable`).
 
@@ -505,24 +505,121 @@ Only the Super Admin, or a dynamic role granting `documentation.view`, can call 
 
 The MCP (Model Context Protocol) endpoint is `/api/mcp` over Streamable HTTP. `POST` carries MCP requests; `GET` and `DELETE` are handled by the same transport for the event stream and session close. The server is stateless, so every request is independent.
 
-Authentication is by MCP key, created by a Super Admin through the MCP keys endpoints above. Send the key either as a query parameter, `/api/mcp?key=<key>`, or as a header, `Authorization: Bearer <key>`. A missing, unknown or disabled key returns `401` before any MCP work runs. Each key only sees the tools its permission scopes allow (see the scopes table in `docs/mcp.md`); unpermitted tools are not registered for that key and never appear in its tool list. Tool results are returned as MCP text content holding a JSON string. A tool failure returns text content starting with `Error:` and the MCP `isError` flag set, rather than an HTTP error code. Mutations are audit logged under the key's name.
+Authentication is by MCP key, created by a Super Admin through the MCP keys endpoints above. Send the key either as a query parameter, `/api/mcp?key=<key>`, or as a header, `Authorization: Bearer <key>`. A missing, unknown or disabled key returns `401` before any MCP work runs. Each key only sees the tools its permission scopes allow; unpermitted tools are not registered for that key and never appear in its tool list, and a key with every scope off gets an empty tool list. Tool results are returned as MCP text content holding a JSON string. A tool failure returns text content starting with `Error:` and the MCP `isError` flag set, rather than an HTTP error code. Every list tool takes `page` and `perPage` (1 to 100) and returns `items`, `total`, `page`, `perPage` and `totalPages`. Mutations are audit logged under the key's name in `details.mcpKey`, with the same validation, seller and reporter notifications, and Telegram side effects as the admin panel.
 
-| Tool | Parameters | Description |
+### Permission scopes and defaults
+
+| Scope | Default | Tools |
 | --- | --- | --- |
-| `locations_list` | `parentSlug` optional, `includeDisabled` optional boolean, default false | List Divisions, or one node's children |
-| `location_create` | `nameBn`, `nameEn` required; `parentSlug`, `level`, `slug` optional | Create a location node |
-| `location_update` | `slug` required; `nameBn`, `nameEn`, `isEnabled` optional | Rename a location and/or toggle it |
-| `location_toggle` | `slug`, `isEnabled` required | Enable or disable a location |
-| `location_delete` | `slug` required; `force` optional boolean, default false | Delete a location, optionally its subtree |
-| `blog_post_list` | `status` optional (`published`, `draft`, `all`, default `published`), `limit` optional integer 1 to 50, default 10 | List blog posts, newest first |
-| `blog_post_create` | `titleBn`, `excerpt`, `content`, `category` required; `titleEn`, `tags`, `coverImageUrl`, `slug`, `status` optional | Create a blog post |
-| `blog_post_publish` | `slug` required; `publish` optional boolean, default true | Publish or unpublish a blog post |
+| `listings.read` | ON | `listings_list`, `listing_get`, `listings_stats` |
+| `listings.review` | OFF | `listing_approve`, `listing_reject`, `listing_bulk_approve` |
+| `listings.manage` | OFF | `listing_hide`, `listing_reactivate` |
+| `listings.delete` | OFF | `listing_delete` |
+| `blog.read` | ON | `blog_post_list` |
+| `blog.create` | OFF | `blog_post_create` |
+| `blog.publish` | OFF | `blog_post_publish` |
+| `blog.update` | OFF | `blog_post_update` |
+| `blog.delete` | OFF | `blog_post_delete` |
+| `gallery.read` | ON | `gallery_list` |
+| `gallery.write` | OFF | `gallery_create`, `gallery_update` |
+| `gallery.delete` | OFF | `gallery_delete` |
+| `locations.read` | ON | `locations_list` |
+| `locations.write` | OFF | `location_create`, `location_update`, `location_toggle` |
+| `locations.delete` | OFF | `location_delete` |
+| `users.read` | ON | `users_list`, `user_get` |
+| `reports.read` | ON | `reports_list` |
+| `reports.manage` | OFF | `report_resolve` |
+| `donations.read` | ON | `donations_list` |
+| `modules.read` | ON | `modules_list` |
+| `modules.manage` | OFF | `module_toggle` |
+| `categories.read` | ON | `categories_list` |
+| `categories.write` | OFF | `category_create`, `category_update` |
+| `settings.read` | ON | `site_settings_get` |
+| `settings.write` | OFF | `site_settings_update` |
+| `push.broadcast` | OFF | `push_broadcast` |
+| `stats.read` | ON | `dashboard_stats` |
+| `audit.read` | ON | `audit_log_list` |
+
+Read scopes are ON by default for every key. Serious scopes
+(write, review, manage, create, publish, update, toggle,
+broadcast, delete) are OFF by default; a Super Admin switches
+them on per key in Admin > MCP Keys when needed. A brand new key
+therefore starts with exactly the 12 read scopes and 15 read
+tools, and nothing that changes data.
+
+Existing keys: the read scopes added on 13 Dec 2026 are
+implicit-on, so a key created before then gains the new read
+tools automatically with no admin action, while every new
+serious scope stays off until explicitly enabled. Scopes a key
+already had stored are respected exactly, including the older
+`locations.read` and `blog.read` switches and any serious scope
+that was already on. Switching a new read scope off in the edit
+modal stores an explicit `off:<scope>` marker in the same
+permissions column, so it stays off; the admin UI and audit log
+always show effective scopes, never the markers.
+
+Tools outside a key's scopes are not registered for that key, so
+they never appear in its tool list. A key with every scope off
+answers `tools/list` with an empty list. Every list tool is
+paginated with `page` and `perPage` and returns `total` and
+`totalPages` alongside `items`. Every mutation is audit-logged
+with the key name in `details.mcpKey`.
+
+Read tools are admin views: `users_list`, `user_get` and
+`listing_get` include seller and user email and phone, the same
+as the admin panel. Treat a read key as sensitive even though it
+cannot change anything. There is deliberately no tool to change
+a user role, ban or suspend a user, verify a donation, or read
+or write TECHNICAL settings or any credential.
+
+### All tools
+
+| Tool | Scope | What it does |
+| --- | --- | --- |
+| `listings_list` | `listings.read` | Listings in any status (`ACTIVE`, `REVIEW`, `RESERVED`, `SOLD`, `ASSUMED_SOLD`, `EXPIRED`, `HIDDEN`, `REJECTED`, `all`), search, area, module, category and seller filters, paginated |
+| `listing_get` | `listings.read` | Full detail by id or slug: description, images, area chain, seller contact, counts |
+| `listings_stats` | `listings.read` | Counts by status and module, created last 24h, 7d and 30d |
+| `listing_approve` | `listings.review` | Approve a `REVIEW` listing; seller notified, Telegram message updated, channel post when enabled |
+| `listing_reject` | `listings.review` | Reject a `REVIEW` listing with an optional reason; seller notified, Telegram updated |
+| `listing_bulk_approve` | `listings.review` | Approve up to 50 `REVIEW` listings by id; non-review ids are skipped and reported |
+| `listing_hide` | `listings.manage` | Hide a listing (`HIDDEN`, leaves the public feed) |
+| `listing_reactivate` | `listings.manage` | Reactivate a `HIDDEN` listing back to `ACTIVE` |
+| `listing_delete` | `listings.delete` | Permanently delete a listing and its image files from their original providers |
+| `blog_post_list` | `blog.read` | Blog posts by status (`published`, `draft`, `all`), paginated; `limit` kept as a `perPage` alias |
+| `blog_post_create` | `blog.create` | Create a post from Tiptap JSON, draft by default; direct publish also needs `blog.publish` |
+| `blog_post_publish` | `blog.publish` | Publish or unpublish by slug |
+| `blog_post_update` | `blog.update` | Edit fields by slug or id, stable slug unless `newSlug`; `status: DRAFT` unpublishes, `PUBLISHED` also needs `blog.publish` |
+| `blog_post_delete` | `blog.delete` | Delete a post and its cover image file |
+| `gallery_list` | `gallery.read` | Gallery photos and videos, visible and hidden, manual order, paginated |
+| `gallery_create` | `gallery.write` | Add a photo by URL or a YouTube video, title and BN/EN description (Tiptap JSON or plain text) |
+| `gallery_update` | `gallery.write` | Edit, show or hide (`isPublished`), set `sortOrder`, or move up/down |
+| `gallery_delete` | `gallery.delete` | Delete an item and its photo file |
+| `locations_list` | `locations.read` | Divisions, or one node's children, paginated |
+| `location_create` | `locations.write` | Create a location under a parent slug |
+| `location_update` | `locations.write` | Rename and/or toggle a location by slug |
+| `location_toggle` | `locations.write` | Enable or disable a location by slug |
+| `location_delete` | `locations.delete` | Delete a location, optionally its whole subtree with `force` |
+| `users_list` | `users.read` | Users with search, role, phone, phone-verified and suspended filters, paginated |
+| `user_get` | `users.read` | One user by id or email with counts; read only |
+| `reports_list` | `reports.read` | Reports by status and priority, paginated, with open count |
+| `report_resolve` | `reports.manage` | Resolve as `ACTION_TAKEN` or `DISMISSED` (reporter notified), or `ESCALATED` |
+| `donations_list` | `donations.read` | Donations with search and status filter, paginated, plus verified 7 and 30 day totals |
+| `modules_list` | `modules.read` | Module flags, lock state, scope and area counts, paginated |
+| `module_toggle` | `modules.manage` | Turn a module on or off (books locked on), optional area scope |
+| `categories_list` | `categories.read` | All categories with active listing counts, paginated |
+| `category_create` | `categories.write` | Create a category; key auto-made from the English label when omitted |
+| `category_update` | `categories.write` | Edit labels, order and enabled state by key or id; the key never changes |
+| `site_settings_get` | `settings.read` | BASIC settings only, never credentials or TECHNICAL settings |
+| `site_settings_update` | `settings.write` | Update BASIC settings, validated, audit-logged, cache purged |
+| `push_broadcast` | `push.broadcast` | Push notification to every device through the `all_users` topic |
+| `dashboard_stats` | `stats.read` | Dashboard numbers for 7 or 30 days, sales by day, top areas, recent activity |
+| `audit_log_list` | `audit.read` | Audit entries by kind prefix, range and search, paginated |
 
 ### Location tools
 
-The location hierarchy is Division, District, Upazila, Area. Areas are created manually; there is no level below Area.
+The location hierarchy is Division, District, Upazila, Area. Areas are created manually; there is no level below Area in the MCP tools.
 
-`locations_list` without `parentSlug` lists the Divisions. With `parentSlug` it lists that node's children. Unless `includeDisabled` is true, only effectively enabled nodes are returned, so a disabled parent hides its children. Returns `{ count, locations }`, each location `{ id, slug, nameBn, nameEn, level, isEnabled, effectivelyEnabled, childrenCount, descendantsCount }`. An unknown `parentSlug` is a tool error.
+`locations_list` without `parentSlug` lists the Divisions. With `parentSlug` it lists that node's children. Unless `includeDisabled` is true, only effectively enabled nodes are returned, so a disabled parent hides its children. Returns the paginated envelope with `locations` as the item list name in place of `items`, each location `{ id, slug, nameBn, nameEn, level, isEnabled, effectivelyEnabled, childrenCount, descendantsCount }`. An unknown `parentSlug` is a tool error.
 
 `location_create` creates a node under the parent named by `parentSlug`, or a top level Division when `parentSlug` is omitted. The level is the parent's child level; `level` may be given (`DIVISION`, `DISTRICT`, `UPAZILA` or `AREA`) but must agree with that. `slug` is generated from `nameEn` when omitted and made unique on collision. Returns `{ ok: true, id, slug, level }`. Missing names, an unknown parent or a level mismatch are tool errors, under the same validation as `POST /api/admin/areas`.
 
@@ -530,15 +627,31 @@ The location hierarchy is Division, District, Upazila, Area. Areas are created m
 
 `location_toggle` is `location_update` with only `isEnabled`, kept as its own tool. Returns `{ ok: true, slug, id, isEnabled, descendants }`.
 
-`location_delete` deletes the node named by `slug`. When the node has descendants and `force` is not true, it refuses with a tool error reporting how many child locations block the delete. With `force: true` the whole subtree is deleted. Returns `{ ok: true, slug, deletedCount }`. Note this tool has no TOTP or Super Admin check of its own; holding a valid MCP key is the only gate, unlike the REST area delete.
+`location_delete` deletes the node named by `slug`. When the node has descendants and `force` is not true, it refuses with a tool error reporting how many child locations block the delete. With `force: true` the whole subtree is deleted. Returns `{ ok: true, slug, deletedCount }`. Note this tool has no TOTP or Super Admin check of its own; holding a valid MCP key with `locations.delete` is the only gate, unlike the REST area delete. The same applies to every MCP mutation: the scope on the key is the gate.
 
-### Blog tools
+### Blog and gallery tools
 
-`blog_post_list` returns `{ count, posts }` with blog cards, newest first. Drafts are only included when `status` is `draft` or `all`.
+`blog_post_list` returns the paginated envelope with blog cards in both `items` and `posts`, newest first. Drafts are only included when `status` is `draft` or `all`. `limit` is kept as an alias for `perPage`.
 
-`blog_post_create` body rules match the admin blog API: `titleBn`, `excerpt`, `category` and a Tiptap JSON `content` document (`{ type: "doc", content: [...] }`) are required, with the same field length limits and at most 10 tags. `coverImageUrl` is kept only when it starts with `http://` or `https://`. `slug` is generated from the title when omitted and made unique automatically. `status` is `DRAFT` (default) or `PUBLISHED`; unlike the REST create endpoint, this tool can create a post already published, which also sets `publishedAt`. The author recorded for the post is the first Super Admin user; if none exists yet, the tool errors. Returns `{ ok: true, post }` with a blog card.
+`blog_post_create` rules match the admin blog API: `titleBn`, `excerpt`, `category` and a Tiptap JSON `content` document are required, with the same field length limits and at most 10 tags. `coverImageUrl` is kept only when it starts with `http://` or `https://`. `slug` is generated from the title when omitted and made unique automatically. `status` is `DRAFT` (default) or `PUBLISHED`; creating directly as published also needs `blog.publish`. The author recorded is the first Super Admin user; if none exists yet, the tool errors. Returns `{ ok: true, post }`.
 
-`blog_post_publish` publishes the post named by `slug` when `publish` is true (setting `publishedAt` on first publish) and returns it to `DRAFT` when `publish` is false. When the post is already in the target state it returns `{ ok: true, already: true, post }`; otherwise `{ ok: true, post }`. An unknown slug is a tool error.
+`blog_post_publish` publishes by slug when `publish` is true (setting `publishedAt` on first publish) and returns the post to `DRAFT` when false. Already in the target state returns `{ ok: true, already: true, post }`.
+
+`blog_post_update` edits only the fields given and keeps the slug stable unless `newSlug` is given. `status: DRAFT` unpublishes under `blog.update` alone; `status: PUBLISHED` also needs `blog.publish`. A replaced cover file is deleted from its original storage provider. `blog_post_delete` deletes the post and its cover file.
+
+`gallery_create` and `gallery_update` accept a photo by public URL or a YouTube video link only, with Bangla and English titles and descriptions as Tiptap JSON or plain text. `gallery_update` also handles visibility (`isPublished`), `sortOrder` and `move` up or down. `gallery_delete` removes the item and its photo file.
+
+### Listing, user, report, donation, module and category tools
+
+`listing_approve`, `listing_reject` and `listing_bulk_approve` only act on `REVIEW` listings and run the admin review side effects: seller notification, Telegram review message update, and a Telegram channel post on approve when channel posting is enabled. `listing_hide` moves any listing to `HIDDEN`; `listing_reactivate` only returns a `HIDDEN` listing to `ACTIVE`. `listing_delete` uses the shared delete service, so uploaded image files are removed from their original storage providers and failures are reported in the result.
+
+`users_list` and `user_get` are read only admin views and include email and phone. There is no MCP tool to change a role, ban or suspend a user. `report_resolve` notifies the reporter when a report is closed. `donations_list` is read only and includes verified totals for the last 7 and 30 days. `module_toggle` refuses to turn books or any locked module off. `category_update` never changes a category key.
+
+### Settings, push, stats and audit tools
+
+`site_settings_get` and `site_settings_update` only ever touch BASIC settings. TECHNICAL keys and credential-shaped keys are refused by name, unknown keys are reported in `rejectedKeys` on read and rejected on write, values are validated like the admin settings panel (length limits, social https URLs, meetup points, colours, contact email), writes are audit-logged per key and the settings cache is purged.
+
+`push_broadcast` validates like the admin broadcast card and sends to the `all_users` topic; it errors clearly when Firebase server push is not configured. `dashboard_stats` returns the admin dashboard numbers for 7 or 30 days. `audit_log_list` filters by action kind prefix, day range and action search text.
 
 ## Webhooks and Cron
 

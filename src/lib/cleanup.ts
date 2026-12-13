@@ -96,6 +96,7 @@ export async function deleteListingWithImages(
   listingId: string,
   actorId: string | null,
   reason?: string | null,
+  auditDetails?: Record<string, unknown>,
 ) {
   const images = (await db.listingImage.findMany({
     where: { listingId },
@@ -127,6 +128,7 @@ export async function deleteListingWithImages(
       entityId: listingId,
       details: {
         reason: reason || null,
+        ...(auditDetails ?? {}),
         imageCount: images.length,
         deletedFiles,
         failedFiles: failures,

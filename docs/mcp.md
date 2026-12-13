@@ -1,11 +1,12 @@
 # HatBodol MCP Server
 
 Model Context Protocol server for HatBodol, built on the official
-`@modelcontextprotocol/sdk` (1.32.2). Tools start with locations
-and grow from here: locations, then blog posts. The MCP server and
-the admin REST API share one service (`src/lib/location-admin.ts`),
-so both paths validate, renumber (A-Z) and audit exactly the same
-way.
+`@modelcontextprotocol/sdk` (1.32.2). There are 38 tools across
+listings, blog, gallery, locations, users, reports, donations,
+modules, categories, BASIC site settings, push broadcast,
+dashboard stats and the audit log. MCP tools follow the same
+validation, notification and Telegram side effects as the admin
+panel, and every mutation is audit-logged with the key name.
 
 ## Endpoint
 
@@ -44,37 +45,139 @@ key name as the actor (`details.mcpKey`).
 ## Per-key permissions
 
 Each key has its own permission scopes, chosen at creation and
-editable anytime in Admin > MCP Keys (name too). Changes take
-effect on the very next request. Permission changes need the
-Super Admin 2FA window and are audit-logged
-(`mcp_key.permissions`, `mcp_key.rename`).
+editable anytime in Admin > MCP Keys (name too, grouped switches
+with Bangla and English labels). Changes take effect on the very
+next request. Permission changes need the Super Admin 2FA window
+and are audit-logged (`mcp_key.permissions`, `mcp_key.rename`).
 
-| Scope | Tools |
-| --- | --- |
-| `locations.read` | `locations_list` |
-| `locations.write` | `location_create`, `location_update`, `location_toggle` |
-| `locations.delete` | `location_delete` |
-| `blog.read` | `blog_post_list` |
-| `blog.create` | `blog_post_create` (drafts; creating directly as PUBLISHED also needs `blog.publish`) |
-| `blog.publish` | `blog_post_publish` |
+| Scope | Default | Tools |
+| --- | --- | --- |
+| `listings.read` | ON | `listings_list`, `listing_get`, `listings_stats` |
+| `listings.review` | OFF | `listing_approve`, `listing_reject`, `listing_bulk_approve` |
+| `listings.manage` | OFF | `listing_hide`, `listing_reactivate` |
+| `listings.delete` | OFF | `listing_delete` |
+| `blog.read` | ON | `blog_post_list` |
+| `blog.create` | OFF | `blog_post_create` |
+| `blog.publish` | OFF | `blog_post_publish` |
+| `blog.update` | OFF | `blog_post_update` |
+| `blog.delete` | OFF | `blog_post_delete` |
+| `gallery.read` | ON | `gallery_list` |
+| `gallery.write` | OFF | `gallery_create`, `gallery_update` |
+| `gallery.delete` | OFF | `gallery_delete` |
+| `locations.read` | ON | `locations_list` |
+| `locations.write` | OFF | `location_create`, `location_update`, `location_toggle` |
+| `locations.delete` | OFF | `location_delete` |
+| `users.read` | ON | `users_list`, `user_get` |
+| `reports.read` | ON | `reports_list` |
+| `reports.manage` | OFF | `report_resolve` |
+| `donations.read` | ON | `donations_list` |
+| `modules.read` | ON | `modules_list` |
+| `modules.manage` | OFF | `module_toggle` |
+| `categories.read` | ON | `categories_list` |
+| `categories.write` | OFF | `category_create`, `category_update` |
+| `settings.read` | ON | `site_settings_get` |
+| `settings.write` | OFF | `site_settings_update` |
+| `push.broadcast` | OFF | `push_broadcast` |
+| `stats.read` | ON | `dashboard_stats` |
+| `audit.read` | ON | `audit_log_list` |
+
+Read scopes are ON by default for every key. Serious scopes
+(write, review, manage, create, publish, update, toggle,
+broadcast, delete) are OFF by default; a Super Admin switches
+them on per key in Admin > MCP Keys when needed. A brand new key
+therefore starts with exactly the 12 read scopes and 15 read
+tools, and nothing that changes data.
+
+Existing keys: the read scopes added on 13 Dec 2026 are
+implicit-on, so a key created before then gains the new read
+tools automatically with no admin action, while every new
+serious scope stays off until explicitly enabled. Scopes a key
+already had stored are respected exactly, including the older
+`locations.read` and `blog.read` switches and any serious scope
+that was already on. Switching a new read scope off in the edit
+modal stores an explicit `off:<scope>` marker in the same
+permissions column, so it stays off; the admin UI and audit log
+always show effective scopes, never the markers.
 
 Tools outside a key's scopes are not registered for that key, so
-they never appear in its tool list. Existing keys received every
-scope when this shipped, so nothing broke. New keys default to
-everything except `locations.delete`.
+they never appear in its tool list. A key with every scope off
+answers `tools/list` with an empty list. Every list tool is
+paginated with `page` and `perPage` and returns `total` and
+`totalPages` alongside `items`. Every mutation is audit-logged
+with the key name in `details.mcpKey`.
+
+Read tools are admin views: `users_list`, `user_get` and
+`listing_get` include seller and user email and phone, the same
+as the admin panel. Treat a read key as sensitive even though it
+cannot change anything. There is deliberately no tool to change
+a user role, ban or suspend a user, verify a donation, or read
+or write TECHNICAL settings or any credential.
 
 ## Tools
 
-| Tool | What it does (scope in the permissions table above) |
-| --- | --- |
-| `locations_list` | List children of a node. No `parentSlug` lists Divisions (A-Z). `includeDisabled` (default false) also returns disabled nodes; otherwise only effectively enabled ones. A disabled parent hides its children. |
-| `location_create` | Create a location under `parentSlug` (omit for a Division). Level is the parent's direct child: Division > District > Upazila > Area. After Upazila comes Area, created manually — post offices are not a level. `slug` is auto-made from `nameEn` when omitted. |
-| `location_update` | Rename (`nameBn` / `nameEn`) and/or toggle (`isEnabled`) a location by slug. Toggling a parent OFF hides its whole subtree everywhere until it is on again. Returns the affected descendant count. |
-| `location_toggle` | Enable/disable by slug. Same as `location_update` with only `isEnabled`, kept as its own tool for one-call toggling. |
-| `location_delete` | Delete by slug. Refuses when it has children (the error reports how many) unless `force: true`, which deletes the whole subtree. A Division deletes its districts, upazilas and areas. |
-| `blog_post_list` | List blog posts, newest first. `status`: `published` (default), `draft` or `all`. `limit` 1–50 (default 10). Returns cards with slug, titles, excerpt, category, tags, author and reading time. |
-| `blog_post_create` | Create a blog post. `titleBn`, `excerpt`, `category` and `content` (Tiptap JSON: `{ type: 'doc', content: [...] }`) are required. `titleEn`, `tags` (up to 10), `coverImageUrl`, `slug` are optional. `status` defaults to `DRAFT`. The post is authored by the first Super Admin, since an MCP key is not a user. |
-| `blog_post_publish` | Publish or unpublish a post by slug. `publish: true` (default) makes it public and sets `publishedAt` on first publish; `publish: false` returns it to DRAFT. |
+| Tool | Scope | What it does |
+| --- | --- | --- |
+| `listings_list` | `listings.read` | Listings in any status (`ACTIVE`, `REVIEW`, `RESERVED`, `SOLD`, `ASSUMED_SOLD`, `EXPIRED`, `HIDDEN`, `REJECTED`, `all`), search, area, module, category and seller filters, paginated |
+| `listing_get` | `listings.read` | Full detail by id or slug: description, images, area chain, seller contact, counts |
+| `listings_stats` | `listings.read` | Counts by status and module, created last 24h, 7d and 30d |
+| `listing_approve` | `listings.review` | Approve a `REVIEW` listing; seller notified, Telegram message updated, channel post when enabled |
+| `listing_reject` | `listings.review` | Reject a `REVIEW` listing with an optional reason; seller notified, Telegram updated |
+| `listing_bulk_approve` | `listings.review` | Approve up to 50 `REVIEW` listings by id; non-review ids are skipped and reported |
+| `listing_hide` | `listings.manage` | Hide a listing (`HIDDEN`, leaves the public feed) |
+| `listing_reactivate` | `listings.manage` | Reactivate a `HIDDEN` listing back to `ACTIVE` |
+| `listing_delete` | `listings.delete` | Permanently delete a listing and its image files from their original providers |
+| `blog_post_list` | `blog.read` | Blog posts by status (`published`, `draft`, `all`), paginated; `limit` kept as a `perPage` alias |
+| `blog_post_create` | `blog.create` | Create a post from Tiptap JSON, draft by default; direct publish also needs `blog.publish` |
+| `blog_post_publish` | `blog.publish` | Publish or unpublish by slug |
+| `blog_post_update` | `blog.update` | Edit fields by slug or id, stable slug unless `newSlug`; `status: DRAFT` unpublishes, `PUBLISHED` also needs `blog.publish` |
+| `blog_post_delete` | `blog.delete` | Delete a post and its cover image file |
+| `gallery_list` | `gallery.read` | Gallery photos and videos, visible and hidden, manual order, paginated |
+| `gallery_create` | `gallery.write` | Add a photo by URL or a YouTube video, title and BN/EN description (Tiptap JSON or plain text) |
+| `gallery_update` | `gallery.write` | Edit, show or hide (`isPublished`), set `sortOrder`, or move up/down |
+| `gallery_delete` | `gallery.delete` | Delete an item and its photo file |
+| `locations_list` | `locations.read` | Divisions, or one node's children, paginated |
+| `location_create` | `locations.write` | Create a location under a parent slug |
+| `location_update` | `locations.write` | Rename and/or toggle a location by slug |
+| `location_toggle` | `locations.write` | Enable or disable a location by slug |
+| `location_delete` | `locations.delete` | Delete a location, optionally its whole subtree with `force` |
+| `users_list` | `users.read` | Users with search, role, phone, phone-verified and suspended filters, paginated |
+| `user_get` | `users.read` | One user by id or email with counts; read only |
+| `reports_list` | `reports.read` | Reports by status and priority, paginated, with open count |
+| `report_resolve` | `reports.manage` | Resolve as `ACTION_TAKEN` or `DISMISSED` (reporter notified), or `ESCALATED` |
+| `donations_list` | `donations.read` | Donations with search and status filter, paginated, plus verified 7 and 30 day totals |
+| `modules_list` | `modules.read` | Module flags, lock state, scope and area counts, paginated |
+| `module_toggle` | `modules.manage` | Turn a module on or off (books locked on), optional area scope |
+| `categories_list` | `categories.read` | All categories with active listing counts, paginated |
+| `category_create` | `categories.write` | Create a category; key auto-made from the English label when omitted |
+| `category_update` | `categories.write` | Edit labels, order and enabled state by key or id; the key never changes |
+| `site_settings_get` | `settings.read` | BASIC settings only, never credentials or TECHNICAL settings |
+| `site_settings_update` | `settings.write` | Update BASIC settings, validated, audit-logged, cache purged |
+| `push_broadcast` | `push.broadcast` | Push notification to every device through the `all_users` topic |
+| `dashboard_stats` | `stats.read` | Dashboard numbers for 7 or 30 days, sales by day, top areas, recent activity |
+| `audit_log_list` | `audit.read` | Audit entries by kind prefix, range and search, paginated |
+
+Location notes: the hierarchy is Division > District > Upazila >
+Area, created manually after Upazila; post offices are not a
+level. Toggling a parent OFF hides its whole subtree everywhere.
+`location_delete` refuses when the node has children unless
+`force: true` deletes the whole subtree.
+
+Blog notes: a new post is a DRAFT until explicitly published,
+publishing is a separate scope, and editing never changes status
+unless `status` is given to `blog_post_update`. Posts created
+through MCP are authored by the first Super Admin, since a key is
+not a user. Content is Tiptap JSON
+(`{ type: 'doc', content: [...] }`).
+
+Gallery notes: videos are YouTube only; photos are added by
+public URL. Descriptions accept Tiptap JSON or plain text (plain
+text becomes paragraphs). Replacing or deleting a photo removes
+the old file from its original storage provider.
+
+Settings notes: only BASIC keys (titles, headlines, colours,
+logo and favicon URLs, social links, donation texts, meetup
+points) can be read or written. TECHNICAL settings and every
+credential are refused by name, even with `settings.write`.
 
 ## Example — Claude Desktop config
 
@@ -231,7 +334,7 @@ bold, bullet list, link):
 ### In-memory smoke test (no DB needed)
 
 `scripts/mcp-blog-smoke.mts` runs the same tools over an
-in-memory transport and checks the wiring: all 8 tools
+in-memory transport and checks the wiring: all 38 tools
 registered, `blog_post_create` accepts the Tiptap JSON, an
 invalid doc fails at validation, and a valid rich-text doc
 passes validation and fails only at the DB call when no DB
@@ -242,20 +345,27 @@ the post. Run:
 ENCRYPTION_KEY=$(openssl rand -hex 32) npx tsx scripts/mcp-blog-smoke.mts
 ```
 
-## Blog notes
+`scripts/mcp-expansion-smoke.mts` checks the permission model
+in-memory: read-on defaults, existing keys gaining new read
+scopes but no new serious scopes, switching a new read scope off
+sticking, tool counts per permission set (38 all, 15 read-only,
+0 none), and validation-before-database errors for settings,
+gallery, blog publish, push and category calls.
 
-Blog tools follow the same rules as the admin blog UI: a new post
-is a DRAFT until explicitly published, publishing is a separate
-action, and editing a published post never changes its status.
-Mutations are audit-logged with the key name as the actor
-(`details.mcpKey`). Creating a post needs a Super Admin user to
-exist (the first one to sign in becomes Super Admin), because a
-post needs an author and an MCP key is not a user.
+```bash
+npx tsx scripts/mcp-expansion-smoke.mts
+```
 
 ## Files
 
 - `src/app/api/mcp/route.ts` — endpoint, auth, web-standard transport
-- `src/lib/mcp-server.ts` — the server and its tools
+- `src/lib/mcp-server.ts`: the server, location and blog tools
+- `src/lib/mcp-scopes.ts`: scope catalogue and default policy
+- `src/lib/mcp-toolkit.ts`: shared tool helpers
+- `src/lib/mcp-tools-listings.ts`: listing tools
+- `src/lib/mcp-tools-content.ts`: blog update/delete, gallery tools
+- `src/lib/mcp-tools-admin.ts`: users, reports, donations, modules, categories
+- `src/lib/mcp-tools-system.ts`: settings, push, stats, audit tools
 - `src/lib/mcp-keys.ts` — key generation, hashing, validation
 - `src/lib/location-admin.ts` — shared location service
 - `src/lib/blog.ts` — blog helpers (slug, Tiptap validation, cards)
@@ -263,4 +373,5 @@ post needs an author and an MCP key is not a user.
 - `src/app/api/admin/mcp-keys/[id]/reveal/route.ts` — key reveal API (Super Admin + TOTP, audit-logged)
 - `src/app/admin/mcp-keys/` — admin UI (Super Admin only)
 - `scripts/mcp-blog-smoke.mts` — in-memory MCP blog smoke test
+- `scripts/mcp-expansion-smoke.mts`: scope filtering and validation smoke test
 - `prisma/schema.prisma` — `McpApiKey` (incl. `keyCipher`) and `BlogPost` models
