@@ -5,6 +5,7 @@
 
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import { Badge, SkeletonArticle } from "@/components/ui";
 import { BlogContent } from "@/components/blog/BlogContent";
 import type { ApiBlogPost } from "@/lib/blog";
 import OptimizedImage from "@/components/OptimizedImage";
+import { trackEvent } from "@/lib/analytics";
 
 export default function BlogArticleClient({ slug }: { slug: string }) {
   const x = useT2();
@@ -29,6 +31,17 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
       ).then((d) => d.item),
   });
   const post = data ?? null;
+  const viewedSlugRef = useRef("");
+  useEffect(() => {
+    if (!post || viewedSlugRef.current === post.slug) return;
+    viewedSlugRef.current = post.slug;
+    trackEvent("blog_view", {
+      view_type: "article",
+      slug: post.slug,
+      category: post.category,
+      reading_minutes: post.readingMinutes,
+    });
+  }, [post]);
 
   if (missing) {
     return (

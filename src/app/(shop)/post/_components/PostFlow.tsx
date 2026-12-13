@@ -31,6 +31,8 @@ import LocationStep from "./LocationStep";
 import ReviewStep from "./ReviewStep";
 import PostDone from "./PostDone";
 import { MODULE_META } from "@/lib/modules-client-meta";
+import { trackEvent } from "@/lib/analytics";
+import { withPerformanceTrace } from "@/lib/performance";
 
 interface CategoryOpt {
   key: string;
@@ -178,7 +180,8 @@ export default function PostFlow() {
 
   const submitMutation = useMutation({
     mutationFn: () =>
-      apiSend("/api/listings", {
+      withPerformanceTrace("post_create", () =>
+        apiSend("/api/listings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -209,8 +212,21 @@ export default function PostFlow() {
             height: p.height,
           })),
         }),
-      }),
+        }),
+      ),
     onSuccess: () => {
+      trackEvent("post_created", {
+        module: moduleKey,
+        category: moduleKey === "books" ? category : "general",
+        area_slug: areaSlug,
+        price: moduleKey === "giveaway" ? 0 : priceN,
+        value: moduleKey === "giveaway" ? 0 : priceN,
+        currency: "BDT",
+        has_photo: photos.length > 0,
+        photo_count: photos.length,
+        has_video: Boolean(youtubeUrl.trim()),
+        condition: cond,
+      });
       setDone(true);
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
       void queryClient.invalidateQueries({ queryKey: ["my-listings"] });

@@ -20,12 +20,19 @@ import {
 import type { ApiProposal } from "@/lib/shop";
 import ProposalRow from "./ProposalRow";
 import DeclineProposalModal from "@/components/proposals/DeclineProposalModal";
+import AcceptProposalModal from "@/components/proposals/AcceptProposalModal";
+import { trackEvent } from "@/lib/analytics";
 
 const TAB_STATUS = ["PENDING", "ACCEPTED", "RESERVED", "past"];
 const PER_PAGE = 10;
 
 type Action =
-  | { kind: "accept"; proposalId: string }
+  | {
+      kind: "accept";
+      proposalId: string;
+      sellerNote?: string;
+      sellerShareContact?: boolean;
+    }
   | { kind: "reject"; proposalId: string; reason: string; block: boolean }
   | { kind: "unblock"; listingId: string; buyerId: string }
   | { kind: "sold"; listingId: string }
@@ -44,6 +51,7 @@ export default function ProposalsClient() {
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
   const [declineTarget, setDeclineTarget] = useState<ApiProposal | null>(null);
+  const [acceptTarget, setAcceptTarget] = useState<ApiProposal | null>(null);
 
   const {
     data,
@@ -81,11 +89,48 @@ export default function ProposalsClient() {
         body: JSON.stringify(
           action.kind === "reject"
             ? { reason: action.reason, block: action.block }
-            : {},
+            : action.kind === "accept"
+              ? {
+                  sellerNote: action.sellerNote ?? "",
+                  sellerShareContact: action.sellerShareContact !== false,
+                }
+              : {},
         ),
       });
     },
     onSuccess: (_d, action) => {
+      const row =
+        action.kind === "accept" || action.kind === "reject"
+          ? items.find((p) => p.id === action.proposalId)
+          : items.find((p) => p.listingId === action.listingId);
+      if (row) {
+        const params = {
+          item_id: row.listingId,
+          module: row.listingModule,
+          category: row.listingCategoryKey,
+          area_slug: row.listingAreaSlug,
+          offer_price: row.offerPrice,
+          asking_price: row.listingPrice,
+          value: row.offerPrice,
+          currency: "BDT",
+        };
+        if (action.kind === "accept") {
+          trackEvent("proposal_accepted", params);
+          trackEvent("proposal_reserved", params);
+        } else if (action.kind === "reject") {
+          trackEvent("proposal_declined", {
+            ...params,
+            blocked_buyer: action.block,
+          });
+        } else if (action.kind === "sold") {
+          trackEvent("sale_completed", {
+            ...params,
+            actor_role: box === "received" ? "seller" : "buyer",
+          });
+        } else if (action.kind === "release") {
+          trackEvent("proposal_released", params);
+        }
+      }
       toast.success(
         action.kind === "accept"
           ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
@@ -98,6 +143,7 @@ export default function ProposalsClient() {
               : x("রিজার্ভ ছেড়ে দেওয়া হয়েছে", "Reservation released"),
       );
       setDeclineTarget(null);
+      setAcceptTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["proposals"] });
       void queryClient.invalidateQueries({ queryKey: ["my-listings"] });
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
@@ -109,6 +155,13 @@ export default function ProposalsClient() {
   const acting = actMutation.isPending;
 
   const onAct = (action: Action) => {
+    if (action.kind === "accept" && action.sellerShareContact === undefined) {
+      const target = items.find((p) => p.id === action.proposalId);
+      if (target) {
+        setAcceptTarget(target);
+        return;
+      }
+    }
     actMutation.mutate(action);
   };
 
@@ -194,6 +247,23 @@ export default function ProposalsClient() {
           ))
         )}
       </div>
+
+      {acceptTarget && (
+        <AcceptProposalModal
+          buyerName={acceptTarget.buyerName ?? x("ক্রেতা", "Buyer")}
+          buyerImage={acceptTarget.buyerImage}
+          acting={acting}
+          onClose={() => setAcceptTarget(null)}
+          onConfirm={(sellerNote, sellerShareContact) =>
+            actMutation.mutate({
+              kind: "accept",
+              proposalId: acceptTarget.id,
+              sellerNote,
+              sellerShareContact,
+            })
+          }
+        />
+      )}
 
       {declineTarget && (
         <DeclineProposalModal

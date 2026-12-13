@@ -151,11 +151,14 @@ export async function GET(
     canManageListings,
     isReservedBuyer: isReservedBuyer || isAcceptedBuyer,
     sellerPhone:
-      isReservedBuyer || isAcceptedBuyer || isAdminViewer
+      isAdminViewer ||
+      ((isReservedBuyer || isAcceptedBuyer) &&
+        (myProposal as { sellerShareContact?: boolean } | null)
+          ?.sellerShareContact !== false)
         ? (l.seller.phone ?? null)
         : null,
     myProposal: myProposal
-      ? toProposalMini(myProposal as never)
+      ? toProposalMini(myProposal as never, false, "buyer")
       : null,
     myProposalCount: myProposals.length,
     myBlocked: viewerId ? blockedBuyerIds.has(viewerId) : false,

@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useT2, useSetLang, useLang } from "@/lib/i18n";
 import { useTheme } from "@/components/providers";
+import { setAnalyticsUserProperties, trackEvent } from "@/lib/analytics";
 import BrandLogo from "@/components/site/BrandLogo";
 import {
   Btn,
@@ -135,6 +136,8 @@ export default function OnboardingClient() {
         body: JSON.stringify({ areaSlug, lang, theme }),
       });
       if (!res.ok) throw new Error("save failed");
+      trackEvent("onboarding_complete", { area_slug: areaSlug });
+      setAnalyticsUserProperties({ home_area_slug: areaSlug });
       router.push("/listings");
     } catch {
       setSaving(false);

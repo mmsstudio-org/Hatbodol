@@ -411,6 +411,9 @@ model Proposal {
   offerPrice     Int
   meetupPoint    String
   preferredTime  String
+  // Actual preferred moment (Asia/Dhaka choice stored as UTC),
+  // for future sorting and reminders. Null on older proposals.
+  preferredTimeAt DateTime?
   note           String         @db.Text
   contact        String?
   riskUnderstood Boolean        @default(false)
@@ -419,6 +422,10 @@ model Proposal {
   // Null when the seller declined without a reason.
   declineReason  String?
   sellerContactRevealed Boolean @default(false)
+  // Optional seller note shown to the buyer after accept/reserve.
+  sellerNote     String?
+  // Seller choice at accept time: share account phone with buyer.
+  sellerShareContact Boolean @default(true)
   acceptedAt     DateTime?
   reservedAt     DateTime?
   completedAt    DateTime?
@@ -432,6 +439,7 @@ model Proposal {
   @@index([listingId, buyerId])
   @@index([buyerId, status])
   @@index([createdAt])
+  @@index([preferredTimeAt])
 }
 
 // Per-listing proposal block: the seller blocks one buyer from

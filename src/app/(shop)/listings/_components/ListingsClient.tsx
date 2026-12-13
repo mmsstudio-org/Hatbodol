@@ -5,7 +5,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
@@ -23,6 +23,7 @@ import { cardToL, type ApiListingCard } from "@/lib/shop";
 import FiltersPanel from "./FiltersPanel";
 import ListingsResults from "./ListingsResults";
 import { numBn, type Cond, type Sort, type View } from "./shared";
+import { safeSearchParams, trackEvent } from "@/lib/analytics";
 
 interface CategoryOpt {
   key: string;
@@ -138,6 +139,43 @@ export default function ListingsClient() {
   });
   const items = feed?.items ?? [];
   const total = feed?.total ?? 0;
+  const moduleViewFired = useRef(false);
+  const listKeyRef = useRef("");
+  const searchKeyRef = useRef("");
+  useEffect(() => {
+    if (moduleViewFired.current) return;
+    moduleViewFired.current = true;
+    trackEvent("module_view", { module_key: "books", page_path: "/listings" });
+  }, []);
+  useEffect(() => {
+    if (!feed) return;
+    const key = ["books", page, sort, debouncedQ, category, area, conditionParam, maxPrice, feed.total].join("|");
+    if (listKeyRef.current === key) return;
+    listKeyRef.current = key;
+    trackEvent("view_item_list", {
+      item_list_id: "books",
+      module: "books",
+      category,
+      area_slug: area,
+      sort,
+      page,
+      item_count: feed.items.length,
+      total_count: feed.total,
+      has_search: Boolean(debouncedQ),
+    });
+  }, [feed, page, sort, debouncedQ, category, area, conditionParam, maxPrice]);
+  useEffect(() => {
+    if (!debouncedQ) return;
+    const key = [debouncedQ, category, area].join("|");
+    if (searchKeyRef.current === key) return;
+    searchKeyRef.current = key;
+    trackEvent("search", {
+      ...safeSearchParams(debouncedQ),
+      module: "books",
+      category,
+      area_slug: area,
+    });
+  }, [debouncedQ, category, area]);
   const totalPages = Math.max(1, feed?.totalPages ?? 1);
 
   const toggleCondition = (c: Cond) => {

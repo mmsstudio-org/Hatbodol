@@ -75,6 +75,10 @@ export default function PublicProfileClient({ id }: { id: string }) {
 
   const u = data.user;
   const display = u.firstName ?? u.name ?? x("ব্যবহারকারী", "User");
+  const memberSince = new Date(u.createdAt).toLocaleDateString(
+    lang === "bn" ? "bn-BD" : "en-GB",
+    { month: "long", year: "numeric" },
+  );
   const numBn = (v: number) =>
     lang === "bn"
       ? String(v).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d])
@@ -98,6 +102,8 @@ export default function PublicProfileClient({ id }: { id: string }) {
             <div className="font-serif font-bold text-[20px]">{display}</div>
             <div className="text-[13px] text-muted">
               {u.areaBn ? x(u.areaBn, u.areaEn ?? "") : x("ময়মনসিংহ", "Mymensingh")}
+              {" · "}
+              {x("সদস্য", "Member since")} {memberSince}
             </div>
             <div className="flex gap-1 mt-1.5 flex-wrap">
               <PhoneVerifiedBadge verified={u.phoneVerified} />
@@ -110,10 +116,11 @@ export default function PublicProfileClient({ id }: { id: string }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             [x("নিশ্চিত লেনদেন", "Confirmed"), u.confirmedDeals],
             [x("সক্রিয়", "Active"), u.activeListings],
+            [x("রিজার্ভড", "Reserved"), u.reservedListings],
             [x("বিক্রি", "Sold"), u.soldListings],
           ].map(([l, v]) => (
             <div
@@ -130,7 +137,7 @@ export default function PublicProfileClient({ id }: { id: string }) {
 
         <div>
           <h2 className="font-semibold mb-3">
-            {x("সক্রিয় বিজ্ঞাপন", "Active listings")}
+            {x("বিজ্ঞাপনের ইতিহাস", "Listing history")}
           </h2>
           {data.items.length === 0 ? (
             <div className="border border-dashed border-line rounded-lg p-10 text-center grid gap-2 justify-items-center bg-surface">
@@ -138,7 +145,7 @@ export default function PublicProfileClient({ id }: { id: string }) {
                 <Icon n="BookOpen" s={24} />
               </span>
               <div className="font-serif font-bold text-[17px]">
-                {x("কোনো সক্রিয় বিজ্ঞাপন নেই", "No active listings")}
+                {x("এখনো কোনো বিজ্ঞাপন নেই", "No listings yet")}
               </div>
             </div>
           ) : (
@@ -148,6 +155,7 @@ export default function PublicProfileClient({ id }: { id: string }) {
                   key={l.id}
                   d={cardToL(l)}
                   href={`/listing/${l.slug}`}
+                  status={l.status !== "active" ? l.status : undefined}
                 />
               ))}
             </div>

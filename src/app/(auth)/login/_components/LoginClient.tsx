@@ -8,6 +8,7 @@ import { useT, useT2 } from "@/lib/i18n";
 import { Icon, Switch } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
 import GoogleButton from "./GoogleButton";
+import { PENDING_AUTH_KEY } from "@/components/analytics/AnalyticsTracker";
 
 /** NextAuth error codes (?error=...) mapped to plain Bangla / English. */
 function errorMessage(code: string, x: (bn: string, en: string) => string) {
@@ -97,6 +98,11 @@ export default function LoginClient() {
     }
     setLoading(true);
     setAuthError(null);
+    try {
+      window.localStorage.setItem(PENDING_AUTH_KEY, String(Date.now()));
+    } catch {
+      /* analytics marker only */
+    }
     // Real Google sign-in, without the default full-page redirect.
     // With redirect:true the awaited promise resolves right after
     // navigation is kicked off, so an unconditional error after the
@@ -109,6 +115,11 @@ export default function LoginClient() {
     });
     setLoading(false);
     if (res?.error) {
+      try {
+        window.localStorage.removeItem(PENDING_AUTH_KEY);
+      } catch {
+        /* ignore */
+      }
       setAuthError(errorMessage(res.error, x));
       return;
     }

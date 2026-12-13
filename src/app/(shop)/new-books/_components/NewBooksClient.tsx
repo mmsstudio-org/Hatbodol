@@ -8,7 +8,7 @@
 
 import { toast } from "react-toastify";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui";
 import NewBooksHero from "./NewBooksHero";
 import NotifyInterest from "./NotifyInterest";
+import { safeSearchParams, trackEvent } from "@/lib/analytics";
 
 interface ApiNewBook {
   id: string;
@@ -87,6 +88,40 @@ export default function NewBooksClient() {
     const t = setTimeout(() => setDebouncedQ(q.trim()), 400);
     return () => clearTimeout(t);
   }, [q]);
+  const moduleViewFired = useRef(false);
+  const listKeyRef = useRef("");
+  const searchKeyRef = useRef("");
+  useEffect(() => {
+    if (moduleViewFired.current) return;
+    moduleViewFired.current = true;
+    trackEvent("module_view", { module_key: "new_books", page_path: "/new-books" });
+  }, []);
+  useEffect(() => {
+    if (!booksData) return;
+    const key = [page, debouncedQ, section, booksData.total].join("|");
+    if (listKeyRef.current === key) return;
+    listKeyRef.current = key;
+    trackEvent("view_item_list", {
+      item_list_id: "new_books",
+      module: "new_books",
+      category: section,
+      page,
+      item_count: booksData.items.length,
+      total_count: booksData.total,
+      has_search: Boolean(debouncedQ),
+    });
+  }, [booksData, page, debouncedQ, section]);
+  useEffect(() => {
+    if (!debouncedQ) return;
+    const key = [debouncedQ, section].join("|");
+    if (searchKeyRef.current === key) return;
+    searchKeyRef.current = key;
+    trackEvent("search", {
+      ...safeSearchParams(debouncedQ),
+      module: "new_books",
+      category: section,
+    });
+  }, [debouncedQ, section]);
 
   return (
     <div>

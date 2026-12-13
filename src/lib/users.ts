@@ -156,22 +156,40 @@ export async function getPublicProfile(userId: string) {
     area: { nameBn: string; nameEn: string } | null;
     _count: { listings: number };
   };
-  const sold = await db.listing.count({
-    where: { sellerId: userId, status: "SOLD" },
-  });
+  const [sold, reserved, totalListings] = await Promise.all([
+    db.listing.count({
+      where: {
+        sellerId: userId,
+        status: { in: ["SOLD", "ASSUMED_SOLD"] as never },
+      },
+    }),
+    db.listing.count({ where: { sellerId: userId, status: "RESERVED" } }),
+    db.listing.count({
+      where: {
+        sellerId: userId,
+        status: {
+          in: ["ACTIVE", "RESERVED", "SOLD", "ASSUMED_SOLD"] as never,
+        },
+      },
+    }),
+  ]);
   return {
     id: u.id,
     name: u.name,
     firstName: u.firstName,
     image: u.image,
     phoneVerified: Boolean(u.phoneVerifiedAt),
-    confirmedDeals: u.confirmedDeals,
+    // confirmedDeals is incremented on sale completion; fall back
+    // to the real sold count so older or assumed sales still show.
+    confirmedDeals: Math.max(u.confirmedDeals, sold),
     supporter: u.supporter,
     createdAt: u.createdAt.toISOString(),
     areaBn: u.area?.nameBn ?? null,
     areaEn: u.area?.nameEn ?? null,
     activeListings: u._count.listings,
+    reservedListings: reserved,
     soldListings: sold,
+    totalListings,
   };
 }
 

@@ -1,10 +1,18 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useT2 } from "@/lib/i18n";
+import { trackEvent } from "@/lib/analytics";
 import { Banner, Icon, LinkBtn } from "@/components/ui";
 
 export default function SafetyClient() {
   const x = useT2();
+  const safetyViewFired = useRef(false);
+  useEffect(() => {
+    if (safetyViewFired.current) return;
+    safetyViewFired.current = true;
+    trackEvent("safety_view", { page_path: "/safety" });
+  }, []);
 
   const sections: {
     icon: string;

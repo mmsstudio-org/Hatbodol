@@ -14,7 +14,6 @@ import {
   Chip,
   Field,
   Icon,
-  NativeSelect,
   P,
   Switch,
 } from "@/components/ui";
@@ -24,7 +23,11 @@ import {
   DEFAULT_MEETUP_POINTS,
   type MeetupPoint,
 } from "@/lib/meetup-points";
-import { proposalTimeOptions } from "@/lib/proposal-times";
+import {
+  customPreferredTime,
+  preferredDateBounds,
+  proposalTimeOptions,
+} from "@/lib/proposal-times";
 import { MAX_MEETUP_POINT_LENGTH } from "@/lib/proposal-rules";
 
 export default function ProposalModal({
@@ -54,7 +57,12 @@ export default function ProposalModal({
   sending: boolean;
   error: string | null;
   onClose: () => void;
-  onSend: (meetupLabel: string, timeLabel: string, risk: boolean) => void;
+  onSend: (
+    meetupLabel: string,
+    timeLabel: string,
+    preferredTimeAt: string,
+    risk: boolean,
+  ) => void;
 }) {
   const x = useT2();
   const lang = useLang();
@@ -66,9 +74,14 @@ export default function ProposalModal({
   // once when the modal opens; the server stores the label with
   // its weekday and date.
   const timeOptions = useMemo(() => proposalTimeOptions(new Date()), []);
+  const dateBounds = useMemo(() => preferredDateBounds(new Date()), []);
   const [timeId, setTimeId] = useState(timeOptions[0]?.id ?? "");
+  const [customActive, setCustomActive] = useState(false);
+  const [customDate, setCustomDate] = useState(dateBounds.min);
+  const [customTime, setCustomTime] = useState("16:00");
   const selectedTime =
     timeOptions.find((o) => o.id === timeId) ?? timeOptions[0];
+  const customResult = customPreferredTime(customDate, customTime);
 
   // Admin-configured meetup suggestions. The free-text input works
   // with or without them; on a load failure the seeded defaults are
@@ -103,6 +116,40 @@ export default function ProposalModal({
       );
       return;
     }
+    if (customActive) {
+      if ("error" in customResult) {
+        setLocalError(
+          customResult.error === "past_date"
+            ? x(
+                "অতীতের তারিখ বেছে নেওয়া যাবে না। আজ বা পরের তারিখ দিন।",
+                "That date is in the past. Choose today or a later date.",
+              )
+            : customResult.error === "too_far"
+              ? x(
+                  "সর্বোচ্চ এক মাস পরের তারিখ বেছে নেওয়া যাবে।",
+                  "Please choose a date within one month.",
+                )
+              : customResult.error === "past_time"
+                ? x(
+                    "এই সময়টা পেরিয়ে গেছে। পরের কোনো সময় বেছে নিন।",
+                    "That time has already passed. Choose a later time.",
+                  )
+                : x(
+                    "তারিখ ও সময় দুটোই বেছে নিন।",
+                    "Please choose both a date and a time.",
+                  ),
+        );
+        return;
+      }
+      setLocalError(null);
+      onSend(
+        place,
+        lang === "bn" ? customResult.bn : customResult.en,
+        customResult.at,
+        risk,
+      );
+      return;
+    }
     if (!selectedTime) {
       setLocalError(
         x("পছন্দের সময় বেছে নিন।", "Please choose a preferred time."),
@@ -110,7 +157,12 @@ export default function ProposalModal({
       return;
     }
     setLocalError(null);
-    onSend(place, lang === "bn" ? selectedTime.bn : selectedTime.en, risk);
+    onSend(
+      place,
+      lang === "bn" ? selectedTime.bn : selectedTime.en,
+      selectedTime.at,
+      risk,
+    );
   };
 
   return (
@@ -154,7 +206,7 @@ export default function ProposalModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-2 gap-3">
             <Field label={x("আপনার প্রস্তাব (৳)", "Your offer (৳)")}>
               <input
                 value={offer}
@@ -164,17 +216,79 @@ export default function ProposalModal({
                 className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
               />
             </Field>
-            <Field label={x("পছন্দের সময়", "Preferred time")}>
-              <NativeSelect
-                value={selectedTime?.id ?? ""}
-                onChange={setTimeId}
-                options={timeOptions.map((o) => ({
-                  value: o.id,
-                  label: lang === "bn" ? o.bn : o.en,
-                }))}
-              />
-            </Field>
           </div>
+
+          <Field label={x("পছন্দের সময়", "Preferred time")}>
+            <div className="grid gap-3">
+              <div className="flex gap-1.5 flex-wrap">
+                {timeOptions.map((o) => (
+                  <Chip
+                    key={o.id}
+                    on={!customActive && selectedTime?.id === o.id}
+                    onClick={() => {
+                      setTimeId(o.id);
+                      setCustomActive(false);
+                      setLocalError(null);
+                    }}
+                  >
+                    {lang === "bn" ? o.bn : o.en}
+                  </Chip>
+                ))}
+              </div>
+              <div
+                className={`rounded-lg border p-3 grid gap-3 ${
+                  customActive
+                    ? "border-accent bg-accent-s"
+                    : "border-line bg-surface2"
+                }`}
+              >
+                <div className="flex items-center gap-2 text-[14px] font-medium">
+                  <Icon n="CalendarClock" s={16} c="text-accent" />
+                  {x("নিজের মতো তারিখ ও সময় বেছে নিন", "Choose your own date and time")}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="grid gap-1 text-[13px] text-muted">
+                    {x("তারিখ", "Date")}
+                    <input
+                      type="date"
+                      value={customDate}
+                      min={dateBounds.min}
+                      max={dateBounds.max}
+                      onChange={(e) => {
+                        setCustomDate(e.target.value);
+                        setCustomActive(true);
+                        setLocalError(null);
+                      }}
+                      className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] text-ink focus:border-accent"
+                    />
+                  </label>
+                  <label className="grid gap-1 text-[13px] text-muted">
+                    {x("সময়", "Time")}
+                    <input
+                      type="time"
+                      value={customTime}
+                      onChange={(e) => {
+                        setCustomTime(e.target.value);
+                        setCustomActive(true);
+                        setLocalError(null);
+                      }}
+                      className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] text-ink focus:border-accent"
+                    />
+                  </label>
+                </div>
+                <p className="text-[12px] text-muted">
+                  {customActive && !("error" in customResult)
+                    ? lang === "bn"
+                      ? customResult.bn
+                      : customResult.en
+                    : x(
+                        "আজ থেকে সর্বোচ্চ এক মাস পরের তারিখ বেছে নেওয়া যাবে।",
+                        "Choose any date from today up to one month ahead.",
+                      )}
+                </p>
+              </div>
+            </div>
+          </Field>
 
           <div>
             <Field label={x("সাক্ষাতের স্থান", "Meetup place")}>

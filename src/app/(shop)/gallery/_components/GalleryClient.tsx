@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
@@ -24,6 +24,7 @@ import {
   GalleryCard,
   GalleryViewer,
 } from "./GalleryCard";
+import { trackEvent } from "@/lib/analytics";
 
 const PER_PAGE = 12;
 
@@ -58,6 +59,12 @@ export default function GalleryClient() {
       ),
   });
   const items = data?.items ?? [];
+  const galleryViewFired = useRef(false);
+  useEffect(() => {
+    if (galleryViewFired.current) return;
+    galleryViewFired.current = true;
+    trackEvent("gallery_view", { page_path: "/gallery" });
+  }, []);
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
 

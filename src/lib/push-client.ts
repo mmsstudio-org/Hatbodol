@@ -9,6 +9,7 @@ import {
   firebaseClientConfig,
   isFirebaseClientConfigured,
 } from "@/lib/push-shared";
+import { trackEvent } from "@/lib/analytics";
 
 const TOKEN_STORAGE_KEY = "hb_push_token";
 export const PUSH_DISMISSED_KEY = "hb_push_prompt_dismissed_at";
@@ -35,6 +36,8 @@ export function isPushClientConfigured(): boolean {
     NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
       process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID:
+      process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
     NEXT_PUBLIC_FIREBASE_VAPID_KEY:
       process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
   });
@@ -52,6 +55,8 @@ function clientConfig() {
     NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
       process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
     NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID:
+      process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
     NEXT_PUBLIC_FIREBASE_VAPID_KEY:
       process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
   });
@@ -114,6 +119,7 @@ async function getClientMessaging() {
             storageBucket: config.storageBucket,
             messagingSenderId: config.messagingSenderId,
             appId: config.appId,
+            measurementId: config.measurementId || undefined,
           });
         return getMessaging(app);
       } catch (e) {
@@ -149,6 +155,11 @@ export async function registerPush(
     let permission = Notification.permission;
     if (permission === "default" && requestPermission) {
       permission = await Notification.requestPermission();
+    }
+    if (requestPermission) {
+      trackEvent("push_permission_result", {
+        result: permission === "granted" ? "granted" : "denied",
+      });
     }
     if (permission !== "granted") return { ok: false, reason: "denied" };
     const messaging = await getClientMessaging();

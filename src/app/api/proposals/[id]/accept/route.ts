@@ -9,7 +9,7 @@ import { reserveListing } from "@/lib/listings";
 import { notifyUser } from "@/lib/push";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
   const session = await auth();
@@ -33,7 +33,23 @@ export async function POST(
         { status: 400 },
       );
     }
-    await acceptProposal(id, session.user.id);
+    const body = (await request.json().catch(() => ({}))) as {
+      sellerNote?: unknown;
+      sellerShareContact?: unknown;
+    };
+    if (
+      typeof body.sellerNote === "string" &&
+      body.sellerNote.trim().length > 300
+    ) {
+      return Response.json(
+        { error: "Seller note is too long" },
+        { status: 400 },
+      );
+    }
+    await acceptProposal(id, session.user.id, {
+      sellerNote: body.sellerNote,
+      sellerShareContact: body.sellerShareContact,
+    });
     await reserveListing(p.listingId, id, session.user.id);
     await notifyUser({
       userId: p.buyerId,

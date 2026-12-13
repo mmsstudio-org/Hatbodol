@@ -32,6 +32,7 @@ import MeetupPointsEditor from "./MeetupPointsEditor";
 import PushBroadcastCard from "./PushBroadcastCard";
 import CleanupCard from "./CleanupCard";
 import StorageProvidersEditor from "./StorageProvidersEditor";
+import RemoteConfigInfoCard from "./RemoteConfigInfoCard";
 
 interface SettingRow {
   key: string;
@@ -97,6 +98,8 @@ const LABELS: Record<string, [string, string]> = {
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
   two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
   two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
+  analytics_enabled: ["Firebase Analytics চালু করুন", "Enable Firebase Analytics"],
+  performance_enabled: ["Firebase Performance চালু করুন", "Enable Firebase Performance"],
   cleanup_push_token_stale_days: ["পুরনো পুশ টোকেন মোছা (দিন)", "Delete stale push tokens after (days)"],
   cleanup_sold_image_days: ["বিক্রির পর ছবি মোছা (দিন)", "Delete sold listing images after (days)"],
 };
@@ -207,6 +210,14 @@ const SECTIONS: SettingsSection[] = [
     keys: [],
   },
   {
+    id: "analytics",
+    titleBn: "অ্যানালিটিক্স",
+    titleEn: "Analytics",
+    descBn: "Firebase Analytics-এ ভিজিট, পোস্ট, প্রস্তাব ও বিক্রির হিসাব এবং Performance Monitoring",
+    descEn: "Firebase Analytics for visits, posts, proposals and sales, plus Performance Monitoring",
+    keys: ["analytics_enabled", "performance_enabled"],
+  },
+  {
     id: "cleanup",
     titleBn: "পরিষ্কার",
     titleEn: "Cleanup",
@@ -260,6 +271,14 @@ const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "donation_verify_note
 // Short help line under a field, for settings whose meaning is not
 // obvious from the label alone.
 const HELP: Record<string, [string, string]> = {
+  analytics_enabled: [
+    "চালু থাকলে পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি ও অনুদানের মতো ঘটনা Firebase Analytics-এ যাবে। নাম, ইমেইল, ফোন বা TrxID কখনো পাঠানো হয় না। Measurement ID সার্ভারের .env ফাইলে বসাতে হয়।",
+    "When on, events such as page views, posts, proposals, sales and donations go to Firebase Analytics. Name, email, phone and TrxID are never sent. The measurement ID belongs in the server .env file.",
+  ],
+  performance_enabled: [
+    "চালু থাকলে Firebase Performance Monitoring পেজ লোড, নেটওয়ার্ক এবং পোস্ট ও প্রস্তাব পাঠানোর সময় মাপবে। বন্ধ করলে কোনো Performance ডেটা যাবে না।",
+    "When on, Firebase Performance Monitoring measures page load, network requests, and post and proposal submission time. When off, no Performance data is sent.",
+  ],
   cleanup_push_token_stale_days: [
     "এত দিন কোনো ডিভাইস থেকে খবর না এলে সেই পুশ টোকেন মুছে যাবে। ব্যবহারকারী আবার এলে নতুন করে নিবন্ধন হবে।",
     "Push tokens with no activity for this many days are deleted. The device registers again on the next visit.",
@@ -1270,6 +1289,8 @@ export default function AdminSettings() {
           </div>
         ))}
       </div>
+
+      {access.technical && <RemoteConfigInfoCard />}
 
       {totpRetry && (
         <TotpConfirmModal

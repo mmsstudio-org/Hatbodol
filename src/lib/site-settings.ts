@@ -300,6 +300,12 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // Garbage cleanup retention (see src/lib/cleanup.ts). Push
   // tokens not seen for this many days are deleted; sold listing
   // images are deleted this many days after the sale.
+  // Firebase Analytics collection. Default ON; admin can switch
+  // collection off without removing the measurement ID env var.
+  analytics_enabled: true,
+  // Firebase Performance Monitoring. Default ON; automatic
+  // page-load/network traces plus post/proposal custom traces.
+  performance_enabled: true,
   cleanup_push_token_stale_days: 90,
   cleanup_sold_image_days: 30,
 };

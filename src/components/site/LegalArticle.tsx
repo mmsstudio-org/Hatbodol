@@ -48,6 +48,10 @@ const CONTENT: Record<
             "স্বয়ংক্রিয় তথ্য: নিরাপত্তা ও সমস্যা খুঁজে বের করার জন্য সার্ভার লগে আপনার ব্যবহারের সাধারণ রেকর্ড (যেমন কোন পেজ খোলা হয়েছে, কখন) থাকতে পারে। বিজ্ঞাপনের জন্য আপনার তথ্য কোনো তৃতীয় পক্ষের কাছে বিক্রি করা হয় না।",
             "Automatic data: server logs may keep basic usage records (such as which pages were opened and when) for security and troubleshooting. Your data is never sold for advertising.",
           ],
+          [
+            "অ্যানালিটিক্স ও কুকি: সাইট কতজন ব্যবহার করেন, কোন পেজ বেশি দেখা হয়, কত পোস্ট, প্রস্তাব, বিক্রি ও অনুদান হয়, তা বুঝতে আমরা Firebase Analytics (Google) ব্যবহার করতে পারি। এতে পেজ ও মডিউল দেখা, ব্লগ, গ্যালারি, সহায়তা ও নিরাপত্তা পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য, আনুমানিক এলাকা এবং _ga কুকি থাকতে পারে। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না। বিজ্ঞাপনের জন্য ব্যক্তিগতকরণ চালু করা হয় না।",
+            "Analytics and cookies: we may use Firebase Analytics (Google) to understand visits, page and module views, blog, gallery, support and safety views, posts, proposals, sales and verified donation amounts, together with general device and browser information, approximate location and _ga cookies. Your name, email, phone number, address and TrxID are never sent to Analytics. Ad personalization is not enabled.",
+          ],
         ],
       ],
       [
@@ -58,8 +62,8 @@ const CONTENT: Record<
             "Your information is used only to run HatBodol: showing listings, delivering proposals, updating you on a deal, checking reports and donations, and acting against accounts that break the rules.",
           ],
           [
-            "আপনার ফোন নম্বর শুধু তখনই অন্য ব্যবহারকারীকে দেখানো হয়, যখন আপনি কোনো প্রস্তাব গ্রহণ করেন বা সংরক্ষণ করেন। তার আগে আপনার নাম, ঠিকানা বা ফোন নম্বর কোনো সার্বজনীন বিজ্ঞাপনে দেখানো হয় না।",
-            "Your phone number is shown to another user only after you accept or reserve their proposal. Before that, your name, address and phone number never appear on any public listing.",
+            "আপনি বিক্রেতা হলে, প্রস্তাব গ্রহণের সময় ফোন নম্বর শেয়ার করার অপশন চালু রাখলে তবেই ক্রেতা আপনার নম্বর দেখতে পাবেন। আপনি ক্রেতা হলে, প্রস্তাব গৃহীত হলে আপনার দেওয়া যোগাযোগ বা অ্যাকাউন্টের ফোন নম্বর বিক্রেতা দেখতে পাবেন। তার আগে ফোন নম্বর কোনো সার্বজনীন বিজ্ঞাপনে দেখানো হয় না।",
+            "If you are the seller, the buyer sees your phone number only when you keep contact sharing on while accepting. If you are the buyer, the seller sees your proposal contact or account phone after acceptance. Before that, phone numbers never appear on public listings.",
           ],
         ],
       ],
@@ -67,8 +71,8 @@ const CONTENT: Record<
         ["তথ্য কাদের সঙ্গে শেয়ার হয়", "Who we share it with"],
         [
           [
-            "আমরা আপনার ব্যক্তিগত তথ্য বিক্রি করি না, ভাড়া দিই না, আর বিজ্ঞাপনদাতাদের সঙ্গে শেয়ার করি না। তথ্য শেয়ার হয় শুধু তিনটি ক্ষেত্রে: লেনদেনের জন্য প্রয়োজন হলে সংশ্লিষ্ট ক্রেতা বা বিক্রেতার সঙ্গে, আইনগত বাধ্যবাধকতা থাকলে সংশ্লিষ্ট কর্তৃপক্ষের সঙ্গে, আর আমাদের সার্ভার ও ডাটাবেস সেবাদাতার সঙ্গে, যারা শুধু সেবা চালানোর জন্য তথ্য প্রক্রিয়া করে।",
-            "We do not sell, rent or share your personal information with advertisers. It is shared only in three cases: with the other party of a deal when needed, with the relevant authority when the law requires it, and with our server and database providers, who process it only to run the service.",
+            "আমরা আপনার ব্যক্তিগত তথ্য বিক্রি করি না, ভাড়া দিই না, আর বিজ্ঞাপনদাতাদের সঙ্গে শেয়ার করি না। তথ্য শেয়ার হয় শুধু প্রয়োজনীয় ক্ষেত্রে: লেনদেনের জন্য সংশ্লিষ্ট ক্রেতা বা বিক্রেতার সঙ্গে, আইনগত বাধ্যবাধকতা থাকলে সংশ্লিষ্ট কর্তৃপক্ষের সঙ্গে, আর সার্ভার, ডাটাবেস ও Firebase Analytics-এর মতো সেবাদাতার সঙ্গে, যারা শুধু সেবা চালানো ও ব্যবহার বোঝার জন্য তথ্য প্রক্রিয়া করে।",
+            "We do not sell, rent or share your personal information with advertisers. It is shared only where needed: with the other party of a deal, with the relevant authority when the law requires it, and with service providers such as our server, database and Firebase Analytics, who process it only to run and understand the service.",
           ],
           [
             "ছবির ক্ষেত্রে: আপনি আপলোড করা ছবি আমাদের স্টোরেজে থাকে; গুগল ড্রাইভ লিংক দিলে ছবিটি ড্রাইভ থেকেই দেখানো হয়, আমরা তা ডাউনলোড বা সংরক্ষণ করি না।",

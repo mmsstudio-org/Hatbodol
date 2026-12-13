@@ -19,13 +19,14 @@
 
 import { toast } from "react-toastify";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import { isValidTiptapDoc } from "@/lib/blog";
 import { BlogContent } from "@/components/blog/BlogContent";
+import { trackEvent } from "@/lib/analytics";
 import {
   Btn,
   Icon,
@@ -126,6 +127,12 @@ export default function SupportClient() {
   const [shareName, setShareName] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const supportViewFired = useRef(false);
+  useEffect(() => {
+    if (supportViewFired.current) return;
+    supportViewFired.current = true;
+    trackEvent("support_view", { page_path: "/support" });
+  }, []);
 
   const copyNumber = (label: string, value: string) => {
     const done = () => {
@@ -156,7 +163,12 @@ export default function SupportClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      trackEvent("donation_verified", {
+        value: variables.amount,
+        currency: "BDT",
+        share_name: variables.shareName,
+      });
       setTrxId("");
       setAmount("");
       setShareName(true);
@@ -438,8 +450,8 @@ export default function SupportClient() {
                 </div>
                 <p className="text-[12.5px] text-muted leading-relaxed">
                   {x(
-                    "যত টাকা পাঠিয়েছেন, ঠিক তত টাকাই লিখুন। পরিমাণটি শুধু admin দেখতে পাবেন, তালিকায় দেখানো হয় না।",
-                    "Enter the exact amount you sent. Only admins can see it; it never appears on the public list.",
+                    "যত টাকা পাঠিয়েছেন, ঠিক তত টাকাই লিখুন। পরিমাণটি তালিকায় দেখানো হয় না। নাম বা পরিচয় ছাড়া মোট অনুদানের হিসাবের জন্য Analytics-এ যেতে পারে।",
+                    "Enter the exact amount you sent. It never appears on the public list. The amount may go to Analytics for anonymous donation totals, without your name or identity.",
                   )}
                 </p>
               </div>

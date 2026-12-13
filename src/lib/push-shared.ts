@@ -21,6 +21,7 @@ export function firebaseClientConfig(env: EnvLike) {
     storageBucket: env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "",
     messagingSenderId: env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "",
     appId: env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
+    measurementId: env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID ?? "",
     vapidKey: env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? "",
   };
 }

@@ -20,6 +20,7 @@ import {
 import { hoursLeftUntil, relativeTime, type ApiProposal } from "@/lib/shop";
 import StatusBadge from "./StatusBadge";
 import OptimizedImage from "@/components/OptimizedImage";
+import ContactCard from "@/components/proposals/ContactCard";
 
 export default function ProposalRow({
   p,
@@ -49,6 +50,7 @@ export default function ProposalRow({
   const otherName =
     box === "sent" ? (p.sellerName ?? x("বিক্রেতা", "Seller")) : (p.buyerName ?? x("ক্রেতা", "Buyer"));
   const otherImage = box === "sent" ? p.sellerImage : p.buyerImage;
+  const otherId = box === "sent" ? p.sellerId : p.buyerId;
 
   return (
     <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
@@ -68,7 +70,10 @@ export default function ProposalRow({
             {p.listingTitle}
           </Link>
           <div className="text-[13px] text-muted">
-            {otherName} · ৳{lang === "bn" ? num(p.offerPrice, "bn") : p.offerPrice}
+            <Link href={`/user/${otherId}`} className="hover:text-accent font-medium">
+              {otherName}
+            </Link>{" "}
+            · ৳{lang === "bn" ? num(p.offerPrice, "bn") : p.offerPrice}
             {" · "}
             {relativeTime(p.createdAt, lang)}
           </div>
@@ -123,19 +128,27 @@ export default function ProposalRow({
           {p.status === "RESERVED" && p.reservedUntil && (
             <Countdown h={left.h} m={left.m} warn />
           )}
-          {box === "sent" && p.sellerPhone && (
-            <Banner t="ok" icon="Phone" title={x("বিক্রেতার যোগাযোগ", "Seller contact")}>
-              {p.sellerPhone}
-            </Banner>
-          )}
-          {box === "sent" && !p.sellerPhone && (
-            <Banner t="ok" icon="Phone" title={x("বিক্রেতার যোগাযোগ", "Seller contact")}>
-              {x(
-                "বিক্রেতা গ্রহণ করার পর এখানে যোগাযোগ দেখা যাবে।",
-                "Seller contact appears here after acceptance.",
-              )}
-            </Banner>
-          )}
+          <ContactCard
+            userId={otherId}
+            name={otherName}
+            image={otherImage}
+            phone={
+              box === "sent" ? p.sellerPhone : (p.contact ?? p.buyerPhone)
+            }
+            note={box === "sent" ? p.sellerNote : p.note}
+            meetupPoint={p.meetupPoint}
+            preferredTime={p.preferredTime}
+            roleLabel={
+              box === "sent"
+                ? x("বিক্রেতার যোগাযোগ", "Seller contact")
+                : x("ক্রেতার যোগাযোগ", "Buyer contact")
+            }
+            phoneHiddenReason={
+              box === "sent" && !p.sellerShareContact
+                ? "not_shared"
+                : "no_phone"
+            }
+          />
           {p.status === "RESERVED" && (
             <div className="flex gap-2">
               <Btn

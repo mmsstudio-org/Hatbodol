@@ -20,7 +20,7 @@ Settings in the database — never add them as env vars.
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
 | `CRON_SECRET` | Shared secret for `/api/cron/*` (Bearer token) |
 | `ENCRYPTION_KEY` | 64 hex chars (32 bytes) for secrets stored in Site Settings |
-| `NEXT_PUBLIC_FIREBASE_*` | Public Firebase web config + VAPID key (optional, see `docs/firebase-push.md`) |
+| `NEXT_PUBLIC_FIREBASE_*` | Public Firebase web config, VAPID key and Analytics measurement ID (optional, see `docs/firebase-push.md` and `docs/firebase-analytics.md`; Remote Config and Performance reuse the web config) |
 | `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Firebase service account (server secret, optional) |
 
 Generate `NEXTAUTH_SECRET` and `CRON_SECRET` with

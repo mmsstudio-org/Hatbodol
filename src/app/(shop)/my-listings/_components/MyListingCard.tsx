@@ -19,6 +19,7 @@ import {
   type ApiProposalMini,
 } from "@/lib/shop";
 import OptimizedImage from "@/components/OptimizedImage";
+import ContactCard from "@/components/proposals/ContactCard";
 
 export type MyListingItem = ApiListingCard & {
   reservedUntil: string | null;
@@ -171,6 +172,26 @@ export default function MyListingCard({
               ""}
           </div>
           <Countdown h={left.h} m={left.m} warn />
+          {item.reservedProposal && (
+            <ContactCard
+              userId={item.reservedProposal.buyerId}
+              name={
+                item.reservedProposal.buyerFirstName ??
+                item.reservedProposal.buyerName ??
+                x("ক্রেতা", "Buyer")
+              }
+              image={item.reservedProposal.buyerImage}
+              phone={
+                item.reservedProposal.contact ??
+                item.reservedProposal.buyerPhone
+              }
+              note={item.reservedProposal.note}
+              meetupPoint={item.reservedProposal.meetupPoint}
+              preferredTime={item.reservedProposal.preferredTime}
+              roleLabel={x("ক্রেতার যোগাযোগ", "Buyer contact")}
+              phoneHiddenReason="no_phone"
+            />
+          )}
           <div className="flex gap-2">
             <Btn
               size="sm"

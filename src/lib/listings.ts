@@ -35,6 +35,11 @@ const sellerSelect = {
   confirmedDeals: true,
 };
 
+// Buyer phone is selected only so the proposal mapper can reveal
+// it to the seller after accept/reserve. It is never serialized
+// for pending proposals or public views.
+const buyerSelect = { ...sellerSelect, phone: true };
+
 export async function getPublicListings(
   filters: ListingFilters,
   page = 1,
@@ -96,7 +101,7 @@ export async function getListingBySlug(slug: string) {
       seller: { select: sellerSelect },
       images: { orderBy: { sortOrder: "asc" } },
       proposals: {
-        include: { buyer: { select: sellerSelect } },
+        include: { buyer: { select: buyerSelect } },
         orderBy: { createdAt: "desc" },
       },
     },
@@ -110,7 +115,7 @@ export async function getMyListings(sellerId: string, status?: string) {
       category: true,
       area: true,
       images: { orderBy: { sortOrder: "asc" }, take: 1 },
-      proposals: { include: { buyer: { select: sellerSelect } } },
+      proposals: { include: { buyer: { select: buyerSelect } } },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -329,6 +334,7 @@ export async function getListingById(id: string) {
           id: true,
           name: true,
           firstName: true,
+          image: true,
           phone: true,
           phoneVerifiedAt: true,
           confirmedDeals: true,
@@ -343,6 +349,7 @@ export async function getListingById(id: string) {
               name: true,
               firstName: true,
               image: true,
+              phone: true,
               phoneVerifiedAt: true,
               confirmedDeals: true,
             },
@@ -480,7 +487,7 @@ export async function getMyListingsPaged(
         seller: { select: sellerSelect },
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
         proposals: {
-          include: { buyer: { select: sellerSelect } },
+          include: { buyer: { select: buyerSelect } },
           orderBy: { createdAt: "desc" },
         },
         listingBlocks: { select: { buyerId: true } },
@@ -506,13 +513,18 @@ export async function getMyListingsPaged(
   return { items, total, page, perPage, totalPages: Math.ceil(total / perPage), counts };
 }
 
-/** Public profile feed: only ACTIVE listings, newest first. */
+/** Public profile history: active, reserved and sold listings,
+ *  newest first. Review, rejected, hidden and expired listings
+ *  stay private. */
 export async function getUserActiveListings(
   sellerId: string,
   page = 1,
   perPage = 8,
 ) {
-  const where = { sellerId, status: "ACTIVE" as never };
+  const where = {
+    sellerId,
+    status: { in: ["ACTIVE", "RESERVED", "SOLD", "ASSUMED_SOLD"] as never },
+  };
   const [items, total] = await Promise.all([
     db.listing.findMany({
       where,

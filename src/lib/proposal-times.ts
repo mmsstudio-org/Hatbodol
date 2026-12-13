@@ -18,6 +18,8 @@ export interface ProposalTimeOption {
   id: string;
   bn: string;
   en: string;
+  /** The actual moment as an ISO string, stored as preferredTimeAt. */
+  at: string;
 }
 
 const WEEKDAY_BN = [
@@ -152,6 +154,7 @@ function toOption(today: DhakaNow, slot: Slot): ProposalTimeOption {
   const pad = (n: number) => String(n).padStart(2, "0");
   return {
     id: `${date.year}-${pad(date.month)}-${pad(date.day)}T${pad(slot.hour)}:00`,
+    at: dhakaWallToIso(date.year, date.month, date.day, slot.hour, 0),
     bn: `${prefixBn}${WEEKDAY_BN[date.weekday]} ${bnNum(date.day)} ${MONTH_BN[date.month - 1]}, ${hourLabelBn(slot.hour)}`,
     en: `${prefixEn}${WEEKDAY_EN[date.weekday]} ${date.day} ${MONTH_EN[date.month - 1]}, ${hourLabelEn(slot.hour)}`,
   };
@@ -215,4 +218,135 @@ export function proposalTimeOptions(now: Date = new Date()): ProposalTimeOption[
     .slice(0, 4)
     .sort((a, b) => a.offset - b.offset || a.hour - b.hour)
     .map((s) => toOption(today, s));
+}
+
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Asia/Dhaka is UTC+6 year round, so a Dhaka wall time converts
+ *  to UTC by subtracting six hours. */
+export function dhakaWallToIso(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): string {
+  return new Date(
+    Date.UTC(year, month - 1, day, hour - 6, minute),
+  ).toISOString();
+}
+
+function dateInputValue(year: number, month: number, day: number): string {
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+/** Native date input bounds: Dhaka today through today + 30 days. */
+export function preferredDateBounds(now: Date = new Date()): {
+  min: string;
+  max: string;
+} {
+  const today = dhakaParts(now);
+  const max = slotDate(today, 30);
+  return {
+    min: dateInputValue(today.year, today.month, today.day),
+    max: dateInputValue(max.year, max.month, max.day),
+  };
+}
+
+function timeLabelBn(hour: number, minute: number): string {
+  const period =
+    hour < 5
+      ? "রাত"
+      : hour < 12
+        ? "সকাল"
+        : hour < 16
+          ? "দুপুর"
+          : hour < 18
+            ? "বিকাল"
+            : hour < 20
+              ? "সন্ধ্যা"
+              : "রাত";
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return minute === 0
+    ? `${period} ${bnNum(h12)}টা`
+    : `${period} ${bnNum(h12)}:${bnNum(minute).padStart(2, "০")}`;
+}
+
+function timeLabelEn(hour: number, minute: number): string {
+  const suffix = hour < 12 ? "am" : "pm";
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return minute === 0
+    ? `${h12}${suffix}`
+    : `${h12}:${pad2(minute)}${suffix}`;
+}
+
+/** Stored preferred-time label for an actual moment, formatted
+ *  like the suggestion chips: weekday, date and time in Dhaka. */
+export function formatPreferredTimeLabel(
+  at: Date,
+  lang: "bn" | "en",
+  now: Date = new Date(),
+): string {
+  const parts = dhakaParts(at);
+  const today = dhakaParts(now);
+  const atDay = Date.UTC(parts.year, parts.month - 1, parts.day);
+  const todayDay = Date.UTC(today.year, today.month - 1, today.day);
+  const offset = Math.round((atDay - todayDay) / 86_400_000);
+  const hour = Math.floor(parts.minutes / 60);
+  const minute = parts.minutes % 60;
+  if (lang === "bn") {
+    const prefix = offset === 0 ? "আজ, " : offset === 1 ? "কাল, " : "";
+    return `${prefix}${WEEKDAY_BN[parts.weekday]} ${bnNum(parts.day)} ${MONTH_BN[parts.month - 1]}, ${timeLabelBn(hour, minute)}`;
+  }
+  const prefix = offset === 0 ? "Today, " : offset === 1 ? "Tomorrow, " : "";
+  return `${prefix}${WEEKDAY_EN[parts.weekday]} ${parts.day} ${MONTH_EN[parts.month - 1]}, ${timeLabelEn(hour, minute)}`;
+}
+
+export type CustomPreferredTimeResult =
+  | { at: string; bn: string; en: string }
+  | { error: "missing" | "past_date" | "too_far" | "past_time" };
+
+/** Validate a buyer-chosen Dhaka date + time. Date must be today
+ *  through today + 30 days, and the moment must not be past. */
+export function customPreferredTime(
+  dateValue: string,
+  timeValue: string,
+  now: Date = new Date(),
+): CustomPreferredTimeResult {
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeValue);
+  if (!dateMatch || !timeMatch) return { error: "missing" };
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) {
+    return { error: "missing" };
+  }
+  const bounds = preferredDateBounds(now);
+  if (dateValue < bounds.min) return { error: "past_date" };
+  if (dateValue > bounds.max) return { error: "too_far" };
+  const at = dhakaWallToIso(year, month, day, hour, minute);
+  if (new Date(at).getTime() <= now.getTime()) return { error: "past_time" };
+  const atDate = new Date(at);
+  return {
+    at,
+    bn: formatPreferredTimeLabel(atDate, "bn", now),
+    en: formatPreferredTimeLabel(atDate, "en", now),
+  };
+}
+
+/** Server-side range check for a submitted preferredTimeAt.
+ *  A small grace covers clock skew and slow submits. */
+export function validatePreferredTimeAt(
+  at: Date,
+  now: Date = new Date(),
+): "past" | "too_far" | null {
+  const ms = at.getTime();
+  if (!Number.isFinite(ms)) return "past";
+  if (ms < now.getTime() - 5 * 60 * 1000) return "past";
+  if (ms > now.getTime() + 31 * 24 * 60 * 60 * 1000) return "too_far";
+  return null;
 }

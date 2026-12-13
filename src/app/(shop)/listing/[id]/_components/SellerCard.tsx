@@ -11,12 +11,14 @@ export default function SellerCard({
   sellerId,
   name,
   firstName,
+  image,
   deals,
   phoneVerified,
 }: {
   sellerId: string;
   name: string | null;
   firstName: string | null;
+  image?: string | null;
   deals: number;
   phoneVerified: boolean;
 }) {
@@ -29,12 +31,12 @@ export default function SellerCard({
       href={`/user/${sellerId}`}
       className="bg-surface border border-line rounded-lg p-4 flex items-center gap-3 hover:border-accent"
     >
-      <Avatar n={display} s={48} />
+      <Avatar n={display} s={48} img={image ?? null} />
       <div className="flex-1">
         <b>{display}</b>
         <div className="text-[13px] text-muted">
           {lang === "bn"
-            ? `${deals}টি নিশ্চিত লেনদেন`
+            ? `${String(deals).replace(/\d/g, (c) => "০১২৩৪৫৬৭৮৯"[+c])}টি নিশ্চিত লেনদেন`
             : `${deals} confirmed deals`}
         </div>
       </div>

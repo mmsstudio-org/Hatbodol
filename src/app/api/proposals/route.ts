@@ -13,6 +13,10 @@ import {
 import { getUserLimit, getActiveProposalsCount } from "@/lib/limits";
 import { statusLower, type ApiProposal } from "@/lib/shop";
 import {
+  formatPreferredTimeLabel,
+  validatePreferredTimeAt,
+} from "@/lib/proposal-times";
+import {
   MAX_MEETUP_POINT_LENGTH,
   MAX_PREFERRED_TIME_LENGTH,
 } from "@/lib/proposal-rules";
@@ -32,9 +36,10 @@ function toApiProposal(
   const buyer = row.buyer as Record<string, unknown>;
   const images = listing.images as { url: string }[];
   const status = String(row.status);
-  const revealed =
-    viewerId === String(row.buyerId) &&
-    (status === "ACCEPTED" || status === "RESERVED");
+  const accepted = status === "ACCEPTED" || status === "RESERVED";
+  const viewerIsBuyer = viewerId === String(row.buyerId);
+  const sellerShareContact = row.sellerShareContact !== false;
+  const revealed = viewerIsBuyer && accepted && sellerShareContact;
   return {
     id: String(row.id),
     listingId: String(row.listingId),
@@ -43,6 +48,13 @@ function toApiProposal(
     listingCoverUrl: images[0]?.url ?? null,
     listingStatus: statusLower(String(listing.status)),
     listingSlug: String(listing.slug),
+    listingModule: String(listing.module ?? "BOOKS").toLowerCase(),
+    listingCategoryKey: String(
+      (listing.category as Record<string, unknown> | undefined)?.key ?? "unknown",
+    ),
+    listingAreaSlug: String(
+      (listing.area as Record<string, unknown> | undefined)?.slug ?? "unknown",
+    ),
     buyerId: String(row.buyerId),
     buyerName: (buyer.name as string | null) ?? null,
     buyerImage: (buyer.image as string | null) ?? null,
@@ -61,8 +73,26 @@ function toApiProposal(
     offerPrice: Number(row.offerPrice),
     meetupPoint: String(row.meetupPoint),
     preferredTime: String(row.preferredTime),
+    preferredTimeAt:
+      row.preferredTimeAt instanceof Date
+        ? row.preferredTimeAt.toISOString()
+        : typeof row.preferredTimeAt === "string"
+          ? row.preferredTimeAt
+          : null,
     note: String(row.note),
-    contact: (row.contact as string | null) ?? null,
+    contact:
+      viewerIsBuyer || (viewerIsSeller && accepted)
+        ? ((row.contact as string | null) ?? null)
+        : null,
+    buyerPhone:
+      viewerIsSeller && accepted
+        ? ((buyer.phone as string | null) ?? null)
+        : null,
+    sellerNote:
+      viewerIsSeller || (viewerIsBuyer && accepted)
+        ? ((row.sellerNote as string | null) ?? null)
+        : null,
+    sellerShareContact,
     status,
     createdAt: (row.createdAt as Date).toISOString(),
     reservedUntil:
@@ -117,6 +147,11 @@ export async function POST(request: Request) {
     typeof body.meetupPoint === "string" ? body.meetupPoint.trim() : "";
   const preferredTime =
     typeof body.preferredTime === "string" ? body.preferredTime.trim() : "";
+  const preferredTimeAtRaw =
+    typeof body.preferredTimeAt === "string" && body.preferredTimeAt.trim()
+      ? body.preferredTimeAt.trim()
+      : null;
+  const preferredTimeLang = body.preferredTimeLang === "bn" ? "bn" : "en";
   const note = typeof body.note === "string" ? body.note.trim() : "";
   const contact =
     typeof body.contact === "string" && body.contact.trim()
@@ -147,8 +182,30 @@ export async function POST(request: Request) {
       400,
     );
   }
-  if (!preferredTime) return err("Preferred time is required", 400);
-  if (preferredTime.length > MAX_PREFERRED_TIME_LENGTH) {
+  let preferredTimeAt: Date | null = null;
+  let storedPreferredTime = preferredTime;
+  if (preferredTimeAtRaw) {
+    const parsed = new Date(preferredTimeAtRaw);
+    if (Number.isNaN(parsed.getTime())) {
+      return err("Preferred time is invalid", 400);
+    }
+    const rangeError = validatePreferredTimeAt(parsed);
+    if (rangeError === "past") {
+      return err("Preferred time cannot be in the past", 400);
+    }
+    if (rangeError === "too_far") {
+      return err("Preferred time must be within one month", 400);
+    }
+    preferredTimeAt = parsed;
+    // The label is derived server-side from the actual moment, so
+    // a tampered label can never disagree with preferredTimeAt.
+    storedPreferredTime = formatPreferredTimeLabel(
+      parsed,
+      preferredTimeLang,
+    );
+  }
+  if (!storedPreferredTime) return err("Preferred time is required", 400);
+  if (storedPreferredTime.length > MAX_PREFERRED_TIME_LENGTH) {
     return err(
       `Preferred time is too long (max ${MAX_PREFERRED_TIME_LENGTH} characters)`,
       400,
@@ -177,7 +234,8 @@ export async function POST(request: Request) {
       buyerId: userId,
       offerPrice,
       meetupPoint,
-      preferredTime,
+      preferredTime: storedPreferredTime,
+      preferredTimeAt,
       note,
       contact,
       riskUnderstood,

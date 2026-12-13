@@ -8,7 +8,7 @@ before. This guide sets it up end to end.
 
 1. Open the [Firebase Console](https://console.firebase.google.com).
 2. **Add project**, name it (for example `hatbodol`), and finish
-   the wizard. Google Analytics is not needed for push.
+   the wizard. Google Analytics is not needed for push. Analytics, Remote Config maintenance and Performance Monitoring are covered in `docs/firebase-analytics.md`.
 
 ## 2. Add a Web app and copy the web config
 
@@ -26,6 +26,8 @@ NEXT_PUBLIC_FIREBASE_PROJECT_ID="your-project"
 NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="your-project.firebasestorage.app"
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="1234567890"
 NEXT_PUBLIC_FIREBASE_APP_ID="1:1234567890:web:abcdef"
+# Optional, Analytics only. See docs/firebase-analytics.md.
+NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID="G-XXXXXXXXXX"
 ```
 
 These are public values. They are safe in the browser.

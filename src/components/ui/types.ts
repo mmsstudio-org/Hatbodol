@@ -17,6 +17,10 @@ export interface L {
   coverUrl?: string | null;
   /** URL slug, for pretty detail links. Falls back to id. */
   slug?: string;
+  /** Analytics-safe taxonomy fields. */
+  categoryKey?: string;
+  areaSlug?: string;
+  module?: string;
   status: "active" | "reserved" | "sold" | "expired" | "review";
 }
 

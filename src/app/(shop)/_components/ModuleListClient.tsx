@@ -10,7 +10,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
@@ -26,6 +26,7 @@ import {
 import { cardToL, type ApiListingCard } from "@/lib/shop";
 import ListingsResults from "@/app/(shop)/listings/_components/ListingsResults";
 import { numBn, type Sort, type View } from "@/app/(shop)/listings/_components/shared";
+import { safeSearchParams, trackEvent } from "@/lib/analytics";
 
 interface AreaOpt {
   id: string;
@@ -100,6 +101,41 @@ export default function ModuleListClient({
   const visible = items
     .filter((c) => gender === "all" || c.gender === gender)
     .map(cardToL);
+  const moduleViewKeyRef = useRef("");
+  const listKeyRef = useRef("");
+  const searchKeyRef = useRef("");
+  useEffect(() => {
+    if (moduleViewKeyRef.current === moduleKey) return;
+    moduleViewKeyRef.current = moduleKey;
+    trackEvent("module_view", { module_key: moduleKey, page_path: route });
+  }, [moduleKey, route]);
+  useEffect(() => {
+    if (!feed) return;
+    const key = [moduleKey, page, sort, debouncedQ, area, gender, feed.total].join("|");
+    if (listKeyRef.current === key) return;
+    listKeyRef.current = key;
+    trackEvent("view_item_list", {
+      item_list_id: moduleKey,
+      module: moduleKey,
+      area_slug: area,
+      sort,
+      page,
+      item_count: visible.length,
+      total_count: feed.total,
+      has_search: Boolean(debouncedQ),
+    });
+  }, [feed, moduleKey, page, sort, debouncedQ, area, gender, visible.length]);
+  useEffect(() => {
+    if (!debouncedQ) return;
+    const key = [moduleKey, debouncedQ, area].join("|");
+    if (searchKeyRef.current === key) return;
+    searchKeyRef.current = key;
+    trackEvent("search", {
+      ...safeSearchParams(debouncedQ),
+      module: moduleKey,
+      area_slug: area,
+    });
+  }, [moduleKey, debouncedQ, area]);
 
   const clearFilters = () => {
     setPage(1);

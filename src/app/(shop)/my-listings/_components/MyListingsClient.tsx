@@ -19,8 +19,10 @@ import {
 } from "@/components/ui";
 import MyListingCard, { type MyListingItem } from "./MyListingCard";
 import DeclineProposalModal from "@/components/proposals/DeclineProposalModal";
+import AcceptProposalModal from "@/components/proposals/AcceptProposalModal";
 import type { ApiProposalMini } from "@/lib/shop";
 import MyListingsTabs from "./MyListingsTabs";
+import { trackEvent } from "@/lib/analytics";
 
 type TabKey = "active" | "reserved" | "sold" | "review" | "assumed";
 const TABS: TabKey[] = ["active", "reserved", "sold", "review", "assumed"];
@@ -30,7 +32,12 @@ type Action =
   | { kind: "sold"; listingId: string }
   | { kind: "release"; listingId: string }
   | { kind: "reactivate"; listingId: string }
-  | { kind: "accept"; proposalId: string }
+  | {
+      kind: "accept";
+      proposalId: string;
+      sellerNote?: string;
+      sellerShareContact?: boolean;
+    }
   | { kind: "reject"; proposalId: string; reason: string; block: boolean }
   | { kind: "unblock"; listingId: string; buyerId: string };
 
@@ -47,6 +54,8 @@ export default function MyListingsClient() {
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
   const [declineTarget, setDeclineTarget] =
+    useState<ApiProposalMini | null>(null);
+  const [acceptTarget, setAcceptTarget] =
     useState<ApiProposalMini | null>(null);
 
   const {
@@ -92,11 +101,51 @@ export default function MyListingsClient() {
         body: JSON.stringify(
           action.kind === "reject"
             ? { reason: action.reason, block: action.block }
-            : {},
+            : action.kind === "accept"
+              ? {
+                  sellerNote: action.sellerNote ?? "",
+                  sellerShareContact: action.sellerShareContact !== false,
+                }
+              : {},
         ),
       });
     },
     onSuccess: (_d, action) => {
+      const item =
+        action.kind === "accept" || action.kind === "reject"
+          ? items.find((listing) =>
+              listing.proposals.some((p) => p.id === action.proposalId),
+            )
+          : items.find((listing) => listing.id === action.listingId);
+      if (item) {
+        const proposal =
+          action.kind === "accept" || action.kind === "reject"
+            ? item.proposals.find((p) => p.id === action.proposalId)
+            : item.reservedProposal;
+        const params = {
+          item_id: item.id,
+          module: item.module?.toLowerCase() ?? "books",
+          category: item.categoryKey,
+          area_slug: item.areaSlug,
+          offer_price: proposal?.offerPrice ?? item.price,
+          asking_price: item.price,
+          value: proposal?.offerPrice ?? item.price,
+          currency: "BDT",
+        };
+        if (action.kind === "accept") {
+          trackEvent("proposal_accepted", params);
+          trackEvent("proposal_reserved", params);
+        } else if (action.kind === "reject") {
+          trackEvent("proposal_declined", {
+            ...params,
+            blocked_buyer: action.block,
+          });
+        } else if (action.kind === "sold") {
+          trackEvent("sale_completed", { ...params, actor_role: "seller" });
+        } else if (action.kind === "release") {
+          trackEvent("proposal_released", params);
+        }
+      }
       toast.success(
         action.kind === "accept"
           ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
@@ -111,6 +160,7 @@ export default function MyListingsClient() {
                 : x("আবার সক্রিয় করা হয়েছে", "Reactivated"),
       );
       setDeclineTarget(null);
+      setAcceptTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["my-listings"] });
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
     },
@@ -121,6 +171,15 @@ export default function MyListingsClient() {
   const acting = actionMutation.isPending;
 
   const onAction = (action: Action) => {
+    if (action.kind === "accept" && action.sellerShareContact === undefined) {
+      const target = items
+        .flatMap((item) => item.proposals)
+        .find((p) => p.id === action.proposalId);
+      if (target) {
+        setAcceptTarget(target);
+        return;
+      }
+    }
     actionMutation.mutate(action);
   };
 
@@ -190,6 +249,27 @@ export default function MyListingsClient() {
             ))
           )}
         </div>
+
+        {acceptTarget && (
+          <AcceptProposalModal
+            buyerName={
+              acceptTarget.buyerFirstName ??
+              acceptTarget.buyerName ??
+              x("ক্রেতা", "Buyer")
+            }
+            buyerImage={acceptTarget.buyerImage}
+            acting={acting}
+            onClose={() => setAcceptTarget(null)}
+            onConfirm={(sellerNote, sellerShareContact) =>
+              actionMutation.mutate({
+                kind: "accept",
+                proposalId: acceptTarget.id,
+                sellerNote,
+                sellerShareContact,
+              })
+            }
+          />
+        )}
 
         {declineTarget && (
           <DeclineProposalModal

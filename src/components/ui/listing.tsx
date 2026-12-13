@@ -10,6 +10,7 @@ import { BookCover } from "./BookCover";
 import { Chip } from "./choice";
 import type { L } from "./types";
 import OptimizedImage from "@/components/OptimizedImage";
+import { trackEvent } from "@/lib/analytics";
 
 export const Price = ({
   p,
@@ -65,6 +66,17 @@ export function ListingCard({
   const x = useT2();
   const bi = useBi();
   const [fav, setFav] = useState(!!initialFav);
+  const selectItem = () => {
+    if (!href) return;
+    trackEvent("select_item", {
+      item_id: d.id,
+      module: d.module ?? "books",
+      category: d.categoryKey ?? "unknown",
+      area_slug: d.areaSlug ?? "unknown",
+      price: d.p,
+      currency: "BDT",
+    });
+  };
   const title = (
     <h3 className="text-[15px] font-semibold leading-snug line-clamp-2">
       {d.t}
@@ -84,7 +96,7 @@ export function ListingCard({
         )}
       >
         {href ? (
-          <Link href={href} className="block w-full h-full">
+          <Link href={href} onClick={selectItem} className="block w-full h-full">
             {d.coverUrl ? (
               <OptimizedImage
                 src={d.coverUrl}
@@ -109,7 +121,16 @@ export function ListingCard({
         <button
           type="button"
           aria-label={x("পছন্দ", "Favourite")}
-          onClick={() => setFav((v) => !v)}
+          onClick={() => {
+            trackEvent(fav ? "remove_from_favorite" : "add_to_favorite", {
+              item_id: d.id,
+              module: d.module ?? "books",
+              category: d.categoryKey ?? "unknown",
+              price: d.p,
+              currency: "BDT",
+            });
+            setFav((v) => !v);
+          }}
           className="absolute top-2 right-2 w-8 h-8 rounded-full bg-surface/90 border border-line grid place-items-center text-ink cursor-pointer"
         >
           <Icon n="Heart" s={16} c={fav ? "fill-bad text-bad" : ""} />
@@ -122,7 +143,7 @@ export function ListingCard({
       </div>
       <div className="p-3 flex flex-col gap-1.5 min-w-0 flex-1">
         {href ? (
-          <Link href={href} className="hover:text-accent transition-colors">
+          <Link href={href} onClick={selectItem} className="hover:text-accent transition-colors">
             {title}
           </Link>
         ) : (

@@ -10,7 +10,7 @@
 import { toast } from "react-toastify";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,6 +39,8 @@ import ListingSpecs from "./ListingSpecs";
 import SellerCard from "./SellerCard";
 import ProposalModal from "./ProposalModal";
 import DeclineProposalModal from "@/components/proposals/DeclineProposalModal";
+import AcceptProposalModal from "@/components/proposals/AcceptProposalModal";
+import ContactCard from "@/components/proposals/ContactCard";
 import {
   MAX_PROPOSALS_PER_LISTING,
   PROPOSAL_SEND_MESSAGES,
@@ -46,6 +48,8 @@ import {
 import ReportModal, { REPORT_REASONS } from "./ReportModal";
 import SimilarListings from "./SimilarListings";
 import AdminReviewBar from "./AdminReviewBar";
+import { trackEvent } from "@/lib/analytics";
+import { withPerformanceTrace } from "@/lib/performance";
 
 export default function ListingDetail({ id }: { id: string }) {
   const x = useT2();
@@ -61,6 +65,11 @@ export default function ListingDetail({ id }: { id: string }) {
   const [note, setNote] = useState("");
   const [contact, setContact] = useState("");
   const [proposalError, setProposalError] = useState<string | null>(null);
+  const [acceptTarget, setAcceptTarget] = useState<{
+    proposalId: string;
+    buyerName: string;
+    buyerImage: string | null;
+  } | null>(null);
   const [declineTarget, setDeclineTarget] = useState<{
     proposalId: string;
     buyerName: string;
@@ -84,6 +93,24 @@ export default function ListingDetail({ id }: { id: string }) {
   });
   // Any load failure shows the same "not found" page as before.
   const notFound = isError || detail === null;
+  const viewedItemRef = useRef("");
+  useEffect(() => {
+    if (!detail || viewedItemRef.current === detail.id) return;
+    viewedItemRef.current = detail.id;
+    trackEvent("view_item", {
+      item_id: detail.id,
+      module: detail.module?.toLowerCase() ?? "books",
+      category: detail.categoryKey,
+      area_slug: detail.areaSlug,
+      price: detail.price,
+      value: detail.price,
+      currency: "BDT",
+      status: detail.status,
+      proposal_count: detail.proposalCount,
+      has_photo: detail.images.length > 0,
+      has_video: Boolean(detail.youtubeVideoId),
+    });
+  }, [detail]);
 
   const invalidateDetail = () => {
     void queryClient.invalidateQueries({ queryKey: ["listings"] });
@@ -95,16 +122,32 @@ export default function ListingDetail({ id }: { id: string }) {
       offerPrice: number;
       meetupPoint: string;
       preferredTime: string;
+      preferredTimeAt: string;
+      preferredTimeLang: string;
       note: string;
       contact?: string;
       riskUnderstood: boolean;
     }) =>
-      apiSend("/api/proposals", {
+      withPerformanceTrace("proposal_submit", () =>
+        apiSend("/api/proposals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }),
-    onSuccess: () => {
+          body: JSON.stringify(body),
+        }),
+      ),
+    onSuccess: (_data, variables) => {
+      if (detail) {
+        trackEvent("proposal_sent", {
+          item_id: detail.id,
+          module: detail.module?.toLowerCase() ?? "books",
+          category: detail.categoryKey,
+          area_slug: detail.areaSlug,
+          offer_price: variables.offerPrice,
+          asking_price: detail.price,
+          value: variables.offerPrice,
+          currency: "BDT",
+        });
+      }
       setModal(null);
       toast.success(x("প্রস্তাব পাঠানো হয়েছে", "Proposal sent"));
       invalidateDetail();
@@ -123,7 +166,12 @@ export default function ListingDetail({ id }: { id: string }) {
   });
   const sending = sendProposalMutation.isPending;
 
-  const sendProposal = (meetupLabel: string, timeLabel: string, risk: boolean) => {
+  const sendProposal = (
+    meetupLabel: string,
+    timeLabel: string,
+    preferredTimeAt: string,
+    risk: boolean,
+  ) => {
     if (!detail) return;
     setProposalError(null);
     sendProposalMutation.mutate({
@@ -131,6 +179,8 @@ export default function ListingDetail({ id }: { id: string }) {
       offerPrice: Number(offer) || 0,
       meetupPoint: meetupLabel,
       preferredTime: timeLabel,
+      preferredTimeAt,
+      preferredTimeLang: lang,
       note,
       contact: contact.trim() || undefined,
       riskUnderstood: risk,
@@ -169,6 +219,31 @@ export default function ListingDetail({ id }: { id: string }) {
     mutationFn: (action: "sold" | "release" | "reactivate") =>
       apiSend(`/api/listings/${detail?.id}/${action}`, { method: "POST" }),
     onSuccess: (_d, action) => {
+      if (detail && action === "sold") {
+        const agreed =
+          detail.proposals.find((p) => p.id === detail.reservedProposalId)
+            ?.offerPrice ??
+          detail.myProposal?.offerPrice ??
+          detail.price;
+        trackEvent("sale_completed", {
+          item_id: detail.id,
+          module: detail.module?.toLowerCase() ?? "books",
+          category: detail.categoryKey,
+          area_slug: detail.areaSlug,
+          asking_price: detail.price,
+          value: agreed,
+          currency: "BDT",
+          actor_role: detail.isOwn ? "seller" : "buyer",
+        });
+      }
+      if (detail && action === "release") {
+        trackEvent("proposal_released", {
+          item_id: detail.id,
+          module: detail.module?.toLowerCase() ?? "books",
+          category: detail.categoryKey,
+          area_slug: detail.areaSlug,
+        });
+      }
       toast.success(
         action === "sold"
           ? x("বিক্রি সম্পন্ন", "Marked as sold")
@@ -189,11 +264,15 @@ export default function ListingDetail({ id }: { id: string }) {
       action,
       reason,
       block,
+      sellerNote,
+      sellerShareContact,
     }: {
       proposalId: string;
       action: "accept" | "reject";
       reason?: string;
       block?: boolean;
+      sellerNote?: string;
+      sellerShareContact?: boolean;
     }) =>
       apiSend(`/api/proposals/${proposalId}/${action}`, {
         method: "POST",
@@ -201,16 +280,42 @@ export default function ListingDetail({ id }: { id: string }) {
         body: JSON.stringify(
           action === "reject"
             ? { reason: reason ?? "", block: Boolean(block) }
-            : {},
+            : {
+                sellerNote: sellerNote ?? "",
+                sellerShareContact: sellerShareContact !== false,
+              },
         ),
       }),
-    onSuccess: (_d, { action }) => {
+    onSuccess: (_d, { proposalId, action, block }) => {
+      if (detail) {
+        const proposal = detail.proposals.find((p) => p.id === proposalId);
+        const params = {
+          item_id: detail.id,
+          module: detail.module?.toLowerCase() ?? "books",
+          category: detail.categoryKey,
+          area_slug: detail.areaSlug,
+          offer_price: proposal?.offerPrice ?? detail.price,
+          asking_price: detail.price,
+          value: proposal?.offerPrice ?? detail.price,
+          currency: "BDT",
+        };
+        if (action === "accept") {
+          trackEvent("proposal_accepted", params);
+          trackEvent("proposal_reserved", params);
+        } else {
+          trackEvent("proposal_declined", {
+            ...params,
+            blocked_buyer: Boolean(block),
+          });
+        }
+      }
       toast.success(
         action === "accept"
           ? x("৭২ ঘণ্টার জন্য রিজার্ভ করা হয়েছে", "Reserved for 72 hours")
           : x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined"),
       );
       setDeclineTarget(null);
+      setAcceptTarget(null);
       invalidateDetail();
     },
     onError: (e) => {
@@ -226,6 +331,18 @@ export default function ListingDetail({ id }: { id: string }) {
   };
 
   const actOnProposal = (proposalId: string, action: "accept" | "reject") => {
+    if (action === "accept") {
+      const proposal = detail?.proposals.find((p) => p.id === proposalId);
+      setAcceptTarget({
+        proposalId,
+        buyerName:
+          proposal?.buyerFirstName ??
+          proposal?.buyerName ??
+          x("ক্রেতা", "Buyer"),
+        buyerImage: proposal?.buyerImage ?? null,
+      });
+      return;
+    }
     actOnProposalMutation.mutate({ proposalId, action });
   };
 
@@ -389,7 +506,17 @@ export default function ListingDetail({ id }: { id: string }) {
           slide={slide}
           setSlide={setSlide}
           fav={fav}
-          onToggleFav={() => setFav((v) => !v)}
+          onToggleFav={() => {
+            trackEvent(fav ? "remove_from_favorite" : "add_to_favorite", {
+              item_id: d.id,
+              module: d.module?.toLowerCase() ?? "books",
+              category: d.categoryKey,
+              area_slug: d.areaSlug,
+              price: d.price,
+              currency: "BDT",
+            });
+            setFav((v) => !v);
+          }}
           description={d.description}
         />
 
@@ -482,6 +609,7 @@ export default function ListingDetail({ id }: { id: string }) {
             sellerId={d.seller.id}
             name={d.seller.name}
             firstName={d.seller.firstName}
+            image={d.seller.image}
             deals={d.seller.confirmedDeals}
             phoneVerified={d.seller.phoneVerified}
           />
@@ -505,25 +633,54 @@ export default function ListingDetail({ id }: { id: string }) {
             <p className="text-[15px] text-muted">{d.description}</p>
           </div>
 
-          {(d.isReservedBuyer || d.isAdminViewer) && d.sellerPhone && (
+          {d.isReservedBuyer && d.myProposal && (
+            <ContactCard
+              userId={d.seller.id}
+              name={d.seller.firstName ?? d.seller.name ?? x("বিক্রেতা", "Seller")}
+              image={d.seller.image}
+              phone={d.sellerPhone}
+              note={d.myProposal.sellerNote}
+              meetupPoint={d.myProposal.meetupPoint}
+              preferredTime={d.myProposal.preferredTime}
+              roleLabel={x("বিক্রেতার যোগাযোগ", "Seller contact")}
+              phoneHiddenReason={
+                d.myProposal.sellerShareContact ? "no_phone" : "not_shared"
+              }
+            />
+          )}
+          {d.isAdminViewer && !d.isReservedBuyer && d.sellerPhone && (
             <Banner
               t="ok"
               icon="Phone"
-              title={
-                d.isAdminViewer && !d.isReservedBuyer
-                  ? x("Admin: বিক্রেতার যোগাযোগ", "Admin: Seller contact")
-                  : x("বিক্রেতার যোগাযোগ", "Seller contact")
-              }
+              title={x("Admin: বিক্রেতার যোগাযোগ", "Admin: Seller contact")}
             >
               {d.sellerPhone}
-              <span className="block text-[12px] text-muted mt-1">
-                {x(
-                  "সামনা-সামনি দেখে নগদে লেনদেন করুন, অগ্রিম দেবেন না।",
-                  "Meet in person and pay cash, never pay in advance.",
-                )}
-              </span>
             </Banner>
           )}
+          {isOwn &&
+            status === "reserved" &&
+            (() => {
+              const reserved = d.proposals.find(
+                (p) => p.id === d.reservedProposalId,
+              );
+              return reserved ? (
+                <ContactCard
+                  userId={reserved.buyerId}
+                  name={
+                    reserved.buyerFirstName ??
+                    reserved.buyerName ??
+                    x("ক্রেতা", "Buyer")
+                  }
+                  image={reserved.buyerImage}
+                  phone={reserved.contact ?? reserved.buyerPhone}
+                  note={reserved.note}
+                  meetupPoint={reserved.meetupPoint}
+                  preferredTime={reserved.preferredTime}
+                  roleLabel={x("ক্রেতার যোগাযোগ", "Buyer contact")}
+                  phoneHiddenReason="no_phone"
+                />
+              ) : null;
+            })()}
 
           {d.myProposal && (
             <Banner
@@ -660,6 +817,14 @@ export default function ListingDetail({ id }: { id: string }) {
                 v="secondary"
                 icon="Share2"
                 onClick={() => {
+                  trackEvent("share", {
+                    method: "copy_link",
+                    content_type: "listing",
+                    item_id: d.id,
+                    module: d.module?.toLowerCase() ?? "books",
+                    category: d.categoryKey,
+                    area_slug: d.areaSlug,
+                  });
                   if (navigator.clipboard) {
                     navigator.clipboard.writeText(window.location.href).catch(() => {});
                   }
@@ -736,6 +901,23 @@ export default function ListingDetail({ id }: { id: string }) {
               queryKey: ["admin", "reports"],
             });
           }}
+        />
+      )}
+
+      {acceptTarget && (
+        <AcceptProposalModal
+          buyerName={acceptTarget.buyerName}
+          buyerImage={acceptTarget.buyerImage}
+          acting={acting}
+          onClose={() => setAcceptTarget(null)}
+          onConfirm={(sellerNote, sellerShareContact) =>
+            actOnProposalMutation.mutate({
+              proposalId: acceptTarget.proposalId,
+              action: "accept",
+              sellerNote,
+              sellerShareContact,
+            })
+          }
         />
       )}
 

@@ -30,6 +30,7 @@ export interface ApiSeller {
   id: string;
   name: string | null;
   firstName: string | null;
+  image: string | null;
   phoneVerified: boolean;
   confirmedDeals: number;
 }
@@ -86,8 +87,15 @@ export interface ApiProposalMini {
   offerPrice: number;
   meetupPoint: string;
   preferredTime: string;
+  preferredTimeAt: string | null;
   note: string;
+  /** Buyer contact, revealed to seller only after accept/reserve. */
   contact: string | null;
+  /** Buyer account phone, seller only after accept/reserve. */
+  buyerPhone: string | null;
+  /** Seller accept note, buyer only after accept/reserve. */
+  sellerNote: string | null;
+  sellerShareContact: boolean;
   status: string;
   createdAt: string;
 }
@@ -131,6 +139,9 @@ export interface ApiProposal {
   listingCoverUrl: string | null;
   listingStatus: ListingStatusLower;
   listingSlug: string;
+  listingModule: string;
+  listingCategoryKey: string;
+  listingAreaSlug: string;
   buyerId: string;
   buyerName: string | null;
   buyerImage: string | null;
@@ -152,8 +163,12 @@ export interface ApiProposal {
   offerPrice: number;
   meetupPoint: string;
   preferredTime: string;
+  preferredTimeAt: string | null;
   note: string;
   contact: string | null;
+  buyerPhone: string | null;
+  sellerNote: string | null;
+  sellerShareContact: boolean;
   status: string;
   createdAt: string;
   reservedUntil: string | null;
@@ -185,7 +200,9 @@ export interface ApiUserPublic {
   areaBn: string | null;
   areaEn: string | null;
   activeListings: number;
+  reservedListings: number;
   soldListings: number;
+  totalListings: number;
 }
 
 export interface SellerRow {
@@ -193,6 +210,7 @@ export interface SellerRow {
   name: string | null;
   firstName: string | null;
   image?: string | null;
+  phone?: string | null;
   phoneVerifiedAt: Date | null;
   confirmedDeals: number;
 }
@@ -228,8 +246,11 @@ export interface ProposalRow {
   offerPrice: number;
   meetupPoint: string;
   preferredTime: string;
+  preferredTimeAt?: Date | string | null;
   note: string;
   contact: string | null;
+  sellerNote?: string | null;
+  sellerShareContact?: boolean;
   status: string;
   createdAt: Date;
 }
@@ -252,6 +273,7 @@ export function sellerPublic(s: SellerRow): ApiSeller {
     id: s.id,
     name: s.name,
     firstName: s.firstName,
+    image: s.image ?? null,
     phoneVerified: Boolean(s.phoneVerifiedAt),
     confirmedDeals: s.confirmedDeals,
   };
@@ -292,7 +314,9 @@ export function toListingCard(
 export function toProposalMini(
   p: ProposalRow & { buyer: SellerRow },
   buyerBlocked = false,
+  viewer: "seller" | "buyer" = "seller",
 ): ApiProposalMini {
+  const accepted = p.status === "ACCEPTED" || p.status === "RESERVED";
   return {
     id: p.id,
     buyerId: p.buyerId,
@@ -306,8 +330,19 @@ export function toProposalMini(
     offerPrice: p.offerPrice,
     meetupPoint: p.meetupPoint,
     preferredTime: p.preferredTime,
+    preferredTimeAt:
+      p.preferredTimeAt instanceof Date
+        ? p.preferredTimeAt.toISOString()
+        : typeof p.preferredTimeAt === "string"
+          ? p.preferredTimeAt
+          : null,
     note: p.note,
-    contact: p.contact,
+    contact: viewer === "buyer" || accepted ? p.contact : null,
+    buyerPhone:
+      viewer === "seller" && accepted ? (p.buyer.phone ?? null) : null,
+    sellerNote:
+      viewer === "seller" || accepted ? (p.sellerNote ?? null) : null,
+    sellerShareContact: p.sellerShareContact !== false,
     status: p.status,
     createdAt: p.createdAt.toISOString(),
   };
@@ -405,6 +440,9 @@ export function cardToL(c: ApiListingCard): L {
     ago: [relativeTime(c.createdAt, "bn"), relativeTime(c.createdAt, "en")],
     i: hash % 5,
     coverUrl: c.coverUrl,
+    categoryKey: c.categoryKey,
+    areaSlug: c.areaSlug,
+    module: c.module?.toLowerCase(),
     status,
   };
 }

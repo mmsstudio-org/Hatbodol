@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import Link from "next/link";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import type { ApiBlogCard } from "@/lib/blog";
 import OptimizedImage from "@/components/OptimizedImage";
+import { trackEvent } from "@/lib/analytics";
 
 const PER_PAGE = 8;
 
@@ -78,6 +79,12 @@ export default function BlogListClient() {
       ),
   });
   const items = data?.items ?? [];
+  const blogViewFired = useRef(false);
+  useEffect(() => {
+    if (blogViewFired.current) return;
+    blogViewFired.current = true;
+    trackEvent("blog_view", { view_type: "list", page_path: "/blog" });
+  }, []);
   const categories = data?.categories ?? [];
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;

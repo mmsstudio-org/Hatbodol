@@ -6,6 +6,7 @@ import { apiGet } from "@/lib/api";
 import { useT2, useSetLang, useLang } from "@/lib/i18n";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 import PushSettingsCard from "./PushSettingsCard";
+import { setAnalyticsUserProperties, trackEvent } from "@/lib/analytics";
 import {
   Badge,
   Btn,
@@ -146,6 +147,8 @@ export default function SettingsClient() {
       return data;
     },
     onSuccess: () => {
+      trackEvent("phone_verified", { method: "sms_otp" });
+      setAnalyticsUserProperties({ phone_verified: true });
       setOtpCode("");
       setOtpMsg(x("ফোন নম্বর যাচাই হয়েছে।", "Phone number verified."));
       setPhoneMsg(x("ফোন নম্বর যাচাই হয়েছে।", "Phone number verified."));

@@ -20,6 +20,7 @@ export interface SendProposalInput {
   offerPrice: number;
   meetupPoint: string;
   preferredTime: string;
+  preferredTimeAt?: Date | null;
   note: string;
   contact?: string;
   riskUnderstood: boolean;
@@ -82,6 +83,7 @@ export async function sendProposal(input: SendProposalInput) {
       offerPrice: input.offerPrice,
       meetupPoint: input.meetupPoint,
       preferredTime: input.preferredTime,
+      preferredTimeAt: input.preferredTimeAt ?? null,
       note: input.note,
       contact: input.contact ?? null,
       riskUnderstood: true,
@@ -140,7 +142,16 @@ export async function getMyProposals(buyerId: string, status?: string) {
   });
 }
 
-export async function acceptProposal(proposalId: string, sellerId: string) {
+export async function acceptProposal(
+  proposalId: string,
+  sellerId: string,
+  options: { sellerNote?: unknown; sellerShareContact?: unknown } = {},
+) {
+  const sellerNote =
+    typeof options.sellerNote === "string" && options.sellerNote.trim()
+      ? options.sellerNote.trim().slice(0, 300)
+      : null;
+  const sellerShareContact = options.sellerShareContact !== false;
   const proposal = await db.proposal.findUnique({
     where: { id: proposalId },
     include: { listing: true },
@@ -156,7 +167,13 @@ export async function acceptProposal(proposalId: string, sellerId: string) {
   }
   const updated = await db.proposal.update({
     where: { id: proposalId },
-    data: { status: "ACCEPTED", acceptedAt: new Date(), sellerContactRevealed: true },
+    data: {
+      status: "ACCEPTED",
+      acceptedAt: new Date(),
+      sellerContactRevealed: sellerShareContact,
+      sellerNote,
+      sellerShareContact,
+    },
   });
   await notifyUser({
     userId: p.buyerId,
@@ -336,6 +353,8 @@ export async function getProposalsPaged(
               },
             },
             listingBlocks: { select: { buyerId: true } },
+            category: { select: { key: true } },
+            area: { select: { slug: true } },
           },
         },
         buyer: {
@@ -344,6 +363,7 @@ export async function getProposalsPaged(
             firstName: true,
             name: true,
             image: true,
+            phone: true,
             phoneVerifiedAt: true,
             confirmedDeals: true,
           },
