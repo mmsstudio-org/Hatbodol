@@ -62,6 +62,13 @@ const LABELS: Record<string, [string, string]> = {
   logo_url: ["লোগো", "Logo"],
   favicon_url: ["ফেভিকন", "Favicon"],
   contact_email: ["যোগাযোগের ইমেইল", "Contact email"],
+  social_facebook_page: ["Facebook Page URL", "Facebook Page URL"],
+  social_facebook_group: ["Facebook Group URL", "Facebook Group URL"],
+  social_youtube: ["YouTube URL", "YouTube URL"],
+  social_linkedin: ["LinkedIn URL", "LinkedIn URL"],
+  social_telegram: ["Telegram গ্রুপ / চ্যানেল লিংক", "Telegram group / channel link"],
+  social_instagram: ["Instagram URL", "Instagram URL"],
+  social_x: ["X (Twitter) URL", "X (Twitter) URL"],
   donation_payment_bn: ["অনুদানের নির্দেশনা (বাংলা)", "Donation payment instructions (Bangla)"],
   donation_payment_en: ["অনুদানের নির্দেশনা (English)", "Donation payment instructions (English)"],
   donation_verify_note_bn: ["ভেরিফাই নোট (বাংলা)", "Verify note (Bangla)"],
@@ -78,9 +85,10 @@ const LABELS: Record<string, [string, string]> = {
   sms_send_path: ["Single SMS path", "Single SMS path"],
   sms_bulk_path: ["Bulk SMS path", "Bulk SMS path"],
   sms_bearer_key: ["Bearer key", "Bearer key"],
+  site_public_url: ["পাবলিক সাইট URL", "Public site URL"],
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
-  telegram_chat_id: ["টেলিগ্রাম চ্যাট আইডি", "Telegram chat ID"],
-  telegram_channel_id: ["টেলিগ্রাম চ্যানেল আইডি", "Telegram channel ID"],
+  telegram_chat_id: ["অ্যাডমিন রিভিউ চ্যাট আইডি (প্রাইভেট)", "Admin review chat ID (private)"],
+  telegram_channel_id: ["পাবলিক চ্যানেল আইডি", "Public channel ID"],
   telegram_channel_enabled: ["চ্যানেলে বিজ্ঞাপন পোস্ট করুন", "Post listings to the channel"],
   telegram_webhook_url: ["ওয়েবহুক URL", "Webhook URL"],
   telegram_webhook_secret: ["টেলিগ্রাম ওয়েবহুক সিক্রেট", "Telegram webhook secret"],
@@ -92,7 +100,6 @@ const LABELS: Record<string, [string, string]> = {
   upload_max_dimension: ["সর্বোচ্চ ডাইমেনশন (পিক্সেল)", "Max dimension (px)"],
   upload_max_size_kb: ["সর্বোচ্চ সাইজ (KB)", "Max size (KB)"],
   upload_max_photos: ["প্রতি বিজ্ঞাপনে ছবি", "Photos per listing"],
-  upload_aspect_ratio: ["ছবির অনুপাত (যেমন 4:3)", "Image aspect ratio (e.g. 4:3)"],
   upload_quality: ["WebP কোয়ালিটি (1-100)", "WebP quality (1-100)"],
   upload_drive_enabled: ["Google Drive ছবির অপশন", "Google Drive image option"],
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
@@ -115,7 +122,24 @@ const SECTIONS: SettingsSection[] = [
     titleEn: "Site identity",
     descBn: "সাইটের নাম ও ট্যাগলাইন — হোমপেজ ও ব্রাউজার ট্যাবে দেখায়",
     descEn: "Site name and tagline, shown on the homepage and browser tab",
-    keys: ["site_title_bn", "site_title_en", "tagline_bn", "tagline_en", "contact_email"],
+    keys: ["site_title_bn", "site_title_en", "tagline_bn", "tagline_en"],
+  },
+  {
+    id: "social",
+    titleBn: "সোশ্যাল ও যোগাযোগ",
+    titleEn: "Social & contact",
+    descBn: "ফুটারে দেখানো সোশ্যাল লিংক ও যোগাযোগের ইমেইল। খালি রাখলে সেটি দেখাবে না",
+    descEn: "Social links and contact email shown in the footer. Empty means hidden",
+    keys: [
+      "contact_email",
+      "social_facebook_page",
+      "social_facebook_group",
+      "social_youtube",
+      "social_linkedin",
+      "social_telegram",
+      "social_instagram",
+      "social_x",
+    ],
   },
   {
     id: "homepage",
@@ -193,6 +217,7 @@ const SECTIONS: SettingsSection[] = [
     descBn: "Telegram বট — অনুমোদনের মেসেজ ও বাটন",
     descEn: "Telegram bot for approval messages and buttons",
     keys: [
+      "site_public_url",
       "telegram_bot_token",
       "telegram_chat_id",
       "telegram_channel_id",
@@ -243,7 +268,6 @@ const SECTIONS: SettingsSection[] = [
       "upload_max_dimension",
       "upload_max_size_kb",
       "upload_max_photos",
-      "upload_aspect_ratio",
       "upload_quality",
       "upload_drive_enabled",
     ],
@@ -271,6 +295,50 @@ const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "donation_verify_note
 // Short help line under a field, for settings whose meaning is not
 // obvious from the label alone.
 const HELP: Record<string, [string, string]> = {
+  site_public_url: [
+    "ডিপ্লয় করা ডোমেইন বা টানেল URL, যেমন https://hatbodol.example.com। Telegram-এর View Product বাটন ও ইমেইলের লিংক এই ঠিকানা দিয়ে তৈরি হয়। খালি থাকলে NEXTAUTH_URL ব্যবহার হবে। localhost দিলে লিংক শুধু এই মেশিনেই খুলবে, ফোন থেকে খুলবে না।",
+    "Deployed domain or tunnel URL, e.g. https://hatbodol.example.com. Telegram View Product buttons and email links are built from this address. Empty falls back to NEXTAUTH_URL. A localhost address only opens on this machine, not from a phone.",
+  ],
+  social_facebook_page: [
+    "পুরো https লিংক দিন। খালি রাখলে ফুটারে এই আইকন দেখাবে না।",
+    "Full https link. Leave empty and this icon stays hidden in the footer.",
+  ],
+  social_facebook_group: [
+    "পুরো https লিংক দিন। খালি রাখলে ফুটারে এই আইকন দেখাবে না।",
+    "Full https link. Leave empty and this icon stays hidden in the footer.",
+  ],
+  social_youtube: [
+    "পুরো https লিংক দিন। খালি রাখলে ফুটারে এই আইকন দেখাবে না।",
+    "Full https link. Leave empty and this icon stays hidden in the footer.",
+  ],
+  social_linkedin: [
+    "পুরো https লিংক দিন। খালি রাখলে ফুটারে এই আইকন দেখাবে না।",
+    "Full https link. Leave empty and this icon stays hidden in the footer.",
+  ],
+  social_telegram: [
+    "পুরো https লিংক দিন। খালি রাখলে ফুটারে এই আইকন দেখাবে না।",
+    "Full https link. Leave empty and this icon stays hidden in the footer.",
+  ],
+  social_instagram: [
+    "পুরো https লিংক দিন। খালি রাখলে ফুটারে এই আইকন দেখাবে না।",
+    "Full https link. Leave empty and this icon stays hidden in the footer.",
+  ],
+  social_x: [
+    "পুরো https লিংক দিন। খালি রাখলে ফুটারে এই আইকন দেখাবে না।",
+    "Full https link. Leave empty and this icon stays hidden in the footer.",
+  ],
+  telegram_chat_id: [
+    "অ্যাডমিনদের প্রাইভেট রিভিউ চ্যাট বা গ্রুপের আইডি। নতুন পোস্ট অনুমোদনের অপেক্ষায় থাকলে সেটি এখানে আসে Accept ও Deny বাটনসহ, বিক্রেতার নামসহ পুরো তথ্য দিয়ে। এটি পাবলিক নয়, শুধু অ্যাডমিনরা দেখবেন। পাবলিক চ্যানেলের আইডি এখানে দেবেন না।",
+    "The private admin review chat or group ID. Pending posts arrive here with Accept and Deny buttons and full info, including the seller name. This is not public, only admins see it. Do not put the public channel ID here.",
+  ],
+  telegram_channel_id: [
+    "সবার জন্য খোলা পাবলিক টেলিগ্রাম চ্যানেলের আইডি। অনুমোদিত বিজ্ঞাপন এখানে পোস্ট হয়, শুধু পাবলিক তথ্য দিয়ে, বিক্রেতার ব্যক্তিগত তথ্য ছাড়া। ঐচ্ছিক: নিচের টগল বন্ধ থাকলে চ্যানেলে কিছুই যাবে না। অ্যাডমিন রিভিউ চ্যাটের আইডি এখানে দেবেন না।",
+    "The public Telegram channel ID, open to everyone. Approved listings post here with public info only, never the seller's private details. Optional: with the toggle below off, nothing goes to the channel. Do not put the admin review chat ID here.",
+  ],
+  telegram_channel_enabled: [
+    "চালু থাকলে অনুমোদিত বিজ্ঞাপন উপরের পাবলিক চ্যানেলে পোস্ট হবে। বন্ধ থাকলে শুধু অ্যাডমিন রিভিউ চ্যাটে অনুমোদনের মেসেজ যাবে।",
+    "When on, approved listings post to the public channel above. When off, only the admin review chat gets approval messages.",
+  ],
   analytics_enabled: [
     "চালু থাকলে পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি ও অনুদানের মতো ঘটনা Firebase Analytics-এ যাবে। নাম, ইমেইল, ফোন বা TrxID কখনো পাঠানো হয় না। Measurement ID সার্ভারের .env ফাইলে বসাতে হয়।",
     "When on, events such as page views, posts, proposals, sales and donations go to Firebase Analytics. Name, email, phone and TrxID are never sent. The measurement ID belongs in the server .env file.",
@@ -288,8 +356,8 @@ const HELP: Record<string, [string, string]> = {
     "Uploaded images are deleted from storage this many days after a sale completes. The listing record and history stay, with the generated cover shown instead.",
   ],
   upload_max_dimension: [
-    "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। অনুপাত অনুযায়ী কেটে ছোট করা হবে, যেমন 4:3 অনুপাতে 1000 দিলে সর্বোচ্চ 1000x750।",
-    "The longer side (width or height, whichever is bigger) will not exceed this many pixels. Images are cropped to the ratio and shrunk to fit, e.g. 1000 at 4:3 gives at most 1000x750.",
+    "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। ছবি কখনো কাটা হয় না, আসল অনুপাত ঠিক রেখে শুধু ছোট করা হয়।",
+    "The longer side (width or height, whichever is bigger) will not exceed this many pixels. Images are never cropped, only shrunk with their original ratio kept.",
   ],
   upload_max_size_kb: [
     "প্রতিটা ছবির ফাইল সাইজ সর্বোচ্চ এত KB হবে। বড় হলে কোয়ালিটি কমিয়ে এই সীমার মধ্যে আনা হবে।",
@@ -322,6 +390,14 @@ const HELP: Record<string, [string, string]> = {
 };
 
 const PLACEHOLDERS: Record<string, string> = {
+  site_public_url: "https://your-domain.example.com",
+  social_facebook_page: "https://www.facebook.com/…",
+  social_facebook_group: "https://www.facebook.com/groups/…",
+  social_youtube: "https://www.youtube.com/@…",
+  social_linkedin: "https://www.linkedin.com/company/…",
+  social_telegram: "https://t.me/…",
+  social_instagram: "https://www.instagram.com/…",
+  social_x: "https://x.com/…",
   payment_verify_base_url: "https://example.com",
   payment_verify_path: "/api/v2/purchase-verify",
   payment_verify_bearer_key: "Bearer key (optional)",
@@ -377,6 +453,8 @@ interface TelegramWebhookStatus {
   default_url_is_public: boolean | null;
   last_failure: { message: string; at: string } | null;
   last_success: { message: string; at: string } | null;
+  link_base: string | null;
+  link_base_is_local: boolean | null;
 }
 
 function isLocalOrPrivateUrl(value: string): boolean {
@@ -1231,6 +1309,22 @@ export default function AdminSettings() {
                                 "Webhook is not set yet. Enter a public HTTPS URL and press Set webhook.",
                               )}
                   </p>
+                  {webhookStatus?.link_base && (
+                    <p className="text-[12px] text-muted break-words">
+                      {x(
+                        `View Product লিংকের ঠিকানা: ${webhookStatus.link_base}`,
+                        `View Product link base: ${webhookStatus.link_base}`,
+                      )}
+                    </p>
+                  )}
+                  {webhookStatus?.link_base_is_local && (
+                    <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
+                      {x(
+                        "সতর্কতা: লিংকের ঠিকানা localhost বা প্রাইভেট। View Product বাটন ফোন থেকে নাও খুলতে পারে, আর Telegram বাটনটি বাতিল করলে মেসেজ বাটন ছাড়াই আবার পাঠানো হবে। উপরে পাবলিক সাইট URL-এ ডিপ্লয় করা ডোমেইন বা টানেল URL বসান।",
+                        "Warning: the link base is localhost or private. View Product buttons may not open from a phone, and if Telegram rejects the button the message is resent without it. Set a deployed domain or tunnel URL as the Public site URL above.",
+                      )}
+                    </p>
+                  )}
                   {webhookStatus?.url && webhookStatus.url_is_public === false && (
                     <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
                       {x(

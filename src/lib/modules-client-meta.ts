@@ -24,3 +24,7 @@ export const MODULE_META: ModuleMeta[] = [
 export function moduleMetaByKey(key: string): ModuleMeta | undefined {
   return MODULE_META.find((m) => m.key === key);
 }
+
+export function moduleMetaByEnum(enumValue: string): ModuleMeta | undefined {
+  return MODULE_META.find((m) => m.enumValue === enumValue);
+}

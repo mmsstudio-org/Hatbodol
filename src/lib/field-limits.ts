@@ -22,6 +22,13 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   colour_bg: 7,
   logo_url: 1000,
   contact_email: 200,
+  social_facebook_page: 500,
+  social_facebook_group: 500,
+  social_youtube: 500,
+  social_linkedin: 500,
+  social_telegram: 500,
+  social_instagram: 500,
+  social_x: 500,
   favicon_url: 1000,
   // Donation instructions are Tiptap JSON strings now, so the limit
   // is generous; the methods list is one JSON string too.
@@ -33,6 +40,7 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   // Meetup points list is one JSON string too.
   proposal_meetup_points: 5000,
   telegram_bot_token: 200,
+  site_public_url: 500,
   telegram_chat_id: 64,
   telegram_channel_id: 64,
   telegram_webhook_url: 500,
@@ -41,8 +49,6 @@ export const SITE_SETTING_LIMITS: Record<string, number> = {
   smtp_user: 120,
   smtp_password: 200,
   smtp_from: 120,
-  // Upload aspect ratio is a short text like "4:3".
-  upload_aspect_ratio: 10,
   payment_verify_base_url: 500,
   payment_verify_path: 300,
   payment_verify_bearer_key: 500,

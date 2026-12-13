@@ -11,7 +11,9 @@ import {
   getDefaultWebhookUrl,
   getTelegramConfig,
   getTelegramDiagnostics,
+  getSiteUrl,
   getTelegramWebhookInfo,
+  isLocalSiteUrl,
   isPublicHttpsUrl,
   isTelegramConfigured,
 } from "@/lib/telegram";
@@ -19,11 +21,12 @@ import {
 export async function GET() {
   const gate = await adminSession({ permission: "site_settings.technical" });
   if (!gate.ok) return gate.response;
-  const [info, defaultUrl, cfg, diagnostics] = await Promise.all([
+  const [info, defaultUrl, cfg, diagnostics, linkBase] = await Promise.all([
     getTelegramWebhookInfo(),
     getDefaultWebhookUrl(),
     getTelegramConfig(),
     getTelegramDiagnostics(),
+    getSiteUrl(),
   ]);
   return Response.json({
     ok: info.ok,
@@ -38,5 +41,7 @@ export async function GET() {
     default_url_is_public: defaultUrl ? isPublicHttpsUrl(defaultUrl) : null,
     last_failure: diagnostics.lastFailure,
     last_success: diagnostics.lastSuccess,
+    link_base: linkBase || null,
+    link_base_is_local: linkBase ? isLocalSiteUrl(linkBase) : null,
   });
 }

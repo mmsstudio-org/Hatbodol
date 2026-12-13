@@ -19,9 +19,25 @@ export default function SiteFooter() {
   const { data: session } = useSession();
   const { data: siteInfo } = useQuery({
     queryKey: ["site-info"],
-    queryFn: () => apiGet<{ contactEmail: string | null }>("/api/site-info").catch(() => null),
+    queryFn: () =>
+      apiGet<{
+        contactEmail: string | null;
+        socials?: Partial<Record<string, string>>;
+      }>("/api/site-info").catch(() => null),
   });
   const contactEmail = siteInfo?.contactEmail ?? null;
+  // Social links come from Site Settings (BASIC, Social section).
+  // Only filled ones render; empty means hidden.
+  const allSocials: { key: string; label: [string, string]; icon: string }[] = [
+    { key: "social_facebook_page", label: ["Facebook Page", "Facebook Page"], icon: "facebook" },
+    { key: "social_facebook_group", label: ["Facebook গ্রুপ", "Facebook Group"], icon: "users" },
+    { key: "social_youtube", label: ["YouTube", "YouTube"], icon: "youtube" },
+    { key: "social_linkedin", label: ["LinkedIn", "LinkedIn"], icon: "linkedin" },
+    { key: "social_telegram", label: ["Telegram", "Telegram"], icon: "send" },
+    { key: "social_instagram", label: ["Instagram", "Instagram"], icon: "instagram" },
+    { key: "social_x", label: ["X (Twitter)", "X (Twitter)"], icon: "x" },
+  ];
+  const socials = allSocials.filter((item) => siteInfo?.socials?.[item.key]);
   // The Admin footer link is only useful for admins; guests and
   // plain users never see it.
   const isAdmin = useAdminAccess();
@@ -112,6 +128,23 @@ export default function SiteFooter() {
                 {x(COMPANY.city[0], COMPANY.city[1])}
               </div>
             </div>
+            {socials.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {socials.map((item) => (
+                  <a
+                    key={item.key}
+                    href={siteInfo?.socials?.[item.key]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={x(item.label[0], item.label[1])}
+                    title={x(item.label[0], item.label[1])}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-muted hover:text-accent hover:border-accent transition-colors"
+                  >
+                    <SocialIcon name={item.icon} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {columns.map((col, index) => (
@@ -187,5 +220,52 @@ export default function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+/** Brand glyphs as inline stroke SVGs (Lucide dropped brand icons).
+ *  Telegram and the Facebook group reuse the shared Lucide set. */
+function SocialIcon({ name }: { name: string }) {
+  if (name === "send") return <Icon n="Send" s={18} />;
+  if (name === "users") return <Icon n="Users" s={18} />;
+  const paths: Record<string, React.ReactNode> = {
+    facebook: (
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    ),
+    youtube: (
+      <>
+        <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+        <path d="m10 15 5-3-5-3z" />
+      </>
+    ),
+    linkedin: (
+      <>
+        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+        <rect x="2" y="9" width="4" height="12" />
+        <circle cx="4" cy="4" r="2" />
+      </>
+    ),
+    instagram: (
+      <>
+        <rect x="2" y="2" width="20" height="20" rx="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+      </>
+    ),
+    x: <path d="M4 4l16 16M20 4L4 20" />,
+  };
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {paths[name]}
+    </svg>
   );
 }

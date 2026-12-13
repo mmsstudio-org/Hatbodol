@@ -31,6 +31,7 @@ function toQueueItem(row: {
   description: string;
   flagReasons: string[];
   reportCount: number;
+  resubmitCount: number;
   createdAt: Date;
   category: { key: string; labelBn: string; labelEn: string };
   area: { nameBn: string; nameEn: string };
@@ -53,6 +54,7 @@ function toQueueItem(row: {
     description: row.description,
     flagReasons: row.flagReasons,
     reportCount: row.reportCount,
+    resubmitCount: row.resubmitCount ?? 0,
     createdAt: row.createdAt.toISOString(),
     categoryKey: row.category.key,
     categoryBn: row.category.labelBn,

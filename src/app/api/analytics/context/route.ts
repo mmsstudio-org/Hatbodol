@@ -22,6 +22,7 @@ export async function GET() {
       phoneVerifiedAt: true,
       createdAt: true,
       areaId: true,
+      onboardingCompletedAt: true,
       area: { select: { slug: true } },
     },
   });
@@ -35,6 +36,7 @@ export async function GET() {
     phoneVerifiedAt: Date | null;
     createdAt: Date;
     areaId: string | null;
+    onboardingCompletedAt: Date | null;
     area: { slug: string } | null;
   };
   return Response.json({
@@ -44,6 +46,6 @@ export async function GET() {
     homeAreaSlug: u.area?.slug ?? null,
     phoneVerified: Boolean(u.phoneVerifiedAt),
     accountCreatedAt: u.createdAt.toISOString(),
-    onboardingDone: Boolean(u.areaId),
+    onboardingDone: Boolean(u.onboardingCompletedAt || u.areaId),
   });
 }

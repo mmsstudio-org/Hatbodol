@@ -20,6 +20,7 @@ import { decryptSecret, isEncrypted } from "@/lib/encryption";
 import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { settingLimit } from "@/lib/field-limits";
+import { isSocialKey, validateSocialUrl } from "@/lib/social-links";
 import {
   DEFAULT_BASIC_SETTINGS,
   DEFAULT_TECHNICAL_SETTINGS,
@@ -133,6 +134,12 @@ export async function PATCH(request: Request) {
     const meetupError = validateMeetupPoints(value);
     if (meetupError) {
       return Response.json({ error: meetupError }, { status: 400 });
+    }
+  }
+  if (isSocialKey(key)) {
+    const socialError = validateSocialUrl(value);
+    if (socialError) {
+      return Response.json({ error: socialError }, { status: 400 });
     }
   }
   const range = NUMBER_RANGES[key];

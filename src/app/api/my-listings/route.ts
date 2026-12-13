@@ -26,6 +26,8 @@ export async function GET(request: Request) {
         listingBlocks?: { buyerId: string }[];
         reservedProposalId: string | null;
         reservedUntil: Date | null;
+        reviewNote: string | null;
+        resubmitCount: number;
       };
       const blockedBuyerIds = new Set(
         (row.listingBlocks ?? []).map((b) => b.buyerId),
@@ -42,6 +44,8 @@ export async function GET(request: Request) {
         : null;
       return {
         ...toListingCard(l as never),
+        reviewNote: row.reviewNote,
+        resubmitCount: row.resubmitCount,
         reservedUntil: row.reservedUntil
           ? row.reservedUntil.toISOString()
           : null,

@@ -120,8 +120,10 @@ export async function getTelegramDiagnostics(): Promise<{
 
 /** Telegram can only call public HTTPS URLs. Localhost, private LAN
  *  addresses and .local names are rejected before setWebhook, and
- *  localhost View buttons are omitted because Telegram can reject
- *  the whole message for an invalid inline URL. */
+ *  View Product buttons are always attempted (even on localhost,
+ *  at the admin's request); if Telegram rejects the button URL the
+ *  send retries once without that button, so the review message
+ *  itself is never lost over a link. */
 export function isPublicHttpsUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -177,22 +179,47 @@ interface TelegramApiResult {
   error_code?: number;
 }
 
-/** Public site URL for "View Product" links. A `site_url` TECHNICAL
- *  setting wins when someone adds one; otherwise NEXTAUTH_URL.
- *  Returns "" when neither is set, so callers omit the button
- *  instead of building a broken link. */
-export async function getSiteUrl(): Promise<string> {
+/** Normalise a site URL typed by the admin: trim, add https://
+ *  when no scheme was given, strip trailing slashes. Returns ""
+ *  when it does not parse as an http(s) URL. */
+export function normalizeSiteUrl(value: string): string {
+  let v = value.trim();
+  if (!v) return "";
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
   try {
-    const fromSetting = await getSetting<string>(
-      "TECHNICAL",
-      "site_url",
-      "",
-    );
-    if (fromSetting.trim()) return fromSetting.trim().replace(/\/+$/, "");
+    const url = new URL(v);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
   } catch {
-    // Fall through to the env value below.
+    return "";
   }
-  return (process.env.NEXTAUTH_URL ?? "").trim().replace(/\/+$/, "");
+}
+
+/** True when the link base only opens on the same machine
+ *  (localhost / private LAN), so Telegram buttons may not open
+ *  from a phone. */
+export function isLocalSiteUrl(value: string): boolean {
+  return Boolean(value) && !isPublicHttpsUrl(value);
+}
+
+/** Public site URL for "View Product" and other outside links.
+ *  Source order: Site Settings site_public_url (TECHNICAL), then
+ *  the older site_url key, then NEXTAUTH_URL. Returns "" when
+ *  none is set or none parses, so callers omit the button instead
+ *  of building a broken link. A localhost base is returned as-is:
+ *  the button is attempted and the send retries without it if
+ *  Telegram rejects the URL. */
+export async function getSiteUrl(): Promise<string> {
+  for (const key of ["site_public_url", "site_url"]) {
+    try {
+      const fromSetting = await getSetting<string>("TECHNICAL", key, "");
+      const normalized = normalizeSiteUrl(fromSetting ?? "");
+      if (normalized) return normalized;
+    } catch {
+      // Fall through to the next source.
+    }
+  }
+  return normalizeSiteUrl(process.env.NEXTAUTH_URL ?? "");
 }
 
 /** Default webhook URL: site URL + the webhook path, or "" when
@@ -762,9 +789,32 @@ export async function getTelegramListingDetails(
 
 async function telegramProductUrl(listingId: string): Promise<string> {
   const siteUrl = await getSiteUrl();
-  return siteUrl && isPublicHttpsUrl(siteUrl)
-    ? `${siteUrl}/listing/${listingId}`
-    : "";
+  return siteUrl ? `${siteUrl}/listing/${listingId}` : "";
+}
+
+/** Send once with the View Product button; if Telegram rejects it
+ *  over the button URL (or the base is not public HTTPS and the
+ *  send fails at all), retry once without View Product so the
+ *  message still arrives, and record a diagnostic telling the
+ *  admin to set a public site URL. */
+async function sendWithViewFallback(
+  viewUrl: string,
+  send: (withView: boolean) => Promise<TelegramSendResult>,
+): Promise<TelegramSendResult> {
+  const first = await send(true);
+  if (first.ok || !viewUrl) return first;
+  const urlRejected =
+    /url|button|inline|keyboard|http/i.test(first.description) ||
+    !isPublicHttpsUrl(viewUrl);
+  if (!urlRejected) return first;
+  const second = await send(false);
+  const note =
+    `View Product button was removed after Telegram rejected its URL (${first.description}). ` +
+    "Set a public site URL in Site Settings, Telegram section (deployed domain or tunnel URL).";
+  await recordTelegramEvent(false, "view_button_removed", note, { viewUrl });
+  return second.ok
+    ? { ...second, description: `${second.description} ${note}` }
+    : second;
 }
 
 /** Notify the admin chat/group that a listing is waiting for
@@ -799,26 +849,39 @@ export async function notifyListingForReview(
     // configured target is the public channel fallback, omit it.
     const includeSeller = Boolean(cfg.chatId && target !== cfg.channelId);
     const viewUrl = await telegramProductUrl(details.id);
-    const replyMarkup = buildTelegramReviewKeyboard({
-      listingId: details.id,
-      viewUrl,
-      youtubeVideoId: details.youtubeVideoId,
-    });
     const coverUrl = isPublicHttpsUrl(details.coverUrl)
       ? details.coverUrl
       : "";
     let sentAsPhoto = Boolean(coverUrl);
-    let result = coverUrl
-      ? await sendTelegramPhotoDetailed(
-          target,
-          coverUrl,
-          buildTelegramReviewMessage(details, {
-            includeSeller,
-            maxLength: 1024,
-          }),
-          replyMarkup,
-        )
-      : await sendTelegramMessageDetailed(
+    const sendReview = async (withView: boolean) => {
+      const replyMarkup = buildTelegramReviewKeyboard({
+        listingId: details.id,
+        viewUrl: withView ? viewUrl : "",
+        youtubeVideoId: details.youtubeVideoId,
+      });
+      let result = coverUrl
+        ? await sendTelegramPhotoDetailed(
+            target,
+            coverUrl,
+            buildTelegramReviewMessage(details, {
+              includeSeller,
+              maxLength: 1024,
+            }),
+            replyMarkup,
+          )
+        : await sendTelegramMessageDetailed(
+            target,
+            buildTelegramReviewMessage(details, {
+              includeSeller,
+              maxLength: 4096,
+            }),
+            replyMarkup,
+          );
+      sentAsPhoto = Boolean(coverUrl);
+      if (!result.ok && coverUrl) {
+        sentAsPhoto = false;
+        const photoError = result.description;
+        result = await sendTelegramMessageDetailed(
           target,
           buildTelegramReviewMessage(details, {
             includeSeller,
@@ -826,24 +889,16 @@ export async function notifyListingForReview(
           }),
           replyMarkup,
         );
-    if (!result.ok && coverUrl) {
-      sentAsPhoto = false;
-      const photoError = result.description;
-      result = await sendTelegramMessageDetailed(
-        target,
-        buildTelegramReviewMessage(details, {
-          includeSeller,
-          maxLength: 4096,
-        }),
-        replyMarkup,
-      );
-      if (result.ok) {
-        result = {
-          ...result,
-          description: `Cover photo failed (${photoError}); text review message sent.`,
-        };
+        if (result.ok) {
+          result = {
+            ...result,
+            description: `Cover photo failed (${photoError}); text review message sent.`,
+          };
+        }
       }
-    }
+      return result;
+    };
+    const result = await sendWithViewFallback(viewUrl, sendReview);
     await recordTelegramEvent(
       result.ok,
       "review_notification",
@@ -898,15 +953,15 @@ export async function sendTelegramTest(): Promise<TelegramSendResult> {
       "Video: No",
     ].join("\n");
     const siteUrl = await getSiteUrl();
-    const replyMarkup = buildTelegramReviewKeyboard({
-      listingId: "test",
-      viewUrl:
-        siteUrl && isPublicHttpsUrl(siteUrl) ? siteUrl : "",
-    });
-    const result = await sendTelegramMessageDetailed(
-      target,
-      text,
-      replyMarkup,
+    const result = await sendWithViewFallback(siteUrl, (withView) =>
+      sendTelegramMessageDetailed(
+        target,
+        text,
+        buildTelegramReviewKeyboard({
+          listingId: "test",
+          viewUrl: withView ? siteUrl : "",
+        }),
+      ),
     );
     await recordTelegramEvent(result.ok, "test_message", result.description);
     return result;
@@ -1018,39 +1073,43 @@ export async function postListingToChannel(
     const details = await getTelegramListingDetails(listingId);
     if (!details || details.status !== "ACTIVE") return false;
     const viewUrl = await telegramProductUrl(details.id);
-    const replyMarkup = buildTelegramChannelKeyboard({
-      viewUrl,
-      youtubeVideoId: details.youtubeVideoId,
-    });
     const coverUrl = isPublicHttpsUrl(details.coverUrl)
       ? details.coverUrl
       : "";
-    let result = coverUrl
-      ? await sendTelegramPhotoDetailed(
-          cfg.channelId,
-          coverUrl,
-          buildTelegramChannelMessage(details, 1024),
-          replyMarkup,
-        )
-      : await sendTelegramMessageDetailed(
+    const sendChannel = async (withView: boolean) => {
+      const replyMarkup = buildTelegramChannelKeyboard({
+        viewUrl: withView ? viewUrl : "",
+        youtubeVideoId: details.youtubeVideoId,
+      });
+      let result = coverUrl
+        ? await sendTelegramPhotoDetailed(
+            cfg.channelId,
+            coverUrl,
+            buildTelegramChannelMessage(details, 1024),
+            replyMarkup,
+          )
+        : await sendTelegramMessageDetailed(
+            cfg.channelId,
+            buildTelegramChannelMessage(details, 4096),
+            replyMarkup,
+          );
+      if (!result.ok && coverUrl) {
+        const photoError = result.description;
+        result = await sendTelegramMessageDetailed(
           cfg.channelId,
           buildTelegramChannelMessage(details, 4096),
           replyMarkup,
         );
-    if (!result.ok && coverUrl) {
-      const photoError = result.description;
-      result = await sendTelegramMessageDetailed(
-        cfg.channelId,
-        buildTelegramChannelMessage(details, 4096),
-        replyMarkup,
-      );
-      if (result.ok) {
-        result = {
-          ...result,
-          description: `Cover photo failed (${photoError}); text channel post sent.`,
-        };
+        if (result.ok) {
+          result = {
+            ...result,
+            description: `Cover photo failed (${photoError}); text channel post sent.`,
+          };
+        }
       }
-    }
+      return result;
+    };
+    const result = await sendWithViewFallback(viewUrl, sendChannel);
     await recordTelegramEvent(result.ok, "channel_post", result.description);
     return result.ok;
   } catch (error) {

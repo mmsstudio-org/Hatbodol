@@ -18,6 +18,7 @@ const LABELS: Record<string, [string, string]> = {
   "limit.change": ["সীমা বদলানো হয়েছে", "Limits changed"],
   "listing.approve": ["বিজ্ঞাপন অনুমোদিত হয়েছে", "Listing approved"],
   "listing.approve.bulk": ["একাধিক বিজ্ঞাপন অনুমোদিত হয়েছে", "Listings approved in bulk"],
+  "listing.resubmit": ["বিজ্ঞাপন ঠিক করে আবার পাঠানো হয়েছে", "Listing fixed and resubmitted"],
   "listing.reject": ["বিজ্ঞাপন প্রত্যাখ্যান হয়েছে", "Listing rejected"],
   "listing.hide": ["বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"],
   "listing.unhide": ["বিজ্ঞাপন আবার দেখানো হয়েছে", "Listing unhidden"],

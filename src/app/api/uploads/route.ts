@@ -1,11 +1,12 @@
 // HatBodol — image upload (post flow, blog cover, blog inline).
 // POST /api/uploads (multipart FormData: field "file", optional
 // field "kind" = listing | blog-cover | blog-inline, signed in).
-// The frontend shrinks the image to the configured size/ratio as
-// WebP first (src/lib/media.ts). The backend cross-checks against
-// the same Site Settings limits and re-optimises anything bigger,
-// off-ratio or not WebP (src/lib/image-optimise.ts), so what lands
-// in storage is always the configured size/ratio in WebP.
+// The frontend shrinks the image to the configured size as WebP
+// first (src/lib/media.ts), original ratio kept, never cropped.
+// The backend cross-checks against the same Site Settings limits
+// and re-optimises anything bigger or not WebP
+// (src/lib/image-optimise.ts), so what lands in storage is always
+// within the configured size in WebP, uncropped.
 // The file goes to the ACTIVE storage provider under
 // listings/uploads/<userId>/<uuid>.webp and is registered in
 // StoredFile with its provider + size. When no storage is
@@ -69,11 +70,9 @@ export async function POST(request: Request) {
   const raw = Buffer.from(await file.arrayBuffer());
   let optimised;
   try {
-    // Gallery photos keep their original ratio (no forced
-    // centre-crop); dimension, WebP and the KB cap still apply.
-    optimised = await optimiseImageBuffer(raw, limits, {
-      keepRatio: kind === "gallery",
-    });
+    // Original ratio always kept, never cropped; dimension, WebP
+    // and the KB cap still apply.
+    optimised = await optimiseImageBuffer(raw, limits);
   } catch (e) {
     if (e instanceof ImageProcessingUnavailable) {
       return Response.json({ error: e.message }, { status: 500 });

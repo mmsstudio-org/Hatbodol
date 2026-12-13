@@ -219,6 +219,32 @@ export default function MyListingCard({
         </Banner>
       )}
 
+      {tab === "rejected" && (
+        <div className="grid gap-2">
+          <Banner
+            t="bad"
+            icon="CircleAlert"
+            title={x("বিজ্ঞাপনটি অনুমোদিত হয়নি", "Listing was not approved")}
+          >
+            {item.reviewNote
+              ? x(
+                  `কারণ: ${item.reviewNote}`,
+                  `Reason: ${item.reviewNote}`,
+                )
+              : x(
+                  "কারণ জানানো হয়নি। তথ্য ঠিক করে আবার পাঠাতে পারেন।",
+                  "No reason was given. You can fix the details and resubmit.",
+                )}
+          </Banner>
+          <Link
+            href={`/my-listings/${item.id}/resubmit`}
+            className="inline-flex w-fit items-center gap-2 h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold"
+          >
+            {x("ঠিক করে আবার পাঠান", "Fix and resubmit")}
+          </Link>
+        </div>
+      )}
+
       {tab === "review" && (
         <Banner t="info" icon="Hourglass">
           {x(

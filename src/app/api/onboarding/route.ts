@@ -4,6 +4,10 @@
 // The area slug (e.g. "kachijhuli") is resolved to the AddressNode id;
 // the area must be effectively enabled (its Division / District /
 // Upazila chain must all be on), otherwise the request is rejected.
+// areaSlug is OPTIONAL end to end: on a fresh database every address
+// node is inactive, so onboarding must complete without an area
+// (skip) and the area can be set later in Settings. Every POST sets
+// onboardingCompletedAt, with or without an area.
 
 import { auth } from "@/auth";
 import db from "@/lib/db";
@@ -13,7 +17,8 @@ const LANGS = ["bn", "en"] as const;
 const THEMES = ["light", "gray", "dark"] as const;
 
 /** GET /api/onboarding — has this user finished onboarding?
- *  Done means an area is saved on their profile. */
+ *  Done means onboardingCompletedAt is set. Users from before that
+ *  column existed count as done when they already saved an area. */
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
@@ -21,9 +26,13 @@ export async function GET() {
   }
   const user = await db.user.findUnique({
     where: { id: session.user.id },
-    select: { areaId: true },
+    select: { areaId: true, onboardingCompletedAt: true },
   });
-  return Response.json({ done: Boolean((user as { areaId?: string | null } | null)?.areaId) });
+  const u = user as {
+    areaId?: string | null;
+    onboardingCompletedAt?: Date | null;
+  } | null;
+  return Response.json({ done: Boolean(u?.onboardingCompletedAt || u?.areaId) });
 }
 
 export async function POST(request: Request) {
@@ -42,7 +51,8 @@ export async function POST(request: Request) {
     areaId?: string;
     lang?: string;
     theme?: string;
-  } = {};
+    onboardingCompletedAt: Date;
+  } = { onboardingCompletedAt: new Date() };
 
   if (typeof body.areaSlug === "string" && body.areaSlug.length > 0) {
     const area = await db.addressNode.findUnique({

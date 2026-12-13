@@ -29,6 +29,7 @@ export interface QueueItem {
   description: string;
   flagReasons: string[];
   reportCount: number;
+  resubmitCount: number;
   createdAt: string;
   categoryKey: string;
   categoryBn: string;

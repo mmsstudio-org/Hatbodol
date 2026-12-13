@@ -432,10 +432,10 @@ export async function purgeExpiredTrashProviders(
 // the same numbers, so both sides read one source of truth.
 //
 // One max dimension in pixels caps the LONGER side (width or
-// height, whichever is bigger — neither may exceed it), combined
-// with the aspect-ratio centre crop: ratio 4:3 + dimension 1000
-// gives at most 1000x750. Max size is in kilobytes; quality steps
-// down until the WebP fits. Defaults: 1000 px, 200 KB.
+// height, whichever is bigger, neither may exceed it). Images are
+// never cropped and no ratio is forced; the original ratio is
+// always kept. Max size is in kilobytes; quality steps down until
+// the WebP fits. Defaults: 1000 px, 200 KB.
 // ---------------------------------------------------------------------------
 
 export interface UploadLimits {
@@ -444,9 +444,6 @@ export interface UploadLimits {
   /** Stored file size cap, in kilobytes. */
   maxSizeKb: number;
   maxPhotos: number;
-  /** Width / height, e.g. 4/3. */
-  ratio: number;
-  ratioLabel: string;
   /** WebP quality 1-100. */
   quality: number;
   /** Google Drive image option in the post flow. */
@@ -457,8 +454,6 @@ export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
   maxDimension: 1000,
   maxSizeKb: 200,
   maxPhotos: 4,
-  ratio: 4 / 3,
-  ratioLabel: "4:3",
   quality: 82,
   driveEnabled: true,
 };
@@ -466,20 +461,6 @@ export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
 /** Allowed ranges for the two numeric limits (settings UI + API). */
 export const UPLOAD_DIMENSION_RANGE = { min: 200, max: 4000 } as const;
 export const UPLOAD_SIZE_KB_RANGE = { min: 20, max: 5000 } as const;
-
-/** Parse "4:3" / "16/9" / "1.5" into a ratio number, or null. */
-export function parseRatio(raw: unknown): number | null {
-  if (typeof raw === "number" && raw > 0) return raw;
-  if (typeof raw !== "string") return null;
-  const s = raw.trim();
-  const pair = s.match(/^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/);
-  if (pair) {
-    const h = Number(pair[2]);
-    return h > 0 ? Number(pair[1]) / h : null;
-  }
-  const n = Number(s);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
 
 function positiveInt(v: unknown, fallback: number): number {
   const n = Number(v);
@@ -498,15 +479,13 @@ function clamp(v: number, range: { min: number; max: number }): number {
 }
 
 export async function getUploadLimits(): Promise<UploadLimits> {
-  const [dim, sizeKb, photos, ratioRaw, quality, driveEnabled] =
-    await Promise.all([
+  const [dim, sizeKb, photos, quality, driveEnabled] = await Promise.all([
     getSetting<unknown>("TECHNICAL", "upload_max_dimension", null),
     getSetting<unknown>("TECHNICAL", "upload_max_size_kb", null),
     getSetting<unknown>("TECHNICAL", "upload_max_photos", 4),
-    getSetting<unknown>("TECHNICAL", "upload_aspect_ratio", "4:3"),
-      getSetting<unknown>("TECHNICAL", "upload_quality", 82),
-      getSetting<unknown>("TECHNICAL", "upload_drive_enabled", true),
-    ]);
+    getSetting<unknown>("TECHNICAL", "upload_quality", 82),
+    getSetting<unknown>("TECHNICAL", "upload_drive_enabled", true),
+  ]);
 
   const maxDimension = clamp(
     storedInt(dim) ?? DEFAULT_UPLOAD_LIMITS.maxDimension,
@@ -517,17 +496,11 @@ export async function getUploadLimits(): Promise<UploadLimits> {
     UPLOAD_SIZE_KB_RANGE,
   );
 
-  const ratio = parseRatio(ratioRaw) ?? DEFAULT_UPLOAD_LIMITS.ratio;
   const q = Number(quality);
   return {
     maxDimension,
     maxSizeKb,
     maxPhotos: Math.min(positiveInt(photos, 4), 20),
-    ratio,
-    ratioLabel:
-      typeof ratioRaw === "string" && ratioRaw.trim()
-        ? ratioRaw.trim()
-        : "4:3",
     quality:
       Number.isFinite(q) && q >= 1 && q <= 100
         ? Math.round(q)

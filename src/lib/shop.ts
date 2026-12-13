@@ -62,6 +62,10 @@ export interface ApiListingCard {
   swapWanted: string | null;
   /** Mess-leaving bundle only: items in the bundle. */
   bundleItems: string[];
+  /** Rejection reason. Owner/admin views only, never public cards. */
+  reviewNote?: string | null;
+  /** Times the seller fixed and resubmitted after rejection. */
+  resubmitCount?: number;
 }
 
 export interface ApiListingImage {

@@ -122,6 +122,7 @@ export function NativeSelect({
   className,
   ariaLabel,
   disabled = false,
+  placeholder,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -129,6 +130,8 @@ export function NativeSelect({
   className?: string;
   ariaLabel?: string;
   disabled?: boolean;
+  /** Shown while nothing is selected, so the select is never blank. */
+  placeholder?: string;
 }) {
   return (
     <div className={cx("relative", className)}>
@@ -139,6 +142,11 @@ export function NativeSelect({
         onChange={(e) => onChange(e.target.value)}
         className="w-full h-11 pl-3 pr-9 rounded-lg bg-surface border border-line text-[15px] outline-none cursor-pointer appearance-none disabled:cursor-not-allowed disabled:opacity-60"
       >
+        {placeholder && (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        )}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

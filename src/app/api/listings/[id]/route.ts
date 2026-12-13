@@ -62,6 +62,8 @@ export async function GET(
     edition: string | null;
     youtubeVideoId: string | null;
     viewCount: number;
+    reviewNote: string | null;
+    resubmitCount: number;
   };
 
   const isOwn = viewerId === l.sellerId;
@@ -138,6 +140,8 @@ export async function GET(
       : { items: [] };
   const detail: ApiListingDetail = {
     ...card,
+    reviewNote: isOwn || isAdminViewer ? l.reviewNote : null,
+    resubmitCount: l.resubmitCount,
     description: l.description,
     edition: l.edition,
     youtubeVideoId: l.youtubeVideoId,

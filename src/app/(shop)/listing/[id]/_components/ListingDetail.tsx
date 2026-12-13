@@ -545,7 +545,31 @@ export default function ListingDetail({ id }: { id: string }) {
               )}
             </Banner>
           )}
-          {(status === "rejected" ||
+          {status === "rejected" && isOwn && (
+            <Banner
+              t="bad"
+              icon="CircleAlert"
+              title={x("বিজ্ঞাপনটি অনুমোদিত হয়নি", "Listing was not approved")}
+            >
+              <span className="grid gap-2 justify-items-start">
+                <span>
+                  {d.reviewNote
+                    ? x(`কারণ: ${d.reviewNote}`, `Reason: ${d.reviewNote}`)
+                    : x(
+                        "কারণ জানানো হয়নি। তথ্য ঠিক করে আবার পাঠাতে পারেন।",
+                        "No reason was given. You can fix the details and resubmit.",
+                      )}
+                </span>
+                <Link
+                  href={`/my-listings/${d.id}/resubmit`}
+                  className="inline-flex items-center gap-2 h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold"
+                >
+                  {x("ঠিক করে আবার পাঠান", "Fix and resubmit")}
+                </Link>
+              </span>
+            </Banner>
+          )}
+          {((status === "rejected" && !isOwn) ||
             status === "hidden" ||
             status === "expired") && (
             <Banner

@@ -27,6 +27,14 @@ export default function LocationStep({
           "Only the area is shown, not your exact address.",
         )}
       </p>
+      {!areaSlug && (
+        <p className="text-[13px] text-muted">
+          {x(
+            "পোস্ট করতে এলাকা লাগবে। এলাকা চালু না থাকলে অ্যাডমিন চালু করা পর্যন্ত অপেক্ষা করুন, তারপর এখানে বেছে নিন।",
+            "Posting needs an area. If no area is active yet, wait until an admin enables one, then choose it here.",
+          )}
+        </p>
+      )}
       {areaSlug && (
         <p className="text-[13px] text-accent">
           {x("নির্বাচিত এলাকা", "Selected area")}: {areaSlug}

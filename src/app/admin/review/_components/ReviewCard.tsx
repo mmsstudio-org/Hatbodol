@@ -58,7 +58,18 @@ export default function ReviewCard({
             </Badge>
             {item.reportCount > 0 && (
               <Badge t="bad">
-                {x(`${item.reportCount}টি রিপোর্ট`, `${item.reportCount} reports`)}
+                {x(
+                  `${num(item.reportCount, "bn")}টি রিপোর্ট`,
+                  `${item.reportCount} reports`,
+                )}
+              </Badge>
+            )}
+            {item.resubmitCount > 0 && (
+              <Badge t="info" icon="RotateCcw">
+                {x(
+                  `আবার পাঠানো হয়েছে ${num(item.resubmitCount, "bn")} বার`,
+                  `Resubmitted ${item.resubmitCount} time${item.resubmitCount === 1 ? "" : "s"}`,
+                )}
               </Badge>
             )}
           </div>

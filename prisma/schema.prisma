@@ -161,7 +161,12 @@ model User {
   totpEnabled Boolean @default(false)
   totpVerifiedAt DateTime?
   twoFactorCheck TwoFactorCheck?
-  // Onboarding / preferences
+  // Onboarding / preferences. areaId stays nullable: a fresh
+  // database has every address node inactive, so the first user
+  // (Super Admin) must be able to finish onboarding without an
+  // area and set it later in Settings. onboardingCompletedAt is
+  // the done flag, separate from having an area.
+  onboardingCompletedAt DateTime?
   areaId        String?
   area          AddressNode? @relation("UserArea", fields: [areaId], references: [id])
   lang          String    @default("bn")
@@ -330,6 +335,8 @@ model Listing {
   reportCount Int           @default(0)
   autoHidden  Boolean       @default(false)
   reviewNote  String?
+  // Seller fix-and-resubmit count after rejection (admin badge).
+  resubmitCount Int         @default(0)
   flagReasons String[]      @default([])
   publishedAt DateTime?
   reservedAt  DateTime?

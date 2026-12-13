@@ -197,6 +197,15 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   logo_url: "/logo.png",
   favicon_url: "/favicon.ico",
   contact_email: "",
+  // Public social links (Social section). Empty = hidden in the
+  // footer. Public URLs only, exposed via /api/site-info.
+  social_facebook_page: "",
+  social_facebook_group: "",
+  social_youtube: "",
+  social_linkedin: "",
+  social_telegram: "",
+  social_instagram: "",
+  social_x: "",
   // Donation payment instructions (Batch 2 Step 8): the exact text
   // the admin writes here is what the support page shows, so donors
   // can pay and leave. Stored as Tiptap JSON (rich text) since the
@@ -226,6 +235,10 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
     { label: "bKash", number: "" },
     { label: "Nagad", number: "" },
   ]),
+  // Public site URL for links sent outside the site (Telegram
+  // View Product buttons, email links). Deployed domain or tunnel
+  // URL. Empty falls back to NEXTAUTH_URL.
+  site_public_url: "",
   // Telegram (bot is created later; token/chat/channel are set here)
   telegram_bot_token: "",
   telegram_chat_id: "",
@@ -263,7 +276,6 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   upload_max_dimension: 1000,
   upload_max_size_kb: 200,
   upload_max_photos: 4,
-  upload_aspect_ratio: "4:3",
   upload_quality: 82,
   // Google Drive image option in the post flow. Default ON;
   // when OFF, only uploads are offered and new Drive images are

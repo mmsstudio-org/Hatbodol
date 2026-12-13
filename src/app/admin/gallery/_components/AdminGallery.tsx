@@ -165,7 +165,7 @@ export default function AdminGallery() {
   const uploadPhoto = async (file: File) => {
     setUploading(true);
     try {
-      const optimised = await optimiseImageFile(file, { keepRatio: true });
+      const optimised = await optimiseImageFile(file);
       const body = new FormData();
       body.append("file", optimised);
       body.append("kind", "gallery");

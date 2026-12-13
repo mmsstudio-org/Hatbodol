@@ -1,11 +1,11 @@
 // HatBodol — media helpers.
 // Three separate paths, deliberately kept apart:
 //   1. Uploaded images: the FRONTEND optimises them before upload
-//      to the Site Settings upload limits (fixed size/ratio, WebP).
-//      See optimiseImageFile(). The backend cross-checks and
-//      re-optimises anything bigger or off-ratio
-//      (src/lib/image-optimise.ts), so the stored file always
-//      matches the configured size/ratio in WebP.
+//      to the Site Settings upload limits (max dimension + KB cap,
+//      WebP). The image is never cropped and its ratio is never
+//      forced; only downscaled. See optimiseImageFile(). The
+//      backend cross-checks and re-optimises anything bigger
+//      (src/lib/image-optimise.ts) the same way.
 //   2. Google Drive links: a shareable link becomes a public
 //      thumbnail URL, rendered through Next Image optimisation
 //      (see OptimizedImage). Admin can switch this option off.
@@ -18,7 +18,6 @@ export interface ClientUploadLimits {
   /** Stored file size cap, in kilobytes. */
   maxSizeKb: number;
   maxPhotos: number;
-  ratio: number;
   quality: number;
   driveEnabled: boolean;
 }
@@ -30,8 +29,6 @@ export const UPLOAD_LIMITS: ClientUploadLimits = {
   maxDimension: 1000,
   maxSizeKb: 200,
   maxPhotos: 4,
-  // 4:3 cover, as in the listing card.
-  ratio: 4 / 3,
   quality: 82,
   driveEnabled: true,
 };
@@ -50,7 +47,6 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
         maxDimension: d.maxDimension ?? UPLOAD_LIMITS.maxDimension,
         maxSizeKb: d.maxSizeKb ?? UPLOAD_LIMITS.maxSizeKb,
         maxPhotos: d.maxPhotos ?? UPLOAD_LIMITS.maxPhotos,
-        ratio: d.ratio ?? UPLOAD_LIMITS.ratio,
         quality: d.quality ?? UPLOAD_LIMITS.quality,
         driveEnabled: d.driveEnabled ?? UPLOAD_LIMITS.driveEnabled,
       }))
@@ -60,64 +56,32 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
 }
 
 /** Client-side only: shrink an image file to the configured limits
- *  and encode it as WebP. Centre-crop to the configured ratio,
- *  then resize so the longer side fits the max dimension (ratio
- *  4:3 + dimension 1000 gives at most 1000x750), never upscale,
- *  and step quality down until the file fits the KB limit.
- *  Falls back to JPEG only when the browser cannot encode WebP.
- *  Throws if the file is not an image. Never runs on the server;
- *  Drive links never go through this. */
-export async function optimiseImageFile(
-  file: File,
-  opts?: { keepRatio?: boolean },
-): Promise<File> {
+ *  and encode it as WebP. The image goes up exactly as given: never
+ *  cropped, ratio never forced. Only the longer side is downscaled
+ *  to the max dimension (never upscale) and quality steps down
+ *  until the file fits the KB limit. Falls back to JPEG only when
+ *  the browser cannot encode WebP. Throws if the file is not an
+ *  image. Never runs on the server; Drive links never go through
+ *  this. */
+export async function optimiseImageFile(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Not an image file");
   }
   const limits = await fetchUploadLimits();
   const maxBytes = limits.maxSizeKb * 1024;
   const bitmap = await createImageBitmap(file);
-  // Gallery photos keep their original ratio (event/tutorial
-  // photos must not be centre-cropped): shrink the longer side to
-  // the max dimension only. Everything else centre-crops to the
-  // configured ratio, in source pixels.
-  let sx = 0;
-  let sy = 0;
-  let cropW = bitmap.width;
-  let cropH = bitmap.height;
-  let outW: number;
-  let outH: number;
-  if (opts?.keepRatio) {
-    const scale = Math.min(
-      1,
-      limits.maxDimension / Math.max(bitmap.width, bitmap.height),
-    );
-    outW = Math.max(1, Math.round(bitmap.width * scale));
-    outH = Math.max(1, Math.round(bitmap.height * scale));
-  } else {
-    cropW = Math.min(bitmap.width, Math.round(bitmap.height * limits.ratio));
-    cropH = Math.round(cropW / limits.ratio);
-    if (cropH > bitmap.height) {
-      cropH = bitmap.height;
-      cropW = Math.round(cropH * limits.ratio);
-    }
-    sx = Math.round((bitmap.width - cropW) / 2);
-    sy = Math.round((bitmap.height - cropH) / 2);
-    // Output box: longer side capped at the max dimension, ratio
-    // kept, never larger than the crop (no upscale).
-    const boxW =
-      limits.ratio >= 1
-        ? limits.maxDimension
-        : Math.round(limits.maxDimension * limits.ratio);
-    outW = Math.max(1, Math.min(cropW, boxW));
-    outH = Math.max(1, Math.round(outW / limits.ratio));
-  }
+  const scale = Math.min(
+    1,
+    limits.maxDimension / Math.max(bitmap.width, bitmap.height),
+  );
+  const outW = Math.max(1, Math.round(bitmap.width * scale));
+  const outH = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement("canvas");
   canvas.width = outW;
   canvas.height = outH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
-  ctx.drawImage(bitmap, sx, sy, cropW, cropH, 0, 0, outW, outH);
+  ctx.drawImage(bitmap, 0, 0, outW, outH);
   bitmap.close();
 
   const baseName = file.name.replace(/\.[^.]+$/, "");

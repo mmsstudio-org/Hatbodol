@@ -11,7 +11,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useT2, useSetLang, useLang } from "@/lib/i18n";
+import { useT2, useSetLang, useLang, num } from "@/lib/i18n";
 import { useTheme } from "@/components/providers";
 import { setAnalyticsUserProperties, trackEvent } from "@/lib/analytics";
 import BrandLogo from "@/components/site/BrandLogo";
@@ -38,6 +38,7 @@ export default function OnboardingClient() {
   const { status } = useSession();
   const [step, setStep] = useState(1);
   const [areaSlug, setAreaSlug] = useState("");
+  const [areaSkipped, setAreaSkipped] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -133,11 +134,11 @@ export default function OnboardingClient() {
       const res = await fetch("/api/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ areaSlug, lang, theme }),
+        body: JSON.stringify({ areaSlug: areaSkipped ? "" : areaSlug, lang, theme }),
       });
       if (!res.ok) throw new Error("save failed");
-      trackEvent("onboarding_complete", { area_slug: areaSlug });
-      setAnalyticsUserProperties({ home_area_slug: areaSlug });
+      trackEvent("onboarding_complete", { area_slug: areaSkipped ? "" : areaSlug });
+      setAnalyticsUserProperties({ home_area_slug: areaSkipped ? "" : areaSlug });
       router.push("/listings");
     } catch {
       setSaving(false);
@@ -201,7 +202,7 @@ export default function OnboardingClient() {
                               : "border-line text-muted"
                         }`}
                       >
-                        {done ? <Icon n="Check" s={15} /> : n}
+                        {done ? <Icon n="Check" s={15} /> : num(n, lang)}
                       </span>
                       <span
                         className={`hidden sm:block text-[13px] whitespace-nowrap ${
@@ -246,13 +247,29 @@ export default function OnboardingClient() {
 
               {step === 1 && (
                 <>
-                  <CascadeLocation onAreaChange={setAreaSlug} />
+                  <CascadeLocation
+                    onAreaChange={(slug) => {
+                      setAreaSlug(slug);
+                      if (slug) setAreaSkipped(false);
+                    }}
+                  />
                   <p className="text-[13px] text-muted">
                     {x(
-                      "শুধু এলাকা দেখানো হবে, নির্দিষ্ট ঠিকানা নয়।",
-                      "Only the area is shown, never your exact address.",
+                      "শুধু এলাকা দেখানো হবে, নির্দিষ্ট ঠিকানা নয়। এলাকা এখন ঠিক না করলেও চলবে, পরে সেটিংস থেকে ঠিক করা যাবে।",
+                      "Only the area is shown, never your exact address. You can also set your area later in Settings.",
                     )}
                   </p>
+                  <Btn
+                    v="secondary"
+                    full
+                    onClick={() => {
+                      setAreaSkipped(true);
+                      setAreaSlug("");
+                      setStep(2);
+                    }}
+                  >
+                    {x("পরে ঠিক করবো", "Skip for now")}
+                  </Btn>
                 </>
               )}
 
@@ -285,6 +302,14 @@ export default function OnboardingClient() {
                       </div>
                     ))}
                   </div>
+                  {areaSkipped && (
+                    <p className="text-[13px] text-muted">
+                      {x(
+                        "এলাকা এখনো ঠিক করা হয়নি। অ্যাডমিন এলাকা চালু করলে সেটিংস থেকে নিজের এলাকা ঠিক করে নিতে পারবেন।",
+                        "No area set yet. Once an admin enables areas, you can set yours in Settings.",
+                      )}
+                    </p>
+                  )}
                   <p className="text-[13px] text-muted">
                     {x(
                       "শুরু করলে হাতবদল-এর শর্তাবলি ও নিরাপত্তা নির্দেশিকা মেনে নেওয়া হয়।",
@@ -304,6 +329,14 @@ export default function OnboardingClient() {
                 </p>
               )}
 
+              {step === 1 && !areaSlug && !areaSkipped && (
+                <p className="text-[13px] text-muted">
+                  {x(
+                    "এলাকা বেছে নিন, অথবা উপরের পরে ঠিক করবো বাটনে চাপুন।",
+                    "Choose your area, or tap Skip for now above.",
+                  )}
+                </p>
+              )}
               <div className="flex gap-2 pt-1">
                 {step > 1 && (
                   <Btn
@@ -317,9 +350,10 @@ export default function OnboardingClient() {
                 <Btn
                   full
                   size="lg"
-                  st={saving ? "disabled" : "default"}
+                  st={saving || (step === 1 && !areaSlug && !areaSkipped) ? "disabled" : "default"}
                   onClick={() => {
                     if (saving) return;
+                    if (step === 1 && !areaSlug && !areaSkipped) return;
                     if (step < STEPS) setStep(step + 1);
                     else finish();
                   }}

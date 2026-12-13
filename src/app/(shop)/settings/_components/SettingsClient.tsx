@@ -10,6 +10,7 @@ import { setAnalyticsUserProperties, trackEvent } from "@/lib/analytics";
 import {
   Badge,
   Btn,
+  CascadeLocation,
   Icon,
   Segmented,
   Switch,
@@ -36,6 +37,8 @@ export default function SettingsClient() {
   const [otpCode, setOtpCode] = useState("");
   const [otpMsg, setOtpMsg] = useState("");
   const [resendIn, setResendIn] = useState(0);
+  const [areaSlug, setAreaSlug] = useState("");
+  const [areaMsg, setAreaMsg] = useState("");
   const modules = useModules();
   const queryClient = useQueryClient();
 
@@ -157,6 +160,34 @@ export default function SettingsClient() {
     onError: (e) => setOtpMsg(e.message),
   });
 
+  const { data: profileData } = useQuery({
+    queryKey: ["profile"],
+    queryFn: () =>
+      apiGet<{ user: { areaBn: string | null; areaEn: string | null } }>(
+        "/api/profile",
+      ).catch(() => null),
+  });
+
+  const saveAreaMutation = useMutation({
+    mutationFn: async (slug: string) => {
+      const res = await fetch("/api/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ areaSlug: slug }),
+      });
+      if (!res.ok) throw new Error("failed");
+      return res.json();
+    },
+    onSuccess: () => {
+      setAreaMsg(x("এলাকা সংরক্ষিত হয়েছে।", "Area saved."));
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+    onError: () =>
+      setAreaMsg(
+        x("সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।", "Could not save. Try again."),
+      ),
+  });
+
   const showOtp =
     Boolean(phoneStatus?.otpAvailable) &&
     !(phoneStatus?.verified && phone === phoneStatus.phone);
@@ -198,6 +229,35 @@ export default function SettingsClient() {
             />
           </div>
         ))}
+      </div>
+
+      <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+        <b>{x("আমার এলাকা", "My area")}</b>
+        <p className="text-[13px] text-muted">
+          {profileData?.user?.areaBn
+            ? x(
+                `এখনকার এলাকা: ${profileData.user.areaBn}`,
+                `Current area: ${profileData.user.areaEn ?? profileData.user.areaBn}`,
+              )
+            : x(
+                "এলাকা এখনো ঠিক করা হয়নি। নিচে থেকে বেছে নিন, অ্যাডমিন এলাকা চালু করলে এখানে দেখাবে।",
+                "No area set yet. Choose below once an admin enables areas.",
+              )}
+        </p>
+        <CascadeLocation onAreaChange={setAreaSlug} />
+        <Btn
+          st={!areaSlug || saveAreaMutation.isPending ? "disabled" : "default"}
+          onClick={() => {
+            if (!areaSlug || saveAreaMutation.isPending) return;
+            setAreaMsg("");
+            saveAreaMutation.mutate(areaSlug);
+          }}
+        >
+          {saveAreaMutation.isPending
+            ? x("সংরক্ষণ হচ্ছে…", "Saving…")
+            : x("এলাকা সংরক্ষণ করুন", "Save area")}
+        </Btn>
+        {areaMsg && <p className="text-[13px] text-muted">{areaMsg}</p>}
       </div>
 
       <PushSettingsCard />

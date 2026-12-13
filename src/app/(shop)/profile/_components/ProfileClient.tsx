@@ -125,7 +125,7 @@ export default function ProfileClient() {
         <div className="flex-1 min-w-0">
           <div className="font-serif font-bold text-[20px]">{display}</div>
           <div className="text-[13px] text-muted">
-            {u.areaBn ? x(u.areaBn, u.areaEn ?? "") : x("ময়মনসিংহ", "Mymensingh")}
+            {u.areaBn ? x(u.areaBn, u.areaEn ?? "") : x("এলাকা ঠিক করা হয়নি", "Area not set yet")}
           </div>
           <div className="flex gap-1 mt-1.5 flex-wrap">
             <PhoneVerifiedBadge verified={u.phoneVerified} />

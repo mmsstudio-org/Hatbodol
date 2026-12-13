@@ -1,6 +1,6 @@
 // HatBodol — public upload limits.
 // GET /api/uploads/limits — the Site Settings upload limits the
-// frontend shrinks images to before upload (max size, ratio,
+// frontend shrinks images to before upload (max size,
 // WebP quality). Public on purpose: the numbers are not secret,
 // and the post flow needs them before sign-in completes. The
 // backend enforces the same limits again on upload.

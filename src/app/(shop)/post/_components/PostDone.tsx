@@ -7,8 +7,8 @@ import { Badge, Icon } from "@/components/ui";
 export default function PostDone() {
   const x = useT2();
   return (
-    <div className="container py-16">
-      <div className="max-w-[560px] grid gap-4 justify-items-center text-center">
+    <div className="container py-16 grid place-items-center min-h-[60vh]">
+      <div className="w-full md:w-[560px] grid gap-4 justify-items-center text-center">
         <span className="w-16 h-16 rounded-full bg-accent-s text-accent grid place-items-center">
           <Icon n="Hourglass" s={32} />
         </span>
@@ -27,7 +27,7 @@ export default function PostDone() {
         <Badge t="info" icon="Hourglass">
           {x("পর্যালোচনায়", "Under Review")}
         </Badge>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap justify-center">
           <Link
             href="/my-listings"
             className="inline-flex items-center h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold"
