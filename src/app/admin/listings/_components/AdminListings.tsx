@@ -204,9 +204,10 @@ export default function AdminListings() {
           >
             {x(label[0], label[1])}
             {data?.counts && (
-              <span className="opacity-75">
-                {" "}
-                ({lang === "bn" ? num(data.counts[k] ?? 0, "bn") : (data.counts[k] ?? 0)})
+              <span className="opacity-75 tabular-nums">
+                {" ("}
+                {num(data.counts[k] ?? 0, lang)}
+                {")"}
               </span>
             )}
           </Chip>
@@ -231,20 +232,28 @@ export default function AdminListings() {
                 <Link href={`/listing/${l.slug}`} target="_blank" className="font-semibold text-[15px] truncate hover:underline block">
                   {l.title}
                 </Link>
-                <div className="text-[12px] text-muted">
-                  {l.author} · {x(l.areaBn, l.areaEn)} · ৳
-                  {lang === "bn" ? num(l.price, "bn") : l.price} ·{" "}
-                  {l.sellerName}
+                <div className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
+                  {l.author && (
+                    <>
+                      <span>{l.author}</span>
+                      <span aria-hidden>·</span>
+                    </>
+                  )}
+                  <span>{x(l.areaBn, l.areaEn)}</span>
+                  <span aria-hidden>·</span>
+                  <span className="tabular-nums">৳{num(l.price, lang)}</span>
+                  <span aria-hidden>·</span>
+                  <span>{l.sellerName}</span>
                 </div>
                 <div className="flex gap-1.5 mt-1">
                   {l.reportsCount > 0 && (
                     <Badge t="bad">
-                      {x(`${l.reportsCount} রিপোর্ট`, `${l.reportsCount} reports`)}
+                      {x(`${num(l.reportsCount, lang)} রিপোর্ট`, `${l.reportsCount} reports`)}
                     </Badge>
                   )}
                   {l.proposalsCount > 0 && (
                     <Badge t="mute">
-                      {x(`${l.proposalsCount} প্রস্তাব`, `${l.proposalsCount} proposals`)}
+                      {x(`${num(l.proposalsCount, lang)} প্রস্তাব`, `${l.proposalsCount} proposals`)}
                     </Badge>
                   )}
                 </div>
@@ -303,7 +312,7 @@ export default function AdminListings() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setConfirmDelete(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full max-w-md">
             <Modal
@@ -341,7 +350,7 @@ export default function AdminListings() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setRejectRow(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full max-w-md">
             <Modal

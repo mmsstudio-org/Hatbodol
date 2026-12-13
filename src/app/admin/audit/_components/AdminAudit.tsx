@@ -11,7 +11,7 @@ import { toast } from "react-toastify";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
-import { useT2, useLang } from "@/lib/i18n";
+import { useT2, useLang, num } from "@/lib/i18n";
 import {
   Btn,
   Chip,
@@ -20,7 +20,7 @@ import {
   Pagination,
     SkeletonTable,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import { AdminTitle, Card, formatAdminDateTime } from "@/app/admin/_components/AdminUI";
 import { auditActionLabel, auditDetailsSummary, auditEntityLabel } from "@/lib/audit-labels";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -111,7 +111,7 @@ export default function AdminAudit() {
       setCleanOpen(false);
       toast.success(
         x(
-          `${d.deleted}টি পুরনো লগ মোছা হয়েছে।`,
+          `${num(d.deleted, lang)}টি পুরনো লগ মোছা হয়েছে।`,
           `${d.deleted} old log entries removed.`,
         ),
       );
@@ -126,13 +126,7 @@ export default function AdminAudit() {
     }
   };
 
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const fmt = (iso: string) => formatAdminDateTime(iso, lang);
 
   const whoOf = (l: LogRow) => {
     if (l.actorName) return l.actorName;
@@ -207,14 +201,20 @@ export default function AdminAudit() {
               <span className="break-words">{auditActionLabel(l.action, lang)}</span>
               <span className="text-muted md:text-ink break-words">
                 {auditEntityLabel(l.entityType, lang)}
-                {l.entityId ? <span className="block text-[11px] text-muted break-all">{l.entityId}</span> : null}
               </span>
               <span className="break-words">
                 {auditDetailsSummary(l.details) || x("বিস্তারিত নেই", "No details")}
-                {l.details !== null && l.details !== undefined && (
+                {(l.entityId || (l.details !== null && l.details !== undefined)) && (
                   <details className="mt-1">
                     <summary className="cursor-pointer text-accent">{x("বিস্তারিত দেখুন", "View details")}</summary>
-                    <pre className="mt-1 whitespace-pre-wrap break-words rounded bg-surface2 p-2 text-[11px]">{JSON.stringify(l.details, null, 2)}</pre>
+                    {l.entityId && (
+                      <p className="mt-1 text-[11px] text-muted break-all">
+                        {x("আইডি", "ID")}: <span className="font-mono">{l.entityId}</span>
+                      </p>
+                    )}
+                    {l.details !== null && l.details !== undefined && (
+                      <pre className="mt-1 whitespace-pre-wrap break-words rounded bg-surface2 p-2 text-[11px]">{JSON.stringify(l.details, null, 2)}</pre>
+                    )}
                   </details>
                 )}
               </span>
@@ -246,7 +246,7 @@ export default function AdminAudit() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setCleanOpen(false)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative">
             <Modal

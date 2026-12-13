@@ -15,7 +15,9 @@ import type {
   GallerySort,
 } from "@/lib/gallery";
 import {
+  Btn,
   Chip,
+  Empty,
   Icon,
   Pagination,
   SkeletonCardGrid,
@@ -47,7 +49,7 @@ export default function GalleryClient() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<GalleryCardData | null>(null);
 
-  const { data, isPending: loading } = useQuery({
+  const { data, isPending: loading, isError: loadError, refetch } = useQuery({
     queryKey: ["gallery", type, sort, page],
     queryFn: () =>
       apiGet<{
@@ -109,7 +111,7 @@ export default function GalleryClient() {
               setSort(e.target.value as GallerySort);
               setPage(1);
             }}
-            className="h-10 px-2 rounded-[6px] bg-surface border border-line outline-none text-[14px] text-ink focus:border-accent cursor-pointer"
+            className="h-11 px-2 rounded-[6px] bg-surface border border-line outline-none text-[14px] text-ink focus:border-accent cursor-pointer"
           >
             {SORTS.map((s) => (
               <option key={s.key} value={s.key}>
@@ -126,24 +128,35 @@ export default function GalleryClient() {
           label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")}
           className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         />
+      ) : loadError ? (
+        <div className="mt-6">
+          <Empty
+            icon="TriangleAlert"
+            title={x("গ্যালারি লোড হয়নি", "Gallery did not load")}
+            text={x("আবার চেষ্টা করুন।", "Please try again.")}
+            action={
+              <Btn size="sm" v="secondary" onClick={() => void refetch()}>
+                {x("আবার চেষ্টা", "Retry")}
+              </Btn>
+            }
+          />
+        </div>
       ) : items.length === 0 ? (
-        <div className="mt-6 border border-dashed border-line rounded-lg p-10 text-center grid gap-2 justify-items-center bg-surface">
-          <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
-            <Icon n="Images" s={24} />
-          </span>
-          <p className="font-serif font-bold text-[17px]">
-            {x("এখনো কিছু নেই", "Nothing here yet")}
-          </p>
-          <p className="text-[14px] text-muted">
-            {type === "video"
-              ? x("এখনো কোনো ভিডিও যোগ হয়নি।", "No videos have been added yet.")
-              : type === "photo"
-                ? x("এখনো কোনো ছবি যোগ হয়নি।", "No photos have been added yet.")
-                : x(
-                    "শীঘ্রই আমাদের ছবি আর ভিডিও এখানে আসবে।",
-                    "Our photos and videos will appear here soon.",
-                  )}
-          </p>
+        <div className="mt-6">
+          <Empty
+            icon="Images"
+            title={x("এখনো কিছু নেই", "Nothing here yet")}
+            text={
+              type === "video"
+                ? x("এখনো কোনো ভিডিও যোগ হয়নি।", "No videos have been added yet.")
+                : type === "photo"
+                  ? x("এখনো কোনো ছবি যোগ হয়নি।", "No photos have been added yet.")
+                  : x(
+                      "শীঘ্রই আমাদের ছবি আর ভিডিও এখানে আসবে।",
+                      "Our photos and videos will appear here soon.",
+                    )
+            }
+          />
         </div>
       ) : (
         <>

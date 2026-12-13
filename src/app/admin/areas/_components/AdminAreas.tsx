@@ -16,7 +16,7 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
-import { useT2 } from "@/lib/i18n";
+import { useT2, useLang, num } from "@/lib/i18n";
 import { Btn, Field, Icon, Pagination, Switch, SkeletonTable } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
@@ -53,6 +53,7 @@ const PER_PAGE = 20;
 
 export default function AdminAreas() {
   const x = useT2();
+  const lang = useLang();
   const { data: session } = useSession();
   // Location delete is Super Admin ONLY (Batch 2 Step 3): the
   // delete button is hidden for everyone else, and the API
@@ -200,7 +201,7 @@ export default function AdminAreas() {
       setDelForce(false);
       void queryClient.invalidateQueries({ queryKey: ["admin", "areas"] });
       toast.success(
-        x(`${data.deletedCount}টি মুছে ফেলা হয়েছে`, `${data.deletedCount} deleted`),
+        x(`${num(data.deletedCount, lang)}টি মুছে ফেলা হয়েছে`, `${data.deletedCount} deleted`),
       );
     } catch {
       toast.error(x("মুছা যায়নি। আবার চেষ্টা করুন।", "Could not delete. Try again."));
@@ -254,7 +255,7 @@ export default function AdminAreas() {
         values.next
           ? x("এলাকাটি চালু করা হয়েছে", "Area enabled")
           : x(
-              `এলাকাটি বন্ধ করা হয়েছে · ${data.descendants}টি ভেতরের এলাকা লুকানো হয়েছে`,
+              `এলাকাটি বন্ধ করা হয়েছে · ${num(data.descendants, lang)}টি ভেতরের এলাকা লুকানো হয়েছে`,
               `Area disabled · ${data.descendants} inner areas hidden`,
             ),
       );
@@ -278,8 +279,8 @@ export default function AdminAreas() {
       <AdminTitle
         title={x("এলাকা ব্যবস্থাপনা", "Area Management")}
         sub={x(
-          "বিভাগ, জেলা, উপজেলা ও এলাকা চালু বা বন্ধ করুন। উপরের লেভেল বন্ধ থাকলে ভেতরের সব লেভেল সব জায়গায় লুকানো থাকে। এলাকা ম্যানুয়ালি যোগ করা হয় — পোস্ট অফিস কোনো লেভেল নয়।",
-          "Enable or disable divisions, districts, upazilas and areas. When a parent level is off, everything inside it stays hidden everywhere. Areas are added manually — post offices are not a level.",
+          "বিভাগ, জেলা, উপজেলা ও এলাকা চালু বা বন্ধ করুন। উপরের লেভেল বন্ধ থাকলে ভেতরের সব লেভেল সব জায়গায় লুকানো থাকে। এলাকা ম্যানুয়ালি যোগ করা হয়, পোস্ট অফিস কোনো লেভেল নয়।",
+          "Enable or disable divisions, districts, upazilas and areas. When a parent level is off, everything inside it stays hidden everywhere. Areas are added manually, post offices are not a level.",
         )}
         actions={
           addLevel ? (
@@ -392,7 +393,7 @@ export default function AdminAreas() {
                     <span className="block text-[12px] text-muted">
                       {x(lv[0], lv[1])}
                       {row.childrenCount > 0 &&
-                        ` · ${row.childrenCount} ${x("টি ভেতরের", "inside")}`}
+                        ` · ${num(row.childrenCount, lang)} ${x("টি ভেতরের", "inside")}`}
                     </span>
                   </button>
                   <button
@@ -460,7 +461,7 @@ export default function AdminAreas() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setForm(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
             <h3 className="font-serif font-bold text-[19px]">
@@ -527,7 +528,7 @@ export default function AdminAreas() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setDel(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
             <h3 className="font-serif font-bold text-[19px]">
@@ -537,7 +538,7 @@ export default function AdminAreas() {
               <b className="text-ink">{x(del.nameBn, del.nameEn)}</b>
               {del.childrenCount > 0
                 ? x(
-                    ` এর ভেতরে ${del.childrenCount}টি এলাকা আছে। এগুলো না মুছে এটি মোছা যাবে না।`,
+                    ` এর ভেতরে ${num(del.childrenCount, lang)}টি এলাকা আছে। এগুলো না মুছে এটি মোছা যাবে না।`,
                     ` has ${del.childrenCount} areas inside. It cannot be deleted without removing them.`,
                   )
                 : x(" মুছে ফেললে আর ফেরত আসবে না।", " This cannot be undone.")}
@@ -547,7 +548,7 @@ export default function AdminAreas() {
                 <Switch on={delForce} onChange={setDelForce} />
                 <span>
                   {x(
-                    `ভেতরের ${del.childrenCount}টি এলাকাসহ সব মুছে ফেলুন`,
+                    `ভেতরের ${num(del.childrenCount, lang)}টি এলাকাসহ সব মুছে ফেলুন`,
                     `Delete everything inside too (${del.childrenCount})`,
                   )}
                 </span>
@@ -590,7 +591,7 @@ export default function AdminAreas() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setConfirm(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
             <h3 className="font-serif font-bold text-[19px]">
@@ -606,8 +607,8 @@ export default function AdminAreas() {
                     " will show everywhere again. If a parent level is off, it stays hidden until the parent is on.",
                   )
                 : x(
-                    ` বন্ধ হলে এটি এবং এর ভেতরের ${confirm.descendants}টি এলাকা সব জায়গায় লুকিয়ে যাবে — পাবলিক পিকার, অনবোর্ডিং ও পোস্ট ফ্লোতে আর আসবে না। ডাটা মুছবে না, পরে আবার চালু করা যাবে।`,
-                    ` will hide it and its ${confirm.descendants} inner areas everywhere — they will no longer appear in public pickers, onboarding or the post flow. Nothing is deleted; it can be enabled again later.`,
+                    ` বন্ধ হলে এটি এবং এর ভেতরের ${num(confirm.descendants, lang)}টি এলাকা সব জায়গায় লুকিয়ে যাবে, পাবলিক পিকার, অনবোর্ডিং ও পোস্ট ফ্লোতে আর আসবে না। ডাটা মুছবে না, পরে আবার চালু করা যাবে।`,
+                    ` will hide it and its ${confirm.descendants} inner areas everywhere. They will no longer appear in public pickers, onboarding or the post flow. Nothing is deleted; it can be enabled again later.`,
                   )}
             </p>
             <div className="flex gap-2 justify-end">

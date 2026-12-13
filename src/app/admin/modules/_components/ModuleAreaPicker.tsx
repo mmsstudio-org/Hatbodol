@@ -10,8 +10,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
-import { useT2 } from "@/lib/i18n";
-import { Btn, Icon, Switch, SkeletonModalList } from "@/components/ui";
+import { useT2, useLang, num } from "@/lib/i18n";
+import { Btn, Icon, SkeletonModalList } from "@/components/ui";
+import { AdminSwitch } from "@/app/admin/_components/AdminUI";
 
 interface AreaOpt {
   id: string;
@@ -22,6 +23,7 @@ interface AreaOpt {
 
 export default function ModuleAreaPicker({ moduleKey }: { moduleKey: string }) {
   const x = useT2();
+  const lang = useLang();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
@@ -86,7 +88,7 @@ export default function ModuleAreaPicker({ moduleKey }: { moduleKey: string }) {
         {open
           ? x("এলাকা বাছাই বন্ধ করুন", "Close area picker")
           : x("কোন এলাকায় চালু হবে বাছাই করুন", "Pick which areas it runs in")}
-        {loaded && selected.length > 0 ? ` (${selected.length})` : ""}
+        {loaded && selected.length > 0 ? ` (${num(selected.length, lang)})` : ""}
       </button>
       {open && (
         <div className="grid gap-2">
@@ -107,9 +109,10 @@ export default function ModuleAreaPicker({ moduleKey }: { moduleKey: string }) {
                   key={a.id}
                   className="flex items-center gap-3 text-[14px] py-0.5"
                 >
-                  <Switch
+                  <AdminSwitch
                     on={selected.includes(a.id)}
                     onChange={() => toggle(a.id)}
+                    ariaLabel={x(a.nameBn, a.nameEn)}
                   />
                   <span>{x(a.nameBn, a.nameEn)}</span>
                 </div>

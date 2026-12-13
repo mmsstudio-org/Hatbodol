@@ -56,20 +56,23 @@ export function Segmented({
   active?: number;
   onChange?: (i: number) => void;
 }) {
-  const [a, setA] = useState(active);
+  const [internal, setInternal] = useState(active);
+  const a = onChange ? active : internal;
   return (
-    <div className="inline-flex p-0.5 rounded-lg bg-surface2 border border-line">
+    <div className="flex w-full p-0.5 rounded-lg bg-surface2 border border-line">
       {items.map((t, i) => (
         <button
           type="button"
           key={t}
           onClick={() => {
-            setA(i);
+            setInternal(i);
             onChange?.(i);
           }}
           className={cx(
-            "h-9 px-3 rounded-[6px] text-[14px] font-medium cursor-pointer whitespace-nowrap",
-            a === i ? "bg-surface text-ink border border-line" : "text-muted",
+            "flex-1 min-h-11 px-3 rounded-[6px] text-[14px] font-medium cursor-pointer whitespace-nowrap border",
+            a === i
+              ? "bg-surface text-ink border-line"
+              : "text-muted border-transparent",
           )}
         >
           {t}
@@ -97,18 +100,21 @@ export function ThemeSwitcher({
   const change = onChange ?? setTheme;
   const items: [Theme, string, string][] = [
     ["light", "Sun", x("লাইট", "Light")],
+    ["gray", "Cloud", x("গ্রে", "Gray")],
     ["dark", "Moon", x("ডার্ক", "Dark")],
   ];
   return (
-    <div className="inline-flex p-0.5 rounded-lg bg-surface2 border border-line">
+    <div className="flex w-full p-0.5 rounded-lg bg-surface2 border border-line">
       {items.map(([k, ic, l]) => (
         <button
           type="button"
           key={k}
           onClick={() => change(k)}
           className={cx(
-            "h-9 px-3 rounded-[6px] text-[13px] font-medium inline-flex items-center gap-1 cursor-pointer",
-            current === k ? "bg-surface text-ink border border-line" : "text-muted",
+            "flex-1 min-h-11 px-3 rounded-[6px] text-[13px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer border",
+            current === k
+              ? "bg-surface text-ink border-line"
+              : "text-muted border-transparent",
           )}
         >
           <Icon n={ic} s={15} />
@@ -131,14 +137,14 @@ export const LangToggle = ({
   const current = lang ?? active;
   const change = onChange ?? setLang;
   return (
-    <div className="inline-flex h-8 rounded-[6px] border border-line overflow-hidden text-[13px] font-semibold">
+    <div className="inline-flex min-h-11 rounded-[6px] border border-line overflow-hidden text-[13px] font-semibold">
       {(["bn", "en"] as const).map((k) => (
         <button
           type="button"
           key={k}
           onClick={() => change(k)}
           className={cx(
-            "px-2.5 cursor-pointer",
+            "px-3 min-h-11 cursor-pointer",
             current === k ? "bg-accent text-accent-c" : "bg-surface text-muted",
           )}
         >

@@ -12,7 +12,8 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:seed:sample": "tsx prisma/seed-sample.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

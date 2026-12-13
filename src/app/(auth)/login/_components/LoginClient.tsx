@@ -88,7 +88,7 @@ export default function LoginClient() {
   const benefits: [string, string][] = [
     ["কাছের এলাকায় বই কেনাবেচা", "Buy and sell books in nearby areas"],
     ["অগ্রিম পেমেন্ট ছাড়া নিরাপদ লেনদেন", "Safe dealing without advance payment"],
-    ["SSC থেকে বিশ্ববিদ্যালয় — সব শ্রেণি", "All sections, from SSC to university"],
+    ["SSC থেকে বিশ্ববিদ্যালয়, সব শ্রেণি", "All sections, from SSC to university"],
   ];
 
   const signInWithGoogle = async () => {
@@ -155,8 +155,8 @@ export default function LoginClient() {
             </h1>
             <p className="text-[15px] text-muted max-w-md">
               {x(
-                "ময়মনসিংহের ছাত্রছাত্রীদের পুরনো বই কেনাবেচার স্থানীয় বোর্ড। অগ্রিম নয় — সামনে দেখে, নগদে।",
-                "The local board for students in Mymensingh to trade used books. No advance — inspect and pay cash.",
+                "ময়মনসিংহের ছাত্রছাত্রীদের পুরনো বই কেনাবেচার স্থানীয় বোর্ড। অগ্রিম নয়, সামনে দেখে, নগদে।",
+                "The local board for students in Mymensingh to trade used books. No advance, inspect and pay cash.",
               )}
             </p>
             <ul className="grid gap-3">

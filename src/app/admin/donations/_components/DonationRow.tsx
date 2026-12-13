@@ -6,16 +6,13 @@
 
 import { num, useT2, useLang } from "@/lib/i18n";
 import { Badge } from "@/components/ui";
-import { Card } from "@/app/admin/_components/AdminUI";
+import { Card, formatAdminDateTime } from "@/app/admin/_components/AdminUI";
 import type { DonationItem } from "./AdminDonations";
 
 export default function DonationRow({ donation }: { donation: DonationItem }) {
   const x = useT2();
   const lang = useLang();
-  const when = new Date(donation.createdAt).toLocaleString(
-    lang === "bn" ? "bn-BD" : "en-GB",
-    { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" },
-  );
+  const when = formatAdminDateTime(donation.createdAt, lang);
 
   return (
     <Card className="flex items-center gap-3 flex-wrap">
@@ -43,7 +40,9 @@ export default function DonationRow({ donation }: { donation: DonationItem }) {
         <Badge t={donation.status === "VERIFIED" ? "ok" : "warn"}>
           {donation.status === "VERIFIED"
             ? x("যাচাইকৃত", "Verified")
-            : donation.status}
+            : donation.status === "PENDING"
+              ? x("অপেক্ষমাণ", "Pending")
+              : x("প্রত্যাখ্যাত", "Rejected")}
         </Badge>
         <div className="text-[12px] text-muted">{when}</div>
       </div>

@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "হাতবদল · HatBodol",
     short_name: "HatBodol",
     description:
-      "HatBodol — a local marketplace design file for students of Mymensingh.",
+      "HatBodol, a local marketplace for students of Mymensingh.",
     start_url: "/",
     display: "standalone",
     background_color: "#FAF7F0",

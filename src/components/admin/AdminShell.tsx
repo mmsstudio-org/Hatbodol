@@ -176,7 +176,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // The nav is the only scrolling part of the sidebar: header and
   // footer stay fixed while the nav list scrolls internally.
   const nav = (onClick?: () => void) => (
-    <nav className="thin-scrollbar flex-1 min-h-0 overflow-y-auto p-1.5 grid gap-0.5 content-start">
+    <nav className="flex-1 min-h-0 overflow-y-auto p-1.5 pb-3 grid gap-0.5 content-start auto-rows-min [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {ADMIN_NAV.filter((n) => {
         if (n.superOnly) return isSuperAdmin;
         if (!n.permission) return true;
@@ -204,6 +204,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           )}
         </Link>
       ))}
+      {/* Scroll-end spacer: bottom padding on a scroll container is
+          dropped by some browsers, which clipped the last item. */}
+      <span aria-hidden className="h-2 shrink-0" />
     </nav>
   );
 
@@ -334,7 +337,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div
             className={`absolute inset-y-0 left-0 w-72 bg-surface border-r border-line shadow-xl flex flex-col ${

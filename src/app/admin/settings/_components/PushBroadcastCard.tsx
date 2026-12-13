@@ -23,6 +23,17 @@ interface PushAdminStatus {
   clientConfigured: boolean;
   topic: string;
   tokenCount: number;
+  missingClientEnv?: string[];
+  missingServerEnv?: string[];
+  projectIdMatch?: boolean | null;
+  privateKey?: {
+    present: boolean;
+    beginsWithHeader: boolean;
+    endsWithFooter: boolean;
+    wrappedInQuotes: boolean;
+  };
+  linkScheme?: string;
+  adminInitError?: string | null;
 }
 
 export default function PushBroadcastCard({
@@ -33,6 +44,7 @@ export default function PushBroadcastCard({
   const x = useT2();
   const lang = useLang();
   const [status, setStatus] = useState<PushAdminStatus | null>(null);
+  const [statusFailed, setStatusFailed] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState("");
@@ -45,9 +57,13 @@ export default function PushBroadcastCard({
     fetch("/api/admin/push/status")
       .then((res) => (res.ok ? res.json() : null))
       .then((d) => {
-        if (!cancelled) setStatus(d as PushAdminStatus | null);
+        if (cancelled) return;
+        if (d) setStatus(d as PushAdminStatus);
+        else setStatusFailed(true);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setStatusFailed(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -76,16 +92,21 @@ export default function PushBroadcastCard({
         const d = (await res.json().catch(() => null)) as {
           ok?: boolean;
           error?: string;
+          code?: string;
+          deviceCount?: number;
         } | null;
-        if (!res.ok) throw new Error(d?.error ?? "Broadcast failed");
+        if (!res.ok)
+          throw new Error(
+            `${d?.error ?? "Broadcast failed"}${d?.code ? ` (${d.code})` : ""}`,
+          );
         setConfirming(false);
         setTitle("");
         setBody("");
         setLink("");
         setResult(
           x(
-            "ব্রডকাস্ট পাঠানো হয়েছে।",
-            "Broadcast sent to all registered devices.",
+            `ব্রডকাস্ট পাঠানো হয়েছে। নিবন্ধিত ডিভাইস: ${num(d?.deviceCount ?? 0, lang)}`,
+            `Broadcast sent. Registered devices: ${d?.deviceCount ?? 0}`,
           ),
         );
         toast.success(x("ব্রডকাস্ট পাঠানো হয়েছে।", "Broadcast sent."));
@@ -103,8 +124,15 @@ export default function PushBroadcastCard({
 
   return (
     <div className="grid gap-3">
-      {status === null ? (
+      {status === null && !statusFailed ? (
         <SkeletonInline className="h-6 w-56" />
+      ) : status === null ? (
+        <p className="text-[13px] text-bad" role="alert">
+          {x(
+            "পুশের অবস্থা জানা যায়নি। পেজ আবার লোড করুন।",
+            "Push status could not be loaded. Reload the page.",
+          )}
+        </p>
       ) : (
         <div className="flex items-center gap-2 flex-wrap text-[13px]">
           {configured ? (
@@ -124,6 +152,56 @@ export default function PushBroadcastCard({
           </span>
         </div>
       )}
+      {status !== null &&
+        ((status.missingClientEnv?.length ?? 0) > 0 ||
+          (status.missingServerEnv?.length ?? 0) > 0 ||
+          status.projectIdMatch === false ||
+          status.adminInitError) && (
+          <div className="rounded-lg bg-warn-s border border-warn-b px-3 py-2 text-[12.5px] leading-relaxed grid gap-1">
+            {(status.missingClientEnv?.length ?? 0) > 0 && (
+              <span>
+                {x("ব্রাউজারের মান নেই: ", "Missing browser values: ")}
+                <code>{status.missingClientEnv?.join(", ")}</code>
+              </span>
+            )}
+            {(status.missingServerEnv?.length ?? 0) > 0 && (
+              <span>
+                {x("সার্ভারের মান নেই: ", "Missing server values: ")}
+                <code>{status.missingServerEnv?.join(", ")}</code>
+              </span>
+            )}
+            {status.projectIdMatch === false && (
+              <span>
+                {x(
+                  "ব্রাউজার আর সার্ভারের Firebase project এক নয়। দুটোই একই project থেকে নিন।",
+                  "Browser and server Firebase projects differ. Use the same project for both.",
+                )}
+              </span>
+            )}
+            {status.privateKey?.present &&
+              (!status.privateKey.beginsWithHeader ||
+                !status.privateKey.endsWithFooter) && (
+                <span>
+                  {x(
+                    "FIREBASE_PRIVATE_KEY-এর আকার ঠিক মনে হচ্ছে না। BEGIN/END PRIVATE KEY অংশসহ পুরোটা বসান।",
+                    "FIREBASE_PRIVATE_KEY looks malformed. Paste the whole key including BEGIN/END PRIVATE KEY lines.",
+                  )}
+                </span>
+              )}
+            {status.adminInitError && (
+              <span>
+                {x("Firebase চালু হতে পারেনি: ", "Firebase init failed: ")}
+                <code>{status.adminInitError}</code>
+              </span>
+            )}
+            <span className="text-muted">
+              {x(
+                "মান বদলালে dev server রিস্টার্ট করুন, তারপর এই পেজ আবার লোড করুন।",
+                "After changing values, restart the dev server, then reload this page.",
+              )}
+            </span>
+          </div>
+        )}
       {!configured && status !== null && (
         <p className="rounded-lg bg-surface2 border border-line px-3 py-2 text-[12.5px] text-muted leading-relaxed">
           {x(
@@ -190,7 +268,7 @@ export default function PushBroadcastCard({
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setConfirming(false)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full md:w-auto md:max-w-md bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl p-5 grid gap-3">
             <b className="font-serif text-[17px] flex items-center gap-2">

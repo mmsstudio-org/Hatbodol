@@ -51,8 +51,8 @@ export const Avatar = ({
   }
   return (
     <span
-      style={{ width: s, height: s }}
-      className="rounded-full bg-accent-s text-accent grid place-items-center font-semibold shrink-0 text-[14px]"
+      style={{ width: s, height: s, fontSize: Math.max(13, Math.round(s * 0.4)) }}
+      className="rounded-full bg-accent-s text-accent grid place-items-center font-semibold shrink-0 leading-none"
     >
       {n[0]}
     </span>

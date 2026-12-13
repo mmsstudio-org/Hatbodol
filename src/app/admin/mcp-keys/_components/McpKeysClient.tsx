@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiSend } from "@/lib/api";
 import { useLang, useT2 } from "@/lib/i18n";
 import { Btn, Icon, Pagination, Switch, SkeletonTable } from "@/components/ui";
-import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import { AdminTitle, Card, formatAdminDate } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
@@ -304,7 +304,7 @@ export default function McpKeysClient({
                     <div className="text-[12px] text-muted truncate">
                       {k.keyPrefix}… ·{" "}
                       {k.lastUsedAt
-                        ? `${x("শেষ ব্যবহার", "Last used")}: ${new Date(k.lastUsedAt).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB")}`
+                        ? `${x("শেষ ব্যবহার", "Last used")}: ${formatAdminDate(k.lastUsedAt, lang)}`
                         : x("কখনো ব্যবহার হয়নি", "Never used")}
                     </div>
                   </div>
@@ -373,7 +373,7 @@ export default function McpKeysClient({
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setConfirmDelete(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
             <h3 className="font-serif font-bold text-[19px]">{x("Key মুছে ফেলবেন?", "Delete this key?")}</h3>

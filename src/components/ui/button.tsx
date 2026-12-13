@@ -42,7 +42,7 @@ export function Btn({
         }[v]
       : "";
   const sz = {
-    sm: "h-8 px-3 text-[13px]",
+    sm: "min-h-11 px-3 text-[13px]",
     md: "h-11 px-4 text-[15px]",
     lg: "h-12 px-6 text-base",
   }[size];
@@ -92,7 +92,7 @@ export function LinkBtn({
     danger: "bg-bad text-bad-c hover:brightness-90",
   }[v];
   const sz = {
-    sm: "h-8 px-3 text-[13px]",
+    sm: "min-h-11 px-3 text-[13px]",
     md: "h-11 px-4 text-[15px]",
     lg: "h-12 px-6 text-base",
   }[size];

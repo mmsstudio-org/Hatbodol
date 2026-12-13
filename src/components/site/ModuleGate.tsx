@@ -7,16 +7,17 @@
 
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useT2 } from "@/lib/i18n";
 import {
+  Btn,
   Empty,
   SkeletonBlock,
   SkeletonCardGrid,
   SkeletonChips,
   SkeletonDetail,
 } from "@/components/ui";
-import { isModuleOn, useModules } from "@/lib/modules-client";
+import { isModuleOn, useModulesState } from "@/lib/modules-client";
 
 export default function ModuleGate({
   moduleKey,
@@ -28,7 +29,43 @@ export default function ModuleGate({
   variant?: "list" | "detail";
 }) {
   const x = useT2();
-  const modules = useModules();
+  const { modules, isError: hookError, refetch } = useModulesState();
+  // Books is always on: never gate it behind a loading/error state.
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    if (modules !== null || hookError) return;
+    const t = setTimeout(() => setTimedOut(true), 12000);
+    return () => clearTimeout(t);
+  }, [modules, hookError]);
+
+  if (moduleKey === "books") return <>{children}</>;
+
+  if (hookError || (modules === null && timedOut)) {
+    return (
+      <div className="container py-10">
+        <Empty
+          icon="TriangleAlert"
+          title={x("বিভাগ লোড হয়নি", "Section did not load")}
+          text={x(
+            "তথ্য আনতে সমস্যা হয়েছে। আবার চেষ্টা করুন।",
+            "Something went wrong while loading. Please try again.",
+          )}
+          action={
+            <Btn
+              size="sm"
+              v="secondary"
+              onClick={() => {
+                setTimedOut(false);
+                void refetch();
+              }}
+            >
+              {x("আবার চেষ্টা", "Retry")}
+            </Btn>
+          }
+        />
+      </div>
+    );
+  }
 
   if (modules === null) {
     return (

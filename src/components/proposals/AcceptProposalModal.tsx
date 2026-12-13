@@ -32,7 +32,7 @@ export default function AcceptProposalModal({
         type="button"
         aria-label={x("বন্ধ", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-ink/45"
+        className="absolute inset-0 bg-black/50"
       />
       <div className="relative w-full md:w-auto md:min-w-[28rem] max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl">
         <div className="flex items-center justify-between px-5 h-14 border-b border-line">

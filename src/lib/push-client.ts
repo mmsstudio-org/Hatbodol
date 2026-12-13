@@ -108,7 +108,10 @@ async function getClientMessaging() {
         const { getMessaging, isSupported } = await import(
           "firebase/messaging"
         );
-        if (!(await isSupported())) return null;
+        if (!(await isSupported())) {
+          messagingPromise = null;
+          return null;
+        }
         const config = clientConfig();
         const app =
           getApps()[0] ??
@@ -124,6 +127,7 @@ async function getClientMessaging() {
         return getMessaging(app);
       } catch (e) {
         console.error("Firebase client init failed", e);
+        messagingPromise = null;
         return null;
       }
     })();
@@ -132,10 +136,11 @@ async function getClientMessaging() {
 }
 
 export type RegisterPushResult =
-  | { ok: true; token: string }
+  | { ok: true; token: string; topicSubscribed?: boolean }
   | {
       ok: false;
       reason: "unsupported" | "unconfigured" | "denied" | "disabled" | "failed";
+      detail?: string;
     };
 
 /**
@@ -168,6 +173,9 @@ export async function registerPush(
     const registration = await navigator.serviceWorker.register(
       "/firebase-messaging-sw.js",
     );
+    // Pick up a fixed SW instead of an old no-op one from when
+    // Firebase was unconfigured.
+    await registration.update().catch(() => undefined);
     const token = await getToken(messaging, {
       vapidKey: clientConfig().vapidKey,
       serviceWorkerRegistration: registration,
@@ -196,10 +204,16 @@ export async function registerPush(
         platform: navigator.platform ?? null,
       }),
     });
-    if (!res.ok) return { ok: false, reason: "failed" };
+    if (!res.ok)
+      return {
+        ok: false,
+        reason: "failed",
+        detail: `token_post_http_${res.status}`,
+      };
     const data = (await res.json().catch(() => null)) as {
       registered?: boolean;
       reason?: string;
+      topicSubscribed?: boolean;
     } | null;
     if (data?.registered === false) return { ok: false, reason: "disabled" };
     storePushToken(token);
@@ -208,10 +222,16 @@ export async function registerPush(
     } catch {
       // Ignore storage failures.
     }
-    return { ok: true, token };
+    return { ok: true, token, topicSubscribed: data?.topicSubscribed };
   } catch (e) {
     console.error("Push registration failed", e);
-    return { ok: false, reason: "failed" };
+    return {
+      ok: false,
+      reason: "failed",
+      detail:
+        (e as { code?: string })?.code ??
+        (e instanceof Error ? e.message.slice(0, 120) : "register_failed"),
+    };
   }
 }
 

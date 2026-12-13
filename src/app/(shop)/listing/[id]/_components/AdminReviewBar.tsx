@@ -22,6 +22,7 @@ import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
 import { Btn, Icon, Modal } from "@/components/ui";
+import { useT2 } from "@/lib/i18n";
 
 type ConfirmAction = "deny" | "hide" | "delete" | "reactivate";
 type AdminBarStatus =
@@ -30,15 +31,15 @@ type AdminBarStatus =
   | "hidden"
   | "deleted";
 
-const STATUS_LABEL: Record<string, string> = {
-  review: "Pending review",
-  active: "Active listing",
-  reserved: "Reserved listing",
-  sold: "Sold listing",
-  assumed_sold: "Assumed sold listing",
-  expired: "Expired listing",
-  rejected: "Rejected listing",
-  hidden: "Hidden listing",
+const STATUS_LABEL: Record<string, [string, string]> = {
+  review: ["পর্যালোচনায় আছে", "Pending review"],
+  active: ["সক্রিয় বিজ্ঞাপন", "Active listing"],
+  reserved: ["রিজার্ভ করা বিজ্ঞাপন", "Reserved listing"],
+  sold: ["বিক্রি হওয়া বিজ্ঞাপন", "Sold listing"],
+  assumed_sold: ["বিক্রি ধরা বিজ্ঞাপন", "Assumed sold listing"],
+  expired: ["মেয়াদ শেষ বিজ্ঞাপন", "Expired listing"],
+  rejected: ["প্রত্যাখ্যাত বিজ্ঞাপন", "Rejected listing"],
+  hidden: ["লুকানো বিজ্ঞাপন", "Hidden listing"],
 };
 
 export default function AdminReviewBar({
@@ -56,12 +57,13 @@ export default function AdminReviewBar({
   canManage: boolean;
   onStatusChange: (status: AdminBarStatus) => void;
 }) {
+  const x = useT2();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
   const [reason, setReason] = useState("");
   const [deleted, setDeleted] = useState(false);
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
-  const [totpTitle, setTotpTitle] = useState("Verify to continue");
+  const [totpTitle, setTotpTitle] = useState("");
 
   const run = async (
     key: string,
@@ -86,12 +88,12 @@ export default function AdminReviewBar({
         const data = (await res.json().catch(() => null)) as {
           error?: string;
         } | null;
-        throw new Error(data?.error || "Action failed");
+        throw new Error(data?.error || x("কাজটি হয়নি", "Action failed"));
       }
       onOk();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Action failed. Try again.",
+        error instanceof Error ? error.message : x("কাজটি হয়নি। আবার চেষ্টা করুন।", "Action failed. Try again."),
       );
     } finally {
       setBusy(null);
@@ -104,10 +106,10 @@ export default function AdminReviewBar({
       `/api/admin/review/${listingId}`,
       { action: "approve" },
       () => {
-        toast.success("Listing accepted");
+        toast.success(x("বিজ্ঞাপন অনুমোদিত হয়েছে", "Listing accepted"));
         onStatusChange("active");
       },
-      "Verify before accepting",
+      x("অনুমোদনের আগে যাচাই করুন", "Verify before accepting"),
     );
 
   const doConfirm = () => {
@@ -120,10 +122,10 @@ export default function AdminReviewBar({
         () => {
           setConfirm(null);
           setReason("");
-          toast.success("Listing denied");
+          toast.success(x("বিজ্ঞাপন প্রত্যাখ্যাত হয়েছে", "Listing denied"));
           onStatusChange("rejected");
         },
-        "Verify before denying",
+        x("প্রত্যাখ্যানের আগে যাচাই করুন", "Verify before denying"),
       );
     } else if (confirm === "hide") {
       void run(
@@ -132,10 +134,10 @@ export default function AdminReviewBar({
         { action: "hide" },
         () => {
           setConfirm(null);
-          toast.success("Listing hidden");
+          toast.success(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
           onStatusChange("hidden");
         },
-        "Verify before hiding",
+        x("লুকানোর আগে যাচাই করুন", "Verify before hiding"),
       );
     } else if (confirm === "reactivate") {
       void run(
@@ -144,10 +146,10 @@ export default function AdminReviewBar({
         { action: "unhide" },
         () => {
           setConfirm(null);
-          toast.success("Listing is active again");
+          toast.success(x("বিজ্ঞাপন আবার সক্রিয় হয়েছে", "Listing is active again"));
           onStatusChange("active");
         },
-        "Verify before reactivating",
+        x("আবার সক্রিয় করার আগে যাচাই করুন", "Verify before reactivating"),
       );
     } else {
       void run(
@@ -157,10 +159,10 @@ export default function AdminReviewBar({
         () => {
           setConfirm(null);
           setDeleted(true);
-          toast.success("Listing deleted");
+          toast.success(x("বিজ্ঞাপন মুছে দেওয়া হয়েছে", "Listing deleted"));
           onStatusChange("deleted");
         },
-        "Verify before deleting",
+        x("মুছে দেওয়ার আগে যাচাই করুন", "Verify before deleting"),
       );
     }
   };
@@ -170,47 +172,47 @@ export default function AdminReviewBar({
     { title: string; body: string; button: string; danger: boolean }
   > = {
     deny: {
-      title: "Deny this listing?",
-      body: "The seller will be notified. You can add a reason for the seller below.",
-      button: busy === "deny" ? "Denying..." : "Deny",
+      title: x("এই বিজ্ঞাপন প্রত্যাখ্যান করবেন?", "Deny this listing?"),
+      body: x("বিক্রেতাকে জানানো হবে। নিচে বিক্রেতার জন্য কারণ লিখতে পারেন।", "The seller will be notified. You can add a reason for the seller below."),
+      button: busy === "deny" ? x("প্রত্যাখ্যান হচ্ছে…", "Denying...") : x("প্রত্যাখ্যান", "Deny"),
       danger: true,
     },
     hide: {
-      title: "Hide this listing?",
-      body: "It will leave the public feed immediately. You can reactivate it later from this page or Admin Listings.",
-      button: busy === "hide" ? "Hiding..." : "Hide listing",
+      title: x("এই বিজ্ঞাপন লুকাবেন?", "Hide this listing?"),
+      body: x("এটি সঙ্গে সঙ্গে সবার তালিকা থেকে সরে যাবে। পরে এই পেজ বা অ্যাডমিন বিজ্ঞাপন থেকে আবার সক্রিয় করা যাবে।", "It will leave the public feed immediately. You can reactivate it later from this page or Admin Listings."),
+      button: busy === "hide" ? x("লুকানো হচ্ছে…", "Hiding...") : x("বিজ্ঞাপন লুকান", "Hide listing"),
       danger: true,
     },
     reactivate: {
-      title: "Reactivate this listing?",
-      body: "It will become public and active again.",
-      button: busy === "reactivate" ? "Reactivating..." : "Reactivate",
+      title: x("এই বিজ্ঞাপন আবার সক্রিয় করবেন?", "Reactivate this listing?"),
+      body: x("এটি আবার সবার জন্য সক্রিয় হবে।", "It will become public and active again."),
+      button: busy === "reactivate" ? x("সক্রিয় হচ্ছে…", "Reactivating...") : x("আবার সক্রিয় করুন", "Reactivate"),
       danger: false,
     },
     delete: {
-      title: "Delete this listing?",
-      body: "A deleted listing cannot be restored. Its uploaded photos are removed too.",
-      button: busy === "delete" ? "Deleting..." : "Delete listing",
+      title: x("এই বিজ্ঞাপন মুছে দেবেন?", "Delete this listing?"),
+      body: x("মুছে দেওয়া বিজ্ঞাপন ফেরানো যাবে না। আপলোড করা ছবিও মুছে যাবে।", "A deleted listing cannot be restored. Its uploaded photos are removed too."),
+      button: busy === "delete" ? x("মোছা হচ্ছে…", "Deleting...") : x("বিজ্ঞাপন মুছুন", "Delete listing"),
       danger: true,
     },
   };
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 px-3 pointer-events-none lg:bottom-6 lg:px-0">
-        <div className="container mx-auto pointer-events-auto">
+      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mt-6 lg:bottom-6">
+        <div>
           <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3 shadow-xl sm:px-4">
             <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-full bg-warn-s text-warn sm:grid">
               <Icon n="ShieldCheck" s={20} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-bold uppercase tracking-wide text-muted">
-                Admin Actions
+              <div className="text-[13px] font-bold tracking-wide text-muted">
+                {x("অ্যাডমিন পদক্ষেপ", "Admin Actions")}
               </div>
               <div className="truncate text-[14px] font-semibold">
                 {deleted
-                  ? "Listing deleted"
-                  : `${STATUS_LABEL[status] ?? "Listing"}: ${title}`}
+                  ? x("বিজ্ঞাপন মুছে দেওয়া হয়েছে", "Listing deleted")
+                  : `${STATUS_LABEL[status] ? x(STATUS_LABEL[status][0], STATUS_LABEL[status][1]) : x("বিজ্ঞাপন", "Listing")}: ${title}`}
               </div>
             </div>
             {deleted ? (
@@ -218,7 +220,7 @@ export default function AdminReviewBar({
                 href="/admin/listings"
                 className="inline-flex h-10 shrink-0 items-center rounded-md bg-accent px-4 text-[14px] font-semibold text-accent-c"
               >
-                Admin Listings
+                {x("অ্যাডমিন বিজ্ঞাপন", "Admin Listings")}
               </Link>
             ) : (
               <div className="flex shrink-0 flex-wrap justify-end gap-2">
@@ -230,14 +232,14 @@ export default function AdminReviewBar({
                       st={busy ? "disabled" : "default"}
                       onClick={() => setConfirm("deny")}
                     >
-                      Deny
+                      {x("প্রত্যাখ্যান", "Deny")}
                     </Btn>
                     <Btn
                       icon="Check"
                       st={busy ? "disabled" : "default"}
                       onClick={accept}
                     >
-                      {busy === "accept" ? "Accepting..." : "Accept"}
+                      {busy === "accept" ? x("অনুমোদন হচ্ছে…", "Accepting...") : x("অনুমোদন", "Accept")}
                     </Btn>
                   </>
                 )}
@@ -248,7 +250,7 @@ export default function AdminReviewBar({
                     st={busy ? "disabled" : "default"}
                     onClick={() => setConfirm("hide")}
                   >
-                    Hide
+                    {x("লুকান", "Hide")}
                   </Btn>
                 )}
                 {status === "hidden" && canManage && (
@@ -257,7 +259,7 @@ export default function AdminReviewBar({
                     st={busy ? "disabled" : "default"}
                     onClick={() => setConfirm("reactivate")}
                   >
-                    Reactivate
+                    {x("আবার সক্রিয় করুন", "Reactivate")}
                   </Btn>
                 )}
                 {status !== "review" && canManage && (
@@ -267,7 +269,7 @@ export default function AdminReviewBar({
                     st={busy ? "disabled" : "default"}
                     onClick={() => setConfirm("delete")}
                   >
-                    Delete
+                    {x("মুছুন", "Delete")}
                   </Btn>
                 )}
               </div>
@@ -280,9 +282,9 @@ export default function AdminReviewBar({
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
-            aria-label="Close"
+            aria-label={x("বন্ধ করুন", "Close")}
             onClick={() => setConfirm(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full sm:w-[440px]">
             <Modal
@@ -295,7 +297,7 @@ export default function AdminReviewBar({
                     st={busy ? "disabled" : "default"}
                     onClick={() => setConfirm(null)}
                   >
-                    Cancel
+                    {x("বাতিল", "Cancel")}
                   </Btn>
                   <Btn
                     v={confirmCopy[confirm].danger ? "danger" : "primary"}
@@ -314,7 +316,7 @@ export default function AdminReviewBar({
                 <textarea
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  placeholder="Reason for denial (optional)"
+                  placeholder={x("প্রত্যাখ্যানের কারণ (ঐচ্ছিক)", "Reason for denial (optional)")}
                   rows={3}
                   maxLength={500}
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-[14px] outline-none focus:border-accent"
@@ -327,7 +329,7 @@ export default function AdminReviewBar({
 
       {totpRetry && (
         <TotpConfirmModal
-          title={totpTitle}
+          title={totpTitle || x("চালিয়ে যেতে যাচাই করুন", "Verify to continue")}
           onClose={() => setTotpRetry(null)}
           onVerified={() => {
             const retry = totpRetry;

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     : {}),
   title: "হাতবদল · HatBodol",
   description:
-    "HatBodol — a local marketplace design file for students of Mymensingh.",
+    "HatBodol, a local marketplace for students of Mymensingh.",
   icons: {
     icon: [{ url: "/api/brand/favicon" }],
     shortcut: [{ url: "/api/brand/favicon" }],
@@ -26,14 +26,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: "হাতবদল · HatBodol",
     description:
-      "HatBodol — a local marketplace design file for students of Mymensingh.",
+      "HatBodol, a local marketplace for students of Mymensingh.",
     images: [{ url: "/api/brand/logo", alt: "HatBodol" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "হাতবদল · HatBodol",
     description:
-      "HatBodol — a local marketplace design file for students of Mymensingh.",
+      "HatBodol, a local marketplace for students of Mymensingh.",
     images: ["/api/brand/logo"],
   },
 };

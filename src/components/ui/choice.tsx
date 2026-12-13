@@ -31,7 +31,7 @@ export const Chip = ({
         onClick?.();
       }}
       className={cx(
-        "inline-flex items-center gap-1 rounded-full px-3 h-8 text-[13px] border whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
+        "inline-flex items-center gap-1 rounded-full px-3 min-h-11 text-[13px] border whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
         active
           ? "bg-accent text-accent-c border-accent"
           : kind === "category"
@@ -51,11 +51,13 @@ export const Switch = ({
   on,
   st = "default",
   loading = false,
+  ariaLabel,
   onChange,
 }: {
   on?: boolean;
   st?: St;
   loading?: boolean;
+  ariaLabel?: string;
   onChange?: (v: boolean) => void;
 }) => {
   const [internal, setInternal] = useState(!!on);
@@ -65,6 +67,7 @@ export const Switch = ({
     <button
       type="button"
       role="switch"
+      aria-label={ariaLabel}
       aria-checked={loading ? undefined : v}
       aria-busy={loading || undefined}
       disabled={loading || st === "disabled"}
@@ -73,17 +76,23 @@ export const Switch = ({
         onChange?.(!v);
       }}
       className={cx(
-        "flex w-11 h-6 shrink-0 items-center justify-start rounded-full p-0.5 transition-colors cursor-pointer disabled:cursor-not-allowed",
-        loading ? "skeleton-shimmer bg-line" : v ? "bg-accent" : "bg-line",
+        "grid min-w-11 min-h-11 shrink-0 place-items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
         ring(st),
       )}
     >
       <span
         className={cx(
-          "block w-5 h-5 shrink-0 rounded-full bg-surface ring-1 ring-ink/25 transition-transform",
-          loading ? "opacity-0" : v ? "translate-x-5" : "translate-x-0",
+          "flex w-11 h-6 items-center justify-start rounded-full p-0.5 transition-colors",
+          loading ? "skeleton-shimmer bg-line" : v ? "bg-accent" : "bg-line",
         )}
-      />
+      >
+        <span
+          className={cx(
+            "block w-5 h-5 shrink-0 rounded-full bg-surface ring-1 ring-ink/25 transition-transform",
+            loading ? "opacity-0" : v ? "translate-x-5" : "translate-x-0",
+          )}
+        />
+      </span>
     </button>
   );
 };

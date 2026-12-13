@@ -11,9 +11,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
-import { useT2, useLang } from "@/lib/i18n";
+import { useT2, useLang, num } from "@/lib/i18n";
 import { Badge, Btn, Chip, Modal, Pagination, SkeletonTable } from "@/components/ui";
-import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import { AdminTitle, Card, formatAdminDate } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
@@ -119,19 +119,16 @@ export default function AdminBlog() {
   };
 
   const fmt = (iso: string | null) =>
-    iso
-      ? new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : "—";
+    iso ? formatAdminDate(iso, lang) : x("তারিখ নেই", "No date");
 
   return (
     <div>
       <AdminTitle
         title={x("ব্লগ", "Blog")}
-        sub={x("গাইড ও ঘোষণা লিখুন, প্রকাশ করুন", "Write and publish guides and announcements")}
+        sub={x(
+          `গাইড ও ঘোষণা লিখুন, প্রকাশ করুন · মোট ${num(total, lang)}টি পোস্ট`,
+          `Write and publish guides and announcements · ${total} posts in total`,
+        )}
         actions={
           <Link
             href="/admin/blog/new"
@@ -189,7 +186,7 @@ export default function AdminBlog() {
                 <p className="text-[12px] text-muted">
                   {p.category}
                   {p.authorName ? ` · ${p.authorName}` : ""} ·{" "}
-                  {p.readingMinutes} {x("মিনিট", "min")}
+                  {num(p.readingMinutes, lang)} {x("মিনিটে পড়া যায়", "min read")}
                 </p>
               </div>
               <span>
@@ -245,7 +242,7 @@ export default function AdminBlog() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setDeleteTarget(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full">
             <Modal

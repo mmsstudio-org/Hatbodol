@@ -1,7 +1,10 @@
 // HatBodol — module flags, client-side.
 // One shared query of /api/modules for the whole page (nav, gates,
-// settings). While the flags are still loading, gated modules stay
-// hidden: a module that is OFF must never flash on first.
+// profile settings). While the flags are still loading, gated
+// modules stay hidden: a module that is OFF must never flash on
+// first. A failed fetch is an error state with retry, never an
+// endless skeleton: useModulesState exposes it, useModules keeps
+// the simple list-or-null shape for nav and gates.
 
 "use client";
 
@@ -16,15 +19,24 @@ export interface ModuleFlagInfo {
   isLocked: boolean;
 }
 
-export function useModules(): ModuleFlagInfo[] | null {
-  const { data } = useQuery({
+export function useModulesState() {
+  const query = useQuery({
     queryKey: ["modules"],
     queryFn: () =>
       apiGet<{ modules?: ModuleFlagInfo[] }>("/api/modules").then(
         (d) => d.modules ?? [],
       ),
   });
-  return data ?? null;
+  return {
+    modules: query.data ?? null,
+    isPending: query.isPending,
+    isError: query.isError,
+    refetch: query.refetch,
+  };
+}
+
+export function useModules(): ModuleFlagInfo[] | null {
+  return useModulesState().modules;
 }
 
 /** Books is the primary feature and is always on. */

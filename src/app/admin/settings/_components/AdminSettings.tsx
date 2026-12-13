@@ -120,7 +120,7 @@ const SECTIONS: SettingsSection[] = [
     id: "identity",
     titleBn: "সাইট পরিচয়",
     titleEn: "Site identity",
-    descBn: "সাইটের নাম ও ট্যাগলাইন — হোমপেজ ও ব্রাউজার ট্যাবে দেখায়",
+    descBn: "সাইটের নাম ও ট্যাগলাইন: হোমপেজ ও ব্রাউজার ট্যাবে দেখায়",
     descEn: "Site name and tagline, shown on the homepage and browser tab",
     keys: ["site_title_bn", "site_title_en", "tagline_bn", "tagline_en"],
   },
@@ -161,8 +161,8 @@ const SECTIONS: SettingsSection[] = [
     id: "logo",
     titleBn: "লোগো / ফেভিকন",
     titleEn: "Logo / Favicon",
-    descBn: "লোগো ও ফেভিকন — আপলোড করলে পুরনো ফাইল মুছে যাবে",
-    descEn: "Logo and favicon — uploading replaces the old file",
+    descBn: "লোগো ও ফেভিকন: আপলোড করলে পুরনো ফাইল মুছে যাবে",
+    descEn: "Logo and favicon: uploading replaces the old file",
     keys: ["logo_url", "favicon_url"],
   },
   {
@@ -177,7 +177,7 @@ const SECTIONS: SettingsSection[] = [
     id: "donations",
     titleBn: "ডোনেশন",
     titleEn: "Donations",
-    descBn: "অনুদানের মাধ্যম ও নির্দেশনা — সাপোর্ট পাতায় যা দেখাবে",
+    descBn: "অনুদানের মাধ্যম ও নির্দেশনা: সাপোর্ট পাতায় যা দেখাবে",
     descEn: "Payment methods and instructions, as shown on the support page",
     keys: [
       "donation_payment_methods",
@@ -191,7 +191,7 @@ const SECTIONS: SettingsSection[] = [
     id: "payment-verification",
     titleBn: "পেমেন্ট ভেরিফিকেশন",
     titleEn: "Payment Verification",
-    descBn: "MMS payment verification — অনুদানের TrxID সার্ভার থেকে যাচাই করা হবে",
+    descBn: "MMS payment verification: অনুদানের TrxID সার্ভার থেকে যাচাই করা হবে",
     descEn: "MMS payment verification for server-side donation TrxID checks",
     keys: [
       "payment_verify_enabled",
@@ -206,7 +206,7 @@ const SECTIONS: SettingsSection[] = [
     id: "sms-gateway",
     titleBn: "SMS গেটওয়ে",
     titleEn: "SMS Gateway",
-    descBn: "Relay compatible — relay.sabbirmms.com গেটওয়ের জন্য তৈরি",
+    descBn: "Relay compatible: relay.sabbirmms.com গেটওয়ের জন্য তৈরি",
     descEn: "Relay compatible, built for the relay.sabbirmms.com gateway",
     keys: ["sms_base_url", "sms_send_path", "sms_bulk_path", "sms_bearer_key"],
   },
@@ -214,7 +214,7 @@ const SECTIONS: SettingsSection[] = [
     id: "telegram",
     titleBn: "টেলিগ্রাম",
     titleEn: "Telegram",
-    descBn: "Telegram বট — অনুমোদনের মেসেজ ও বাটন",
+    descBn: "Telegram বট: অনুমোদনের মেসেজ ও বাটন",
     descEn: "Telegram bot for approval messages and buttons",
     keys: [
       "site_public_url",
@@ -284,7 +284,7 @@ const SECTIONS: SettingsSection[] = [
     id: "twofa",
     titleBn: "দুই ধাপের যাচাইকরণ",
     titleEn: "Two-step verification",
-    descBn: "দুই ধাপের যাচাইকরণ — ব্যবহারকারীদের জন্য",
+    descBn: "দুই ধাপের যাচাইকরণ: ব্যবহারকারীদের জন্য",
     descEn: "Two-step verification for users",
     keys: ["two_factor_for_users", "two_factor_users_required"],
   },
@@ -509,6 +509,7 @@ export default function AdminSettings() {
   // secret key, Telegram token…): masked by default, real value on
   // tap. Never persisted anywhere.
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -616,11 +617,20 @@ export default function AdminSettings() {
     const limit = settingLimit(key);
     if (limit === null) return null;
     return (
-      <span className="text-[12px] text-muted text-right">
+      <span className="text-[12px] text-muted tabular-nums shrink-0">
         {num(text.length, lang)}/{num(limit, lang)}
       </span>
     );
   };
+
+  /** Field label with its character counter on the same line, so
+   *  the counter stays attached to the label it belongs to. */
+  const labelWithCounter = (row: SettingRow, text: string) => (
+    <span className="flex items-baseline justify-between gap-2">
+      <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
+      {counter(row.key, text)}
+    </span>
+  );
 
   const maxLengthOf = (key: string): number | undefined => {
     const limit = settingLimit(key);
@@ -831,8 +841,32 @@ export default function AdminSettings() {
   };
 
   const scrollToSection = (id: string) => {
+    setActiveSection(id);
     document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // Scrollspy for the sticky section pills: the section nearest the
+  // top of the viewport (under the sticky header + pill bar) is the
+  // active pill. Re-observes when the visible sections change.
+  useEffect(() => {
+    if (loading) return;
+    const els = Array.from(
+      document.querySelectorAll<HTMLElement>('[id^="settings-"]'),
+    );
+    if (els.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id.replace("settings-", ""));
+          }
+        }
+      },
+      { rootMargin: "-180px 0px -65% 0px" },
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [loading, basic, technical]);
 
   const renderField = (row: SettingRow) => {
     const id = `${row.segment}:${row.key}`;
@@ -891,9 +925,7 @@ export default function AdminSettings() {
       const shown = webhookUrlValue();
       return (
         <label key={row.key} className="grid gap-1">
-          <span className="text-[13px] font-medium">
-            {fieldLabel(row.key, x)}
-          </span>
+          {labelWithCounter(row, shown)}
           <input
             value={shown}
             maxLength={maxLengthOf(row.key)}
@@ -903,7 +935,6 @@ export default function AdminSettings() {
             placeholder="https://…/api/telegram/webhook"
             className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
           />
-          {counter(row.key, shown)}
           {shown && isLocalOrPrivateUrl(shown) && (
             <span className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
               {x(
@@ -950,7 +981,7 @@ export default function AdminSettings() {
     if (TEXTAREA_KEYS.has(row.key)) {
       return (
         <label key={row.key} className="grid gap-1">
-          <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
+          {labelWithCounter(row, String(v))}
           <textarea
             value={String(v)}
             maxLength={maxLengthOf(row.key)}
@@ -958,14 +989,13 @@ export default function AdminSettings() {
             rows={2}
             className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[14px] focus:border-accent"
           />
-          {counter(row.key, String(v))}
         </label>
       );
     }
     if (row.key === "logo_url" || row.key === "favicon_url") {
       return (
         <div key={row.key} className="grid gap-1">
-          <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
+          {labelWithCounter(row, String(v))}
           <span className="flex gap-2 items-center flex-wrap">
             <input
               value={String(v)}
@@ -990,7 +1020,6 @@ export default function AdminSettings() {
               />
             </label>
           </span>
-          {counter(row.key, String(v))}
           {typeof v === "string" && v && (
             <span className="text-[12px] text-muted break-all">{v}</span>
           )}
@@ -1007,7 +1036,11 @@ export default function AdminSettings() {
     const secretValue = displayOf(row);
     return (
       <label key={row.key} className="grid gap-1">
-        <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
+        {typeof row.value === "number" ? (
+          <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
+        ) : (
+          labelWithCounter(row, secretValue)
+        )}
         <span className="flex gap-2 items-center">
           <input
             value={secretValue}
@@ -1057,7 +1090,6 @@ export default function AdminSettings() {
             </button>
           )}
         </span>
-        {typeof row.value !== "number" && counter(row.key, secretValue)}
         {HELP[row.key] && (
           <span className="text-[12px] text-muted">
             {x(HELP[row.key][0], HELP[row.key][1])}
@@ -1119,16 +1151,24 @@ export default function AdminSettings() {
 
       {/* Sticky section index: chips smooth-scroll to each card. */}
       <div className="sticky top-14 lg:top-16 z-20 mb-4 rounded-lg bg-surface border border-line p-2 flex gap-2 flex-wrap">
-        {visibleSections.map((section) => (
-          <button
-            key={section.id}
-            type="button"
-            onClick={() => scrollToSection(section.id)}
-            className="h-9 px-3 rounded-full border border-line bg-surface2 text-[13px] font-medium hover:border-accent cursor-pointer"
-          >
-            {x(section.titleBn, section.titleEn)}
-          </button>
-        ))}
+        {visibleSections.map((section) => {
+          const active = activeSection === section.id;
+          return (
+            <button
+              key={section.id}
+              type="button"
+              aria-current={active ? "true" : undefined}
+              onClick={() => scrollToSection(section.id)}
+              className={`h-9 px-3 rounded-full border text-[13px] cursor-pointer ${
+                active
+                  ? "border-accent bg-accent text-accent-c font-semibold"
+                  : "border-line bg-surface2 font-medium hover:border-accent"
+              }`}
+            >
+              {x(section.titleBn, section.titleEn)}
+            </button>
+          );
+        })}
       </div>
 
       <Banner t="info" icon="Info">

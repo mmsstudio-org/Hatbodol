@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { num, useLang, useT2, type Lang } from "@/lib/i18n";
+import { Btn, Icon } from "@/components/ui";
 
 export function Card({
   children,
@@ -32,6 +34,143 @@ export function AdminTitle({
         {sub && <p className="text-[13px] text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex gap-2 flex-wrap items-center">{actions}</div>}
+    </div>
+  );
+}
+
+/**
+ * Admin timestamp with digits and AM/PM in the active language.
+ * The bn-BD locale renders the day period as Latin "AM"/"PM" in
+ * most browsers, so the parts are rebuilt by hand: Bengali digits
+ * via num(), and পূর্বাহ্ণ / অপরাহ্ণ instead of AM / PM. English
+ * keeps AM / PM with Latin digits.
+ */
+export function formatAdminDateTime(iso: string, lang: Lang): string {
+  const parts = new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  const period = get("dayPeriod");
+  const localPeriod =
+    lang === "bn"
+      ? /pm/i.test(period)
+        ? "অপরাহ্ণ"
+        : "পূর্বাহ্ণ"
+      : period.toUpperCase();
+  const date = `${get("day")} ${get("month")}`;
+  const time = `${get("hour")}:${get("minute")} ${localPeriod}`;
+  return num(`${date}, ${time}`, lang);
+}
+
+/** Admin date (no time) with digits in the active language. */
+export function formatAdminDate(iso: string, lang: Lang): string {
+  const text = new Date(iso).toLocaleDateString(
+    lang === "bn" ? "bn-BD" : "en-GB",
+    { day: "numeric", month: "short", year: "numeric" },
+  );
+  return num(text, lang);
+}
+
+/**
+ * A failed load is an error with retry, never an empty list. Pages
+ * render this instead of their "nothing here" state when the query
+ * errored and there is no cached data to show.
+ */
+export function AdminErrorState({ onRetry }: { onRetry: () => void }) {
+  const x = useT2();
+  return (
+    <Card className="text-center py-10 grid gap-3 justify-items-center">
+      <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-bad">
+        <Icon n="TriangleAlert" s={24} />
+      </span>
+      <p className="text-[14px] text-muted">
+        {x(
+          "তথ্য লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+          "Could not load the data. Check the connection and try again.",
+        )}
+      </p>
+      <Btn size="sm" v="secondary" icon="RotateCcw" onClick={onRetry}>
+        {x("আবার চেষ্টা করুন", "Retry")}
+      </Btn>
+    </Card>
+  );
+}
+
+/**
+ * Admin switch with a readable OFF state. The shared Switch paints
+ * the off track with the pale border colour, which nearly vanishes
+ * on a card; here the off track is muted ink at 55% with a ring, so
+ * on and off are both obvious at a glance. Same 44px target.
+ */
+export function AdminSwitch({
+  on,
+  onChange,
+  ariaLabel,
+  disabled = false,
+}: {
+  on: boolean;
+  onChange?: (v: boolean) => void;
+  ariaLabel?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={() => onChange?.(!on)}
+      className="grid min-w-11 min-h-11 shrink-0 place-items-center cursor-pointer disabled:cursor-not-allowed"
+    >
+      <span
+        className={`flex w-11 h-6 items-center justify-start rounded-full p-0.5 transition-colors ${
+          on ? "bg-accent" : "bg-muted/55 ring-1 ring-muted/70"
+        }`}
+      >
+        <span
+          className={`block w-5 h-5 shrink-0 rounded-full bg-surface ring-1 ring-ink/30 transition-transform ${
+            on ? "translate-x-5" : "translate-x-0"
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
+/** Compact stat card: label and icon on one line, value below. */
+export function AdminStat({
+  label,
+  value,
+  sub,
+  icon,
+  warn = false,
+}: {
+  label: string;
+  value: number;
+  sub?: string;
+  icon: string;
+  warn?: boolean;
+}) {
+  const lang = useLang();
+  return (
+    <div className="bg-surface border border-line rounded-lg px-3 py-2.5 grid gap-0.5 content-start">
+      <div className="flex items-center justify-between gap-2 text-muted text-[12px] leading-tight">
+        <span className="min-w-0">{label}</span>
+        <Icon n={icon} s={15} c="shrink-0" />
+      </div>
+      <div
+        className={`font-serif font-bold text-[22px] leading-tight tabular-nums ${
+          warn ? "text-warn" : ""
+        }`}
+      >
+        {num(value, lang)}
+      </div>
+      {sub && <div className="text-[12px] text-muted leading-tight">{sub}</div>}
     </div>
   );
 }

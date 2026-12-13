@@ -112,7 +112,7 @@ export default function ListingsResults({
         </div>
       )}
 
-      <div className="mt-8">
+      <div className="mt-8 w-full [&>div]:w-full">
         <Banner t="ok" title={x("নিরাপদ লেনদেন", "Safe dealing")}>
           {bannerText
             ? x(bannerText[0], bannerText[1])

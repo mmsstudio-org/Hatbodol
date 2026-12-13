@@ -14,7 +14,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { apiGet } from "@/lib/api";
-import { useT2 } from "@/lib/i18n";
+import { useT2, useLang, num } from "@/lib/i18n";
 import { Badge, Btn, Icon, Modal, Pagination, Switch, SkeletonCardGrid, SkeletonModalList } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
@@ -74,6 +74,7 @@ const GROUPS: { id: string; title: [string, string]; match: (k: string) => boole
 
 export default function RolesClient() {
   const x = useT2();
+  const lang = useLang();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
@@ -303,8 +304,10 @@ export default function RolesClient() {
                         <Badge t="acc">{x("সিস্টেম", "System")}</Badge>
                       )}
                     </b>
-                    <span className="text-[12px] text-muted">
-                      {role.key} · {x("ব্যবহারকারী", "Users")}: {role.userCount}
+                    <span className="text-[12px] text-muted tabular-nums">
+                      {x("ব্যবহারকারী", "Users")}: {num(role.userCount, lang)}
+                      {" · "}
+                      {x("অনুমতি", "Permissions")}: {num(role.permissions.length, lang)}
                     </span>
                   </span>
                   <span className="flex gap-1.5 flex-wrap">
@@ -364,7 +367,7 @@ export default function RolesClient() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setEditing(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full sm:w-[560px]">
             <Modal
@@ -448,7 +451,7 @@ export default function RolesClient() {
                                 {x(info.labelBn, info.labelEn)}
                               </span>
                               <span className="text-[11px] text-muted">
-                                {info.key}
+                                {x("কী", "Key")}: <span className="font-mono">{info.key}</span>
                               </span>
                             </span>
                             <Switch
@@ -480,7 +483,7 @@ export default function RolesClient() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setUsersRole(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full sm:w-[560px]">
             <Modal
@@ -601,7 +604,7 @@ export default function RolesClient() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setDeleteTarget(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full sm:w-[448px]">
             <Modal

@@ -16,7 +16,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, useT2, num } from "@/lib/i18n";
 import { Btn } from "./button";
 import { Field, NativeSelect } from "./form";
@@ -42,10 +42,40 @@ async function fetchChildren(parentId: string | null): Promise<AddressOption[]> 
 
 export function CascadeLocation({
   onAreaChange,
+  autoSelect = true,
+  initialPath,
 }: {
   /** Called with the selected area slug, or "" when no area is selected. */
   onAreaChange?: (areaSlug: string) => void;
+  /**
+   * When true (post and onboarding flows) each level preselects its
+   * first option, preferring Mymensingh division. When false
+   * (profile settings) nothing is auto-selected, so opening the
+   * picker can never silently overwrite a saved area: every level
+   * starts on its placeholder until the user chooses, or on the
+   * saved node when initialPath is given.
+   */
+  autoSelect?: boolean;
+  /**
+   * Saved node ids from division down to area, used once on mount
+   * to preselect the current area. Ignored as soon as the user
+   * changes any level by hand.
+   */
+  initialPath?: string[];
 } = {}) {
+  // Read once on mount: the caller renders the picker only after
+  // the saved area is known, and later prop changes must not yank
+  // the selection away from the user.
+  const initialRef = useRef(initialPath);
+  const touchedRef = useRef(false);
+  const initialFor = useCallback(
+    (level: number, rows: AddressOption[]) => {
+      if (touchedRef.current) return undefined;
+      const id = initialRef.current?.[level];
+      return id && rows.some((r) => r.id === id) ? id : undefined;
+    },
+    [],
+  );
   const x = useT2();
   const lang = useLang();
   const [divisions, setDivisions] = useState<AddressOption[]>([]);
@@ -74,7 +104,8 @@ export function CascadeLocation({
     setErrors((prev) => prev.map((v, i) => (i === level ? failed : v)));
   }, []);
 
-  // Divisions on mount (and on retry); prefer Mymensingh, the launch city.
+  // Divisions on mount (and on retry); prefer Mymensingh, the launch
+  // city, when auto-selecting. A saved initialPath wins over both.
   // Inline cancelled-guard subscription pattern: setState only inside
   // promise callbacks, never synchronously in an effect body.
   useEffect(() => {
@@ -83,8 +114,12 @@ export function CascadeLocation({
       .then((rows) => {
         if (cancelled) return;
         setDivisions(rows);
-        const preferred = rows.find((r) => r.slug === "mymensingh") ?? rows[0];
-        if (preferred) setDivision(preferred.id);
+        const preferred =
+          initialFor(0, rows) ??
+          (autoSelect
+            ? (rows.find((r) => r.slug === "mymensingh") ?? rows[0])?.id
+            : undefined);
+        if (preferred) setDivision(preferred);
         markError(0, false);
         markLoaded(0, "");
         setLoading(false);
@@ -99,7 +134,7 @@ export function CascadeLocation({
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, markError, markLoaded]);
+  }, [reloadKey, markError, markLoaded, autoSelect, initialFor]);
 
   useEffect(() => {
     if (!division) return;
@@ -108,7 +143,9 @@ export function CascadeLocation({
       .then((rows) => {
         if (cancelled) return;
         setDistricts(rows);
-        setDistrict(rows[0] ? rows[0].id : "");
+        setDistrict(
+          initialFor(1, rows) ?? (autoSelect && rows[0] ? rows[0].id : ""),
+        );
         markError(1, false);
         markLoaded(1, division);
       })
@@ -122,7 +159,7 @@ export function CascadeLocation({
     return () => {
       cancelled = true;
     };
-  }, [division, reloadKey, markError, markLoaded]);
+  }, [division, reloadKey, markError, markLoaded, autoSelect, initialFor]);
 
   useEffect(() => {
     if (!district) return;
@@ -131,7 +168,9 @@ export function CascadeLocation({
       .then((rows) => {
         if (cancelled) return;
         setUpazilas(rows);
-        setUpazila(rows[0] ? rows[0].id : "");
+        setUpazila(
+          initialFor(2, rows) ?? (autoSelect && rows[0] ? rows[0].id : ""),
+        );
         markError(2, false);
         markLoaded(2, district);
       })
@@ -145,7 +184,7 @@ export function CascadeLocation({
     return () => {
       cancelled = true;
     };
-  }, [district, reloadKey, markError, markLoaded]);
+  }, [district, reloadKey, markError, markLoaded, autoSelect, initialFor]);
 
   useEffect(() => {
     if (!upazila) return;
@@ -154,8 +193,10 @@ export function CascadeLocation({
       .then((rows) => {
         if (cancelled) return;
         setAreas(rows);
-        setArea(rows[0] ? rows[0].id : "");
-        onAreaChange?.(rows[0] ? rows[0].slug : "");
+        const selectedId =
+          initialFor(3, rows) ?? (autoSelect && rows[0] ? rows[0].id : "");
+        setArea(selectedId);
+        onAreaChange?.(rows.find((r) => r.id === selectedId)?.slug ?? "");
         markError(3, false);
         markLoaded(3, upazila);
       })
@@ -170,7 +211,7 @@ export function CascadeLocation({
     return () => {
       cancelled = true;
     };
-  }, [upazila, reloadKey, markError, markLoaded, onAreaChange]);
+  }, [upazila, reloadKey, markError, markLoaded, onAreaChange, autoSelect, initialFor]);
 
   // Changing a parent clears everything below it at once, so a stale
   // area slug can never be submitted for the new branch.
@@ -178,6 +219,7 @@ export function CascadeLocation({
     setErrors((prev) => prev.map((v, i) => (i >= level ? false : v)));
 
   const handleDivision = (v: string) => {
+    touchedRef.current = true;
     clearErrorsFrom(1);
     setDivision(v);
     setDistrict("");
@@ -189,6 +231,7 @@ export function CascadeLocation({
     onAreaChange?.("");
   };
   const handleDistrict = (v: string) => {
+    touchedRef.current = true;
     clearErrorsFrom(2);
     setDistrict(v);
     setUpazila("");
@@ -198,6 +241,7 @@ export function CascadeLocation({
     onAreaChange?.("");
   };
   const handleUpazila = (v: string) => {
+    touchedRef.current = true;
     clearErrorsFrom(3);
     setUpazila(v);
     setArea("");
@@ -205,12 +249,14 @@ export function CascadeLocation({
     onAreaChange?.("");
   };
   const handleArea = (v: string) => {
+    touchedRef.current = true;
     setArea(v);
     const selected = areas.find((a) => a.id === v);
     onAreaChange?.(selected ? selected.slug : "");
   };
 
   const retry = () => {
+    touchedRef.current = false;
     setErrors([false, false, false, false]);
     setLoadedFor(["", "", "", ""]);
     setDivisions([]);
@@ -243,6 +289,9 @@ export function CascadeLocation({
     { value: area, opts: options(areas), onChange: handleArea },
   ];
 
+  // The onChange handlers only touch touchedRef when the user picks
+  // a level, never during this render.
+  // eslint-disable-next-line react-hooks/refs
   const rows = rowData.map((row, level) => {
     const [nameBn, nameEn] = levelNames[level];
     const parent = parents[level];

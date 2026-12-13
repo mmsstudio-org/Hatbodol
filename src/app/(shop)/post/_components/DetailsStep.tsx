@@ -1,7 +1,7 @@
 "use client";
 
 import { useT2, type Bi } from "@/lib/i18n";
-import { Chip, Field, NativeSelect, P, SkeletonBlock } from "@/components/ui";
+import { Btn, Chip, Field, NativeSelect, P, SkeletonBlock } from "@/components/ui";
 
 export type Cond = "new" | "good" | "fair";
 
@@ -27,6 +27,8 @@ export default function DetailsStep({
   phoneDetected,
   categories,
   categoriesLoading = false,
+  categoriesError = false,
+  onRetryCategories,
   moduleKey = "books",
   gender = "",
   setGender,
@@ -50,6 +52,8 @@ export default function DetailsStep({
   phoneDetected: boolean;
   categories: { key: string; labelBn: string; labelEn: string }[];
   categoriesLoading?: boolean;
+  categoriesError?: boolean;
+  onRetryCategories?: () => void;
   /** Phase 4: module flag key; non-book modules hide the
    *  author/category/edition fields and show their own fields. */
   moduleKey?: string;
@@ -90,7 +94,16 @@ export default function DetailsStep({
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={x("বিভাগ", "Category")}>
+            <Field
+              label={x("বিভাগ", "Category")}
+              err={
+                categoriesError
+                  ? x("বিভাগ লোড হয়নি, আবার চেষ্টা করুন", "Categories did not load, please retry")
+                  : !categoriesLoading && categories.length === 0
+                    ? x("এখনো কোনো বিভাগ নেই", "No categories available yet")
+                    : undefined
+              }
+            >
               {categoriesLoading && categories.length === 0 ? (
                 <div
                   aria-busy="true"
@@ -99,14 +112,23 @@ export default function DetailsStep({
                   <SkeletonBlock className="h-11 w-full rounded-lg" />
                 </div>
               ) : (
-                <NativeSelect
-                  value={category}
-                  onChange={setCategory}
-                  options={categories.map((c) => ({
-                    value: c.key,
-                    label: x(c.labelBn, c.labelEn),
-                  }))}
-                />
+                <>
+                  <NativeSelect
+                    value={category}
+                    onChange={setCategory}
+                    placeholder={x("বিভাগ বেছে নিন", "Choose a category")}
+                    disabled={categories.length === 0}
+                    options={categories.map((c) => ({
+                      value: c.key,
+                      label: x(c.labelBn, c.labelEn),
+                    }))}
+                  />
+                  {categoriesError && onRetryCategories && (
+                    <Btn size="sm" v="secondary" onClick={onRetryCategories}>
+                      {x("আবার চেষ্টা", "Retry")}
+                    </Btn>
+                  )}
+                </>
               )}
             </Field>
             <Field label={x("সংস্করণ", "Edition")}>

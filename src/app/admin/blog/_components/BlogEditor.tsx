@@ -100,10 +100,17 @@ export default function BlogEditor({ postId }: { postId?: string }) {
     .filter(Boolean)
     .slice(0, BLOG_LIMITS.maxTags);
 
-  /** Live "১২/২০০" counter under a limited field. */
+  /** Live "১২/২০০" counter, shown on the field label line so it
+   *  stays attached to the label it belongs to. */
   const counter = (text: string, limit: number) => (
-    <span className="text-[12px] text-muted text-right">
+    <span className="text-[12px] text-muted tabular-nums shrink-0">
       {num(text.length, lang)}/{num(limit, lang)}
+    </span>
+  );
+  const labelWithCounter = (label: string, text: string, limit: number) => (
+    <span className="flex items-baseline justify-between gap-2">
+      <span className={labelCls}>{label}</span>
+      {counter(text, limit)}
     </span>
   );
 
@@ -278,27 +285,25 @@ export default function BlogEditor({ postId }: { postId?: string }) {
       <div className="grid gap-4">
         <Card className="grid gap-3">
           <label className="grid gap-1">
-            <span className={labelCls}>{x("শিরোনাম (বাংলা)", "Title (Bangla)")} *</span>
+            {labelWithCounter(x("শিরোনাম (বাংলা)", "Title (Bangla)") + " *", titleBn, BLOG_LIMITS.titleBn)}
             <input
               value={titleBn}
               maxLength={BLOG_LIMITS.titleBn}
               onChange={(e) => setTitleBn(e.target.value)}
               className={inputCls}
             />
-            {counter(titleBn, BLOG_LIMITS.titleBn)}
           </label>
           <label className="grid gap-1">
-            <span className={labelCls}>{x("শিরোনাম (ইংরেজি, ঐচ্ছিক)", "Title (English, optional)")}</span>
+            {labelWithCounter(x("শিরোনাম (ইংরেজি, ঐচ্ছিক)", "Title (English, optional)"), titleEn, BLOG_LIMITS.titleEn)}
             <input
               value={titleEn}
               maxLength={BLOG_LIMITS.titleEn}
               onChange={(e) => setTitleEn(e.target.value)}
               className={inputCls}
             />
-            {counter(titleEn, BLOG_LIMITS.titleEn)}
           </label>
           <label className="grid gap-1">
-            <span className={labelCls}>{x("সংক্ষিপ্ত বিবরণ", "Excerpt")} *</span>
+            {labelWithCounter(x("সংক্ষিপ্ত বিবরণ", "Excerpt") + " *", excerpt, BLOG_LIMITS.excerpt)}
             <textarea
               value={excerpt}
               maxLength={BLOG_LIMITS.excerpt}
@@ -306,11 +311,10 @@ export default function BlogEditor({ postId }: { postId?: string }) {
               rows={3}
               className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent resize-y"
             />
-            {counter(excerpt, BLOG_LIMITS.excerpt)}
           </label>
           <div className="grid sm:grid-cols-2 gap-3">
             <label className="grid gap-1">
-              <span className={labelCls}>{x("বিভাগ", "Category")} *</span>
+              {labelWithCounter(x("বিভাগ", "Category") + " *", category, BLOG_LIMITS.category)}
               <input
                 value={category}
                 maxLength={BLOG_LIMITS.category}
@@ -318,20 +322,20 @@ export default function BlogEditor({ postId }: { postId?: string }) {
                 placeholder={x("যেমন: নিরাপত্তা, গাইড", "e.g. Safety, Guide")}
                 className={inputCls}
               />
-              {counter(category, BLOG_LIMITS.category)}
-            </label>
+              </label>
             <label className="grid gap-1">
-              <span className={labelCls}>{x("ট্যাগ (কমা দিয়ে আলাদা করুন)", "Tags (comma separated)")}</span>
+              <span className="flex items-baseline justify-between gap-2">
+                <span className={labelCls}>{x("ট্যাগ (কমা দিয়ে আলাদা করুন)", "Tags (comma separated)")}</span>
+                <span className="text-[12px] text-muted tabular-nums shrink-0">
+                  {num(tags.length, lang)}/{num(BLOG_LIMITS.maxTags, lang)} {x("ট্যাগ", "tags")}
+                </span>
+              </span>
               <input
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
                 placeholder={x("যেমন: বই, ময়মনসিংহ", "e.g. books, Mymensingh")}
                 className={inputCls}
               />
-              <span className="text-[12px] text-muted text-right">
-                {num(tags.length, lang)}/{num(BLOG_LIMITS.maxTags, lang)}{" "}
-                {x("ট্যাগ", "tags")}
-              </span>
             </label>
           </div>
         </Card>

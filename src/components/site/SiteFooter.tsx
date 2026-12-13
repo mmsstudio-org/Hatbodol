@@ -91,7 +91,7 @@ export default function SiteFooter() {
       title: ["শিক্ষার্থীদের জন্য", "For students"],
       links: [
         { href: "/proposals", label: ["প্রস্তাব", "Proposals"] },
-        { href: "/settings", label: ["ভাষা ও থিম", "Language & theme"] },
+        { href: "/profile#settings", label: ["ভাষা ও থিম", "Language & theme"] },
         { href: "/admin", label: ["প্রশাসন", "Admin"] },
         { href: "/login", label: ["লগইন", "Log in"] },
       ],
@@ -107,10 +107,10 @@ export default function SiteFooter() {
   return (
     <footer className="mt-12 border-t border-line bg-surface">
       <div className="container py-12 grid gap-10">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.75fr_1.55fr_0.85fr]">
+        <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.7fr_1.4fr_0.8fr]">
           <div className="order-0 grid gap-3 content-start sm:col-span-2 lg:order-1 lg:col-span-1">
             <BrandLogo size={56} className="mb-1" />
-            <p className="text-[14px] text-muted max-w-xs">
+            <p className="text-[14px] text-muted">
               {x(COMPANY.tagline[0], COMPANY.tagline[1])}
             </p>
             <div className="grid gap-1.5 mt-1">
@@ -138,9 +138,10 @@ export default function SiteFooter() {
                     rel="noopener noreferrer"
                     aria-label={x(item.label[0], item.label[1])}
                     title={x(item.label[0], item.label[1])}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-muted hover:text-accent hover:border-accent transition-colors"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] font-medium text-muted hover:text-accent hover:border-accent transition-colors"
                   >
                     <SocialIcon name={item.icon} />
+                    {x(item.label[0], item.label[1])}
                   </a>
                 ))}
               </div>
@@ -161,25 +162,43 @@ export default function SiteFooter() {
               <div className="font-semibold text-[14px]">
                 {x(col.title[0], col.title[1])}
               </div>
-              <div
-                className={
-                  col.wide
-                    ? "grid grid-cols-2 gap-x-6 gap-y-2.5"
-                    : "grid gap-2.5"
-                }
-              >
-                {col.links
-                  .filter((l) => (l.href !== "/admin" || isAdmin) && (l.href !== "/login" || !session))
-                  .map((l) => (
-                    <Link
-                      key={l.href + l.label[0]}
-                      href={l.href}
-                      className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
-                    >
-                      {x(l.label[0], l.label[1])}
-                    </Link>
+              {col.wide ? (
+                <div className="grid grid-cols-2 gap-x-6">
+                  {[
+                    { head: ["জানুন", "Explore"] as [string, string], links: col.links.slice(0, 4) },
+                    { head: ["আরও", "More"] as [string, string], links: col.links.slice(4) },
+                  ].map((subCol) => (
+                    <div key={subCol.head[1]} className="grid gap-2.5 content-start">
+                      <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                        {x(subCol.head[0], subCol.head[1])}
+                      </div>
+                      {subCol.links.map((l) => (
+                        <Link
+                          key={l.href + l.label[0]}
+                          href={l.href}
+                          className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
+                        >
+                          {x(l.label[0], l.label[1])}
+                        </Link>
+                      ))}
+                    </div>
                   ))}
-              </div>
+                </div>
+              ) : (
+                <div className="grid gap-2.5">
+                  {col.links
+                    .filter((l) => (l.href !== "/admin" || isAdmin) && (l.href !== "/login" || !session))
+                    .map((l) => (
+                      <Link
+                        key={l.href + l.label[0]}
+                        href={l.href}
+                        className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
+                      >
+                        {x(l.label[0], l.label[1])}
+                      </Link>
+                    ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -196,17 +215,17 @@ export default function SiteFooter() {
           ))}
         </div>
 
-        <div className="pt-6 border-t border-line flex flex-col md:flex-row md:items-center justify-between gap-3 text-[12.5px] text-muted">
+        <div className="pt-6 border-t border-line flex flex-col md:flex-row md:items-center justify-between gap-x-6 gap-y-2 text-[13.5px] leading-relaxed text-ink">
           <span>
             © {lang === "bn" ? yearBn : yearEn}{" "}
-            {x(COMPANY.name[0], COMPANY.name[1])} ·{" "}
+            {x(COMPANY.name[0], COMPANY.name[1])}{" "}<span aria-hidden className="mx-1 text-muted">·</span>{" "}
             {x(
               "অলাভজনক, স্বেচ্ছাসেবী পরিচালিত। কোনো কমিশন নেই।",
               "Non-profit, volunteer-run. No commission.",
             )}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Icon n="Code" s={14} c="text-accent" />
+          <span className="inline-flex items-center gap-1.5 text-muted">
+            <Icon n="Code" s={15} c="text-accent" />
             {x("নির্মিত ও রক্ষণাবেক্ষণে", "Developed and maintained by")}{" "}
             <a
               href="https://mmsstudio-org.github.io"
@@ -225,7 +244,6 @@ export default function SiteFooter() {
 /** Brand glyphs as inline stroke SVGs (Lucide dropped brand icons).
  *  Telegram and the Facebook group reuse the shared Lucide set. */
 function SocialIcon({ name }: { name: string }) {
-  if (name === "send") return <Icon n="Send" s={18} />;
   if (name === "users") return <Icon n="Users" s={18} />;
   const paths: Record<string, React.ReactNode> = {
     facebook: (
@@ -251,7 +269,8 @@ function SocialIcon({ name }: { name: string }) {
         <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
       </>
     ),
-    x: <path d="M4 4l16 16M20 4L4 20" />,
+    x: <path d="M4 3h3.2l4.3 5.9L16.8 3H20l-6.9 8.2L20.4 21h-3.2l-4.7-6.4L7 21H3.8l7.4-8.8z" />,
+    send: <path d="M21.9 4.4 19 19.1c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L7.6 13.2 3.1 11.8c-1-.3-1-1 .2-1.4l17.5-6.8c.8-.3 1.5.2 1.1.8z" />,
   };
   return (
     <svg

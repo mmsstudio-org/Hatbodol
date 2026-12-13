@@ -75,15 +75,22 @@ export default function FiltersPanel({
             ৳{l === "bn" ? numBn(maxPrice) : maxPrice}
           </span>
         </div>
-        <input
-          type="range"
-          min={100}
-          max={1200}
-          step={50}
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-[var(--accent)]"
-        />
+        <div className="px-2">
+          <input
+            type="range"
+            min={100}
+            max={1200}
+            step={50}
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(Number(e.target.value))}
+            aria-label={x("সর্বোচ্চ দাম", "Max price")}
+            className="block w-full accent-[var(--accent)]"
+          />
+          <div className="flex justify-between text-[12px] text-muted mt-1">
+            <span>৳{l === "bn" ? numBn(100) : 100}</span>
+            <span>৳{l === "bn" ? numBn(1200) : 1200}</span>
+          </div>
+        </div>
       </div>
 
       <div>

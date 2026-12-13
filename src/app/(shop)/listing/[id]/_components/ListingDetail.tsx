@@ -487,9 +487,7 @@ export default function ListingDetail({ id }: { id: string }) {
 
   return (
     <div
-      className={`container py-4 md:py-6 ${
-        showAdminBar ? "pb-40 lg:pb-32" : ""
-      }`}
+      className="container py-4 md:py-6"
     >
       <nav className="text-[13px] text-muted mb-3">
         <Link href="/listings" className="hover:text-accent">
@@ -641,12 +639,26 @@ export default function ListingDetail({ id }: { id: string }) {
           {d.youtubeVideoId && (
             <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
               <h3 className="font-semibold">{x("ভিডিও", "Video")}</h3>
-              <div className="aspect-video rounded-lg overflow-hidden">
+              <div className="relative aspect-video rounded-lg overflow-hidden bg-surface2">
+                <div
+                  className="absolute inset-0 grid place-items-center text-muted"
+                  aria-hidden
+                >
+                  <span className="grid justify-items-center gap-2">
+                    <span className="w-12 h-12 rounded-full bg-black/70 text-white grid place-items-center">
+                      <Icon n="Play" s={20} />
+                    </span>
+                    <span className="text-[13px]">
+                      {x("ভিডিও লোড হচ্ছে…", "Loading video…")}
+                    </span>
+                  </span>
+                </div>
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${d.youtubeVideoId}`}
                   title={d.title}
                   allowFullScreen
-                  className="w-full h-full"
+                  loading="lazy"
+                  className="relative w-full h-full"
                 />
               </div>
             </div>
@@ -654,7 +666,11 @@ export default function ListingDetail({ id }: { id: string }) {
 
           <div className="lg:hidden bg-surface border border-line rounded-lg p-4">
             <h3 className="font-semibold mb-1">{x("বিবরণ", "Description")}</h3>
-            <p className="text-[15px] text-muted">{d.description}</p>
+            <p className="text-[15px] text-muted whitespace-pre-line break-words">
+              {d.description.trim()
+                ? d.description
+                : x("বিবরণ দেওয়া হয়নি।", "No description was provided.")}
+            </p>
           </div>
 
           {d.isReservedBuyer && d.myProposal && (

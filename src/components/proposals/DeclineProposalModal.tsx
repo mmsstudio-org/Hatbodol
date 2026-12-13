@@ -31,7 +31,7 @@ export default function DeclineProposalModal({
         type="button"
         aria-label={x("বন্ধ", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-ink/45"
+        className="absolute inset-0 bg-black/50"
       />
       <div className="relative w-full md:w-auto md:max-w-md max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl">
         <div className="w-10 h-1 rounded-full bg-line mx-auto mt-2 md:hidden" />

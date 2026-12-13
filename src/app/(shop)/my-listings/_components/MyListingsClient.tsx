@@ -5,7 +5,6 @@
 
 import { toast } from "react-toastify";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
@@ -13,7 +12,9 @@ import { useT2 } from "@/lib/i18n";
 import {
   Badge,
   Banner,
-  Icon,
+  Btn,
+  Empty,
+  LinkBtn,
   Pagination,
   SkeletonCardGrid,
 } from "@/components/ui";
@@ -62,6 +63,7 @@ export default function MyListingsClient() {
     data,
     isFetching: loading,
     isError: loadError,
+    refetch,
   } = useQuery({
     queryKey: ["my-listings", TABS[tab], page],
     queryFn: () =>
@@ -208,31 +210,30 @@ export default function MyListingsClient() {
               className="grid gap-4 md:col-span-2 md:grid-cols-2"
             />
           ) : loadError ? (
-            <div className="md:col-span-2 border border-dashed border-line rounded-lg p-10 text-center bg-surface">
-              <div className="font-serif font-bold text-[17px]">
-                {x("তালিকা লোড হয়নি", "Listings did not load")}
-              </div>
-              <p className="text-[14px] text-muted">
-                {x("আবার চেষ্টা করুন।", "Please try again.")}
-              </p>
+            <div className="md:col-span-2">
+              <Empty
+                icon="TriangleAlert"
+                title={x("তালিকা লোড হয়নি", "Listings did not load")}
+                text={x("আবার চেষ্টা করুন।", "Please try again.")}
+                action={
+                  <Btn size="sm" v="secondary" onClick={() => void refetch()}>
+                    {x("আবার চেষ্টা", "Retry")}
+                  </Btn>
+                }
+              />
             </div>
           ) : items.length === 0 ? (
-            <div className="md:col-span-2 border border-dashed border-line rounded-lg p-10 text-center grid gap-2 justify-items-center bg-surface">
-              <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
-                <Icon n="BookOpen" s={24} />
-              </span>
-              <div className="font-serif font-bold text-[17px]">
-                {x("কোনো বিজ্ঞাপন নেই", "No listings")}
-              </div>
-              <p className="text-[14px] text-muted">
-                {x("এই তালিকায় এখন কিছু নেই।", "There is nothing in this list yet.")}
-              </p>
-              <Link
-                href="/post"
-                className="inline-flex items-center h-9 px-3 rounded-[6px] bg-accent text-accent-c text-[13px] font-semibold"
-              >
-                {x("নতুন পোস্ট", "New post")}
-              </Link>
+            <div className="md:col-span-2">
+              <Empty
+                icon="BookOpen"
+                title={x("কোনো বিজ্ঞাপন নেই", "No listings")}
+                text={x("এই তালিকায় এখন কিছু নেই।", "There is nothing in this list yet.")}
+                action={
+                  <LinkBtn href="/post" icon="Plus">
+                    {x("নতুন পোস্ট করুন", "Post a book")}
+                  </LinkBtn>
+                }
+              />
             </div>
           ) : (
             items.map((item) => (
@@ -303,6 +304,7 @@ export default function MyListingsClient() {
           />
         </div>
 
+        {counts.assumed > 0 && (
         <div className="mt-6">
           <Banner t="warn" icon="Clock" title={x("বিক্রি ধরা হয়েছে", "Assumed Sold")}>
             {x(
@@ -316,8 +318,8 @@ export default function MyListingsClient() {
             </div>
           </Banner>
         </div>
+        )}
 
-        
       </div>
     </div>
   );

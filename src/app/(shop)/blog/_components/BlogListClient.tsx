@@ -14,6 +14,7 @@ import { useT2, useLang } from "@/lib/i18n";
 import {
   Btn,
   Chip,
+  Empty,
   Pagination,
   SkeletonCardGrid,
 } from "@/components/ui";
@@ -66,7 +67,7 @@ export default function BlogListClient() {
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
 
-  const { data, isFetching: loading } = useQuery({
+  const { data, isFetching: loading, isError: loadError, refetch } = useQuery({
     queryKey: ["blog", q, category, page],
     queryFn: () =>
       apiGet<{
@@ -136,7 +137,7 @@ export default function BlogListClient() {
           </Chip>
         ))}
         <span className="flex-1" />
-        <span className="flex gap-2">
+        <span className="flex gap-2 items-stretch w-full sm:w-auto">
           <input
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
@@ -144,9 +145,9 @@ export default function BlogListClient() {
               if (e.key === "Enter") search();
             }}
             placeholder={x("শিরোনাম খুঁজুন…", "Search titles…")}
-            className="h-10 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent w-52"
+            className="h-11 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent flex-1 min-w-0 sm:w-52 sm:flex-none"
           />
-          <Btn size="sm" onClick={search} icon="Search">
+          <Btn onClick={search} icon="Search">
             {x("খুঁজুন", "Search")}
           </Btn>
         </span>
@@ -158,10 +159,46 @@ export default function BlogListClient() {
           label={x("ব্লগ লোড হচ্ছে", "Loading blog")}
           className="grid gap-4 sm:grid-cols-2"
         />
+      ) : loadError ? (
+        <Empty
+          icon="TriangleAlert"
+          title={x("ব্লগ লোড হয়নি", "Blog did not load")}
+          text={x("আবার চেষ্টা করুন।", "Please try again.")}
+          action={
+            <Btn size="sm" v="secondary" onClick={() => void refetch()}>
+              {x("আবার চেষ্টা", "Retry")}
+            </Btn>
+          }
+        />
       ) : items.length === 0 ? (
-        <p className="text-[14px] text-muted">
-          {x("এখনো কোনো লেখা প্রকাশিত হয়নি।", "No articles published yet.")}
-        </p>
+        <Empty
+          icon="BookOpen"
+          title={
+            q || category
+              ? x("কিছু পাওয়া যায়নি", "Nothing found")
+              : x("এখনো কোনো লেখা নেই", "No articles yet")
+          }
+          text={
+            q || category
+              ? x("অন্য শব্দ বা বিভাগ দিয়ে খুঁজে দেখুন।", "Try another search or category.")
+              : x("লেখা প্রকাশিত হলে এখানে দেখা যাবে।", "Articles will appear here once published.")
+          }
+          action={
+            q || category ? (
+              <Btn
+                size="sm"
+                v="secondary"
+                onClick={() => {
+                  setQ("");
+                  setQInput("");
+                  changeCategory("");
+                }}
+              >
+                {x("সব লেখা দেখুন", "Show all articles")}
+              </Btn>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="grid sm:grid-cols-2 gap-4">
           {items.map((p) => (
@@ -189,7 +226,7 @@ export default function BlogListClient() {
                   <span>{fmt(p.publishedAt)}</span>
                   <span>·</span>
                   <span>
-                    {p.readingMinutes} {x("মিনিট", "min")}
+                    {lang === "bn" ? p.readingMinutes.toLocaleString("bn-BD") : p.readingMinutes} {x("মিনিট", "min")}
                   </span>
                 </div>
                 <h2 className="font-serif font-bold text-[18px] leading-snug">{p.titleBn}</h2>

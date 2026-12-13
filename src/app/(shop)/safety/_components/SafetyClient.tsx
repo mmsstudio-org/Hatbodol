@@ -123,7 +123,7 @@ export default function SafetyClient() {
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="grid gap-4">
+      <div className="mx-auto grid w-[min(960px,100%)] gap-4">
         <div>
           <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
             {x("নিরাপত্তা নির্দেশিকা", "Safety Guide")}
@@ -143,6 +143,7 @@ export default function SafetyClient() {
           )}
         </Banner>
 
+        <div className="grid gap-4 md:grid-cols-2 md:items-start">
         {sections.map((s) => (
           <section
             key={s.title[1]}
@@ -152,13 +153,20 @@ export default function SafetyClient() {
               <Icon n={s.icon} s={18} c="text-accent" />
               {x(s.title[0], s.title[1])}
             </div>
-            <ul className="list-disc ml-5 text-[14px] leading-relaxed grid gap-1.5 text-muted">
+            <ul className="list-none text-[14px] leading-relaxed grid gap-1.5 text-muted">
               {s.points.map((p) => (
-                <li key={p[1]}>{x(p[0], p[1])}</li>
+                <li key={p[1]} className="flex gap-2.5">
+                  <span
+                    aria-hidden
+                    className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                  />
+                  <span>{x(p[0], p[1])}</span>
+                </li>
               ))}
             </ul>
           </section>
         ))}
+        </div>
 
         <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
           <b>{x("সন্দেহজনক বিজ্ঞাপন দেখেছেন?", "Spotted a suspicious listing?")}</b>

@@ -124,6 +124,10 @@ browser), and Admin > Site Settings > Push notifications shows
   report updates and reservation expiry all create the in-app
   notification and send a push in the user's language with a deep
   link. Foreground pushes show a toast and refresh the bell.
+- **Sample data.** `npm run db:seed:sample` creates in-app
+  notification rows only. It registers no push tokens and sends no
+  FCM messages, so sample notifications never reach a device. See
+  `docs/sample-data.md`.
 - **Pruning and cleanup.** Tokens FCM reports as dead are deleted
   on send. A daily cron deletes tokens not seen for the retention
   period (Site Settings > Cleanup, default 90 days) and sold

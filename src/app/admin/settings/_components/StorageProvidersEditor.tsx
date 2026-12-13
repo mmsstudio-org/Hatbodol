@@ -456,7 +456,7 @@ export default function StorageProvidersEditor({
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="flex items-center gap-2">
               <span className="text-[14px] font-semibold">
-                {p.label || x(`প্রোভাইডার ${i + 1}`, `Provider ${i + 1}`)}
+                {p.label || x(`প্রোভাইডার ${num(i + 1, lang)}`, `Provider ${i + 1}`)}
               </span>
               {p.active && (
                 <span className="px-2 py-0.5 rounded-full bg-accent text-accent-c text-[11px] font-semibold">
@@ -741,7 +741,7 @@ export default function StorageProvidersEditor({
       {warn && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <div
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
             onClick={() => setWarn(null)}
           />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] flex flex-col">

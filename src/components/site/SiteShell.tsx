@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Suspense, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
@@ -22,6 +23,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const x = useT2();
   const lang = useLang();
   const [drawer, setDrawer] = useState(false);
+  const pathname = usePathname();
   const { data: session } = useSession();
   const isAdmin = useAdminAccess();
   const { data: notificationData } = useQuery({
@@ -46,7 +48,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <header className="hidden lg:block sticky top-0 z-40 bg-surface border-b border-line">
         <div className="container h-16 flex items-center gap-3">
           <BrandLogo size={40} />
-          <SearchForm className="flex-1 min-w-0" />
+          {pathname !== "/listings" && <SearchForm className="flex-1 min-w-0" />}
           <div className="ml-auto" />
           <Suspense
             fallback={

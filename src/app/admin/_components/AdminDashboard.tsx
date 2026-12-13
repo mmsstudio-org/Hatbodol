@@ -9,17 +9,21 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
-import { useT2, useLang } from "@/lib/i18n";
+import { useT2, useLang, num } from "@/lib/i18n";
 import {
   BarChart,
   BarLabels,
   Icon,
-  KPI,
-  P,
   Segmented,
   SkeletonDashboard,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import {
+  AdminErrorState,
+  AdminStat,
+  AdminTitle,
+  Card,
+  formatAdminDateTime,
+} from "@/app/admin/_components/AdminUI";
 import { auditActionLabel, auditEntityLabel } from "@/lib/audit-labels";
 
 interface DashboardData {
@@ -51,7 +55,7 @@ export default function AdminDashboard() {
   const lang = useLang();
   const [range, setRange] = useState<7 | 30>(7);
 
-  const { data, isFetching: loading } = useQuery({
+  const { data, isFetching: loading, isError, refetch } = useQuery({
     queryKey: ["admin", "dashboard", range],
     queryFn: () => apiGet<DashboardData>(`/api/admin/dashboard?range=${range}`),
   });
@@ -63,13 +67,7 @@ export default function AdminDashboard() {
   const t = data?.totals;
   const maxArea = Math.max(1, ...(data?.topAreas.map((a) => a.count) ?? [1]));
 
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const fmt = (iso: string) => formatAdminDateTime(iso, lang);
 
   return (
     <div>
@@ -85,39 +83,41 @@ export default function AdminDashboard() {
         }
       />
 
-      {loading && !data ? (
+      {isError && !data ? (
+        <AdminErrorState onRetry={() => void refetch()} />
+      ) : loading && !data ? (
         <SkeletonDashboard label={x("ড্যাশবোর্ড লোড হচ্ছে", "Loading dashboard")} />
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
-            <KPI label={x("ব্যবহারকারী", "Users")} v={t?.users ?? 0} icon="Users" />
-            <KPI label={x("সক্রিয় বিজ্ঞাপন", "Active")} v={t?.activeListings ?? 0} icon="BookOpen" />
-            <KPI
-              label={x(`প্রস্তাব (${range} দিন)`, `Proposals (${range}d)`)}
-              v={t?.proposalsRange ?? 0}
-              d={x(`আজ ${t?.proposalsToday ?? 0}টি`, `${t?.proposalsToday ?? 0} today`)}
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 items-start">
+            <AdminStat label={x("ব্যবহারকারী", "Users")} value={t?.users ?? 0} icon="Users" />
+            <AdminStat label={x("সক্রিয় বিজ্ঞাপন", "Active")} value={t?.activeListings ?? 0} icon="BookOpen" />
+            <AdminStat
+              label={x(`প্রস্তাব (${num(range, lang)} দিন)`, `Proposals (${range}d)`)}
+              value={t?.proposalsRange ?? 0}
+              sub={x(`আজ ${num(t?.proposalsToday ?? 0, lang)}টি`, `${t?.proposalsToday ?? 0} today`)}
               icon="Handshake"
             />
-            <KPI
-              label={x(`নিশ্চিত বিক্রি (${range} দিন)`, `Sales (${range}d)`)}
-              v={t?.salesRange ?? 0}
+            <AdminStat
+              label={x(`নিশ্চিত বিক্রি (${num(range, lang)} দিন)`, `Sales (${range}d)`)}
+              value={t?.salesRange ?? 0}
               icon="BadgeCheck"
             />
-            <KPI
+            <AdminStat
               label={x("পর্যালোচনা", "Reviews")}
-              v={t?.pendingReview ?? 0}
+              value={t?.pendingReview ?? 0}
               icon="Hourglass"
               warn={(t?.pendingReview ?? 0) > 0}
             />
-            <KPI
+            <AdminStat
               label={x("রিপোর্ট", "Reports")}
-              v={t?.openReports ?? 0}
+              value={t?.openReports ?? 0}
               icon="Flag"
               warn={(t?.openReports ?? 0) > 0}
             />
-            <KPI
+            <AdminStat
               label={x("অনুদান (মাস)", "Donations (month)")}
-              v={t?.donationsMonth ?? 0}
+              value={t?.donationsMonth ?? 0}
               icon="HandCoins"
             />
           </div>
@@ -150,10 +150,10 @@ export default function AdminDashboard() {
               ) : (
                 data?.topAreas.map((a) => (
                   <div key={a.areaId} className="mb-2.5">
-                    <div className="flex justify-between text-[13px]">
-                      <span>{x(a.nameBn, a.nameEn)}</span>
-                      <span>
-                        <P v={a.count} />
+                    <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                      <span className="min-w-0 break-words">{x(a.nameBn, a.nameEn)}</span>
+                      <span className="shrink-0 rounded-full bg-surface2 px-2 py-0.5 text-[12.5px] font-bold tabular-nums">
+                        {num(a.count, lang)} {x("টি বিজ্ঞাপন", a.count === 1 ? "listing" : "listings")}
                       </span>
                     </div>
                     <div className="h-1.5 bg-line rounded-full">
@@ -180,12 +180,12 @@ export default function AdminDashboard() {
               data?.recentActivity.map((a) => (
                 <div
                   key={a.id}
-                  className="flex gap-3 py-2.5 border-t border-dashed border-line text-[14px] items-start"
+                  className="flex flex-wrap gap-x-3 gap-y-0.5 py-2.5 border-t border-dashed border-line text-[14px] items-start"
                 >
-                  <b className="w-24 shrink-0 truncate">
+                  <b className="min-w-24 max-w-56 shrink-0 break-words">
                     {a.actorName ?? x("সিস্টেম", "System")}
                   </b>
-                  <span className="flex-1 break-words">
+                  <span className="flex-1 min-w-40 break-words">
                     {auditActionLabel(a.action, lang)}
                     {a.entityId ? ` · ${auditEntityLabel(a.entityType, lang)}` : ""}
                   </span>

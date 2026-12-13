@@ -23,8 +23,12 @@ import {
   buildPushData,
   isFirebaseClientConfigured,
   isFirebaseServerConfigured,
+  httpsPushLink,
   isInvalidTokenError,
+  missingFirebaseClientEnv,
+  missingFirebaseServerEnv,
   normalizePrivateKey,
+  privateKeyShape,
   notificationUrl,
   type BroadcastInput,
 } from "@/lib/push-shared";
@@ -40,15 +44,33 @@ export function isPushClientConfigured(): boolean {
 /** Configured state for admin and settings screens. Booleans only,
  *  never secret values. */
 export function pushConfiguredStatus() {
+  const clientProject = (
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? ""
+  ).trim();
+  const serverProject = (process.env.FIREBASE_PROJECT_ID ?? "").trim();
+  const base = (process.env.NEXTAUTH_URL ?? "").trim();
   return {
     serverConfigured: isPushServerConfigured(),
     clientConfigured: isPushClientConfigured(),
     topic: PUSH_TOPIC_ALL_USERS,
+    // Diagnostics: env names and booleans only, never values.
+    missingClientEnv: missingFirebaseClientEnv(process.env),
+    missingServerEnv: missingFirebaseServerEnv(process.env),
+    projectIdMatch:
+      clientProject && serverProject ? clientProject === serverProject : null,
+    privateKey: privateKeyShape(process.env.FIREBASE_PRIVATE_KEY),
+    linkScheme: base.startsWith("https://")
+      ? "https"
+      : base.startsWith("http://")
+        ? "http"
+        : "relative",
+    adminInitError: lastAdminInitError,
   };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let messagingPromise: Promise<any | null> | null = null;
+let lastAdminInitError: string | null = null;
 
 /** Lazily initialise firebase-admin once. Returns null when the
  *  server env is not configured or initialisation fails. */
@@ -65,16 +87,23 @@ async function getMessaging() {
           getApps()[0] ??
           initializeApp({
             credential: cert({
-              projectId: process.env.FIREBASE_PROJECT_ID,
-              clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+              projectId: process.env.FIREBASE_PROJECT_ID?.trim(),
+              clientEmail: process.env.FIREBASE_CLIENT_EMAIL?.trim(),
               privateKey: normalizePrivateKey(
                 process.env.FIREBASE_PRIVATE_KEY ?? "",
               ),
             }),
           });
+        lastAdminInitError = null;
         return getMessaging(app);
       } catch (e) {
+        // Do not cache the failure forever: fixing env and retrying
+        // must work without guessing. Record only the error code.
+        lastAdminInitError =
+          (e as { code?: string })?.code ??
+          (e instanceof Error ? e.message.slice(0, 160) : "init_failed");
         console.error("Firebase admin init failed", e);
+        messagingPromise = null;
         return null;
       }
     })();
@@ -90,13 +119,38 @@ function absoluteUrl(path: string): string {
 
 /** Subscribe tokens to the all_users topic. Best effort. */
 export async function subscribeTokensToTopic(tokens: string[]) {
-  if (tokens.length === 0) return;
+  if (tokens.length === 0)
+    return { successCount: 0, failureCount: 0, errors: [] as string[] };
   const messaging = await getMessaging();
-  if (!messaging) return;
+  if (!messaging)
+    return {
+      successCount: 0,
+      failureCount: tokens.length,
+      errors: ["admin_not_configured"],
+    };
   try {
-    await messaging.subscribeToTopic(tokens, PUSH_TOPIC_ALL_USERS);
+    const res = await messaging.subscribeToTopic(
+      tokens,
+      PUSH_TOPIC_ALL_USERS,
+    );
+    const errors = (res.errors ?? []).map(
+      (e: { error?: { code?: string } }) => e.error?.code ?? "unknown",
+    );
+    if (res.failureCount > 0) {
+      console.error("FCM topic subscribe partial failure", errors);
+    }
+    return {
+      successCount: res.successCount ?? 0,
+      failureCount: res.failureCount ?? 0,
+      errors,
+    };
   } catch (e) {
     console.error("FCM topic subscribe failed", e);
+    return {
+      successCount: 0,
+      failureCount: tokens.length,
+      errors: [(e as { code?: string })?.code ?? "subscribe_failed"],
+    };
   }
 }
 
@@ -151,8 +205,12 @@ export async function registerPushToken(
       lastSeenAt: now,
     },
   });
-  await subscribeTokensToTopic([token]);
-  return { registered: true as const };
+  const topic = await subscribeTokensToTopic([token]);
+  return {
+    registered: true as const,
+    topicSubscribed: topic.successCount > 0,
+    topicErrors: topic.errors,
+  };
 }
 
 /** Remove one token row and unsubscribe it from all_users. When
@@ -196,9 +254,38 @@ export interface PushMessageInput {
 export async function sendPushToUser(
   userId: string,
   input: PushMessageInput,
-): Promise<{ sent: number; pruned: number; configured: boolean }> {
+): Promise<{
+  sent: number;
+  pruned: number;
+  configured: boolean;
+  reason:
+    | "sent"
+    | "unconfigured"
+    | "admin_init_failed"
+    | "disabled"
+    | "no_tokens"
+    | "fcm_error";
+  errors: { code: string; count: number }[];
+  missingEnv: string[];
+}> {
+  const missingEnv = [
+    ...missingFirebaseServerEnv(process.env),
+    ...missingFirebaseClientEnv(process.env),
+  ];
   const messaging = await getMessaging();
-  if (!messaging) return { sent: 0, pruned: 0, configured: false };
+  if (!messaging)
+    return {
+      sent: 0,
+      pruned: 0,
+      configured: false,
+      reason: isPushServerConfigured()
+        ? "admin_init_failed"
+        : "unconfigured",
+      errors: lastAdminInitError
+        ? [{ code: lastAdminInitError, count: 1 }]
+        : [],
+      missingEnv,
+    };
   const user = await db.user.findUnique({
     where: { id: userId },
     select: { lang: true, pushNotificationsEnabled: true },
@@ -208,14 +295,29 @@ export async function sendPushToUser(
     pushNotificationsEnabled: boolean;
   } | null;
   if (!u || u.pushNotificationsEnabled === false) {
-    return { sent: 0, pruned: 0, configured: true };
+    return {
+      sent: 0,
+      pruned: 0,
+      configured: true,
+      reason: "disabled",
+      errors: [],
+      missingEnv,
+    };
   }
   const rows = await db.pushToken.findMany({
     where: { userId },
     select: { token: true },
   });
   const tokens = (rows as { token: string }[]).map((r) => r.token);
-  if (tokens.length === 0) return { sent: 0, pruned: 0, configured: true };
+  if (tokens.length === 0)
+    return {
+      sent: 0,
+      pruned: 0,
+      configured: true,
+      reason: "no_tokens",
+      errors: [],
+      missingEnv,
+    };
 
   const bn = u.lang !== "en";
   const url = input.url ?? "/notifications";
@@ -232,18 +334,26 @@ export async function sendPushToUser(
         notificationId: input.notificationId,
       }),
       webpush: {
-        fcmOptions: { link: absoluteUrl(url) },
+        // FCM rejects non-https links (localhost included) and
+        // fails every token. Omit fcmOptions then; data.url plus
+        // the service worker click handler still deep-link.
+        ...(httpsPushLink(absoluteUrl(url))
+          ? { fcmOptions: { link: httpsPushLink(absoluteUrl(url)) } }
+          : {}),
         notification: { icon: "/logo.png" },
       },
     });
     const dead: string[] = [];
+    const errorCounts = new Map<string, number>();
     response.responses.forEach(
       (
         r: { success: boolean; error?: { code?: string } },
         i: number,
       ) => {
-        if (!r.success && isInvalidTokenError(r.error?.code)) {
-          dead.push(tokens[i]);
+        if (!r.success) {
+          const code = r.error?.code ?? "unknown";
+          errorCounts.set(code, (errorCounts.get(code) ?? 0) + 1);
+          if (isInvalidTokenError(r.error?.code)) dead.push(tokens[i]);
         }
       },
     );
@@ -251,14 +361,31 @@ export async function sendPushToUser(
       await unsubscribeTokensFromTopic(dead);
       await db.pushToken.deleteMany({ where: { token: { in: dead } } });
     }
+    const errors = [...errorCounts].map(([code, count]) => ({
+      code,
+      count,
+    }));
+    if (errors.length > 0) console.error("FCM send errors", errors);
     return {
       sent: response.successCount,
       pruned: dead.length,
       configured: true,
+      reason: response.successCount > 0 ? "sent" : "fcm_error",
+      errors,
+      missingEnv,
     };
   } catch (e) {
     console.error("FCM multicast failed", e);
-    return { sent: 0, pruned: 0, configured: true };
+    return {
+      sent: 0,
+      pruned: 0,
+      configured: true,
+      reason: "fcm_error",
+      errors: [
+        { code: (e as { code?: string })?.code ?? "send_failed", count: 1 },
+      ],
+      missingEnv,
+    };
   }
 }
 
@@ -312,18 +439,26 @@ export async function notifyUser(input: NotifyUserInput) {
 /** Send an admin broadcast to the all_users topic. */
 export async function sendBroadcast(
   input: BroadcastInput,
-): Promise<{ ok: boolean; configured: boolean; messageId?: string }> {
+): Promise<{
+  ok: boolean;
+  configured: boolean;
+  messageId?: string;
+  deviceCount: number;
+}> {
   const messaging = await getMessaging();
-  if (!messaging) return { ok: false, configured: false };
+  const deviceCount = await db.pushToken.count().catch(() => 0);
+  if (!messaging) return { ok: false, configured: false, deviceCount };
   const url = input.link ?? "/";
   const messageId = await messaging.send({
     topic: PUSH_TOPIC_ALL_USERS,
     notification: { title: input.title, body: input.body },
     data: buildPushData({ url, type: "BROADCAST" }),
     webpush: {
-      fcmOptions: { link: absoluteUrl(url) },
+      ...(httpsPushLink(absoluteUrl(url))
+        ? { fcmOptions: { link: httpsPushLink(absoluteUrl(url)) } }
+        : {}),
       notification: { icon: "/logo.png" },
     },
   });
-  return { ok: true, configured: true, messageId };
+  return { ok: true, configured: true, messageId, deviceCount };
 }

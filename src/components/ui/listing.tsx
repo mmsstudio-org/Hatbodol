@@ -31,12 +31,14 @@ export const Price = ({
           big ? "text-[28px]" : "text-[18px]",
         )}
       >
-        ৳<P v={p} />
+        <span className="font-sans">৳</span>
+        <P v={p} />
       </span>
       {o && (
         <>
-          <s className="text-[13px] text-muted">
-            ৳<P v={o} />
+          <s className="text-[14px] text-muted">
+            <span className="font-sans">৳</span>
+            <P v={o} />
           </s>
           <Badge t="ok">
             {l === "bn" ? `${num(pct, l)}% কম` : `${pct}% off`}

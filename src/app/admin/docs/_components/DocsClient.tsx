@@ -146,7 +146,7 @@ export default function DocsClient() {
       <AdminTitle
         title={x("ডকুমেন্টেশন", "Documentation")}
         sub={x(
-          "API রেফারেন্স — সব এন্ডপয়েন্ট ও MCP টুল",
+          "API রেফারেন্স: সব এন্ডপয়েন্ট ও MCP টুল",
           "API reference: every endpoint and MCP tool",
         )}
       />

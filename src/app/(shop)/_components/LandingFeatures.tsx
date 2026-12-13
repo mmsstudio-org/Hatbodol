@@ -11,8 +11,8 @@ export default function LandingFeatures() {
       icon: "BookOpen",
       title: ["পুরনো বই কেনাবেচা", "Buy & sell used books"],
       text: [
-        "SSC থেকে বিশ্ববিদ্যালয় — সব শ্রেণির পুরনো বই আপনার কাছের শিক্ষার্থীদের কাছে।",
-        "From SSC to university — used books from students near you.",
+        "SSC থেকে বিশ্ববিদ্যালয়, সব শ্রেণির পুরনো বই আপনার কাছের শিক্ষার্থীদের কাছে।",
+        "From SSC to university, used books from students near you.",
       ],
     },
     {
@@ -35,7 +35,7 @@ export default function LandingFeatures() {
       icon: "MapPin",
       title: ["কাছাকাছি এলাকা", "Nearby areas"],
       text: [
-        "কাচিঝুলি, গাঙ্গিনারপাড়, বাউ ক্যাম্পাস — আপনার কাছের এলাকার বই খুঁজুন।",
+        "কাচিঝুলি, গাঙ্গিনারপাড়, বাউ ক্যাম্পাস, আপনার কাছের এলাকার বই খুঁজুন।",
         "Find books in Kachijhuli, Ganginarpar, BAU Campus and more.",
       ],
     },
@@ -51,8 +51,8 @@ export default function LandingFeatures() {
       icon: "Sparkles",
       title: ["আরও আসছে", "More coming"],
       text: [
-        "নতুন বই, বই বিনিময়, ফ্রি দিচ্ছি ও মেস সিট — শীঘ্রই।",
-        "New books, book swap, giveaways and mess seats — soon.",
+        "নতুন বই, বই বিনিময়, ফ্রি দিচ্ছি ও মেস সিট, শীঘ্রই।",
+        "New books, book swap, giveaways and mess seats, soon.",
       ],
     },
   ];

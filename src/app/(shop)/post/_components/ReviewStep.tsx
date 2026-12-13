@@ -11,14 +11,14 @@ export default function ReviewStep({
   preview,
   youtubeUrl,
   setYoutubeUrl,
-  areaSlug,
+  areaLabel,
   agreed,
   setAgreed,
 }: {
   preview: Listing;
   youtubeUrl: string;
   setYoutubeUrl: (v: string) => void;
-  areaSlug: string;
+  areaLabel: string;
   agreed: boolean;
   setAgreed: (b: boolean) => void;
 }) {
@@ -40,7 +40,7 @@ export default function ReviewStep({
         />
       </Field>
       <div className="text-[14px] text-muted">
-        {x("এলাকা", "Area")}: {areaSlug || "—"}
+        {x("এলাকা", "Area")}: {areaLabel || x("বেছে নেওয়া হয়নি", "Not chosen")}
       </div>
       <Banner t="info">
         {x(

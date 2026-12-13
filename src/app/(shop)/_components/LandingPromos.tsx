@@ -27,7 +27,7 @@ export default function LandingPromos() {
             <h2 className="font-serif font-bold text-[24px] md:text-[32px] leading-tight">
               {x(
                 "নতুন ও অরিজিনাল বই, শ্রেণি অনুযায়ী",
-                "Brand-new, original books — by section",
+                "Brand-new, original books, by section",
               )}
             </h2>
             <p className="text-[15px] opacity-80 max-w-xl">

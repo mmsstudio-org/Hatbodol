@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useT2 } from "@/lib/i18n";
+import { num, useLang, useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/ui";
 import {
   DEFAULT_DONATION_METHODS,
@@ -25,6 +25,7 @@ export default function DonationMethodsEditor({
   onChange: (json: string) => void;
 }) {
   const x = useT2();
+  const lang = useLang();
   const parsed = parseDonationMethods(value);
   const list = parsed.length > 0 ? parsed : DEFAULT_DONATION_METHODS;
 
@@ -65,7 +66,7 @@ export default function DonationMethodsEditor({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[13px] font-semibold">
-              {x(`মাধ্যম ${i + 1}`, `Method ${i + 1}`)}
+              {x(`মাধ্যম ${num(i + 1, lang)}`, `Method ${i + 1}`)}
             </span>
             <span className="flex items-center gap-0.5">
               <button

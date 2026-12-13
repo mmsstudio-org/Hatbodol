@@ -150,7 +150,7 @@ export default function ListingGallery({
             <BookCover title={title} author={author} />
           )}
         </button>
-        <span className="absolute bottom-3 left-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-ink/80 text-bg px-2.5 text-[12px] pointer-events-none">
+        <span className="absolute bottom-3 left-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/80 text-white px-2.5 text-[12px] pointer-events-none">
           <Icon n="Maximize2" s={13} />
           {x("বড় করে দেখুন", "Tap to zoom")}
         </span>
@@ -182,7 +182,7 @@ export default function ListingGallery({
             </button>
           </>
         )}
-        <span className="absolute bottom-3 right-3 text-[12px] bg-ink text-bg px-2 rounded-full pointer-events-none">
+        <span className="absolute bottom-3 right-3 text-[12px] bg-black text-white px-2 rounded-full pointer-events-none">
           <P v={current + 1} />/<P v={count} />
         </span>
       </div>
@@ -210,7 +210,11 @@ export default function ListingGallery({
       )}
       <div className="bg-surface border border-line rounded-lg p-4 hidden lg:block">
         <h3 className="font-semibold mb-1">{x("বিবরণ", "Description")}</h3>
-        <p className="text-[15px] text-muted">{description}</p>
+        <p className="text-[15px] text-muted whitespace-pre-line break-words">
+          {description.trim()
+            ? description
+            : x("বিবরণ দেওয়া হয়নি।", "No description was provided.")}
+        </p>
       </div>
 
       {lightbox && (

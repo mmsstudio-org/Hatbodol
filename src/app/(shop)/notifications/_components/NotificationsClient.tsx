@@ -8,8 +8,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
-import { Btn, Icon, Pagination, SkeletonList,
-} from "@/components/ui";
+import { Btn, Empty, Icon, LinkBtn, Pagination, SkeletonList } from "@/components/ui";
+import { num } from "@/lib/i18n";
 import { relativeTime, type ApiNotification } from "@/lib/shop";
 
 const ICONS: Record<string, string> = {
@@ -41,6 +41,7 @@ export default function NotificationsClient() {
     data,
     isFetching: loading,
     isError: loadError,
+    refetch,
   } = useQuery({
     queryKey: ["notifications", page],
     queryFn: () => apiGet<NotificationsResponse>(`/api/notifications?page=${page}`),
@@ -98,11 +99,25 @@ export default function NotificationsClient() {
         <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
           {x("বিজ্ঞপ্তি", "Notifications")}
         </h1>
-        {unread > 0 && (
-          <Btn size="sm" v="ghost" onClick={markAllRead}>
+        <span className="flex items-center gap-1.5">
+          <Btn
+            size="sm"
+            v="ghost"
+            st={unread > 0 ? "default" : "disabled"}
+            onClick={markAllRead}
+          >
             {x("সব পড়া হিসেবে চিহ্নিত করুন", "Mark all as read")}
+            {unread > 0 ? ` (${num(unread, lang)})` : ""}
           </Btn>
-        )}
+          <Link
+            href="/settings"
+            aria-label={x("বিজ্ঞপ্তি ও পুশ সেটিংস", "Notification and push settings")}
+            title={x("বিজ্ঞপ্তি ও পুশ সেটিংস", "Notification and push settings")}
+            className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 text-muted hover:text-accent"
+          >
+            <Icon n="BellRing" s={20} />
+          </Link>
+        </span>
       </div>
 
       {loading ? (
@@ -112,24 +127,35 @@ export default function NotificationsClient() {
           label={x("বিজ্ঞপ্তি লোড হচ্ছে", "Loading notifications")}
         />
       ) : loadError ? (
-        <div className="border border-dashed border-line rounded-lg p-10 text-center bg-surface">
-          <div className="font-serif font-bold text-[17px]">
-            {x("বিজ্ঞপ্তি লোড হয়নি", "Notifications did not load")}
-          </div>
-          <p className="text-[14px] text-muted">{x("আবার চেষ্টা করুন।", "Please try again.")}</p>
-        </div>
+        <Empty
+          icon="TriangleAlert"
+          title={x("বিজ্ঞপ্তি লোড হয়নি", "Notifications did not load")}
+          text={x("আবার চেষ্টা করুন।", "Please try again.")}
+          action={
+            <Btn size="sm" v="secondary" onClick={() => void refetch()}>
+              {x("আবার চেষ্টা", "Retry")}
+            </Btn>
+          }
+        />
       ) : items.length === 0 ? (
-        <div className="border border-dashed border-line rounded-lg p-10 text-center grid gap-2 justify-items-center bg-surface">
-          <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
-            <Icon n="Bell" s={24} />
-          </span>
-          <div className="font-serif font-bold text-[17px]">
-            {x("কোনো বিজ্ঞপ্তি নেই", "No notifications")}
-          </div>
-          <p className="text-[14px] text-muted">
-            {x("নতুন প্রস্তাব বা আপডেট এলে এখানে দেখা যাবে।", "New proposals and updates will appear here.")}
-          </p>
-        </div>
+        <Empty
+          icon="Bell"
+          title={x("কোনো বিজ্ঞপ্তি নেই", "No notifications")}
+          text={x(
+            "নতুন প্রস্তাব বা আপডেট এলে এখানে দেখা যাবে। পুশ বিজ্ঞপ্তি চালু থাকলে সঙ্গে সঙ্গে জানতে পারবেন।",
+            "New proposals and updates will appear here. Turn on push notifications to hear about them right away.",
+          )}
+          action={
+            <span className="flex flex-wrap justify-center gap-2">
+              <LinkBtn href="/settings" icon="BellRing">
+                {x("পুশ বিজ্ঞপ্তি চালু করুন", "Turn on push notifications")}
+              </LinkBtn>
+              <LinkBtn href="/listings" v="secondary" icon="BookOpen">
+                {x("বই দেখুন", "Browse books")}
+              </LinkBtn>
+            </span>
+          }
+        />
       ) : (
         <div className="bg-surface border-y md:border border-line md:rounded-lg overflow-hidden">
           {items.map((n) => {

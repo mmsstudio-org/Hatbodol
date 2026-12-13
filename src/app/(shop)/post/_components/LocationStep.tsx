@@ -10,9 +10,11 @@ import { CascadeLocation } from "@/components/ui";
 export default function LocationStep({
   onAreaChange,
   areaSlug,
+  areaLabel,
 }: {
   onAreaChange: (slug: string) => void;
   areaSlug: string;
+  areaLabel?: string;
 }) {
   const x = useT2();
   return (
@@ -37,7 +39,7 @@ export default function LocationStep({
       )}
       {areaSlug && (
         <p className="text-[13px] text-accent">
-          {x("নির্বাচিত এলাকা", "Selected area")}: {areaSlug}
+          {x("নির্বাচিত এলাকা", "Selected area")}: {areaLabel || areaSlug}
         </p>
       )}
     </>

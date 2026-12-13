@@ -10,7 +10,7 @@ import { toast } from "react-toastify";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
-import { useT2 } from "@/lib/i18n";
+import { useT2, useLang, num } from "@/lib/i18n";
 import { Badge, Btn, Icon, Modal, Pagination, SkeletonList,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
@@ -47,6 +47,7 @@ const PER_PAGE = 10;
 
 export default function AdminReview() {
   const x = useT2();
+  const lang = useLang();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
@@ -139,7 +140,7 @@ export default function AdminReview() {
       setBusy(true);
     },
     onSuccess: (d) => {
-      toast.success(x(`${d.approved}টি অনুমোদিত হয়েছে`, `${d.approved} approved`));
+      toast.success(x(`${num(d.approved, lang)}টি অনুমোদিত হয়েছে`, `${d.approved} approved`));
       reload();
     },
     onError: () => {
@@ -165,15 +166,26 @@ export default function AdminReview() {
             <Badge t="warn" icon="Timer">
               {x("এসএলএ ২৪ ঘণ্টা", "SLA 24h")}
             </Badge>
-            <Btn
-              size="sm"
-              v="secondary"
-              icon="CheckCheck"
-              st={selected.length && !busy ? "default" : "disabled"}
+            <button
+              type="button"
+              disabled={busy}
+              aria-disabled={selected.length === 0 || busy}
+              title={
+                selected.length === 0
+                  ? x("আগে কার্ড বাছাই করুন", "Select cards first")
+                  : undefined
+              }
               onClick={bulkApprove}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-[6px] px-3.5 text-[13.5px] font-semibold cursor-pointer disabled:cursor-not-allowed ${
+                selected.length > 0
+                  ? "bg-accent text-accent-c hover:bg-accent-h"
+                  : "bg-accent-s text-accent border border-accent/50 hover:border-accent"
+              }`}
             >
-              {x("বাল্ক অনুমোদন", "Bulk approve")}
-            </Btn>
+              <Icon n="CheckCheck" s={16} />
+              {x("সব অনুমোদন", "Approve selected")}
+              <span className="tabular-nums">({num(selected.length, lang)})</span>
+            </button>
           </>
         }
       />
@@ -229,7 +241,7 @@ export default function AdminReview() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setRejectId(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full max-w-md">
             <Modal

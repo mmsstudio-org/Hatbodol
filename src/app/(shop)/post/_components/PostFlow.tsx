@@ -5,7 +5,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
@@ -67,7 +67,12 @@ export default function PostFlow() {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [category, setCategory] = useState("");
-  const { data: categoriesData, isPending: categoriesLoading } = useQuery({
+  const {
+    data: categoriesData,
+    isPending: categoriesLoading,
+    isError: categoriesError,
+    refetch: refetchCategories,
+  } = useQuery({
     queryKey: ["categories"],
     queryFn: () =>
       apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
@@ -75,14 +80,15 @@ export default function PostFlow() {
       ),
   });
   const categories = categoriesData ?? [];
-  // Prefill the first category once, as before.
-  const categoryPrefilled = useRef(false);
-  useEffect(() => {
-    if (categoriesData?.[0] && !categoryPrefilled.current) {
-      categoryPrefilled.current = true;
-      setCategory(categoriesData[0].key);
-    }
-  }, [categoriesData]);
+  // No prefill: the select shows its placeholder until the user
+  // chooses, so a wrong category is never submitted by default.
+  const { data: areasData } = useQuery({
+    queryKey: ["areas"],
+    queryFn: () =>
+      apiGet<{
+        areas: { slug: string; nameBn: string; nameEn: string }[];
+      }>("/api/areas").then((d) => d.areas),
+  });
   const { data: profileData, isPending: profileLoading } = useQuery({
     queryKey: ["profile"],
     queryFn: () =>
@@ -131,9 +137,14 @@ export default function PostFlow() {
 
   const priceN = Number(price) || 0;
   const originalN = Number(original) || 0;
-  const cat = categories.find((c) => c.key === category) ?? categories[0];
+  const cat = categories.find((c) => c.key === category);
 
   const phoneDetected = /\d{5,}/.test(desc.replace(/[০-৯]+/g, ""));
+
+  const selectedArea = (areasData ?? []).find((a) => a.slug === areaSlug);
+  const areaLabel: [string, string] = selectedArea
+    ? [selectedArea.nameBn, selectedArea.nameEn]
+    : [areaSlug, areaSlug];
 
   const preview: Listing = {
     id: "preview",
@@ -143,7 +154,7 @@ export default function PostFlow() {
     c: cond,
     p: priceN,
     o: originalN || undefined,
-    area: [areaSlug || x("এলাকা", "Area"), areaSlug || "Area"],
+    area: [areaLabel[0] || x("এলাকা", "Area"), areaLabel[1] || "Area"],
     ago: ["এখনই", "Just now"],
     i: 0,
     coverUrl: photos[0]?.url ?? null,
@@ -300,6 +311,8 @@ export default function PostFlow() {
           phoneDetected={phoneDetected}
           categories={categories}
           categoriesLoading={categoriesLoading}
+          categoriesError={categoriesError}
+          onRetryCategories={() => void refetchCategories()}
           moduleKey={moduleKey}
           gender={gender}
           setGender={setGender}
@@ -326,7 +339,7 @@ export default function PostFlow() {
       )}
 
       {step === 4 && (
-        <LocationStep onAreaChange={setAreaSlug} areaSlug={areaSlug} />
+        <LocationStep onAreaChange={setAreaSlug} areaSlug={areaSlug} areaLabel={areaLabel[0] ? x(areaLabel[0], areaLabel[1]) : undefined} />
       )}
 
       {step === 5 && (
@@ -334,7 +347,7 @@ export default function PostFlow() {
           preview={preview}
           youtubeUrl={youtubeUrl}
           setYoutubeUrl={setYoutubeUrl}
-          areaSlug={areaSlug}
+          areaLabel={areaLabel[0] ? x(areaLabel[0], areaLabel[1]) : ""}
           agreed={agreed}
           setAgreed={setAgreed}
         />
@@ -391,7 +404,7 @@ export default function PostFlow() {
                   )}
             </p>
             <Link
-              href="/settings"
+              href="/profile#settings"
               className="inline-flex w-fit items-center h-10 px-4 rounded-[6px] bg-accent text-accent-c font-semibold text-[14px]"
             >
               {x("ফোন যাচাই করুন", "Verify phone")}

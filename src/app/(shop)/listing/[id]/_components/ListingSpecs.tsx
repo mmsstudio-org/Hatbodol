@@ -29,7 +29,7 @@ export default function ListingSpecs({
 
   const specs: [string, ReactNode][] = [
     [x("শ্রেণি / পরীক্ষা", "Class / Exam"), x(categoryBn, categoryEn)],
-    [x("সংস্করণ", "Edition"), edition ?? "—"],
+    [x("সংস্করণ", "Edition"), edition ?? x("দেওয়া হয়নি", "Not given")],
     [
       x("অবস্থা", "Condition"),
       <Cond
@@ -52,10 +52,10 @@ export default function ListingSpecs({
       {specs.map(([l, v], i) => (
         <div
           key={i}
-          className="flex justify-between py-2 border-b border-dashed border-line text-[14px] last:border-0"
+          className="grid grid-cols-[7.5rem_1fr] gap-3 py-2 border-b border-dashed border-line text-[14px] last:border-0"
         >
           <span className="text-muted">{l}</span>
-          <span className="font-medium text-right">{v}</span>
+          <span className="font-medium text-left">{v}</span>
         </div>
       ))}
     </div>

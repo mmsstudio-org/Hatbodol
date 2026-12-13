@@ -340,7 +340,7 @@ export default function LandingCatalog() {
                   <div className="font-semibold text-[15px] group-hover:text-accent">
                     {x(c.labelBn, c.labelEn)}
                   </div>
-                  <div className="text-[13px] text-muted">
+                  <div className="text-[14px] font-semibold text-ink">
                     {n(c.count)} {x("টি বিজ্ঞাপন", "listings")}
                   </div>
                 </div>

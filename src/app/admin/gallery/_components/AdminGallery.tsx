@@ -18,7 +18,7 @@ import type {
   GalleryType,
 } from "@/lib/gallery";
 import { Badge, Btn, Chip, Icon, Modal, Pagination, Switch, SkeletonTable } from "@/components/ui";
-import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import { AdminTitle, Card, formatAdminDate } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
@@ -236,7 +236,7 @@ export default function AdminGallery() {
       <AdminTitle
         title={x("গ্যালারি", "Gallery")}
         sub={x(
-          "ছবি ও YouTube ভিডিও — হোম পেজ ও গ্যালারি পেজে দেখাবে",
+          "ছবি ও YouTube ভিডিও: হোম পেজ ও গ্যালারি পেজে দেখাবে",
           "Photos and YouTube videos for the home page and Gallery page",
         )}
         actions={
@@ -308,12 +308,7 @@ export default function AdminGallery() {
                       {x("লুকানো", "Hidden")}
                     </Badge>
                   )}
-                  <span>
-                    {new Date(item.createdAt).toLocaleDateString(
-                      lang === "bn" ? "bn-BD" : "en-GB",
-                      { day: "numeric", month: "short", year: "numeric" },
-                    )}
-                  </span>
+                  <span>{formatAdminDate(item.createdAt, lang)}</span>
                 </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -391,7 +386,7 @@ export default function AdminGallery() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setForm(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full sm:w-[640px]">
             <Modal
@@ -592,7 +587,7 @@ export default function AdminGallery() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setDeleteTarget(null)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="relative w-full">
             <Modal

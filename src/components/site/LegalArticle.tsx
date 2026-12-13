@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useT2 } from "@/lib/i18n";
+import { num, useLang, useT2 } from "@/lib/i18n";
 import { Badge, Icon } from "@/components/ui";
 
 type Kind = "privacy" | "terms";
@@ -267,11 +267,12 @@ const CONTENT: Record<
 
 export default function LegalArticle({ kind }: { kind: Kind }) {
   const x = useT2();
+  const lang = useLang();
   const c = CONTENT[kind];
 
   return (
     <div className="container pt-8 pb-6 md:pt-12 md:pb-10">
-      <div className="max-w-[760px]">
+      <div className="mx-auto w-[min(760px,100%)]">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-accent"
@@ -301,7 +302,7 @@ export default function LegalArticle({ kind }: { kind: Kind }) {
             >
               <div className="flex items-center gap-2 font-semibold">
                 <span className="w-6 h-6 rounded-full bg-accent-s text-accent grid place-items-center text-[12px] font-bold shrink-0">
-                  {i + 1}
+                  {num(i + 1, lang)}
                 </span>
                 {x(heading[0], heading[1])}
               </div>
@@ -320,7 +321,7 @@ export default function LegalArticle({ kind }: { kind: Kind }) {
         <div className="mt-6 flex flex-wrap gap-2">
           <Link
             href={kind === "privacy" ? "/terms" : "/privacy"}
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-[6px] border border-line font-semibold text-[14px] hover:bg-surface2"
+            className="inline-flex items-center gap-1.5 h-11 px-4 rounded-[6px] border border-line font-semibold text-[14px] hover:bg-surface2"
           >
             <Icon n="FileText" s={16} />
             {kind === "privacy"
@@ -329,7 +330,7 @@ export default function LegalArticle({ kind }: { kind: Kind }) {
           </Link>
           <Link
             href="/support"
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-[6px] border border-line font-semibold text-[14px] hover:bg-surface2"
+            className="inline-flex items-center gap-1.5 h-11 px-4 rounded-[6px] border border-line font-semibold text-[14px] hover:bg-surface2"
           >
             <Icon n="CircleHelp" s={16} />
             {x("সহায়তা", "Support")}

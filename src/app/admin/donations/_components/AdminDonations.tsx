@@ -10,7 +10,7 @@ import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Pagination, SkeletonList,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import { AdminErrorState, AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import DonationRow from "./DonationRow";
 
 export interface DonationItem {
@@ -39,7 +39,7 @@ export default function AdminDonations() {
   }, [typedQ]);
 
   const qParam = debouncedQ ? `&q=${encodeURIComponent(debouncedQ)}` : "";
-  const { data, isFetching: loading } = useQuery({
+  const { data, isFetching: loading, isError, refetch } = useQuery({
     queryKey: ["admin", "donations", debouncedQ, page],
     queryFn: () =>
       apiGet<{
@@ -67,12 +67,14 @@ export default function AdminDonations() {
             setPage(1);
           }}
           placeholder={x("নাম বা ট্রানজেকশন আইডি খুঁজুন", "Search name or TrxID")}
-          className="w-full max-w-md h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+          className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
         />
       </div>
 
       <div className="grid gap-3 content-start">
-        {loading ? (
+        {isError && !data ? (
+          <AdminErrorState onRetry={() => void refetch()} />
+        ) : loading && !data ? (
           <SkeletonList rows={5} avatar label={x("অনুদান লোড হচ্ছে", "Loading donations")} />
         ) : items.length === 0 ? (
           <Card className="text-center py-10 text-muted">

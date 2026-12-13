@@ -87,7 +87,7 @@ export default function ContactCard({
                 )}
           </p>
           <Link
-            href="/settings"
+            href="/profile#settings"
             className="inline-flex items-center gap-2 min-h-11 px-4 rounded-[6px] border border-line bg-surface font-semibold w-fit"
           >
             <Icon n="Settings" s={16} />

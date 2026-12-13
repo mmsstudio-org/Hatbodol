@@ -11,11 +11,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import {
-  Icon,
+  Btn,
+  Empty,
+  LinkBtn,
   Pagination,
   Segmented,
   SkeletonList,
-  Tabs,
 } from "@/components/ui";
 import type { ApiProposal } from "@/lib/shop";
 import ProposalRow from "./ProposalRow";
@@ -57,6 +58,7 @@ export default function ProposalsClient() {
     data,
     isFetching: loading,
     isError: loadError,
+    refetch,
   } = useQuery({
     queryKey: ["proposals", box, TAB_STATUS[tab], page],
     queryFn: () =>
@@ -182,19 +184,35 @@ export default function ProposalsClient() {
           }}
         />
       </div>
-      <Tabs
-        items={[
+      <div
+        className="flex flex-wrap border-b border-line"
+        role="tablist"
+      >
+        {[
           x("অপেক্ষমাণ", "Pending"),
           x("গৃহীত", "Accepted"),
           x("আমার জন্য রিজার্ভড", "Reserved for me"),
           x("পূর্ববর্তী", "Past"),
-        ]}
-        active={tab}
-        onChange={(i) => {
-          setTab(i);
-          setPage(1);
-        }}
-      />
+        ].map((label, i) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={tab === i}
+            onClick={() => {
+              setTab(i);
+              setPage(1);
+            }}
+            className={`h-11 px-3 sm:px-4 text-[15px] font-medium whitespace-nowrap border-b-2 -mb-px cursor-pointer ${
+              tab === i
+                ? "border-accent text-accent"
+                : "border-transparent text-muted hover:text-ink"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div className="mt-4 grid gap-4">
         {loading ? (
@@ -204,29 +222,36 @@ export default function ProposalsClient() {
             label={x("প্রস্তাব লোড হচ্ছে", "Loading proposals")}
           />
         ) : loadError ? (
-          <div className="border border-dashed border-line rounded-lg p-10 text-center bg-surface">
-            <div className="font-serif font-bold text-[17px]">
-              {x("তালিকা লোড হয়নি", "Listings did not load")}
-            </div>
-            <p className="text-[14px] text-muted">
-              {x("আবার চেষ্টা করুন।", "Please try again.")}
-            </p>
-          </div>
+          <Empty
+            icon="TriangleAlert"
+            title={x("প্রস্তাব লোড হয়নি", "Proposals did not load")}
+            text={x("আবার চেষ্টা করুন।", "Please try again.")}
+            action={
+              <Btn size="sm" v="secondary" onClick={() => void refetch()}>
+                {x("আবার চেষ্টা", "Retry")}
+              </Btn>
+            }
+          />
         ) : items.length === 0 ? (
-          <div className="border border-dashed border-line rounded-lg p-10 text-center grid gap-2 justify-items-center bg-surface">
-            <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
-              <Icon n="Handshake" s={24} />
-            </span>
-            <div className="font-serif font-bold text-[17px]">
-              {x("এখানে কিছু নেই", "Nothing here")}
-            </div>
-            <p className="text-[14px] text-muted max-w-sm">
-              {x(
-                "এই তালিকায় এখন কোনো প্রস্তাব নেই।",
-                "There are no proposals in this list yet.",
-              )}
-            </p>
-          </div>
+          <Empty
+            icon="Handshake"
+            title={x("এখানে কিছু নেই", "Nothing here")}
+            text={x(
+              "এই তালিকায় এখন কোনো প্রস্তাব নেই।",
+              "There are no proposals in this list yet.",
+            )}
+            action={
+              box === "sent" ? (
+                <LinkBtn href="/listings" icon="BookOpen">
+                  {x("বই দেখুন", "Browse books")}
+                </LinkBtn>
+              ) : (
+                <LinkBtn href="/my-listings" icon="BookOpen">
+                  {x("আমার বিজ্ঞাপন দেখুন", "View my listings")}
+                </LinkBtn>
+              )
+            }
+          />
         ) : (
           items.map((p) => (
             <ProposalRow

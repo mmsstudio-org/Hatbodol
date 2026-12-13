@@ -29,6 +29,7 @@ import { BlogContent } from "@/components/blog/BlogContent";
 import { trackEvent } from "@/lib/analytics";
 import {
   Btn,
+  Empty,
   Icon,
   LinkBtn,
   SkeletonBlock,
@@ -108,15 +109,24 @@ export default function SupportClient() {
   const lang = useLang();
   const queryClient = useQueryClient();
   const { data: session, status: sessionStatus } = useSession();
-  const { data: info, isPending: infoLoading } = useQuery({
+  const {
+    data: info,
+    isPending: infoLoading,
+    isError: infoError,
+    refetch: refetchInfo,
+  } = useQuery({
     queryKey: ["support-info"],
-    queryFn: () => apiGet<SupportInfo>("/api/support-info").catch(() => null),
+    queryFn: () => apiGet<SupportInfo>("/api/support-info"),
   });
   const [page, setPage] = useState(1);
-  const { data: donorsData, isFetching: loadingDonors } = useQuery({
+  const {
+    data: donorsData,
+    isFetching: loadingDonors,
+    isError: donorsError,
+    refetch: refetchDonors,
+  } = useQuery({
     queryKey: ["donors", page],
-    queryFn: () =>
-      apiGet<DonorsPage>(`/api/donations?page=${page}`).catch(() => null),
+    queryFn: () => apiGet<DonorsPage>(`/api/donations?page=${page}`),
   });
   const donors = donorsData?.donors ?? [];
   const totalPages = donorsData?.totalPages ?? 1;
@@ -294,7 +304,18 @@ export default function SupportClient() {
               sub={x("নিচের যেকোনো মাধ্যমে পাঠিয়ে দিলেই হবে", "Send through any method below")}
             />
             <div className="p-4 grid gap-3">
-              {infoLoading ? (
+              {infoError ? (
+                <Empty
+                  icon="TriangleAlert"
+                  title={x("পেমেন্ট তথ্য লোড হয়নি", "Payment information did not load")}
+                  text={x("আবার চেষ্টা করুন।", "Please try again.")}
+                  action={
+                    <Btn size="sm" v="secondary" onClick={() => void refetchInfo()}>
+                      {x("আবার চেষ্টা", "Retry")}
+                    </Btn>
+                  }
+                />
+              ) : infoLoading ? (
                 <div className="grid gap-2" aria-busy="true" aria-label={x("পেমেন্ট তথ্য লোড হচ্ছে", "Loading payment information")}>
                   {[0, 1].map((i) => (
                     <div
@@ -365,11 +386,18 @@ export default function SupportClient() {
                 <p className="text-muted leading-relaxed whitespace-pre-line text-[14px]">
                   {paymentText}
                 </p>
+              ) : infoError ? null : methods.length > 0 ? (
+                <p className="text-muted leading-relaxed text-[14px]">
+                  {x(
+                    "উপরের যেকোনো নম্বরে পাঠিয়ে দিলেই হবে।",
+                    "Just send to one of the numbers above.",
+                  )}
+                </p>
               ) : (
                 <p className="text-muted leading-relaxed text-[14px]">
                   {x(
-                    "নিচের নম্বরে পাঠিয়ে দিলেই হবে।",
-                    "Just send to one of the numbers below.",
+                    "নম্বর যোগ হলে এখানে দেখা যাবে, তখন অনুদান পাঠানো যাবে।",
+                    "Once a number is added it will appear here, and donations can be sent then.",
                   )}
                 </p>
               )}
@@ -397,6 +425,15 @@ export default function SupportClient() {
                   )}
                 </p>
               ) : null}
+              <fieldset
+                disabled={!verificationAvailable}
+                aria-disabled={!verificationAvailable}
+                className={`grid gap-4 border-0 p-0 m-0 min-w-0 ${
+                  !verificationAvailable
+                    ? "opacity-55 cursor-not-allowed [&_input]:bg-surface2 [&_input]:cursor-not-allowed"
+                    : ""
+                }`}
+              >
               <div className="grid gap-1.5">
                 <label
                   htmlFor="support-trxid"
@@ -441,7 +478,7 @@ export default function SupportClient() {
                     onChange={(e) =>
                       setAmount(e.target.value.replace(/[^0-9]/g, ""))
                     }
-                    placeholder="100"
+                    placeholder={lang === "bn" ? "১০০" : "100"}
                     inputMode="numeric"
                     autoComplete="off"
                     required
@@ -511,6 +548,8 @@ export default function SupportClient() {
                   : x("পেমেন্ট ভেরিফাই করুন", "Verify payment")}
               </Btn>
 
+              </fieldset>
+
               {verifyNote ? (
                 <p className="text-[13px] text-muted leading-relaxed whitespace-pre-line">
                   {verifyNote}
@@ -528,7 +567,18 @@ export default function SupportClient() {
               sub={x("নাম জানিয়েছেন যারা, তাদের তালিকা", "Everyone who chose to share their name")}
             />
             <div className="p-4 grid gap-3">
-              {loadingDonors && donors.length === 0 ? (
+              {donorsError ? (
+                <Empty
+                  icon="TriangleAlert"
+                  title={x("তালিকা লোড হয়নি", "List did not load")}
+                  text={x("আবার চেষ্টা করুন।", "Please try again.")}
+                  action={
+                    <Btn size="sm" v="secondary" onClick={() => void refetchDonors()}>
+                      {x("আবার চেষ্টা", "Retry")}
+                    </Btn>
+                  }
+                />
+              ) : loadingDonors && donors.length === 0 ? (
                 <SkeletonList
                   rows={3}
                   avatar

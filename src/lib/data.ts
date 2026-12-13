@@ -243,8 +243,8 @@ export const COMPANY = {
   ] as Bi,
   city: ["ময়মনসিংহ", "Mymensingh"] as Bi,
   about: [
-    "হাতবদল ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি অলাভজনক, স্থানীয় বই কেনাবেচার বোর্ড। SSC, HSC, ভর্তি পরীক্ষা, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির পুরনো বই একই হাত থেকে আরেক হাতে পৌঁছাতে সাহায্য করাই আমাদের লক্ষ্য। কোনো লেনদেনে অগ্রিম টাকা লাগে না — সামনে দেখে, নগদে দেওয়া হয়।",
-    "HatBodol is a non-profit, local book exchange board for the students of Mymensingh. Our goal is to help used SSC, HSC, admission, university and job-prep books move from one hand to another. No advance payment is ever required — you inspect the book in person and pay cash.",
+    "হাতবদল ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি অলাভজনক, স্থানীয় বই কেনাবেচার বোর্ড। SSC, HSC, ভর্তি পরীক্ষা, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির পুরনো বই একই হাত থেকে আরেক হাতে পৌঁছাতে সাহায্য করাই আমাদের লক্ষ্য। কোনো লেনদেনে অগ্রিম টাকা লাগে না, সামনে দেখে, নগদে দেওয়া হয়।",
+    "HatBodol is a non-profit, local book exchange board for the students of Mymensingh. Our goal is to help used SSC, HSC, admission, university and job-prep books move from one hand to another. No advance payment is ever required, you inspect the book in person and pay cash.",
   ] as Bi,
   mission: [
     "প্রতিটি বই যেন কম দামে আরেকজনের কাজে লাগে, এবং জালিয়াতি ছাড়া নিরাপদে হাতবদল হয়।",

@@ -12,7 +12,7 @@ export default function LandingSafety() {
       title: ["জনসমাগমে দেখা করুন", "Meet in a public place"],
       text: [
         "লাইব্রেরি, ক্যাম্পাস গেট বা টাউন হলের মতো ভিড়ের জায়গায় দেখা করুন।",
-        "Meet at a library, campus gate or town hall — never alone.",
+        "Meet at a library, campus gate or town hall, never alone.",
       ],
     },
     {
@@ -27,7 +27,7 @@ export default function LandingSafety() {
       icon: "Flag",
       title: ["সমস্যা হলে রিপোর্ট করুন", "Report any problem"],
       text: [
-        "প্রতারণা বা সন্দেহ হলে বিজ্ঞাপনটি রিপোর্ট করুন — ব্যবস্থা নেওয়া হবে।",
+        "প্রতারণা বা সন্দেহ হলে বিজ্ঞাপনটি রিপোর্ট করুন, ব্যবস্থা নেওয়া হবে।",
         "Report suspicious listings and we will take action.",
       ],
     },
@@ -41,7 +41,7 @@ export default function LandingSafety() {
           title={x("নিরাপদে লেনদেন করুন", "Deal safely")}
           sub={x(
             "সব লেনদেন ব্যবহারকারীর মধ্যে সরাসরি, তাই কয়েকটি নিয়ম মনে রাখুন।",
-            "Every deal happens directly between users — keep these rules in mind.",
+            "Every deal happens directly between users, keep these rules in mind.",
           )}
         />
         <div className="mt-6 grid gap-4 sm:grid-cols-3">

@@ -49,11 +49,18 @@ export async function POST(request: Request) {
         },
       },
     });
-    return Response.json({ ok: true, messageId: result.messageId ?? null });
+    return Response.json({
+      ok: true,
+      messageId: result.messageId ?? null,
+      deviceCount: result.deviceCount,
+    });
   } catch (e) {
     console.error("Broadcast failed", e);
     return Response.json(
-      { error: "Broadcast could not be sent. Check the Firebase configuration." },
+      {
+        error: "Broadcast could not be sent. Check the Firebase configuration.",
+        code: (e as { code?: string })?.code ?? "broadcast_failed",
+      },
       { status: 502 },
     );
   }

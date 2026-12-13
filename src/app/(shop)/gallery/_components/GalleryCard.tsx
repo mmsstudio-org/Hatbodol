@@ -69,7 +69,7 @@ export function GalleryCard({
         )}
         {item.type === "VIDEO" && (
           <span className="absolute inset-0 grid place-items-center">
-            <span className="w-12 h-12 rounded-full bg-ink/55 text-bg grid place-items-center">
+            <span className="w-12 h-12 rounded-full bg-black/60 text-white grid place-items-center">
               <Icon n="Play" s={20} />
             </span>
           </span>
@@ -119,7 +119,7 @@ export function GalleryViewer({
         type="button"
         aria-label={x("বন্ধ", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-ink/60"
+        className="absolute inset-0 bg-black/70"
       />
       <div className="relative w-full sm:w-[760px] bg-surface border border-line rounded-xl shadow-xl flex flex-col max-h-[calc(100dvh-2rem)]">
         <div className="flex items-center justify-between gap-3 px-5 h-14 border-b border-line shrink-0">
@@ -137,7 +137,7 @@ export function GalleryViewer({
         </div>
         <div className="overflow-y-auto min-h-0">
           {item.type === "VIDEO" && item.youtubeId ? (
-            <div className="aspect-video bg-ink">
+            <div className="aspect-video bg-black">
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${item.youtubeId}?autoplay=1&rel=0`}
                 title={galleryTitle(item, lang)}
@@ -147,7 +147,7 @@ export function GalleryViewer({
               />
             </div>
           ) : item.photoUrl ? (
-            <div className="relative w-full h-[70dvh] bg-ink/5">
+            <div className="relative w-full h-[70dvh] bg-surface2">
               <OptimizedImage
                 src={item.photoUrl}
                 alt={galleryTitle(item, lang)}

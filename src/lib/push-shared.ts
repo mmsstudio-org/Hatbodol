@@ -15,14 +15,14 @@ type EnvLike = Record<string, string | undefined>;
  *  key is required too: without it the browser cannot register. */
 export function firebaseClientConfig(env: EnvLike) {
   return {
-    apiKey: env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
-    authDomain: env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
-    projectId: env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
-    storageBucket: env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "",
-    messagingSenderId: env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "",
-    appId: env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
-    measurementId: env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID ?? "",
-    vapidKey: env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? "",
+    apiKey: (env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "").trim(),
+    authDomain: (env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "").trim(),
+    projectId: (env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "").trim(),
+    storageBucket: (env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "").trim(),
+    messagingSenderId: (env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "").trim(),
+    appId: (env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "").trim(),
+    measurementId: (env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID ?? "").trim(),
+    vapidKey: (env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? "").trim(),
   };
 }
 
@@ -34,16 +34,68 @@ export function isFirebaseClientConfigured(env: EnvLike): boolean {
 /** Server service-account config. Secrets stay server-side only. */
 export function isFirebaseServerConfigured(env: EnvLike): boolean {
   return Boolean(
-    env.FIREBASE_PROJECT_ID &&
-      env.FIREBASE_CLIENT_EMAIL &&
-      env.FIREBASE_PRIVATE_KEY,
+    env.FIREBASE_PROJECT_ID?.trim() &&
+      env.FIREBASE_CLIENT_EMAIL?.trim() &&
+      env.FIREBASE_PRIVATE_KEY?.trim(),
   );
+}
+
+/** Names of required client env values that are missing or blank.
+ *  Names only, never values, safe to show in admin/settings. */
+export function missingFirebaseClientEnv(env: EnvLike): string[] {
+  const c = firebaseClientConfig(env);
+  const missing: string[] = [];
+  if (!c.apiKey) missing.push("NEXT_PUBLIC_FIREBASE_API_KEY");
+  if (!c.projectId) missing.push("NEXT_PUBLIC_FIREBASE_PROJECT_ID");
+  if (!c.messagingSenderId)
+    missing.push("NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID");
+  if (!c.appId) missing.push("NEXT_PUBLIC_FIREBASE_APP_ID");
+  if (!c.vapidKey) missing.push("NEXT_PUBLIC_FIREBASE_VAPID_KEY");
+  return missing;
+}
+
+export function missingFirebaseServerEnv(env: EnvLike): string[] {
+  const missing: string[] = [];
+  if (!env.FIREBASE_PROJECT_ID?.trim()) missing.push("FIREBASE_PROJECT_ID");
+  if (!env.FIREBASE_CLIENT_EMAIL?.trim())
+    missing.push("FIREBASE_CLIENT_EMAIL");
+  if (!env.FIREBASE_PRIVATE_KEY?.trim()) missing.push("FIREBASE_PRIVATE_KEY");
+  return missing;
+}
+
+/** Shape of the service-account private key, booleans only. */
+export function privateKeyShape(raw: string | undefined) {
+  const v = (raw ?? "").trim();
+  return {
+    present: v.length > 0,
+    beginsWithHeader: v.includes("BEGIN PRIVATE KEY"),
+    endsWithFooter: v.includes("END PRIVATE KEY"),
+    hasLiteralBackslashN: v.includes("\\n"),
+    hasRealNewlines: v.includes("\n"),
+    wrappedInQuotes:
+      (v.startsWith('"') && v.endsWith('"')) ||
+      (v.startsWith("'") && v.endsWith("'")),
+  };
+}
+
+/** FCM requires https for webpush link. Returns the link only when
+ *  it is https; http/localhost/relative links return null so the
+ *  caller omits fcmOptions and relies on data.url + SW click. */
+export function httpsPushLink(url: string): string | null {
+  return /^https:\/\//i.test(url.trim()) ? url.trim() : null;
 }
 
 /** Service account private keys are pasted with literal \n escapes;
  *  turn them back into real newlines for firebase-admin. */
 export function normalizePrivateKey(raw: string): string {
-  return raw.replace(/\\n/g, "\n");
+  let v = raw.trim();
+  if (
+    (v.startsWith('"') && v.endsWith('"')) ||
+    (v.startsWith("'") && v.endsWith("'"))
+  ) {
+    v = v.slice(1, -1).trim();
+  }
+  return v.replace(/\\n/g, "\n");
 }
 
 /** A registration token from the browser: non-empty text within a

@@ -6,6 +6,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { logoutToHome } from "@/lib/logout";
 import { useT2 } from "@/lib/i18n";
@@ -27,6 +28,14 @@ export default function ProfileMenu() {
   const { data: session, status } = useSession();
   const { open, setOpen, show, hideSoon } = useHoverMenu();
   const close = () => setOpen(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, setOpen]);
 
   const user = session?.user as
     | {
@@ -124,13 +133,13 @@ export default function ProfileMenu() {
                 </div>
 
                 <div className="border-t border-line mt-1 pt-2 px-2 grid gap-2.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="grid gap-1.5">
                     <span className="text-[12px] font-semibold text-muted uppercase tracking-wide">
                       {x("ভাষা", "Language")}
                     </span>
                     <LangToggle />
                   </div>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="grid gap-1.5">
                     <span className="text-[12px] font-semibold text-muted uppercase tracking-wide">
                       {x("থিম", "Theme")}
                     </span>

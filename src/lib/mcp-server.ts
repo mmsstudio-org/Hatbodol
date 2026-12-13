@@ -83,7 +83,7 @@ export function createMcpServer(keyName: string): McpServer {
 
   server.tool(
     "location_create",
-    "Create a location. Give the parent by slug (omit parentSlug for a top-level Division). The level is the direct child of the parent (Division > District > Upazila > Area). After Upazila comes Area, created manually — post offices are not a level. slug is auto-made from nameEn when omitted.",
+    "Create a location. Give the parent by slug (omit parentSlug for a top-level Division). The level is the direct child of the parent (Division > District > Upazila > Area). After Upazila comes Area, created manually. Post offices are not a level. slug is auto-made from nameEn when omitted.",
     {
       parentSlug: z.string().optional().describe("Slug of the parent, e.g. 'mymensingh_sadar'. Omit for a Division."),
       level: z.string().optional().describe("DIVISION, DISTRICT, UPAZILA or AREA. Defaults to the parent's child level."),

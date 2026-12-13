@@ -36,7 +36,7 @@ export default function ReportModal({
         type="button"
         aria-label={x("বন্ধ", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-ink/45"
+        className="absolute inset-0 bg-black/50"
       />
       <div className="relative w-full max-w-md">
         <Modal

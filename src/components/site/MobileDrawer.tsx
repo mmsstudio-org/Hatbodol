@@ -82,7 +82,7 @@ export default function MobileDrawer({
         type="button"
         aria-label={x("বন্ধ", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-ink/45"
+        className="absolute inset-0 bg-black/50"
       />
       <div className="absolute inset-y-0 left-0 w-[86%] bg-surface border-r border-line shadow-xl flex flex-col">
         <div className="h-14 px-4 flex items-center justify-between border-b border-line shrink-0">

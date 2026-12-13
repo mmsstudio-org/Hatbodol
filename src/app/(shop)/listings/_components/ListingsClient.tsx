@@ -221,6 +221,27 @@ export default function ListingsClient() {
     />
   );
 
+  const selectedCategory = categories.find((c) => c.key === category);
+  const selectedArea = areas.find((a) => a.slug === area);
+  const heading = debouncedQ
+    ? x(`"${debouncedQ}" খোঁজার ফলাফল`, `Results for "${debouncedQ}"`)
+    : selectedCategory && selectedArea
+      ? x(
+          `${selectedArea.nameBn} এলাকায় ${selectedCategory.labelBn} বই`,
+          `${selectedCategory.labelEn} books in ${selectedArea.nameEn}`,
+        )
+      : selectedCategory
+        ? x(
+            `সব এলাকায় ${selectedCategory.labelBn} বই`,
+            `${selectedCategory.labelEn} books in all areas`,
+          )
+        : selectedArea
+          ? x(
+              `${selectedArea.nameBn} এলাকার বই`,
+              `Books in ${selectedArea.nameEn}`,
+            )
+          : x("সব এলাকার বই", "Books in all areas");
+
   const visible = items.map(cardToL);
   const postsText =
     postsLeft === null
@@ -232,8 +253,8 @@ export default function ListingsClient() {
   return (
     <div className="container">
       <div className="flex">
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-line bg-surface">
-        <div className="sticky top-16 p-5 h-[calc(100vh-4rem)] overflow-y-auto">
+      <aside className="hidden lg:block w-64 shrink-0 py-6">
+        <div className="sticky top-20 rounded-lg border border-line bg-surface p-5">
           {filters}
         </div>
       </aside>
@@ -243,7 +264,7 @@ export default function ListingsClient() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="font-serif font-bold text-[24px] md:text-[28px] leading-tight">
-                {x("কাচিঝুলি ও কাছাকাছি বই", "Books near Kachijhuli")}
+                {heading}
               </h1>
               <div className="text-[14px] text-muted">
                 {loading && !feed ? (
@@ -409,7 +430,7 @@ export default function ListingsClient() {
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setFilterOpen(false)}
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-black/50"
           />
           <div className="absolute bottom-0 inset-x-0 bg-surface rounded-t-2xl max-h-[85vh] overflow-y-auto p-5 pb-6">
             <div className="w-10 h-1 rounded-full bg-line mx-auto mb-4" />

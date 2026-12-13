@@ -6,8 +6,8 @@
 "use client";
 
 import { useT2 } from "@/lib/i18n";
-import { Icon, NativeSelect, Switch } from "@/components/ui";
-import { Card } from "@/app/admin/_components/AdminUI";
+import { Icon, NativeSelect } from "@/components/ui";
+import { AdminSwitch, Card } from "@/app/admin/_components/AdminUI";
 import ModuleAreaPicker from "./ModuleAreaPicker";
 
 export interface Mod {
@@ -39,18 +39,33 @@ export default function ModuleCard({
         </span>
         <div className="flex-1">
           <b>{x(mod.name[0], mod.name[1])}</b>
-          <div className="text-[12px] text-muted">
+          <div className="flex items-center gap-1.5 text-[12px] text-muted">
+            <span
+              aria-hidden
+              className={`h-2 w-2 rounded-full ${mod.on || mod.core ? "bg-accent" : "bg-muted/60"}`}
+            />
             {mod.core
-              ? x("মূল · লক করা চালু", "Core · locked ON")
+              ? x("চালু · মূল মডিউল, লক করা", "Enabled · core module, locked")
               : mod.on
                 ? x("চালু", "Enabled")
-                : x("ডিফল্টে বন্ধ", "Disabled by default")}
+                : x("বন্ধ", "Disabled")}
           </div>
         </div>
         {mod.core ? (
-          <Icon n="Lock" c="text-muted" />
+          <span className="flex items-center" title={x("মূল মডিউল, বন্ধ করা যাবে না", "Core module, cannot be turned off")}>
+            <AdminSwitch
+              on
+              disabled
+              ariaLabel={x("মূল মডিউল, লক করা চালু", "Core module, locked on")}
+            />
+            <Icon n="Lock" s={15} c="-ml-2 text-muted" />
+          </span>
         ) : (
-          <Switch on={mod.on} onChange={(v) => onToggle(mod.key, v)} />
+          <AdminSwitch
+            on={mod.on}
+            onChange={(v) => onToggle(mod.key, v)}
+            ariaLabel={x(mod.name[0], mod.name[1])}
+          />
         )}
       </div>
 

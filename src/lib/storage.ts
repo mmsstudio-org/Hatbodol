@@ -300,7 +300,7 @@ export async function testStorageConnection(
     await deleteRaw(provider, key);
     return {
       ok: true,
-      message: `Connection OK — wrote and deleted a test object in bucket "${provider.bucket}" (${provider.label}).`,
+      message: `Connection OK: wrote and deleted a test object in bucket "${provider.bucket}" (${provider.label}).`,
     };
   } catch (e) {
     return {

@@ -53,8 +53,7 @@ export default function LandingHero() {
     <>
       {/* ------------------------------- Hero ------------------------------- */}
       <section className="relative overflow-hidden border-b border-line bg-surface">
-        <div className="ledger absolute inset-0 opacity-40" aria-hidden />
-        <div className="relative container py-12 md:py-20 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+        <div className="relative container py-8 md:py-12 grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-center">
           <div className="grid gap-5 content-start">
             {modules !== null && (
               <Badge t="acc" icon="Sparkles">
@@ -68,14 +67,14 @@ export default function LandingHero() {
             )}
             <h1 className="font-serif font-bold text-[32px] md:text-[44px] leading-[1.2]">
               {x(
-                "পুরনো বই, নতুন হাতে — সাশ্রয়ী দামে",
-                "Used books, in new hands — at a fair price",
+                "পুরনো বই, নতুন হাতে, সাশ্রয়ী দামে",
+                "Used books, in new hands, at a fair price",
               )}
             </h1>
             <p className="text-[16px] md:text-[17px] text-muted max-w-xl">
               {x(
-                "ময়মনসিংহের ছাত্রছাত্রীদের মধ্যে SSC, HSC, ভর্তি, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির বই কেনাবেচার নিরাপদ স্থানীয় বোর্ড। অগ্রিম নয় — সামনে দেখে, নগদে।",
-                "A safe local board for students in Mymensingh to buy and sell SSC, HSC, admission, university and job-prep books. No advance — inspect in person and pay cash.",
+                "ময়মনসিংহের ছাত্রছাত্রীদের মধ্যে SSC, HSC, ভর্তি, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির বই কেনাবেচার নিরাপদ স্থানীয় বোর্ড। অগ্রিম নয়, সামনে দেখে, নগদে।",
+                "A safe local board for students in Mymensingh to buy and sell SSC, HSC, admission, university and job-prep books. No advance, inspect in person and pay cash.",
               )}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -161,7 +160,7 @@ export default function LandingHero() {
                   </div>
                 ))}
               </div>
-              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-ink text-bg text-[12px] font-medium px-3 h-8 rounded-full shadow-lg whitespace-nowrap">
+              <div className="mt-1 flex items-center justify-center gap-1.5 bg-black text-white text-[13px] font-semibold px-3 h-9 rounded-full shadow-lg whitespace-nowrap w-fit mx-auto">
                 <Icon n="Flame" s={14} />
                 {x("জনপ্রিয় ৪ ক্যাটাগরি", "4 popular categories")}
               </div>

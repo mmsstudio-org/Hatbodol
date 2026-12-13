@@ -305,6 +305,11 @@ export default function AdminUsers() {
                   <NativeSelect
                     value={u.role}
                     disabled={isSelf || busyId === u.id}
+                    className={
+                      isSelf || busyId === u.id
+                        ? "opacity-70 [&_select]:bg-surface2 [&_select]:text-muted [&_select]:border-dashed [&_select]:cursor-not-allowed"
+                        : undefined
+                    }
                     onChange={(v) => changeRole(u, v)}
                     ariaLabel={x("ভূমিকা", "Role")}
                     options={(["USER", "ADMIN", "SUPER_ADMIN"] as const).map((r) => ({
@@ -326,7 +331,7 @@ export default function AdminUsers() {
                 >
                   {expandedId === u.id
                     ? x("পোস্ট লুকান", "Hide posts")
-                    : x(`পোস্ট দেখুন (${u.postsCount})`, `View posts (${u.postsCount})`)}
+                    : x(`পোস্ট দেখুন (${num(u.postsCount, lang)})`, `View posts (${u.postsCount})`)}
                 </Btn>
                 {u.suspended ? (
                   <Btn

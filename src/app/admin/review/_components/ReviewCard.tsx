@@ -44,10 +44,12 @@ export default function ReviewCard({
           >
             {item.title}
           </Link>
-          <div className="text-[13px] text-muted flex items-center gap-2 flex-wrap">
-            {item.sellerName} · ৳
-            {lang === "bn" ? num(item.price, "bn") : item.price} ·{" "}
-            {x(item.areaBn, item.areaEn)}
+          <div className="text-[13px] text-muted flex items-center gap-x-1.5 flex-wrap">
+            <span>{item.sellerName}</span>
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">৳{num(item.price, lang)}</span>
+            <span aria-hidden>·</span>
+            <span>{x(item.areaBn, item.areaEn)}</span>
           </div>
           <div className="flex gap-1.5 mt-1 flex-wrap">
             <PhoneVerifiedBadge verified={item.sellerPhoneVerified} showUnverified />
@@ -76,15 +78,24 @@ export default function ReviewCard({
         </div>
         <button
           type="button"
-          aria-label={x("নির্বাচন", "Select")}
+          role="checkbox"
+          aria-checked={checked}
+          aria-label={x(
+            `বাল্ক অনুমোদনের জন্য বাছাই: ${item.title}`,
+            `Select for bulk approve: ${item.title}`,
+          )}
           onClick={() => onToggle(item.id)}
-          className={`w-5 h-5 shrink-0 rounded-[4px] border grid place-items-center cursor-pointer ${
-            checked
-              ? "bg-accent border-accent text-accent-c"
-              : "border-muted bg-surface"
-          }`}
+          className="-m-2 grid h-11 w-11 shrink-0 cursor-pointer place-items-center"
         >
-          {checked && <Icon n="Check" s={14} />}
+          <span
+            className={`grid h-5 w-5 place-items-center rounded-[4px] border ${
+              checked
+                ? "bg-accent border-accent text-accent-c"
+                : "border-muted bg-surface"
+            }`}
+          >
+            {checked && <Icon n="Check" s={14} />}
+          </span>
         </button>
       </div>
 
