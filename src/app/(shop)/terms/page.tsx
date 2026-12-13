@@ -3,37 +3,76 @@ import { connection } from "next/server";
 import LegalDocument from "@/components/site/LegalDocument";
 import { getSetting } from "@/lib/site-settings";
 
-// Public page, no sign-in required. The contact email comes from
-// Site Settings (BASIC, contact_email) at request time so an admin
-// change shows here without a rebuild. If the settings read fails,
-// the page still renders and points to the Support page instead.
+// Public page, no sign-in required. One language at a time:
+// ?lang=bn or ?lang=en opens that version (hreflang below), the
+// page switch and the site language stay in sync. The contact
+// email comes from Site Settings (BASIC, contact_email) at
+// request time. If the settings read fails, the page still
+// renders and points to the Support page instead.
 
-const title = "শর্তাবলি · Terms & Conditions · হাতবদল HatBodol";
-const description =
-  "হাতবদল (HatBodol) শর্তাবলি: শুধু সংযোগকারী সেবা, সামনাসামনি লেনদেন, অগ্রিম পেমেন্ট নয়, কোনো কমিশন নেই, বিজ্ঞাপন ও প্রস্তাবের নিয়ম, রিজার্ভ ও মডারেশন। HatBodol Terms: connector-only service, face-to-face deals, no advance payment, no commission, listing and proposal rules, reserve and moderation.";
+const TEXT = {
+  bn: {
+    title: "শর্তাবলি · হাতবদল",
+    description:
+      "হাতবদল শর্তাবলি: শুধু সংযোগকারী সেবা, সামনাসামনি লেনদেন, অগ্রিম পেমেন্ট নয়, কোনো কমিশন নেই, বিজ্ঞাপন ও প্রস্তাবের নিয়ম, রিজার্ভ ও মডারেশন।",
+  },
+  en: {
+    title: "Terms & Conditions · HatBodol",
+    description:
+      "HatBodol Terms: connector-only service, face-to-face deals, no advance payment, no commission, listing and proposal rules, reserve and moderation.",
+  },
+} as const;
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/terms" },
-  openGraph: {
-    type: "website",
+type Lang = keyof typeof TEXT;
+
+function parseLang(value: string | string[] | undefined): Lang | null {
+  return value === "bn" || value === "en" ? value : null;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string | string[] }>;
+}): Promise<Metadata> {
+  const lang = parseLang((await searchParams).lang) ?? "bn";
+  const { title, description } = TEXT[lang];
+  const url = `/terms?lang=${lang}`;
+  return {
     title,
     description,
-    url: "/terms",
-    siteName: "হাতবদল · HatBodol",
-    images: [{ url: "/api/brand/logo", alt: "HatBodol" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: ["/api/brand/logo"],
-  },
-};
+    alternates: {
+      canonical: url,
+      languages: {
+        bn: "/terms?lang=bn",
+        en: "/terms?lang=en",
+        "x-default": "/terms",
+      },
+    },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url,
+      siteName: lang === "bn" ? "হাতবদল" : "HatBodol",
+      locale: lang === "bn" ? "bn_BD" : "en_US",
+      images: [{ url: "/api/brand/logo", alt: "HatBodol" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/api/brand/logo"],
+    },
+  };
+}
 
-export default async function TermsPage() {
+export default async function TermsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string | string[] }>;
+}) {
   await connection();
+  const initialLang = parseLang((await searchParams).lang);
   let contactEmail: string | null = null;
   try {
     const value = await getSetting<string>("BASIC", "contact_email", "");
@@ -41,5 +80,11 @@ export default async function TermsPage() {
   } catch {
     contactEmail = null;
   }
-  return <LegalDocument kind="terms" contactEmail={contactEmail} />;
+  return (
+    <LegalDocument
+      kind="terms"
+      contactEmail={contactEmail}
+      initialLang={initialLang}
+    />
+  );
 }

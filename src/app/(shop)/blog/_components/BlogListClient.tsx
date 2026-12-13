@@ -216,7 +216,7 @@ export default function BlogListClient() {
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                 ) : (
-                  <BlogCover title={p.titleBn} />
+                  <BlogCover title={lang === "en" && p.titleEn ? p.titleEn : p.titleBn} />
                 )}
               </div>
               <div className="p-4 grid gap-1.5">
@@ -229,7 +229,7 @@ export default function BlogListClient() {
                     {lang === "bn" ? p.readingMinutes.toLocaleString("bn-BD") : p.readingMinutes} {x("মিনিট", "min")}
                   </span>
                 </div>
-                <h2 className="font-serif font-bold text-[18px] leading-snug">{p.titleBn}</h2>
+                <h2 className="font-serif font-bold text-[18px] leading-snug">{lang === "en" && p.titleEn ? p.titleEn : p.titleBn}</h2>
                 <p className="text-[14px] text-muted leading-relaxed line-clamp-2">{p.excerpt}</p>
                 {p.authorName && (
                   <p className="text-[12px] text-muted">{p.authorName}</p>

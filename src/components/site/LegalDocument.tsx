@@ -1,9 +1,14 @@
+"use client";
+
+import { useEffect } from "react";
 import Link from "next/link";
+import { useLang, useSetLang, type Lang } from "@/lib/i18n";
+import { Segmented } from "@/components/ui/tabs";
 
 // Shared legal document for the public Privacy Policy and Terms
-// pages. Bangla is shown first in full, then English in full, so
-// every visitor and every reviewer can read the complete text
-// without signing in and without changing a language setting.
+// pages. One language at a time, following the site language, with
+// a BN/EN switch on the page itself. A ?lang=bn or ?lang=en link
+// opens that version directly and syncs the site language.
 // Layout uses the shared Tailwind container width only.
 
 type Block = string | string[];
@@ -639,17 +644,6 @@ function LanguagePart({
   const isBn = lang === "bn";
   return (
     <section lang={lang} aria-label={isBn ? "বাংলা" : "English"}>
-      <div className="mt-12 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line pb-3">
-        <h2 className="font-serif text-[24px] font-bold md:text-[28px]">
-          {isBn ? doc.bnTitle : doc.enTitle}
-        </h2>
-        <span className="text-[14px] font-semibold text-accent">
-          {isBn ? "বাংলা" : "English"}
-        </span>
-        <span className="text-[13px] text-muted">
-          {isBn ? EFFECTIVE_BN : EFFECTIVE_EN}
-        </span>
-      </div>
 
       <nav
         aria-label={isBn ? "সূচিপত্র" : "Contents"}
@@ -699,94 +693,115 @@ function LanguagePart({
 export default function LegalDocument({
   kind,
   contactEmail,
+  initialLang,
 }: {
   kind: "privacy" | "terms";
   contactEmail?: string | null;
+  initialLang?: Lang | null;
 }) {
   const doc = kind === "privacy" ? PRIVACY : TERMS;
   const otherHref = kind === "privacy" ? "/terms" : "/privacy";
   const email = contactEmail?.trim() ? contactEmail.trim() : null;
+  const lang = useLang();
+  const setLang = useSetLang();
+  const isBn = lang === "bn";
+
+  // A ?lang= link (hreflang, reviewer, shared link) opens that
+  // version and syncs the site language to match.
+  useEffect(() => {
+    if (initialLang && initialLang !== lang) setLang(initialLang);
+    // Only on first mount for the incoming link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const switchLang = (next: Lang) => {
+    setLang(next);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("lang", next);
+      url.hash = "";
+      window.history.replaceState(null, "", url);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const linkClass =
     "inline-flex h-11 items-center rounded-[6px] border border-line px-4 text-[14px] font-semibold hover:bg-surface2";
 
   return (
-    <div className="container pt-8 pb-12 md:pt-12 md:pb-16">
+    <div className="container pt-8 pb-12 md:pt-12 md:pb-16" lang={lang}>
       <nav
         aria-label="Breadcrumb"
         className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted"
       >
         <Link href="/" className="hover:text-accent">
-          হোম · Home
+          {isBn ? "হোম" : "Home"}
         </Link>
         <span aria-hidden>/</span>
         <Link href="/privacy" className="hover:text-accent">
-          গোপনীয়তা নীতি · Privacy Policy
+          {isBn ? "গোপনীয়তা নীতি" : "Privacy Policy"}
         </Link>
         <span aria-hidden>/</span>
         <Link href="/terms" className="hover:text-accent">
-          শর্তাবলি · Terms &amp; Conditions
+          {isBn ? "শর্তাবলি" : "Terms & Conditions"}
         </Link>
       </nav>
 
       <header className="mt-6">
-        <p className="text-[14px] font-bold tracking-wide text-accent">
-          হাতবদল · HatBodol
-        </p>
-        <h1 className="mt-2 font-serif text-[30px] font-bold leading-tight md:text-[40px]">
-          {doc.bnTitle}
-          <span className="text-muted"> · {doc.enTitle}</span>
-        </h1>
-        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[14px] text-muted">
-          <span className="inline-flex items-center rounded-full bg-accent-s px-3 py-1 font-semibold text-accent">
-            {EFFECTIVE_BN}
-          </span>
-          <span className="inline-flex items-center rounded-full bg-surface2 px-3 py-1 font-semibold">
-            {EFFECTIVE_EN}
-          </span>
-        </p>
-        <p lang="bn" className="mt-5 text-[16px] leading-relaxed">
-          {doc.bnIntro}
-        </p>
-        <p lang="en" className="mt-3 text-[16px] leading-relaxed text-muted">
-          {doc.enIntro}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-[14px] font-bold tracking-wide text-accent">
+              {isBn ? "হাতবদল" : "HatBodol"}
+            </p>
+            <h1 className="mt-2 font-serif text-[30px] font-bold leading-tight md:text-[40px]">
+              {isBn ? doc.bnTitle : doc.enTitle}
+            </h1>
+            <p className="mt-3">
+              <span className="inline-flex items-center rounded-full bg-accent-s px-3 py-1 text-[14px] font-semibold text-accent">
+                {isBn ? EFFECTIVE_BN : EFFECTIVE_EN}
+              </span>
+            </p>
+          </div>
+          <div className="w-44 shrink-0">
+            <Segmented
+              items={["বাংলা", "English"]}
+              active={isBn ? 0 : 1}
+              onChange={(i) => switchLang(i === 0 ? "bn" : "en")}
+            />
+          </div>
+        </div>
+        <p className="mt-5 text-[16px] leading-relaxed">
+          {isBn ? doc.bnIntro : doc.enIntro}
         </p>
       </header>
 
       <section
-        aria-label="সংক্ষেপে · In short"
-        className="mt-8 grid gap-4 rounded-lg border border-accent/30 bg-accent-s/40 p-5 md:grid-cols-2 md:p-6"
+        aria-label={isBn ? "সংক্ষেপে" : "In short"}
+        className="mt-8 rounded-lg border border-accent/30 bg-accent-s/40 p-5 md:p-6"
       >
-        <div lang="bn">
-          <h2 className="text-[16px] font-bold">সংক্ষেপে</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-6 text-[15px] leading-relaxed marker:text-accent">
-            {doc.bnSummary.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
-        <div lang="en">
-          <h2 className="text-[16px] font-bold">In short</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-6 text-[15px] leading-relaxed marker:text-accent">
-            {doc.enSummary.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
+        <h2 className="text-[16px] font-bold">
+          {isBn ? "সংক্ষেপে" : "In short"}
+        </h2>
+        <ul className="mt-3 list-disc space-y-2 pl-6 text-[15px] leading-relaxed marker:text-accent">
+          {(isBn ? doc.bnSummary : doc.enSummary).map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
       </section>
 
-      <LanguagePart doc={doc} lang="bn" />
-      <LanguagePart doc={doc} lang="en" />
+      <div className="mt-10">
+        <LanguagePart doc={doc} lang={lang} />
+      </div>
 
       <section className="mt-12 rounded-lg border border-line bg-surface p-5 md:p-6">
-        <h2 className="text-[17px] font-bold">যোগাযোগ · Contact</h2>
-        <p lang="bn" className="mt-3 text-[15px] leading-relaxed text-muted">
-          প্রশ্ন থাকলে সহায়তা পেজের মাধ্যমে জানান
-          {email ? ", অথবা নিচের ইমেইলে লিখুন" : ""}।
-        </p>
-        <p lang="en" className="mt-2 text-[15px] leading-relaxed text-muted">
-          For questions, contact us through the Support page
-          {email ? ", or write to the email below" : ""}.
+        <h2 className="text-[17px] font-bold">
+          {isBn ? "যোগাযোগ" : "Contact"}
+        </h2>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">
+          {isBn
+            ? `প্রশ্ন থাকলে সহায়তা পেজের মাধ্যমে জানান${email ? ", অথবা নিচের ইমেইলে লিখুন" : ""}।`
+            : `For questions, contact us through the Support page${email ? ", or write to the email below" : ""}.`}
         </p>
         {email && (
           <p className="mt-3 text-[15px]">
@@ -800,15 +815,19 @@ export default function LegalDocument({
         )}
         <div className="mt-5 flex flex-wrap gap-2">
           <Link href="/" className={linkClass}>
-            হোম · Home
+            {isBn ? "হোম" : "Home"}
           </Link>
           <Link href={otherHref} className={linkClass}>
             {kind === "privacy"
-              ? "শর্তাবলি · Terms & Conditions"
-              : "গোপনীয়তা নীতি · Privacy Policy"}
+              ? isBn
+                ? "শর্তাবলি"
+                : "Terms & Conditions"
+              : isBn
+                ? "গোপনীয়তা নীতি"
+                : "Privacy Policy"}
           </Link>
           <Link href="/support" className={linkClass}>
-            সহায়তা · Support
+            {isBn ? "সহায়তা" : "Support"}
           </Link>
         </div>
       </section>

@@ -84,11 +84,8 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
             ← {x("ব্লগ", "Blog")}
           </Link>
           <h1 className="font-serif font-bold text-[26px] md:text-[32px] leading-snug mt-2">
-            {post.titleBn}
+            {lang === "en" && post.titleEn ? post.titleEn : post.titleBn}
           </h1>
-          {post.titleEn && (
-            <p className="text-[15px] text-muted mt-1">{post.titleEn}</p>
-          )}
           <div className="flex items-center gap-2 text-[13px] text-muted mt-3 flex-wrap">
             <Badge t="mute">{post.category}</Badge>
             <span>{fmt(post.publishedAt)}</span>
@@ -148,7 +145,7 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
               >
                 <p className="text-[12px] text-accent font-semibold">{r.category}</p>
                 <h3 className="font-serif font-bold text-[16px] leading-snug mt-1">
-                  {r.titleBn}
+                  {lang === "en" && r.titleEn ? r.titleEn : r.titleBn}
                 </h3>
                 <p className="text-[13px] text-muted mt-1 line-clamp-2">{r.excerpt}</p>
               </Link>
