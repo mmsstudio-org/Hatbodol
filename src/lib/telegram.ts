@@ -8,6 +8,7 @@
 // last Telegram error instead of failing silently.
 
 import db from "@/lib/db";
+import { effectiveFullName } from "@/lib/display-name";
 import { moduleMetaByEnum } from "@/lib/modules";
 import { getSecretSetting, getSetting, toBool } from "@/lib/site-settings";
 
@@ -701,7 +702,7 @@ export async function getTelegramListingDetails(
           nameEn: true,
         },
       },
-      seller: { select: { name: true, firstName: true } },
+      seller: { select: { name: true, firstName: true, displayName: true } },
       images: {
         orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }],
         select: { url: true },
@@ -728,7 +729,11 @@ export async function getTelegramListingDetails(
           nameBn: string;
           nameEn: string;
         };
-        seller: { name: string | null; firstName: string | null };
+        seller: {
+          name: string | null;
+          firstName: string | null;
+          displayName?: string | null;
+        };
         images: { url: string }[];
       }
     | null;
@@ -777,9 +782,7 @@ export async function getTelegramListingDetails(
     condition: listing.condition,
     areaChain,
     sellerName:
-      listing.seller.name?.trim() ||
-      listing.seller.firstName?.trim() ||
-      "Unknown seller",
+      effectiveFullName(listing.seller) || "Unknown seller",
     createdAt: listing.createdAt,
     photoCount: listing.images.length,
     coverUrl: listing.images[0]?.url ?? "",

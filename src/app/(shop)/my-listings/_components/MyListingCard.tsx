@@ -8,7 +8,6 @@ import { useLang, useT2, num } from "@/lib/i18n";
 import {
   Avatar,
   Banner,
-  BookCover,
   Btn,
   Countdown,
   Money,
@@ -20,12 +19,15 @@ import {
   type ApiProposalMini,
 } from "@/lib/shop";
 import OptimizedImage from "@/components/OptimizedImage";
+import { ModuleCover } from "@/components/ui/BookCover";
 import ContactCard from "@/components/proposals/ContactCard";
 
 export type MyListingItem = ApiListingCard & {
   reservedUntil: string | null;
   reservedProposal: ApiProposalMini | null;
   proposals: ApiProposalMini[];
+  soldMarkedByBuyer?: boolean;
+  reservedBuyerBlocked?: boolean;
 };
 
 export default function MyListingCard({
@@ -33,6 +35,7 @@ export default function MyListingCard({
   onAction,
   onDecline,
   onUnblock,
+  onRevertSold,
   acting,
 }: {
   item: MyListingItem;
@@ -45,6 +48,7 @@ export default function MyListingCard({
   ) => void;
   onDecline: (proposal: ApiProposalMini) => void;
   onUnblock: (listingId: string, buyerId: string) => void;
+  onRevertSold: (item: MyListingItem) => void;
   acting: boolean;
 }) {
   const x = useT2();
@@ -67,7 +71,7 @@ export default function MyListingCard({
           {item.coverUrl ? (
             <OptimizedImage src={item.coverUrl} alt="" sizes="80px" className="absolute inset-0 w-full h-full object-cover" />
           ) : (
-            <BookCover title={item.title} small />
+            <ModuleCover module={item.module} title={item.title} small />
           )}
         </div>
         <div className="flex-1 min-w-0">
@@ -215,9 +219,25 @@ export default function MyListingCard({
       )}
 
       {tab === "sold" && (
-        <Banner t="ok" icon="BadgeCheck">
-          {x("বিক্রি সম্পন্ন হয়েছে।", "This listing has been sold.")}
-        </Banner>
+        <div className="grid gap-2">
+          <Banner t="ok" icon="BadgeCheck">
+            {item.soldMarkedByBuyer
+              ? x(
+                  "ক্রেতা বিক্রি সম্পন্ন চিহ্নিত করেছেন। লেনদেন না হয়ে থাকলে বিক্রি ফিরিয়ে Active করতে পারেন।",
+                  "The buyer marked this sold. If no deal happened, you can revert it to Active.",
+                )
+              : x("বিক্রি সম্পন্ন হয়েছে।", "This listing has been sold.")}
+          </Banner>
+          <Btn
+            size="sm"
+            v="secondary"
+            icon="RotateCcw"
+            st={acting ? "disabled" : "default"}
+            onClick={() => onRevertSold(item)}
+          >
+            {x("বিক্রি ফিরিয়ে Active করুন", "Revert sale to Active")}
+          </Btn>
+        </div>
       )}
 
       {tab === "rejected" && (

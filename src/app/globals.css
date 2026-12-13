@@ -1,6 +1,20 @@
 @import url("https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;700&display=swap");
 @import "tailwindcss";
 
+/* Anchor jumps glide smoothly; reduced-motion users jump instantly.
+ * Anchored sections clear the sticky header via scroll-margin. */
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+[id] {
+  scroll-margin-top: 6.5rem;
+}
+
 /* The app theme is the data-theme attribute, never the OS scheme.
  * Without this, dark: utilities follow prefers-color-scheme and can
  * put pale dark-mode text on the light app background. */

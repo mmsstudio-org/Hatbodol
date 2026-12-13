@@ -79,6 +79,7 @@ export const BLOG_LIMITS = {
   titleEn: 200,
   excerpt: 500,
   category: 60,
+  authorName: 80,
   tag: 40,
   maxTags: 10,
   coverImageUrl: 1000,
@@ -90,6 +91,7 @@ export interface BlogFieldInput {
   titleEn?: unknown;
   excerpt?: unknown;
   category?: unknown;
+  authorName?: unknown;
   tags?: unknown;
   coverImageUrl?: unknown;
 }
@@ -110,6 +112,7 @@ export function validateBlogFields(input: BlogFieldInput): string | null {
     ["Title (English)", input.titleEn, BLOG_LIMITS.titleEn],
     ["Excerpt", input.excerpt, BLOG_LIMITS.excerpt],
     ["Category", input.category, BLOG_LIMITS.category],
+    ["Author name", input.authorName, BLOG_LIMITS.authorName],
     ["Cover image URL", input.coverImageUrl, BLOG_LIMITS.coverImageUrl],
   ];
   for (const [label, v, max] of checks) {

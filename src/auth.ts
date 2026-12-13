@@ -13,9 +13,37 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import db from "@/lib/db";
+import {
+  effectiveFullName,
+  firstTokenOf,
+} from "@/lib/display-name";
+
+// Adapter wrapper: on later Google sign-ins Auth.js calls
+// updateUser with the fresh Google profile. Once a user has
+// edited their display name, that update must not overwrite the
+// name or photo they see on the site, so name/image are stripped
+// from the update for those users. Everyone else keeps the
+// normal Google profile refresh.
+const baseAdapter = PrismaAdapter(db);
+const adapter = {
+  ...baseAdapter,
+  async updateUser(user: Parameters<NonNullable<typeof baseAdapter.updateUser>>[0]) {
+    const existing = await db.user.findUnique({
+      where: { id: user.id },
+      select: { displayName: true },
+    });
+    if ((existing as { displayName: string | null } | null)?.displayName) {
+      const { name: _name, image: _image, ...rest } = user;
+      void _name;
+      void _image;
+      return baseAdapter.updateUser!(rest);
+    }
+    return baseAdapter.updateUser!(user);
+  },
+};
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: PrismaAdapter(db),
+  adapter,
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
@@ -46,12 +74,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // firstName and phoneVerified feed the header profile menu.
         const u = user as {
           role?: string;
+          name?: string | null;
           firstName?: string | null;
+          displayName?: string | null;
           phoneVerifiedAt?: Date | null;
         };
+        // Edited display name wins in the session too, so the
+        // header menu, drawer and support page all show it.
+        const effective = effectiveFullName(u);
+        if (effective) session.user.name = effective;
         (session.user as { role?: string }).role = u.role;
         (session.user as { firstName?: string | null }).firstName =
-          u.firstName ?? null;
+          firstTokenOf(effective) ?? u.firstName ?? null;
         (session.user as { phoneVerified?: boolean }).phoneVerified =
           Boolean(u.phoneVerifiedAt);
       }

@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   const [items, total, categories] = await Promise.all([
     db.blogPost.findMany({
       where,
-      include: { author: { select: { name: true, firstName: true } } },
+      include: { author: { select: { name: true, firstName: true, displayName: true } } },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE,

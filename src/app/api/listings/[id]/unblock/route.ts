@@ -1,8 +1,9 @@
-// HatBodol — unblock a buyer on one listing (seller only).
+// HatBodol — unblock a buyer on one listing (seller or admin).
 // POST /api/listings/[id]/unblock { buyerId }
 
 import { auth } from "@/auth";
 import { unblockBuyer } from "@/lib/proposals";
+import { adminSession } from "@/lib/admin-guard";
 
 export async function POST(
   request: Request,
@@ -23,8 +24,9 @@ export async function POST(
   if (!buyerId) {
     return Response.json({ error: "buyerId is required" }, { status: 400 });
   }
+  const gate = await adminSession({ permission: "admin.listings" });
   try {
-    await unblockBuyer(id, buyerId, session.user.id);
+    await unblockBuyer(id, buyerId, session.user.id, gate.ok);
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json(

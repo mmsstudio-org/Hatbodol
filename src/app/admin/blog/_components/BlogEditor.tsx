@@ -38,6 +38,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
   const [titleEn, setTitleEn] = useState("");
   const [excerpt, setExcerpt] = useState("");
   const [category, setCategory] = useState("");
+  const [authorName, setAuthorName] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
   // Where an uploaded cover file lives (fix batch 5), so replacing
@@ -80,6 +81,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
       setTitleEn(loadedPost.item.titleEn ?? "");
       setExcerpt(loadedPost.item.excerpt);
       setCategory(loadedPost.item.category);
+      setAuthorName(loadedPost.item.authorNameOverride ?? "");
       setTagsInput(loadedPost.item.tags.join(", "));
       setCoverUrl(loadedPost.item.coverImageUrl ?? "");
       if (isValidTiptapDoc(loadedPost.content)) {
@@ -120,6 +122,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
       titleEn: string | null;
       excerpt: string;
       category: string;
+      authorName: string | null;
       tags: string[];
       coverImageUrl: string | null;
       coverStorageKey: string | null;
@@ -162,6 +165,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
         titleEn: titleEn.trim() || null,
         excerpt: excerpt.trim(),
         category: category.trim(),
+        authorName: authorName.trim() || null,
         tags,
         coverImageUrl: coverUrl.trim() || null,
         coverStorageKey: coverMeta?.storageKey ?? null,
@@ -324,6 +328,22 @@ export default function BlogEditor({ postId }: { postId?: string }) {
               />
               </label>
             <label className="grid gap-1">
+              {labelWithCounter(x("লেখকের নাম (ঐচ্ছিক)", "Author name (optional)"), authorName, BLOG_LIMITS.authorName)}
+              <input
+                value={authorName}
+                maxLength={BLOG_LIMITS.authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                placeholder={x("যেমন: হাতবদল টিম", "e.g. HatBodol Team")}
+                className={inputCls}
+              />
+              <span className="text-[12px] text-muted">
+                {x(
+                  "খালি রাখলে আপনার নিজের নাম দেখাবে। নাম দিলে সেটাই লেখক হিসেবে দেখাবে।",
+                  "Leave empty to show your own name. A name here is shown as the author instead.",
+                )}
+              </span>
+            </label>
+            <label className="grid gap-1 sm:col-span-2">
               <span className="flex items-baseline justify-between gap-2">
                 <span className={labelCls}>{x("ট্যাগ (কমা দিয়ে আলাদা করুন)", "Tags (comma separated)")}</span>
                 <span className="text-[12px] text-muted tabular-nums shrink-0">

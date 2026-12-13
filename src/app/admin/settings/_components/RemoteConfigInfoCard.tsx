@@ -30,7 +30,7 @@ export default function RemoteConfigInfoCard() {
   };
 
   return (
-    <div id="settings-remote-config" className="scroll-mt-32 lg:scroll-mt-36 mt-4">
+    <div id="settings-remote-config" className="scroll-mt-40 lg:scroll-mt-44 mt-4">
       <Card className="grid gap-4 content-start">
         <div className="grid gap-0.5">
           <b>{x("Remote Config: মেইনটেন্যান্স মোড", "Remote Config: maintenance mode")}</b>

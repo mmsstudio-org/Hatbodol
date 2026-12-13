@@ -173,6 +173,8 @@ export type PhoneOtpErrorCode =
   | "taken"
   | "not_available"
   | "cooldown"
+  | "hourly_limit"
+  | "ip_limit"
   | "daily_limit"
   | "send_failed"
   | "invalid_code"
@@ -191,8 +193,23 @@ export class PhoneOtpError extends Error {
 
 const OTP_EXPIRY_MS = 5 * 60 * 1000;
 const OTP_RESEND_MS = 60 * 1000;
-const OTP_DAILY_LIMIT = 5;
 const OTP_MAX_ATTEMPTS = 5;
+
+/** Admin-set OTP limit (TECHNICAL setting). 0 turns it off. */
+async function otpLimit(key: string, fallback: number): Promise<number> {
+  const raw = await getSetting<unknown>("TECHNICAL", key, fallback);
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.floor(n);
+}
+
+function retryAfterFrom(oldest: Date | undefined, windowMs: number): number {
+  if (!oldest) return Math.ceil(windowMs / 1000);
+  return Math.max(
+    1,
+    Math.ceil((oldest.getTime() + windowMs - Date.now()) / 1000),
+  );
+}
 
 function hashPhoneOtp(userId: string, phone: string, code: string): string {
   return createHash("sha256")
@@ -215,6 +232,7 @@ async function assertOtpAvailable(): Promise<void> {
 export async function requestPhoneOtp(
   userId: string,
   rawPhone?: string,
+  ipHash?: string | null,
 ): Promise<{ phone: string; expiresInSeconds: number; resendAfterSeconds: number }> {
   await assertOtpAvailable();
   const user = await db.user.findUnique({
@@ -229,20 +247,44 @@ export async function requestPhoneOtp(
   });
   if (taken) throw new PhoneOtpError("taken");
 
+  // Rate limits are checked BEFORE any SMS is sent, counting
+  // PhoneVerification rows (DB-backed, so they hold across
+  // serverless instances and across accounts for the same phone).
+  // Limits are admin-set in Site Settings TECHNICAL; 0 is off.
   const now = new Date();
+  const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const [latest, userCount, phoneCount] = await Promise.all([
+  const [phoneHourlyLimit, phoneDailyLimit, ipHourlyLimit] =
+    await Promise.all([
+      otpLimit("otp_phone_hourly_limit", 3),
+      otpLimit("otp_phone_daily_limit", 5),
+      otpLimit("otp_ip_hourly_limit", 10),
+    ]);
+  const oldestIn = async (
+    where: Record<string, unknown>,
+    take: number,
+  ): Promise<{ count: number; oldest?: Date }> => {
+    if (take <= 0) return { count: 0 };
+    const rows = (await db.phoneVerification.findMany({
+      where,
+      orderBy: { createdAt: "asc" },
+      select: { createdAt: true },
+      take,
+    })) as { createdAt: Date }[];
+    return { count: rows.length, oldest: rows[0]?.createdAt };
+  };
+  const [latest, phoneHour, phoneDay, userDay, ipHour] = await Promise.all([
     db.phoneVerification.findFirst({
       where: { userId },
       orderBy: { createdAt: "desc" },
       select: { createdAt: true },
     }),
-    db.phoneVerification.count({
-      where: { userId, createdAt: { gte: dayAgo } },
-    }),
-    db.phoneVerification.count({
-      where: { phone, createdAt: { gte: dayAgo } },
-    }),
+    oldestIn({ phone, createdAt: { gte: hourAgo } }, phoneHourlyLimit),
+    oldestIn({ phone, createdAt: { gte: dayAgo } }, phoneDailyLimit),
+    oldestIn({ userId, createdAt: { gte: dayAgo } }, phoneDailyLimit),
+    ipHash
+      ? oldestIn({ ipHash, createdAt: { gte: hourAgo } }, ipHourlyLimit)
+      : Promise.resolve({ count: 0, oldest: undefined }),
   ]);
   if (latest) {
     const elapsed = now.getTime() - latest.createdAt.getTime();
@@ -253,8 +295,28 @@ export async function requestPhoneOtp(
       );
     }
   }
-  if (userCount >= OTP_DAILY_LIMIT || phoneCount >= OTP_DAILY_LIMIT) {
-    throw new PhoneOtpError("daily_limit");
+  if (phoneHourlyLimit > 0 && phoneHour.count >= phoneHourlyLimit) {
+    throw new PhoneOtpError(
+      "hourly_limit",
+      retryAfterFrom(phoneHour.oldest, 60 * 60 * 1000),
+    );
+  }
+  if (ipHourlyLimit > 0 && ipHash && ipHour.count >= ipHourlyLimit) {
+    throw new PhoneOtpError(
+      "ip_limit",
+      retryAfterFrom(ipHour.oldest, 60 * 60 * 1000),
+    );
+  }
+  if (
+    phoneDailyLimit > 0 &&
+    (phoneDay.count >= phoneDailyLimit || userDay.count >= phoneDailyLimit)
+  ) {
+    const oldest =
+      phoneDay.count >= phoneDailyLimit ? phoneDay.oldest : userDay.oldest;
+    throw new PhoneOtpError(
+      "daily_limit",
+      retryAfterFrom(oldest, 24 * 60 * 60 * 1000),
+    );
   }
 
   const code = String(randomInt(100000, 1000000));
@@ -267,6 +329,7 @@ export async function requestPhoneOtp(
     data: {
       userId,
       phone,
+      ipHash: ipHash ?? null,
       codeHash: hashPhoneOtp(userId, phone, code),
       expiresAt: new Date(now.getTime() + OTP_EXPIRY_MS),
     },
@@ -391,4 +454,67 @@ export async function confirmPhoneOtp(
     throw e;
   }
   return getPhoneStatus(userId);
+}
+
+/** Shared HTTP shape for OTP errors: clear Bangla + English
+ *  message, 429s carry Retry-After. */
+export function phoneOtpErrorResponse(error: PhoneOtpError): Response {
+  const messages: Record<PhoneOtpErrorCode, [string, number]> = {
+    invalid_phone: [
+      "সঠিক ফোন নম্বর দিন, যেমন 01XXXXXXXXX। / Enter a valid phone number, like 01XXXXXXXXX.",
+      400,
+    ],
+    taken: [
+      "এই নম্বরটি অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে। / This number is already used by another account.",
+      409,
+    ],
+    not_available: [
+      "SMS দিয়ে ফোন যাচাই এখন চালু নেই। / Phone verification by SMS is not available right now.",
+      503,
+    ],
+    cooldown: [
+      "কিছুক্ষণ পরে আবার কোড পাঠান। / Please wait a little before requesting another code.",
+      429,
+    ],
+    hourly_limit: [
+      "এই নম্বরে এই ঘণ্টায় অনেকবার কোড পাঠানো হয়েছে। পরে আবার চেষ্টা করুন। / Too many codes sent to this number this hour. Please try again later.",
+      429,
+    ],
+    ip_limit: [
+      "এই সংযোগ থেকে অনেকবার কোড চাওয়া হয়েছে। পরে আবার চেষ্টা করুন। / Too many code requests from this connection. Please try again later.",
+      429,
+    ],
+    daily_limit: [
+      "আজকের কোড পাঠানোর সীমা শেষ। পরে আবার চেষ্টা করুন। / Today's code limit is finished. Please try again later.",
+      429,
+    ],
+    send_failed: [
+      "SMS পাঠানো যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন। / The SMS could not be sent. Please try again later.",
+      503,
+    ],
+    invalid_code: [
+      "কোডটি সঠিক নয়। SMS-এর ৬ সংখ্যার কোডটি আবার দেখুন। / The code is not correct. Check the 6-digit code in the SMS again.",
+      400,
+    ],
+    expired_code: [
+      "কোডটির মেয়াদ শেষ। নতুন কোড পাঠান। / The code has expired. Request a new code.",
+      400,
+    ],
+  };
+  const [message, status] = messages[error.code];
+  return Response.json(
+    {
+      error: message,
+      code: error.code,
+      ...(error.retryAfterSeconds
+        ? { retryAfterSeconds: error.retryAfterSeconds }
+        : {}),
+    },
+    {
+      status,
+      ...(status === 429 && error.retryAfterSeconds
+        ? { headers: { "Retry-After": String(error.retryAfterSeconds) } }
+        : {}),
+    },
+  );
 }

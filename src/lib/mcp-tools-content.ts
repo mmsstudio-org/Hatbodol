@@ -9,6 +9,7 @@ import db from "@/lib/db";
 import { BLOG_LIMITS, validateBlogFields } from "@/lib/field-limits";
 import {
   isValidTiptapDoc,
+  normalizeAuthorName,
   toBlogCard,
   type BlogPostRow,
 } from "@/lib/blog";
@@ -31,7 +32,7 @@ import {
 
 async function loadBlog(idOrSlug: string): Promise<BlogPostRow | null> {
   const include = {
-    author: { select: { name: true, firstName: true } },
+    author: { select: { name: true, firstName: true, displayName: true } },
   };
   const byId = (await db.blogPost.findUnique({
     where: { id: idOrSlug },
@@ -102,7 +103,7 @@ async function deleteGalleryPhoto(item: GalleryRow): Promise<void> {
 export function registerContentTools(tool: GatedTool, ctx: McpCtx): void {
   tool("blog.update")(
     "blog_post_update",
-    "Edit a blog post by slug or id. Only the fields given change; the slug stays stable unless newSlug is given. status DRAFT unpublishes; status PUBLISHED also needs the blog.publish scope. Limits are rejected, never truncated, same as the admin blog API.",
+    "Edit a blog post by slug or id. Only the fields given change; the slug stays stable unless newSlug is given. authorName sets the displayed byline override; empty string or null clears it back to the owning admin's name. status DRAFT unpublishes; status PUBLISHED also needs the blog.publish scope. Limits are rejected, never truncated, same as the admin blog API.",
     {
       slug: z.string().describe("Slug (or id) of the post"),
       titleBn: z.string().optional(),
@@ -110,6 +111,7 @@ export function registerContentTools(tool: GatedTool, ctx: McpCtx): void {
       excerpt: z.string().optional(),
       content: z.unknown().optional().describe("Tiptap JSON document"),
       category: z.string().optional(),
+      authorName: z.string().nullable().optional(),
       tags: z.array(z.string()).optional(),
       coverImageUrl: z.string().nullable().optional(),
       newSlug: z.string().optional(),
@@ -141,6 +143,9 @@ export function registerContentTools(tool: GatedTool, ctx: McpCtx): void {
         if (input.category !== undefined) {
           if (!input.category.trim()) return err("category cannot be empty");
           data.category = input.category.trim();
+        }
+        if (input.authorName !== undefined) {
+          data.authorName = normalizeAuthorName(input.authorName);
         }
         if (input.content !== undefined) {
           if (!isValidTiptapDoc(input.content)) {
@@ -189,7 +194,7 @@ export function registerContentTools(tool: GatedTool, ctx: McpCtx): void {
         const updated = (await db.blogPost.update({
           where: { id: post.id },
           data: data as never,
-          include: { author: { select: { name: true, firstName: true } } },
+          include: { author: { select: { name: true, firstName: true, displayName: true } } },
         })) as BlogPostRow;
         if (oldCover) await deleteCover(oldCover);
         await auditMcp(ctx.keyName, "blog.update", "BlogPost", post.id, {

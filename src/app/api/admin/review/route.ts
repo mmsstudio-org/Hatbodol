@@ -5,9 +5,11 @@
 //   approve, used by the queue's bulk button.
 
 import { after } from "next/server";
+import { effectiveDisplayName } from "@/lib/display-name";
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { notifyUser } from "@/lib/push";
+import { isTrustedSeller } from "@/lib/trust";
 import {
   postListingToChannel,
   updateTelegramReviewDecisionMessage,
@@ -15,10 +17,12 @@ import {
 
 const sellerSelect = {
   id: true,
-  firstName: true,
+  firstName: true, displayName: true,
   name: true,
   phoneVerifiedAt: true,
   confirmedDeals: true,
+  createdAt: true,
+  suspended: true,
 };
 
 function toQueueItem(row: {
@@ -41,7 +45,10 @@ function toQueueItem(row: {
     name: string | null;
     phoneVerifiedAt: Date | null;
     confirmedDeals: number;
+    createdAt: Date;
+    suspended: boolean;
   };
+  module?: string;
   images: { url: string }[];
 }) {
   return {
@@ -62,9 +69,13 @@ function toQueueItem(row: {
     areaBn: row.area.nameBn,
     areaEn: row.area.nameEn,
     sellerId: row.seller.id,
-    sellerName: row.seller.firstName || row.seller.name || "",
+    sellerName: effectiveDisplayName(row.seller) || "",
     sellerPhoneVerified: Boolean(row.seller.phoneVerifiedAt),
     sellerDeals: row.seller.confirmedDeals,
+    // Server-computed trust: deals + verified phone + account age.
+    // A new seller is never trusted on phone verification alone.
+    sellerTrusted: isTrustedSeller(row.seller),
+    module: row.module ?? "BOOKS",
     coverUrl: row.images[0]?.url ?? null,
   };
 }

@@ -1,8 +1,6 @@
 // HatBodol — shape of GET /api/profile, shared by the profile page
 // and its settings sections (settings live inside the profile).
 
-import type { ApiListingCard } from "@/lib/shop";
-
 export interface NotifyPrefs {
   proposal: boolean;
   reserve: boolean;
@@ -13,6 +11,8 @@ export interface ProfileResponse {
   user: {
     id: string;
     name: string | null;
+    googleName: string | null;
+    displayName: string | null;
     firstName: string | null;
     email: string | null;
     emailVerified: boolean;
@@ -27,6 +27,14 @@ export interface ProfileResponse {
     areaEn: string | null;
     areaSlug: string | null;
     areaPath: string[];
+    nameChangedAt: string | null;
+    areaChangedAt: string | null;
+    cooldownDays: number;
+    nameNextAllowedAt: string | null;
+    areaNextAllowedAt: string | null;
+    suspended: boolean;
+    suspendedReason: string | null;
+    suspendedAt: string | null;
   };
   stats: {
     activeListings: number;
@@ -36,6 +44,6 @@ export interface ProfileResponse {
   };
   notify: NotifyPrefs;
   weeklyPosts: { used: number; limit: number; left: number };
-  favorites: ApiListingCard[];
+  /** Count only; the list lives on /favorites. */
   favoritesTotal: number;
 }

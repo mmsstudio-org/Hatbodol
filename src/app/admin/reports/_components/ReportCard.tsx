@@ -27,6 +27,8 @@ export default function ReportCard({
   onHideListing,
   onUnbindPhone,
   onSuspendUser,
+  onWarnUser,
+  onListingAction,
 }: {
   report: ReportItem;
   onDismiss: (id: string) => void;
@@ -34,6 +36,8 @@ export default function ReportCard({
   onHideListing: (id: string) => void;
   onUnbindPhone: (id: string) => void;
   onSuspendUser: (id: string) => void;
+  onWarnUser: (id: string) => void;
+  onListingAction: (id: string, action: "delete" | "reject") => void;
 }) {
   const x = useT2();
   const label = REASON_LABELS[report.reason] ?? REASON_LABELS.other;
@@ -125,9 +129,24 @@ export default function ReportCard({
               {x("বিজ্ঞাপন লুকান", "Hide listing")}
             </Btn>
           )}
+          {report.listingId && (
+            <Btn size="sm" v="secondary" onClick={() => onListingAction(report.id, "reject")}>
+              {x("বিজ্ঞাপন বাতিল করুন", "Reject listing")}
+            </Btn>
+          )}
+          {report.listingId && (
+            <Btn size="sm" v="danger" onClick={() => onListingAction(report.id, "delete")}>
+              {x("বিজ্ঞাপন মুছুন", "Delete listing")}
+            </Btn>
+          )}
           {report.reason === "phone_misuse" && report.targetUserId && report.targetUserPhone && (
             <Btn size="sm" v="secondary" onClick={() => onUnbindPhone(report.id)}>
               {x("ফোন সরান", "Remove phone")}
+            </Btn>
+          )}
+          {report.targetUserId && (
+            <Btn size="sm" v="secondary" onClick={() => onWarnUser(report.id)}>
+              {x("বিক্রেতাকে সতর্ক করুন", "Warn seller")}
             </Btn>
           )}
           {report.targetUserId && (

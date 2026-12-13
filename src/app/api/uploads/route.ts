@@ -14,6 +14,7 @@
 // back to the Google Drive link path, which always works.
 
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   ImageProcessingUnavailable,
   optimiseImageBuffer,
@@ -37,6 +38,14 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await enforceRateLimit({
+    bucket: "upload",
+    request,
+    userId: session.user.id,
+    userLimitKey: "rate_limit_upload_user_per_hour",
+    ipLimitKey: "rate_limit_upload_ip_per_hour",
+  });
+  if (limited) return limited;
   if (!(await isStorageConfigured())) {
     return Response.json(
       {

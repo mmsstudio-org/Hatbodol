@@ -27,6 +27,8 @@ export interface SendProposalInput {
 }
 
 export async function sendProposal(input: SendProposalInput) {
+  const { assertNotSuspended } = await import("@/lib/users");
+  await assertNotSuspended(input.buyerId);
   if (!input.riskUnderstood) {
     throw new Error("You must confirm you understand the risks");
   }
@@ -115,11 +117,11 @@ export async function getProposalsForListing(listingId: string, sellerId: string
       buyer: {
         select: {
           id: true,
-          firstName: true,
+          firstName: true, displayName: true,
           name: true,
           image: true,
           phoneVerifiedAt: true,
-          confirmedDeals: true,
+          confirmedDeals: true, createdAt: true, suspended: true,
         },
       },
     },
@@ -134,7 +136,7 @@ export async function getMyProposals(buyerId: string, status?: string) {
       listing: {
         include: {
           images: { orderBy: { sortOrder: "asc" }, take: 1 },
-          seller: { select: { id: true, firstName: true, name: true, image: true } },
+          seller: { select: { id: true, firstName: true, displayName: true, name: true, image: true } },
         },
       },
     },
@@ -277,6 +279,7 @@ export async function rejectProposal(
     bodyBn: reason ? `কারণ: ${reason}` : null,
     bodyEn: reason ? `Reason: ${reason}` : null,
     type: "REPORT_UPDATE",
+    pref: "proposal",
     url: "/proposals",
   }).catch(() => undefined);
   return updated;
@@ -289,13 +292,17 @@ export async function unblockBuyer(
   listingId: string,
   buyerId: string,
   sellerId: string,
+  isAdmin = false,
 ) {
   const listing = await db.listing.findUnique({
     where: { id: listingId },
     select: { sellerId: true },
   });
-  if (!listing || (listing as { sellerId: string }).sellerId !== sellerId) {
-    throw new Error("Only the seller can unblock a buyer on this listing");
+  if (
+    !listing ||
+    ((listing as { sellerId: string }).sellerId !== sellerId && !isAdmin)
+  ) {
+    throw new Error("Only the seller or an admin can unblock a buyer on this listing");
   }
   const removed = await db.listingBlock.deleteMany({
     where: { listingId, buyerId },
@@ -344,12 +351,12 @@ export async function getProposalsPaged(
             seller: {
               select: {
                 id: true,
-                firstName: true,
+                firstName: true, displayName: true,
                 name: true,
                 image: true,
                 phone: true,
                 phoneVerifiedAt: true,
-                confirmedDeals: true,
+                confirmedDeals: true, createdAt: true, suspended: true,
               },
             },
             listingBlocks: { select: { buyerId: true } },
@@ -360,12 +367,12 @@ export async function getProposalsPaged(
         buyer: {
           select: {
             id: true,
-            firstName: true,
+            firstName: true, displayName: true,
             name: true,
             image: true,
             phone: true,
             phoneVerifiedAt: true,
-            confirmedDeals: true,
+            confirmedDeals: true, createdAt: true, suspended: true,
           },
         },
       },

@@ -46,6 +46,146 @@ function StatusMsg({ msg }: { msg: Status }) {
 }
 
 const cardClass = "bg-surface border border-line rounded-lg p-4 grid gap-3";
+
+/** Next-allowed date in the UI language; bn-BD gives Bangla digits. */
+export function formatNextAllowed(iso: string, lang: string): string {
+  return new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(iso));
+}
+
+/* ---------- Display name ---------- */
+
+export function DisplayNameCard({
+  user,
+}: {
+  user: ProfileResponse["user"];
+}) {
+  const x = useT2();
+  const lang = useLang();
+  const queryClient = useQueryClient();
+  const [value, setValue] = useState(user.displayName ?? user.name ?? "");
+  const [msg, setMsg] = useState<Status>(null);
+  const lockedUntil = user.nameNextAllowedAt;
+  const locked = Boolean(lockedUntil);
+
+  const saveMutation = useMutation({
+    mutationFn: async (displayName: string | null) => {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        nextAllowedAt?: string;
+      } | null;
+      if (!res.ok) {
+        throw new Error(
+          data?.nextAllowedAt
+            ? x(
+                `নাম আবার বদলানো যাবে ${formatNextAllowed(data.nextAllowedAt, lang)} থেকে।`,
+                `You can change your name again from ${formatNextAllowed(data.nextAllowedAt, lang)}.`,
+              )
+            : (data?.error ??
+              x("সংরক্ষণ করা যায়নি।", "Could not save.")),
+        );
+      }
+      return data;
+    },
+    onSuccess: (_data, displayName) => {
+      setMsg({
+        ok: true,
+        text:
+          displayName === null
+            ? x("Google নাম ফিরে এসেছে।", "Back to your Google name.")
+            : x("নাম সংরক্ষিত হয়েছে।", "Name saved."),
+      });
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+    onError: (e) =>
+      setMsg({
+        ok: false,
+        text:
+          e instanceof Error
+            ? e.message
+            : x("সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।", "Could not save. Try again."),
+      }),
+  });
+
+  const trimmed = value.trim();
+  const changed = trimmed !== (user.displayName ?? user.name ?? "");
+  return (
+    <section
+      className={`${cardClass} scroll-mt-24`}
+      aria-labelledby="settings-name"
+      id="settings-name"
+    >
+      <h3 id="settings-name-title" className="font-bold">
+        {x("প্রদর্শিত নাম", "Display name")}
+      </h3>
+      <p className="text-[13px] text-muted">
+        {user.displayName
+          ? x(
+              `সব জায়গায় এই নামটাই দেখাবে। Google নাম: ${user.googleName ?? ""}`,
+              `This name shows everywhere. Google name: ${user.googleName ?? ""}`,
+            )
+          : x(
+              "Google নামটাই সব জায়গায় দেখাচ্ছে। ভুল থাকলে এখানে ঠিক করে নিন, পরে Google লগইনে এটি বদলাবে না।",
+              "Your Google name shows everywhere. Fix it here if it is slightly off; later Google logins will not overwrite it.",
+            )}
+      </p>
+      <div className="flex gap-2">
+        <input
+          value={value}
+          maxLength={60}
+          disabled={locked}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label={x("প্রদর্শিত নাম", "Display name")}
+          className={inputClass}
+        />
+        <Btn
+          st={
+            locked || !changed || trimmed.length < 2 || saveMutation.isPending
+              ? "disabled"
+              : "default"
+          }
+          onClick={() => {
+            setMsg(null);
+            saveMutation.mutate(trimmed);
+          }}
+        >
+          {saveMutation.isPending
+            ? x("সংরক্ষণ হচ্ছে…", "Saving…")
+            : x("সংরক্ষণ করুন", "Save")}
+        </Btn>
+      </div>
+      {user.displayName && !locked && (
+        <button
+          type="button"
+          className="text-[13px] text-muted underline w-fit cursor-pointer"
+          onClick={() => {
+            setMsg(null);
+            saveMutation.mutate(null);
+          }}
+        >
+          {x("Google নামে ফিরে যান", "Reset to Google name")}
+        </button>
+      )}
+      {locked && lockedUntil && (
+        <p className="text-[13px] text-muted">
+          {x(
+            `নাম আবার বদলানো যাবে ${formatNextAllowed(lockedUntil, lang)} থেকে।`,
+            `You can change your name again from ${formatNextAllowed(lockedUntil, lang)}.`,
+          )}
+        </p>
+      )}
+      <StatusMsg msg={msg} />
+    </section>
+  );
+}
 const inputClass =
   "flex-1 min-w-0 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:opacity-60";
 
@@ -126,10 +266,22 @@ export function NotificationPrefsCard({ initial }: { initial: NotifyPrefs }) {
     saveMutation.mutate({ next, prev: prefs });
   };
 
-  const rows: [keyof NotifyPrefs, string][] = [
-    ["proposal", x("নতুন প্রস্তাব", "New proposal")],
-    ["reserve", x("রিজার্ভের স্মরণিকা", "Reserve reminder")],
-    ["report", x("রিপোর্টের হালনাগাদ", "Report update")],
+  const rows: [keyof NotifyPrefs, string, string][] = [
+    [
+      "proposal",
+      x("প্রস্তাবের পুশ", "Proposal pushes"),
+      x("নতুন প্রস্তাব ও প্রস্তাবের সিদ্ধান্ত", "New proposals and proposal decisions"),
+    ],
+    [
+      "reserve",
+      x("রিজার্ভ ও বিক্রির পুশ", "Reserve and sale pushes"),
+      x("গ্রহণ, রিজার্ভ, স্মরণিকা, মেয়াদ ও বিক্রি", "Accept, reserve, reminders, expiry and sold"),
+    ],
+    [
+      "report",
+      x("রিপোর্টের পুশ", "Report pushes"),
+      x("আপনার রিপোর্টের ফলাফল", "Outcomes of your reports"),
+    ],
   ];
 
   return (
@@ -137,10 +289,19 @@ export function NotificationPrefsCard({ initial }: { initial: NotifyPrefs }) {
       <h3 id="settings-notifications" className="font-bold">
         {x("নোটিফিকেশনের পছন্দ", "Notification preferences")}
       </h3>
+      <p className="text-[13px] text-muted">
+        {x(
+          "এই সুইচগুলো ফোন/ব্রাউজারের পুশ নিয়ন্ত্রণ করে। অ্যাপের ভিতরের নোটিফিকেশন (ঘণ্টা) সবসময়ই থাকবে, যাতে ইতিহাস হারিয়ে না যায়।",
+          "These switches control phone/browser pushes. In-app notifications (the bell) always stay, so your history is never lost.",
+        )}
+      </p>
       <div>
-        {rows.map(([key, label]) => (
-          <div key={key} className="flex justify-between items-center min-h-12 gap-3">
-            <span className="text-[14px]">{label}</span>
+        {rows.map(([key, label, help]) => (
+          <div key={key} className="flex justify-between items-center min-h-12 gap-3 py-1">
+            <span className="grid">
+              <span className="text-[14px]">{label}</span>
+              <span className="text-[12px] text-muted">{help}</span>
+            </span>
             <Switch
               on={prefs[key]}
               loading={pendingKey === key}
@@ -173,7 +334,19 @@ export function AreaCard({ user }: { user: ProfileResponse["user"] }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ areaSlug: slug }),
       });
-      if (!res.ok) throw new Error("failed");
+      const data = (await res.json().catch(() => null)) as {
+        nextAllowedAt?: string;
+      } | null;
+      if (!res.ok) {
+        throw new Error(
+          data?.nextAllowedAt
+            ? x(
+                `এলাকা আবার বদলানো যাবে ${formatNextAllowed(data.nextAllowedAt, lang)} থেকে।`,
+                `You can change your area again from ${formatNextAllowed(data.nextAllowedAt, lang)}.`,
+              )
+            : "failed",
+        );
+      }
       return slug;
     },
     onSuccess: (slug) => {
@@ -181,13 +354,16 @@ export function AreaCard({ user }: { user: ProfileResponse["user"] }) {
       setMsg({ ok: true, text: x("এলাকা সংরক্ষিত হয়েছে।", "Area saved.") });
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
     },
-    onError: () =>
+    onError: (e) =>
       setMsg({
         ok: false,
-        text: x(
-          "সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
-          "Could not save. Try again.",
-        ),
+        text:
+          e instanceof Error && e.message !== "failed"
+            ? e.message
+            : x(
+                "সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+                "Could not save. Try again.",
+              ),
       }),
   });
 
@@ -218,9 +394,23 @@ export function AreaCard({ user }: { user: ProfileResponse["user"] }) {
         initialPath={user.areaPath}
         onAreaChange={setSelectedSlug}
       />
+      {user.areaNextAllowedAt && (
+        <p className="text-[13px] text-muted">
+          {x(
+            `এলাকা আবার বদলানো যাবে ${formatNextAllowed(user.areaNextAllowedAt, lang)} থেকে।`,
+            `You can change your area again from ${formatNextAllowed(user.areaNextAllowedAt, lang)}.`,
+          )}
+        </p>
+      )}
       <div>
         <Btn
-          st={!changed || saveAreaMutation.isPending ? "disabled" : "default"}
+          st={
+            !changed ||
+            Boolean(user.areaNextAllowedAt) ||
+            saveAreaMutation.isPending
+              ? "disabled"
+              : "default"
+          }
           onClick={() => {
             if (!changed || saveAreaMutation.isPending) return;
             setMsg(null);

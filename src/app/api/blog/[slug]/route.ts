@@ -12,7 +12,7 @@ export async function GET(
   const { slug } = await params;
   const post = (await db.blogPost.findUnique({
     where: { slug },
-    include: { author: { select: { name: true, firstName: true } } },
+    include: { author: { select: { name: true, firstName: true, displayName: true } } },
   })) as BlogPostRow | null;
   if (!post || post.status !== "PUBLISHED") {
     return Response.json({ error: "post not found" }, { status: 404 });
@@ -23,7 +23,7 @@ export async function GET(
       category: post.category,
       id: { not: post.id },
     },
-    include: { author: { select: { name: true, firstName: true } } },
+    include: { author: { select: { name: true, firstName: true, displayName: true } } },
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     take: 3,
   })) as BlogPostRow[];

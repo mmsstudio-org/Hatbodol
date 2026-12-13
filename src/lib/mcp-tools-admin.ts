@@ -4,6 +4,7 @@
 // panel APIs.
 
 import { z } from "zod";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 import { notifyUser } from "@/lib/push";
 import { slugify } from "@/lib/location-admin";
@@ -40,7 +41,7 @@ interface UserRow {
 const userSelect = {
   id: true,
   name: true,
-  firstName: true,
+  firstName: true, displayName: true,
   image: true,
   email: true,
   phone: true,
@@ -58,7 +59,7 @@ const userSelect = {
 function toUser(u: UserRow) {
   return {
     id: u.id,
-    name: u.firstName || u.name || "",
+    name: effectiveDisplayName(u) || "",
     image: u.image,
     email: u.email,
     phone: u.phone,
@@ -189,13 +190,13 @@ export function registerAdminTools(tool: GatedTool, ctx: McpCtx): void {
             where,
             include: {
               reporter: {
-                select: { id: true, firstName: true, name: true, email: true },
+                select: { id: true, firstName: true, displayName: true, name: true, email: true },
               },
               listing: { select: { id: true, slug: true, title: true, status: true } },
               targetUser: {
-                select: { id: true, firstName: true, name: true, email: true, phone: true },
+                select: { id: true, firstName: true, displayName: true, name: true, email: true, phone: true },
               },
-              resolvedBy: { select: { firstName: true, name: true } },
+              resolvedBy: { select: { firstName: true, displayName: true, name: true } },
             },
             orderBy: [{ priority: "asc" }, { createdAt: "desc" }],
             skip: (page - 1) * perPage,
@@ -231,20 +232,19 @@ export function registerAdminTools(tool: GatedTool, ctx: McpCtx): void {
               resolvedAt: iso(r.resolvedAt),
               reporterId: r.reporter.id,
               reporterName:
-                r.reporter.firstName || r.reporter.name || r.reporter.email,
+                effectiveDisplayName(r.reporter) || r.reporter.email,
               listingId: r.listing?.id ?? null,
               listingSlug: r.listing?.slug ?? null,
               listingTitle: r.listing?.title ?? null,
               listingStatus: r.listing?.status ?? null,
               targetUserId: r.targetUser?.id ?? null,
               targetUserName:
-                r.targetUser?.firstName ||
-                r.targetUser?.name ||
+                effectiveDisplayName(r.targetUser ?? {}) ||
                 r.targetUser?.email ||
                 null,
               targetUserPhone: r.targetUser?.phone ?? null,
               resolvedByName:
-                r.resolvedBy?.firstName || r.resolvedBy?.name || null,
+                effectiveDisplayName(r.resolvedBy ?? {}) || null,
             })),
             total,
             page,
@@ -328,7 +328,7 @@ export function registerAdminTools(tool: GatedTool, ctx: McpCtx): void {
           db.donation.findMany({
             where,
             include: {
-              donor: { select: { id: true, firstName: true, name: true, email: true } },
+              donor: { select: { id: true, firstName: true, displayName: true, name: true, email: true } },
             },
             orderBy: { createdAt: "desc" },
             skip: (page - 1) * perPage,
@@ -370,7 +370,7 @@ export function registerAdminTools(tool: GatedTool, ctx: McpCtx): void {
               createdAt: iso(d.createdAt),
               donorId: d.donor?.id ?? null,
               donorName:
-                d.donor?.firstName || d.donor?.name || d.donor?.email || null,
+                effectiveDisplayName(d.donor ?? {}) || d.donor?.email || null,
               donorEmail: d.donor?.email ?? null,
             })),
             total,

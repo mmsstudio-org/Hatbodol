@@ -6,6 +6,7 @@
 // (admin only; amounts never leave admin APIs).
 
 import { adminSession } from "@/lib/admin-guard";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -50,7 +51,7 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
       take: 10,
       include: {
-        actor: { select: { firstName: true, name: true, email: true } },
+        actor: { select: { firstName: true, displayName: true, name: true, email: true } },
       },
     }),
     db.listing.findMany({
@@ -132,7 +133,7 @@ export async function GET(request: Request) {
       entityType: r.entityType,
       entityId: r.entityId,
       createdAt: r.createdAt.toISOString(),
-      actorName: r.actor?.firstName || r.actor?.name || r.actor?.email || null,
+      actorName: effectiveDisplayName(r.actor ?? {}) || r.actor?.email || null,
     })),
   });
 }

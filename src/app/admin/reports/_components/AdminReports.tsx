@@ -49,6 +49,17 @@ export default function AdminReports() {
   const [priorityFilter, setPriorityFilter] = useState(0);
   const [page, setPage] = useState(1);
   const [resolveId, setResolveId] = useState<string | null>(null);
+  const [resolveStatus, setResolveStatus] = useState<
+    "ACTION_TAKEN" | "DISMISSED"
+  >("ACTION_TAKEN");
+  // Warn/suspend and delete/reject share one note modal; the note
+  // is required for warn/suspend (the user sees it) and optional
+  // for reject, while delete needs an explicit confirm step.
+  const [actionModal, setActionModal] = useState<{
+    reportId: string;
+    kind: "warn" | "suspend" | "delete" | "reject";
+  } | null>(null);
+  const [actionReason, setActionReason] = useState("");
   const [actionNote, setActionNote] = useState("");
   const [busy, setBusy] = useState(false);
   // Set when the unbind-phone API answers needTwoFactor: the TOTP
@@ -102,7 +113,11 @@ export default function AdminReports() {
     patchReportMutation.mutate({ id, status, actionTaken });
   };
 
-  const dismiss = (id: string) => patchReport(id, "DISMISSED");
+  const dismiss = (id: string) => {
+    setResolveStatus("DISMISSED");
+    setResolveId(id);
+    setActionNote("");
+  };
 
   const hideListingMutation = useMutation({
     mutationFn: (id: string) =>
@@ -140,33 +155,62 @@ export default function AdminReports() {
       .finally(() => setBusy(false));
   };
 
-  const suspendUserMutation = useMutation({
-    mutationFn: (values: { userId: string; reason: string; reportId: string }) =>
-      apiSend(`/api/admin/users/${values.userId}`, {
+  const runActionModal = () => {
+    if (!actionModal) return;
+    const report = items.find((r) => r.id === actionModal.reportId);
+    if (!report) return;
+    const reason = actionReason.trim();
+    setBusy(true);
+    const done = (actionTaken: string) => {
+      setActionModal(null);
+      setActionReason("");
+      patchReport(report.id, "ACTION_TAKEN", actionTaken);
+    };
+    if (actionModal.kind === "warn" || actionModal.kind === "suspend") {
+      if (!report.targetUserId || reason.length < 3) {
+        setBusy(false);
+        return;
+      }
+      fetch(`/api/admin/users/${report.targetUserId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "suspend", reason: values.reason }),
-      }),
-    onMutate: () => {
-      setBusy(true);
-    },
-    onSuccess: (_d, values) => {
-      patchReport(values.reportId, "ACTION_TAKEN", "user suspended");
-    },
-    onError: fail,
-    onSettled: () => {
+        body: JSON.stringify({ action: actionModal.kind, reason }),
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error("penalty failed");
+          done(
+            actionModal.kind === "warn"
+              ? `seller warned: ${reason}`
+              : `user suspended: ${reason}`,
+          );
+        })
+        .catch(fail)
+        .finally(() => setBusy(false));
+      return;
+    }
+    if (!report.listingId) {
       setBusy(false);
-    },
-  });
-
-  const suspendUser = (reportId: string) => {
-    const report = items.find((r) => r.id === reportId);
-    if (!report?.targetUserId) return;
-    suspendUserMutation.mutate({
-      userId: report.targetUserId,
-      reason: `report ${report.reason}`,
-      reportId,
-    });
+      return;
+    }
+    fetch(`/api/admin/listings/${report.listingId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: actionModal.kind, reason }),
+    })
+      .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => runActionModal());
+          return;
+        }
+        if (!res.ok) throw new Error("listing action failed");
+        done(
+          actionModal.kind === "delete"
+            ? "listing deleted"
+            : `listing rejected${reason ? `: ${reason}` : ""}`,
+        );
+      })
+      .catch(fail)
+      .finally(() => setBusy(false));
   };
 
   return (
@@ -217,12 +261,24 @@ export default function AdminReports() {
                 report={r}
                 onDismiss={dismiss}
                 onResolve={(id) => {
+                  setResolveStatus("ACTION_TAKEN");
                   setResolveId(id);
                   setActionNote("");
                 }}
                 onHideListing={hideListing}
                 onUnbindPhone={unbindPhone}
-                onSuspendUser={suspendUser}
+                onSuspendUser={(id) => {
+                  setActionModal({ reportId: id, kind: "suspend" });
+                  setActionReason("");
+                }}
+                onWarnUser={(id) => {
+                  setActionModal({ reportId: id, kind: "warn" });
+                  setActionReason("");
+                }}
+                onListingAction={(id, action) => {
+                  setActionModal({ reportId: id, kind: action });
+                  setActionReason("");
+                }}
               />
             ))}
           </div>
@@ -250,7 +306,11 @@ export default function AdminReports() {
           />
           <div className="relative w-full max-w-md">
             <Modal
-              title={x("কী ব্যবস্থা নেওয়া হলো", "What action was taken")}
+              title={
+                resolveStatus === "DISMISSED"
+                  ? x("রিপোর্ট খারিজ করুন", "Dismiss report")
+                  : x("কী ব্যবস্থা নেওয়া হলো", "What action was taken")
+              }
               foot={
                 <>
                   <Btn v="ghost" onClick={() => setResolveId(null)}>
@@ -258,9 +318,11 @@ export default function AdminReports() {
                   </Btn>
                   <Btn
                     st={busy ? "disabled" : "default"}
-                    onClick={() => void patchReport(resolveId, "ACTION_TAKEN", actionNote)}
+                    onClick={() => void patchReport(resolveId, resolveStatus, actionNote)}
                   >
-                    {x("সমাধান করুন", "Resolve")}
+                    {resolveStatus === "DISMISSED"
+                      ? x("খারিজ করুন", "Dismiss")
+                      : x("সমাধান করুন", "Resolve")}
                   </Btn>
                 </>
               }
@@ -270,6 +332,93 @@ export default function AdminReports() {
                 onChange={(e) => setActionNote(e.target.value)}
                 placeholder={x("যেমন: বিক্রেতাকে সতর্ক করা হয়েছে", "e.g. seller was warned")}
                 rows={3}
+                className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[14px] focus:border-accent"
+              />
+            </Modal>
+          </div>
+        </div>
+      )}
+
+      {actionModal && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <button
+            type="button"
+            aria-label={x("বন্ধ", "Close")}
+            onClick={() => setActionModal(null)}
+            className="absolute inset-0 bg-black/50"
+          />
+          <div className="relative w-full md:w-[28rem]">
+            <Modal
+              w="w-full"
+              title={
+                actionModal.kind === "warn"
+                  ? x("বিক্রেতাকে সতর্ক করুন", "Warn seller")
+                  : actionModal.kind === "suspend"
+                    ? x("ব্যবহারকারী বন্ধ করুন", "Suspend user")
+                    : actionModal.kind === "delete"
+                      ? x("বিজ্ঞাপন মুছে ফেলুন", "Delete listing")
+                      : x("বিজ্ঞাপন বাতিল করুন", "Reject listing")
+              }
+              sub={
+                actionModal.kind === "delete"
+                  ? x(
+                      "এটি ফিরিয়ে আনা যাবে না। ছবির ফাইলও মুছে যাবে।",
+                      "This cannot be undone. Image files are deleted too.",
+                    )
+                  : actionModal.kind === "warn" ||
+                      actionModal.kind === "suspend"
+                    ? x(
+                        "কারণটি ব্যবহারকারী দেখতে পাবেন এবং ইতিহাসে থাকবে।",
+                        "The user sees this reason and it stays in their history.",
+                      )
+                    : undefined
+              }
+              onClose={() => setActionModal(null)}
+              closeLabel={x("বন্ধ", "Close")}
+              foot={
+                <>
+                  <Btn v="ghost" onClick={() => setActionModal(null)}>
+                    {x("বাতিল", "Cancel")}
+                  </Btn>
+                  <Btn
+                    v={
+                      actionModal.kind === "suspend" ||
+                      actionModal.kind === "delete"
+                        ? "danger"
+                        : "primary"
+                    }
+                    st={
+                      busy ||
+                      ((actionModal.kind === "warn" ||
+                        actionModal.kind === "suspend") &&
+                        actionReason.trim().length < 3)
+                        ? "disabled"
+                        : "default"
+                    }
+                    onClick={runActionModal}
+                  >
+                    {actionModal.kind === "warn"
+                      ? x("সতর্কবার্তা পাঠান", "Send warning")
+                      : actionModal.kind === "suspend"
+                        ? x("বন্ধ করুন", "Suspend")
+                        : actionModal.kind === "delete"
+                          ? x("নিশ্চিত, মুছুন", "Confirm delete")
+                          : x("বাতিল করুন", "Reject")}
+                  </Btn>
+                </>
+              }
+            >
+              <textarea
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                maxLength={500}
+                rows={3}
+                placeholder={
+                  actionModal.kind === "warn" ||
+                  actionModal.kind === "suspend"
+                    ? x("কারণ লিখুন (বাধ্যতামূলক)", "Write the reason (required)")
+                    : x("কারণ (ঐচ্ছিক)", "Reason (optional)")
+                }
                 className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[14px] focus:border-accent"
               />
             </Modal>

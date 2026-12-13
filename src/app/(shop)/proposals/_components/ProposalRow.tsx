@@ -6,11 +6,11 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Avatar,
   Banner,
-  BookCover,
   Btn,
   Countdown,
   Icon,
@@ -22,6 +22,8 @@ import { hoursLeftUntil, relativeTime, type ApiProposal } from "@/lib/shop";
 import StatusBadge from "./StatusBadge";
 import OptimizedImage from "@/components/OptimizedImage";
 import ContactCard from "@/components/proposals/ContactCard";
+import { formatSoldWait } from "@/lib/sold-mark";
+import { ModuleCover } from "@/components/ui/BookCover";
 
 export default function ProposalRow({
   p,
@@ -52,6 +54,20 @@ export default function ProposalRow({
     box === "sent" ? (p.sellerName ?? x("বিক্রেতা", "Seller")) : (p.buyerName ?? x("ক্রেতা", "Buyer"));
   const otherImage = box === "sent" ? p.sellerImage : p.buyerImage;
   const otherId = box === "sent" ? p.sellerId : p.buyerId;
+  // Buyer sold-mark lock: tick once a minute so the remaining time
+  // counts down and the button unlocks on its own. The seller
+  // (received box) is never locked.
+  const [now, setNow] = useState(() => Date.now());
+  const unlockMs = p.buyerSoldUnlockAt
+    ? new Date(p.buyerSoldUnlockAt).getTime()
+    : null;
+  const buyerLocked =
+    box === "sent" && unlockMs !== null && now < unlockMs;
+  useEffect(() => {
+    if (!buyerLocked) return;
+    const t = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(t);
+  }, [buyerLocked]);
 
   return (
     <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
@@ -60,7 +76,7 @@ export default function ProposalRow({
           {p.listingCoverUrl ? (
             <OptimizedImage src={p.listingCoverUrl} alt="" sizes="64px" className="absolute inset-0 w-full h-full object-cover" />
           ) : (
-            <BookCover title={p.listingTitle} small />
+            <ModuleCover module={p.listingModule} title={p.listingTitle} small />
           )}
         </div>
         <div className="flex-1 min-w-0">
@@ -155,11 +171,22 @@ export default function ProposalRow({
               <Btn
                 size="sm"
                 icon="BadgeCheck"
-                st={acting ? "disabled" : "default"}
-                onClick={() => onAct({ kind: "sold", listingId: p.listingId })}
+                st={acting || buyerLocked ? "disabled" : "default"}
+                onClick={() =>
+                  !buyerLocked &&
+                  onAct({ kind: "sold", listingId: p.listingId })
+                }
               >
                 {x("বিক্রি সম্পন্ন", "Mark as sold")}
               </Btn>
+              {buyerLocked && unlockMs !== null && (
+                <span className="text-[13px] text-muted self-center">
+                  {x(
+                    `আরও ${formatSoldWait(unlockMs - now, "bn")} পরে বিক্রি সম্পন্ন করতে পারবেন`,
+                    `You can mark this sold in ${formatSoldWait(unlockMs - now, "en")}`,
+                  )}
+                </span>
+              )}
               {box === "received" && (
                 <Btn
                   size="sm"

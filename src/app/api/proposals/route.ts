@@ -4,6 +4,8 @@
 // proposal limits apply (see src/lib/limits.ts).
 
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { effectiveFullName } from "@/lib/display-name";
 import db from "@/lib/db";
 import {
   sendProposal,
@@ -28,6 +30,7 @@ function err(message: string, status: number) {
 function toApiProposal(
   row: Record<string, unknown>,
   viewerId: string,
+  buyerSoldUnlockAtIso: (listing: Record<string, unknown>) => string | null,
 ): ApiProposal {
   const listing = row.listing as Record<string, unknown>;
   const blocks = (listing.listingBlocks as { buyerId: string }[]) ?? [];
@@ -56,12 +59,12 @@ function toApiProposal(
       (listing.area as Record<string, unknown> | undefined)?.slug ?? "unknown",
     ),
     buyerId: String(row.buyerId),
-    buyerName: (buyer.name as string | null) ?? null,
+    buyerName: effectiveFullName(buyer as never),
     buyerImage: (buyer.image as string | null) ?? null,
     buyerPhoneVerified: Boolean(buyer.phoneVerifiedAt),
     buyerDeals: Number(buyer.confirmedDeals ?? 0),
     sellerId: String(listing.sellerId),
-    sellerName: (seller.name as string | null) ?? null,
+    sellerName: effectiveFullName(seller as never),
     sellerImage: (seller.image as string | null) ?? null,
     sellerPhoneVerified: Boolean(seller.phoneVerifiedAt),
     sellerDeals: Number(seller.confirmedDeals ?? 0),
@@ -99,6 +102,7 @@ function toApiProposal(
       listing.reservedUntil instanceof Date
         ? listing.reservedUntil.toISOString()
         : null,
+    buyerSoldUnlockAt: buyerSoldUnlockAtIso(listing),
   };
 }
 
@@ -118,9 +122,20 @@ export async function GET(request: Request) {
     page,
     10,
   );
+  const { getBuyerSoldDelayHours } = await import("@/lib/site-settings");
+  const { buyerSoldUnlockAt } = await import("@/lib/sold-mark");
+  const delayHours = await getBuyerSoldDelayHours();
   return Response.json({
     items: (result.items as Record<string, unknown>[]).map((r) =>
-      toApiProposal(r, userId),
+      toApiProposal(r, userId, (listing) => {
+        const unlock = buyerSoldUnlockAt(
+          listing.reservedAt instanceof Date
+            ? listing.reservedAt.toISOString()
+            : null,
+          delayHours,
+        );
+        return unlock ? unlock.toISOString() : null;
+      }),
     ),
     total: result.total,
     page: result.page,
@@ -133,6 +148,14 @@ export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) return err("Unauthorized", 401);
   const userId = session.user.id;
+  const limited = await enforceRateLimit({
+    bucket: "proposal_create",
+    request,
+    userId,
+    userLimitKey: "rate_limit_proposal_user_per_hour",
+    ipLimitKey: "rate_limit_proposal_ip_per_hour",
+  });
+  if (limited) return limited;
 
   let body: Record<string, unknown>;
   try {
@@ -251,7 +274,7 @@ export async function POST(request: Request) {
         error: (e as Error).message || "Could not send proposal",
         ...(code ? { code } : {}),
       },
-      { status: code ? 409 : 400 },
+      { status: code === "suspended" ? 403 : code ? 409 : 400 },
     );
   }
 }

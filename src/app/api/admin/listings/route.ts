@@ -1,11 +1,22 @@
 // HatBodol — admin listings list.
-// GET /api/admin/listings?status=all|REVIEW|ACTIVE|...&q=&page=1
+// GET /api/admin/listings?status=all|REVIEW|ACTIVE|...&module=all|BOOKS|...&q=&page=1
 //   Admin / Super Admin. Search covers title, slug, listing ID,
 //   author, and seller name / email / phone. Counts respect the
 //   search text but not the selected status tab.
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
+
+const MODULES = [
+  "BOOKS",
+  "NEW_BOOKS",
+  "MESS_SEATS",
+  "HOUSEHOLD_ITEMS",
+  "MESS_LEAVING",
+  "GIVEAWAY",
+  "BOOK_SWAP",
+] as const;
 
 const STATUSES = [
   "REVIEW",
@@ -51,18 +62,28 @@ export async function GET(request: Request) {
         : []),
     ];
   }
+  const rawModule = (searchParams.get("module") ?? "all")
+    .trim()
+    .toUpperCase();
+  const moduleFilter =
+    rawModule === "ALL" ||
+    !(MODULES as readonly string[]).includes(rawModule)
+      ? "ALL"
+      : rawModule;
   const where: Record<string, unknown> = { ...searchWhere };
   if (status !== "ALL") where.status = status;
-  const [items, total, grouped] = await Promise.all([
+  if (moduleFilter !== "ALL") where.module = moduleFilter;
+  const [items, total, grouped, moduleGrouped] = await Promise.all([
     db.listing.findMany({
       where,
       include: {
         category: { select: { labelBn: true, labelEn: true } },
         area: { select: { nameBn: true, nameEn: true } },
         seller: {
-          select: { id: true, firstName: true, name: true },
+          select: { id: true, firstName: true, displayName: true, name: true },
         },
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        reservedProposal: { select: { buyerId: true } },
         _count: { select: { proposals: true, reports: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -75,7 +96,21 @@ export async function GET(request: Request) {
       where: searchWhere,
       _count: { _all: true },
     }),
+    db.listing.groupBy({
+      by: ["module"],
+      where: searchWhere,
+      _count: { _all: true },
+    }),
   ]);
+  const moduleCounts: Record<string, number> = { all: 0 };
+  for (const key of MODULES) moduleCounts[key.toLowerCase()] = 0;
+  for (const row of moduleGrouped as {
+    module: string;
+    _count: { _all: number };
+  }[]) {
+    moduleCounts[row.module.toLowerCase()] = row._count._all;
+    moduleCounts.all += row._count._all;
+  }
   const counts: Record<string, number> = { all: 0 };
   for (const key of STATUSES) counts[key.toLowerCase()] = 0;
   for (const row of grouped as {
@@ -94,11 +129,14 @@ export async function GET(request: Request) {
         author: string;
         price: number;
         status: string;
+        module: string;
         createdAt: Date;
         category: { labelBn: string; labelEn: string };
         area: { nameBn: string; nameEn: string };
         seller: { id: string; firstName: string | null; name: string | null };
         images: { url: string }[];
+        soldMarkedById: string | null;
+        reservedProposal: { buyerId: string } | null;
         _count: { proposals: number; reports: number };
       }[]
     ).map((l) => ({
@@ -108,19 +146,25 @@ export async function GET(request: Request) {
       author: l.author,
       price: l.price,
       status: l.status,
+      module: l.module,
       createdAt: l.createdAt.toISOString(),
       categoryBn: l.category.labelBn,
       categoryEn: l.category.labelEn,
       areaBn: l.area.nameBn,
       areaEn: l.area.nameEn,
       sellerId: l.seller.id,
-      sellerName: l.seller.firstName || l.seller.name || "",
+      sellerName: effectiveDisplayName(l.seller) || "",
       coverUrl: l.images[0]?.url ?? null,
+      soldMarkedByBuyer: Boolean(
+        l.reservedProposal &&
+          l.soldMarkedById === l.reservedProposal.buyerId,
+      ),
       proposalsCount: l._count.proposals,
       reportsCount: l._count.reports,
     })),
     total,
     counts,
+    moduleCounts,
     page,
     perPage,
     totalPages: Math.max(1, Math.ceil(total / perPage)),

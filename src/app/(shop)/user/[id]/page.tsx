@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import db from "@/lib/db";
+import { effectiveFullName } from "@/lib/display-name";
 
 export async function generateMetadata(props: {
   params: Promise<{ id: string }>;
@@ -10,17 +11,18 @@ export async function generateMetadata(props: {
       where: { id },
       select: {
         name: true,
-        firstName: true,
+        firstName: true, displayName: true,
         image: true,
         area: { select: { nameBn: true } },
       },
     })) as {
       name: string | null;
       firstName: string | null;
+      displayName: string | null;
       image: string | null;
       area: { nameBn: string } | null;
     } | null;
-    const displayName = user?.name?.trim() || user?.firstName?.trim();
+    const displayName = user ? effectiveFullName(user) : null;
     if (user && displayName) {
       const title = `${displayName} · হাতবদল`;
       const description = user.area?.nameBn

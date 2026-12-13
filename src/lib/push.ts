@@ -235,6 +235,30 @@ export async function removeAllPushTokens(userId: string) {
   return { removed: (removed as { count: number }).count };
 }
 
+export type NotifyPrefCategory = "proposal" | "reserve" | "report" | "always";
+
+/** Which preference switch gates a notification type's PUSH.
+ *  The in-app notification row is always created (bell history);
+ *  only the phone/browser push respects the switch. Listing
+ *  approval/rejection and donation verification always push,
+ *  because they are account-level outcomes the user is waiting
+ *  on. Admin broadcasts use the all_users topic and are separate. */
+export function prefCategoryForType(type?: string): NotifyPrefCategory {
+  switch (type) {
+    case "NEW_PROPOSAL":
+      return "proposal";
+    case "ACCEPTED":
+    case "RESERVED":
+    case "REMINDER":
+    case "EXPIRED":
+      return "reserve";
+    case "REPORT_UPDATE":
+      return "report";
+    default:
+      return "always";
+  }
+}
+
 export interface PushMessageInput {
   titleBn: string;
   titleEn: string;
@@ -243,6 +267,9 @@ export interface PushMessageInput {
   type?: string;
   url?: string;
   notificationId?: string;
+  /** Override the preference category derived from type, for
+   *  events that reuse a type (proposal decline, sold/revert). */
+  pref?: NotifyPrefCategory;
 }
 
 /**
@@ -263,6 +290,7 @@ export async function sendPushToUser(
     | "unconfigured"
     | "admin_init_failed"
     | "disabled"
+    | "pref_off"
     | "no_tokens"
     | "fcm_error";
   errors: { code: string; count: number }[];
@@ -288,11 +316,20 @@ export async function sendPushToUser(
     };
   const user = await db.user.findUnique({
     where: { id: userId },
-    select: { lang: true, pushNotificationsEnabled: true },
+    select: {
+      lang: true,
+      pushNotificationsEnabled: true,
+      notifyProposal: true,
+      notifyReserve: true,
+      notifyReport: true,
+    },
   });
   const u = user as {
     lang: string;
     pushNotificationsEnabled: boolean;
+    notifyProposal: boolean;
+    notifyReserve: boolean;
+    notifyReport: boolean;
   } | null;
   if (!u || u.pushNotificationsEnabled === false) {
     return {
@@ -300,6 +337,24 @@ export async function sendPushToUser(
       pruned: 0,
       configured: true,
       reason: "disabled",
+      errors: [],
+      missingEnv,
+    };
+  }
+  // Preference gate: the in-app row already exists; only the
+  // push is skipped when the matching switch is off.
+  const category = input.pref ?? prefCategoryForType(input.type);
+  const prefOn =
+    category === "always" ||
+    (category === "proposal" && u.notifyProposal) ||
+    (category === "reserve" && u.notifyReserve) ||
+    (category === "report" && u.notifyReport);
+  if (!prefOn) {
+    return {
+      sent: 0,
+      pruned: 0,
+      configured: true,
+      reason: "pref_off",
       errors: [],
       missingEnv,
     };
@@ -398,7 +453,9 @@ export interface NotifyUserInput extends PushMessageInput {
 
 /**
  * Central notification helper: create the in-app Notification row
- * and send the matching push. The deep link defaults by type,
+ * (always, so the bell keeps history) and send the matching push
+ * (gated by the user's preference switch for that category, see
+ * prefCategoryForType). The deep link defaults by type,
  * opening the listing when its slug can be resolved. Push is
  * fire-and-forget after the row exists; its failure never throws.
  */

@@ -6,6 +6,7 @@
 //   REVIEW  -> Accept / Deny (admin.review)
 //   ACTIVE  -> Hide / Delete (admin.listings)
 //   HIDDEN  -> Reactivate / Delete (admin.listings)
+//   SOLD    -> Revert sale to Active (admin.listings) + Delete
 //   other   -> Delete (admin.listings)
 // Every action uses the existing admin endpoints, so seller
 // notification, audit log, Telegram channel posting and Telegram
@@ -23,6 +24,7 @@ import TotpConfirmModal, {
 } from "@/components/auth/TotpConfirmModal";
 import { Btn, Icon, Modal } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
+import RevertSoldModal from "@/components/listings/RevertSoldModal";
 
 type ConfirmAction = "deny" | "hide" | "delete" | "reactivate";
 type AdminBarStatus =
@@ -48,6 +50,7 @@ export default function AdminReviewBar({
   status,
   canReview,
   canManage,
+  soldMarkedByBuyer = false,
   onStatusChange,
 }: {
   listingId: string;
@@ -55,6 +58,7 @@ export default function AdminReviewBar({
   status: string;
   canReview: boolean;
   canManage: boolean;
+  soldMarkedByBuyer?: boolean;
   onStatusChange: (status: AdminBarStatus) => void;
 }) {
   const x = useT2();
@@ -64,6 +68,7 @@ export default function AdminReviewBar({
   const [deleted, setDeleted] = useState(false);
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const [totpTitle, setTotpTitle] = useState("");
+  const [revertOpen, setRevertOpen] = useState(false);
 
   const run = async (
     key: string,
@@ -262,6 +267,16 @@ export default function AdminReviewBar({
                     {x("আবার সক্রিয় করুন", "Reactivate")}
                   </Btn>
                 )}
+                {status === "sold" && canManage && (
+                  <Btn
+                    v="secondary"
+                    icon="RotateCcw"
+                    st={busy ? "disabled" : "default"}
+                    onClick={() => setRevertOpen(true)}
+                  >
+                    {x("বিক্রি ফিরিয়ে Active", "Revert sale")}
+                  </Btn>
+                )}
                 {status !== "review" && canManage && (
                   <Btn
                     v="danger"
@@ -277,6 +292,46 @@ export default function AdminReviewBar({
           </div>
         </div>
       </div>
+
+      {revertOpen && (
+        <RevertSoldModal
+          title={title}
+          buyerMarkedSold={soldMarkedByBuyer}
+          acting={busy === "revert"}
+          onClose={() => setRevertOpen(false)}
+          onConfirm={(revertReason, blockBuyer) => {
+            setBusy("revert");
+            void fetch(`/api/listings/${listingId}/revert-sold`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reason: revertReason, blockBuyer }),
+            })
+              .then(async (res) => {
+                if (!res.ok) {
+                  const data = (await res.json().catch(() => null)) as {
+                    error?: string;
+                  } | null;
+                  throw new Error(
+                    data?.error || x("কাজটি হয়নি", "Action failed"),
+                  );
+                }
+                setRevertOpen(false);
+                toast.success(
+                  x("বিজ্ঞাপন আবার Active হয়েছে", "Listing is Active again"),
+                );
+                onStatusChange("active");
+              })
+              .catch((error: unknown) =>
+                toast.error(
+                  error instanceof Error
+                    ? error.message
+                    : x("কাজটি হয়নি। আবার চেষ্টা করুন।", "Action failed. Try again."),
+                ),
+              )
+              .finally(() => setBusy(null));
+          }}
+        />
+      )}
 
       {confirm && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">

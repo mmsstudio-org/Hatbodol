@@ -10,7 +10,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookCover, Icon, P } from "@/components/ui";
+import { Icon, P } from "@/components/ui";
+import { ModuleCover } from "@/components/ui/BookCover";
 import { useT2 } from "@/lib/i18n";
 import OptimizedImage from "@/components/OptimizedImage";
 
@@ -20,6 +21,7 @@ const MAX_SCALE = 4;
 export default function ListingGallery({
   title,
   author,
+  module,
   images,
   slide,
   setSlide,
@@ -29,6 +31,7 @@ export default function ListingGallery({
 }: {
   title: string;
   author: string;
+  module?: string;
   images: { url: string; source: string }[];
   slide: number;
   setSlide: (i: number) => void;
@@ -147,7 +150,7 @@ export default function ListingGallery({
               className="absolute inset-0 w-full h-full object-contain"
             />
           ) : (
-            <BookCover title={title} author={author} />
+            <ModuleCover module={module} title={title} author={author} />
           )}
         </button>
         <span className="absolute bottom-3 left-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/80 text-white px-2.5 text-[12px] pointer-events-none">
@@ -290,7 +293,7 @@ export default function ListingGallery({
                 />
               ) : (
                 <div className="relative aspect-[4/3] h-full">
-                  <BookCover title={title} author={author} />
+                  <ModuleCover module={module} title={title} author={author} />
                 </div>
               )}
             </div>

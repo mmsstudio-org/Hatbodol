@@ -16,6 +16,7 @@
 
 import { after } from "next/server";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import db from "@/lib/db";
 import { getPublicListings, createListing, type ListingFilters } from "@/lib/listings";
 import { getPublicFeedCached } from "@/lib/public-data";
@@ -134,6 +135,14 @@ export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) return err("Unauthorized", 401);
   const userId = session.user.id;
+  const limited = await enforceRateLimit({
+    bucket: "listing_create",
+    request,
+    userId,
+    userLimitKey: "rate_limit_listing_user_per_hour",
+    ipLimitKey: "rate_limit_listing_ip_per_hour",
+  });
+  if (limited) return limited;
 
   let body: Record<string, unknown>;
   try {
@@ -364,6 +373,10 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (e) {
-    return err((e as Error).message || "Could not create listing", 400);
+    const suspended = (e as { code?: string }).code === "suspended";
+    return err(
+      (e as Error).message || "Could not create listing",
+      suspended ? 403 : 400,
+    );
   }
 }

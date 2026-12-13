@@ -1,3 +1,4 @@
+import { effectiveDisplayName } from "@/lib/display-name";
 // HatBodol — blog helpers (Phase 5).
 // `content` stores the Tiptap JSON document (not raw HTML), so rendering
 // is controlled and XSS-safe. The generated Prisma client in this repo
@@ -20,10 +21,15 @@ export interface BlogPostRow {
   tags: string[];
   status: string;
   authorId: string;
+  authorName?: string | null;
   publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  author?: { name: string | null; firstName: string | null } | null;
+  author?: {
+    name: string | null;
+    firstName: string | null;
+    displayName?: string | null;
+  } | null;
 }
 
 export interface ApiBlogCard {
@@ -36,6 +42,8 @@ export interface ApiBlogCard {
   category: string;
   tags: string[];
   authorName: string | null;
+  /** Raw override, for the admin editor. Public pages use authorName. */
+  authorNameOverride: string | null;
   readingMinutes: number;
   publishedAt: string | null;
   createdAt: string;
@@ -95,7 +103,11 @@ export function toBlogCard(row: BlogPostRow): ApiBlogCard {
     coverImageUrl: row.coverImageUrl,
     category: row.category,
     tags: row.tags ?? [],
-    authorName: row.author?.firstName || row.author?.name || null,
+    authorName:
+      row.authorName?.trim() ||
+      effectiveDisplayName(row.author ?? {}) ||
+      null,
+    authorNameOverride: row.authorName ?? null,
     readingMinutes: readingMinutes(row.content),
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
@@ -108,4 +120,11 @@ export function toBlogPost(row: BlogPostRow, related: BlogPostRow[]): ApiBlogPos
     content: row.content,
     related: related.map(toBlogCard),
   };
+}
+
+/** Normalize an author-name override: trimmed, empty clears it. */
+export function normalizeAuthorName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const clean = value.replace(/\s+/g, " ").trim();
+  return clean || null;
 }

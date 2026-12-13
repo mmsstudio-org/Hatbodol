@@ -31,6 +31,7 @@ export async function GET(request: Request) {
         listingBlocks?: { buyerId: string }[];
         reservedProposalId: string | null;
         reservedUntil: Date | null;
+        soldMarkedById: string | null;
         reviewNote: string | null;
         resubmitCount: number;
       };
@@ -58,6 +59,19 @@ export async function GET(request: Request) {
           ? mini(reservedProposal as never)
           : null,
         proposals: row.proposals.map((p) => mini(p as never)),
+        // Sold tab: who marked it sold, and whether that buyer is
+        // currently blocked (so the seller can unblock from here).
+        soldMarkedByBuyer: Boolean(
+          reservedProposal &&
+            row.soldMarkedById ===
+              (reservedProposal as { buyerId: string }).buyerId,
+        ),
+        reservedBuyerBlocked: Boolean(
+          reservedProposal &&
+            blockedBuyerIds.has(
+              (reservedProposal as { buyerId: string }).buyerId,
+            ),
+        ),
       };
     }),
     total: result.total,

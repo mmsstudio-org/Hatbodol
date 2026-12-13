@@ -22,6 +22,8 @@ const LABELS: Record<string, [string, string]> = {
   "listing.reject": ["বিজ্ঞাপন প্রত্যাখ্যান হয়েছে", "Listing rejected"],
   "listing.hide": ["বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"],
   "listing.unhide": ["বিজ্ঞাপন আবার দেখানো হয়েছে", "Listing unhidden"],
+  "listing.sold_mark": ["বিক্রি সম্পন্ন চিহ্নিত হয়েছে", "Listing marked sold"],
+  "listing.sold_revert": ["বিক্রি ফিরিয়ে আবার Active করা হয়েছে", "Sold listing reverted to active"],
   "listing.delete": ["বিজ্ঞাপন মোছা হয়েছে", "Listing deleted"],
   "cleanup.run": ["পরিষ্কার কাজ চলেছে", "Cleanup run"],
   "push.broadcast": ["সবাইকে ব্রডকাস্ট পাঠানো হয়েছে", "Broadcast sent to all users"],
@@ -42,6 +44,7 @@ const LABELS: Record<string, [string, string]> = {
   "new_book.create": ["নতুন বই যোগ হয়েছে", "New book created"],
   "new_book.update": ["নতুন বই সম্পাদনা হয়েছে", "New book updated"],
   "new_book.delete": ["নতুন বই মোছা হয়েছে", "New book deleted"],
+  "profile.display_name": ["প্রদর্শিত নাম বদলানো হয়েছে", "Display name changed"],
   "phone.set": ["ফোন নম্বর সংরক্ষিত হয়েছে", "Phone number saved"],
   "phone.remove": ["ফোন নম্বর সরানো হয়েছে", "Phone number removed"],
   "phone.verify": ["ফোন যাচাই হয়েছে", "Phone verified"],
@@ -67,6 +70,9 @@ const LABELS: Record<string, [string, string]> = {
   "user.role.change": ["ব্যবহারকারীর ভূমিকা বদলেছে", "User role changed"],
   "user.suspend": ["ব্যবহারকারী বন্ধ করা হয়েছে", "User suspended"],
   "user.restore": ["ব্যবহারকারী ফিরিয়ে আনা হয়েছে", "User restored"],
+  "user.warn": ["ব্যবহারকারীকে সতর্ক করা হয়েছে", "User warned"],
+  "user.suspend_note_edit": ["বন্ধের নোট বদলানো হয়েছে", "Suspension note edited"],
+  "user.admin_edit": ["অ্যাডমিন প্রোফাইল বদলেছেন", "Admin edited profile"],
 };
 
 export function auditActionLabel(action: string, lang: "bn" | "en"): string {

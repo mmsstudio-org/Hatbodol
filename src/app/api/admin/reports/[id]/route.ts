@@ -60,8 +60,14 @@ export async function PATCH(
     await notifyUser({
           userId: r.reporterId,
           type: "REPORT_UPDATE",
-          titleBn: "আপনার রিপোর্টের ব্যবস্থা নেওয়া হয়েছে",
-          titleEn: "Action was taken on your report",
+          titleBn:
+            status === "DISMISSED"
+              ? "আপনার রিপোর্টটি খারিজ করা হয়েছে"
+              : "আপনার রিপোর্টের ব্যবস্থা নেওয়া হয়েছে",
+          titleEn:
+            status === "DISMISSED"
+              ? "Your report was dismissed"
+              : "Action was taken on your report",
           bodyBn: actionTaken || null,
           bodyEn: actionTaken || null,
           listingId: r.listingId,

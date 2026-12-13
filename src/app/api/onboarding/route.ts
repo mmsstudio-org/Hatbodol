@@ -12,6 +12,8 @@
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
+import { nextAllowedChangeAt } from "@/lib/display-name";
+import { getProfileChangeCooldownDays } from "@/lib/site-settings";
 
 const LANGS = ["bn", "en"] as const;
 const THEMES = ["light", "gray", "dark"] as const;
@@ -49,6 +51,7 @@ export async function POST(request: Request) {
 
   const data: {
     areaId?: string;
+    areaChangedAt?: Date;
     lang?: string;
     theme?: string;
     onboardingCompletedAt: Date;
@@ -69,7 +72,33 @@ export async function POST(request: Request) {
     ) {
       return Response.json({ error: "Area is not available" }, { status: 400 });
     }
-    data.areaId = (area as { id: string }).id;
+    const newAreaId = (area as { id: string }).id;
+    const current = (await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { areaId: true, areaChangedAt: true },
+    })) as { areaId: string | null; areaChangedAt: Date | null } | null;
+    if (current?.areaId !== newAreaId) {
+      // First set is free; later changes wait out the admin-set
+      // cooldown (profile_change_cooldown_days, 0 = off).
+      const cooldownDays = await getProfileChangeCooldownDays();
+      const nextAllowed = nextAllowedChangeAt(
+        current?.areaChangedAt,
+        cooldownDays,
+      );
+      if (nextAllowed) {
+        return Response.json(
+          {
+            error:
+              "এলাকা আবার বদলাতে আরও কিছুদিন অপেক্ষা করতে হবে। / You must wait before changing your area again.",
+            code: "area_cooldown",
+            nextAllowedAt: nextAllowed.toISOString(),
+          },
+          { status: 403 },
+        );
+      }
+      data.areaId = newAreaId;
+      data.areaChangedAt = new Date();
+    }
   }
   if (typeof body.lang === "string" && (LANGS as readonly string[]).includes(body.lang)) {
     data.lang = body.lang;

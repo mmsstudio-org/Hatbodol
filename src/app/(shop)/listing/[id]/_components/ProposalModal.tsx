@@ -9,7 +9,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BookCover,
   Btn,
   Chip,
   Field,
@@ -20,6 +19,7 @@ import {
 } from "@/components/ui";
 import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
+import { ModuleCover } from "@/components/ui/BookCover";
 import {
   DEFAULT_MEETUP_POINTS,
   type MeetupPoint,
@@ -33,6 +33,7 @@ import { MAX_MEETUP_POINT_LENGTH } from "@/lib/proposal-rules";
 
 export default function ProposalModal({
   title,
+  module,
   price,
   coverUrl,
   offer,
@@ -47,6 +48,7 @@ export default function ProposalModal({
   onSend,
 }: {
   title: string;
+  module?: string;
   price: number;
   coverUrl: string | null;
   offer: string;
@@ -196,7 +198,7 @@ export default function ProposalModal({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={coverUrl} alt="" className="w-full h-full object-cover" />
               ) : (
-                <BookCover title={title} small />
+                <ModuleCover module={module} title={title} small />
               )}
             </div>
             <div className="text-[13px] min-w-0">

@@ -18,6 +18,7 @@ import {
 import {
   blogSlug,
   isValidTiptapDoc,
+  normalizeAuthorName,
   toBlogCard,
   type BlogPostRow,
 } from "@/lib/blog";
@@ -252,7 +253,7 @@ export function createMcpServer(
         const [rows, total] = await Promise.all([
           db.blogPost.findMany({
             where,
-            include: { author: { select: { name: true, firstName: true } } },
+            include: { author: { select: { name: true, firstName: true, displayName: true } } },
             orderBy: { createdAt: "desc" },
             skip: (page - 1) * take,
             take,
@@ -275,19 +276,20 @@ export function createMcpServer(
 
   gatedTool("blog.create")(
     "blog_post_create",
-    "Create a blog post. titleBn, excerpt, category and a Tiptap JSON content document ({ type: 'doc', content: [...] }) are required. slug is auto-made from the title when omitted. status defaults to DRAFT; publishing is explicit (see blog_post_publish). The post is authored by the first Super Admin, since an MCP key is not a user.",
+    "Create a blog post. titleBn, excerpt, category and a Tiptap JSON content document ({ type: 'doc', content: [...] }) are required. slug is auto-made from the title when omitted. status defaults to DRAFT; publishing is explicit (see blog_post_publish). The post is owned by the first Super Admin, since an MCP key is not a user; authorName optionally overrides the displayed byline.",
     {
       titleBn: z.string().describe("Title in Bangla, e.g. 'বই কেনার আগে যা দেখবেন'"),
       titleEn: z.string().optional().describe("Title in English"),
       excerpt: z.string().describe("Short summary, up to 500 characters"),
       content: z.unknown().describe("Tiptap JSON document: { type: 'doc', content: [...] }"),
       category: z.string().describe("Free-text category, e.g. 'গাইড' or 'নিরাপত্তা'"),
+      authorName: z.string().optional().describe("Optional byline override shown publicly instead of the owning admin's name. Omit to show the admin's name."),
       tags: z.array(z.string()).optional().default([]).describe("Up to 10 tags"),
       coverImageUrl: z.string().optional().describe("Public https URL of the cover image"),
       slug: z.string().optional().describe("URL slug. Auto-made from the title when omitted."),
       status: z.enum(["DRAFT", "PUBLISHED"]).optional().default("DRAFT"),
     },
-    async ({ titleBn, titleEn, excerpt, content, category, tags, coverImageUrl, slug, status }) => {
+    async ({ titleBn, titleEn, excerpt, content, category, authorName, tags, coverImageUrl, slug, status }) => {
       try {
         if (status === "PUBLISHED" && !can("blog.publish")) {
           return err(
@@ -301,6 +303,7 @@ export function createMcpServer(
           titleEn,
           excerpt,
           category,
+          authorName,
           tags,
           coverImageUrl,
         });
@@ -339,12 +342,13 @@ export function createMcpServer(
             content: content as never,
             coverImageUrl: cleanCover,
             category: cleanCategory,
+            authorName: normalizeAuthorName(authorName),
             tags: cleanTags,
             status: status as never,
             authorId,
             publishedAt: status === "PUBLISHED" ? new Date() : null,
           },
-          include: { author: { select: { name: true, firstName: true } } },
+          include: { author: { select: { name: true, firstName: true, displayName: true } } },
         })) as BlogPostRow;
         await db.auditLog.create({
           data: {
@@ -373,7 +377,7 @@ export function createMcpServer(
       try {
         const post = (await db.blogPost.findUnique({
           where: { slug },
-          include: { author: { select: { name: true, firstName: true } } },
+          include: { author: { select: { name: true, firstName: true, displayName: true } } },
         })) as BlogPostRow | null;
         if (!post) return err(`No blog post with slug '${slug}'`);
         const target = publish ? "PUBLISHED" : "DRAFT";
@@ -385,7 +389,7 @@ export function createMcpServer(
           data: publish
             ? { status: "PUBLISHED", publishedAt: post.publishedAt ?? new Date() }
             : { status: "DRAFT" },
-          include: { author: { select: { name: true, firstName: true } } },
+          include: { author: { select: { name: true, firstName: true, displayName: true } } },
         })) as BlogPostRow;
         await db.auditLog.create({
           data: {

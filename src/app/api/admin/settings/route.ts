@@ -35,6 +35,7 @@ import {
   UPLOAD_SIZE_KB_RANGE,
 } from "@/lib/storage-providers";
 import { normalizeAdsensePublisherId } from "@/lib/seo";
+import { RATE_LIMIT_RANGES } from "@/lib/rate-limit-shared";
 import { revalidateSettings } from "@/lib/revalidate-public";
 import { BASIC_KEYS, TECHNICAL_KEYS, isSecretKey, settingSegment } from "./keys";
 import {
@@ -45,6 +46,9 @@ import {
 // Numeric settings with an allowed range. Out-of-range saves are
 // rejected with a clear error; the form sets the same min/max.
 const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
+  buyer_sold_delay_hours: { min: 0, max: 24 },
+  profile_change_cooldown_days: { min: 0, max: 90 },
+  ...RATE_LIMIT_RANGES,
   cleanup_push_token_stale_days: { min: 7, max: 365 },
   cleanup_sold_image_days: { min: 1, max: 365 },
   upload_max_dimension: UPLOAD_DIMENSION_RANGE,
@@ -171,7 +175,12 @@ export async function PATCH(request: Request) {
   const range = NUMBER_RANGES[key];
   if (range) {
     const n = Number(value);
-    if (!Number.isFinite(n) || n < range.min || n > range.max) {
+    if (
+      !Number.isFinite(n) ||
+      !Number.isInteger(n) ||
+      n < range.min ||
+      n > range.max
+    ) {
       return Response.json(
         { error: `${key} must be between ${range.min} and ${range.max}` },
         { status: 400 },

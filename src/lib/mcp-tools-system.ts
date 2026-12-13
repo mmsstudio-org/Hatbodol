@@ -4,6 +4,7 @@
 // audit rules as the admin panel.
 
 import { z } from "zod";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 import { settingLimit } from "@/lib/field-limits";
 import {
@@ -218,7 +219,7 @@ export function registerSystemTools(tool: GatedTool, ctx: McpCtx): void {
             orderBy: { createdAt: "desc" },
             take: 10,
             include: {
-              actor: { select: { firstName: true, name: true, email: true } },
+              actor: { select: { firstName: true, displayName: true, name: true, email: true } },
             },
           }),
           db.listing.findMany({
@@ -298,7 +299,7 @@ export function registerSystemTools(tool: GatedTool, ctx: McpCtx): void {
             details: r.details,
             createdAt: iso(r.createdAt),
             actorName:
-              r.actor?.firstName || r.actor?.name || r.actor?.email || null,
+              effectiveDisplayName(r.actor ?? {}) || r.actor?.email || null,
           })),
         });
       }),
@@ -334,7 +335,7 @@ export function registerSystemTools(tool: GatedTool, ctx: McpCtx): void {
             skip: (page - 1) * perPage,
             take: perPage,
             include: {
-              actor: { select: { firstName: true, name: true, email: true } },
+              actor: { select: { firstName: true, displayName: true, name: true, email: true } },
             },
           }),
         ]);
@@ -356,7 +357,7 @@ export function registerSystemTools(tool: GatedTool, ctx: McpCtx): void {
           details: r.details,
           createdAt: iso(r.createdAt),
           actorName:
-            r.actor?.firstName || r.actor?.name || r.actor?.email || null,
+            effectiveDisplayName(r.actor ?? {}) || r.actor?.email || null,
         }));
         return text(paged(items, total, page, perPage));
       }),

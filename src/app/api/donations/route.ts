@@ -28,7 +28,9 @@
 //   verifiedAt stamped.
 
 import { auth } from "@/auth";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   getPaymentVerifyConfig,
   shouldSaveVerifiedDonation,
@@ -48,7 +50,7 @@ export async function GET() {
   const rows = await db.donation.findMany({
     where: { createdAt: { gte: since } },
     include: {
-      donor: { select: { firstName: true, name: true } },
+      donor: { select: { firstName: true, displayName: true, name: true } },
     },
     orderBy: { createdAt: "desc" },
     take: MAX_DONORS,
@@ -65,7 +67,7 @@ export async function GET() {
     ).map((d) => ({
       id: d.id,
       name: d.shareName
-        ? d.senderName || d.donor?.firstName || d.donor?.name || null
+        ? d.senderName || effectiveDisplayName(d.donor ?? {}) || null
         : null,
       createdAt: d.createdAt.toISOString(),
     })),
@@ -74,6 +76,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const session = await auth();
+  const limited = await enforceRateLimit({
+    bucket: "donation_verify",
+    request,
+    userId: session?.user?.id ?? null,
+    userLimitKey: "rate_limit_donation_user_per_hour",
+    ipLimitKey: "rate_limit_donation_ip_per_hour",
+  });
+  if (limited) return limited;
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;

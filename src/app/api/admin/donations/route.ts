@@ -10,6 +10,7 @@
 // admin API.
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 
 export async function GET(request: Request) {
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
     db.donation.findMany({
       where,
       include: {
-        donor: { select: { firstName: true, name: true, email: true } },
+        donor: { select: { firstName: true, displayName: true, name: true, email: true } },
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * perPage,
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
       status: d.status,
       verifiedAt: d.verifiedAt?.toISOString() ?? null,
       createdAt: d.createdAt.toISOString(),
-      donorName: d.donor?.firstName || d.donor?.name || d.donor?.email || null,
+      donorName: effectiveDisplayName(d.donor ?? {}) || d.donor?.email || null,
       donorEmail: d.donor?.email ?? null,
     })),
     total,

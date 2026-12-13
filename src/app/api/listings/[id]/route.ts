@@ -22,6 +22,8 @@ import {
   type ApiListingDetail,
 } from "@/lib/shop";
 import { favoriteIdSet } from "@/lib/favorites";
+import { getBuyerSoldDelayHours } from "@/lib/site-settings";
+import { buyerSoldUnlockAt } from "@/lib/sold-mark";
 
 function err(message: string, status: number) {
   return Response.json({ error: message }, { status });
@@ -55,7 +57,9 @@ export async function GET(
       confirmedDeals: number;
     };
     reservedProposalId: string | null;
+    reservedAt: Date | null;
     reservedUntil: Date | null;
+    soldMarkedById: string | null;
     images: { url: string; source: string }[];
     proposals: never[];
     listingBlocks?: { buyerId: string }[];
@@ -118,6 +122,19 @@ export async function GET(
   }
 
   const favIds = await favoriteIdSet(viewerId, [l.id]);
+  const reservedProposal = l.reservedProposalId
+    ? (l.proposals as never[]).find(
+        (p) => (p as { id: string }).id === l.reservedProposalId,
+      )
+    : null;
+  const reservedBuyerId = reservedProposal
+    ? (reservedProposal as { buyerId: string }).buyerId
+    : null;
+  const delayHours = await getBuyerSoldDelayHours();
+  const unlockAt = buyerSoldUnlockAt(
+    l.reservedAt ? l.reservedAt.toISOString() : null,
+    delayHours,
+  );
   const card = toListingCard(row as never, favIds.has(l.id));
   // Proposals come newest first, so the first match is the
   // viewer's latest. A declined latest proposal does not bar a
@@ -155,6 +172,15 @@ export async function GET(
     images: l.images.map((i) => ({ url: i.url, source: i.source })),
     reservedUntil: l.reservedUntil ? l.reservedUntil.toISOString() : null,
     reservedProposalId: l.reservedProposalId,
+    buyerSoldUnlockAt: unlockAt ? unlockAt.toISOString() : null,
+    soldMarkedBy:
+      isOwn || isAdminViewer
+        ? l.soldMarkedById && reservedBuyerId && l.soldMarkedById === reservedBuyerId
+          ? "buyer"
+          : l.soldMarkedById === l.sellerId
+            ? "seller"
+            : null
+        : null,
     isOwn,
     isAdminViewer,
     canReview,

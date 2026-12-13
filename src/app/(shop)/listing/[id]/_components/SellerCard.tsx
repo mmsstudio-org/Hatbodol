@@ -4,7 +4,7 @@
 "use client";
 
 import Link from "next/link";
-import { Avatar, PhoneVerifiedBadge } from "@/components/ui";
+import { Avatar, PhoneVerifiedBadge, SellerTrustBadge } from "@/components/ui";
 import { useT2, useLang } from "@/lib/i18n";
 
 export default function SellerCard({
@@ -14,6 +14,7 @@ export default function SellerCard({
   image,
   deals,
   phoneVerified,
+  trusted,
 }: {
   sellerId: string;
   name: string | null;
@@ -21,6 +22,7 @@ export default function SellerCard({
   image?: string | null;
   deals: number;
   phoneVerified: boolean;
+  trusted: boolean;
 }) {
   const x = useT2();
   const lang = useLang();
@@ -40,7 +42,10 @@ export default function SellerCard({
             : `${deals} confirmed deals`}
         </div>
       </div>
-      <PhoneVerifiedBadge verified={phoneVerified} />
+      <span className="flex flex-col items-end gap-1">
+        <SellerTrustBadge trusted={trusted} />
+        <PhoneVerifiedBadge verified={phoneVerified} />
+      </span>
     </Link>
   );
 }

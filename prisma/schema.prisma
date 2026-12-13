@@ -140,6 +140,16 @@ model User {
   id            String    @id @default(cuid())
   name          String?
   firstName     String?
+  // User-edited display name. When set it wins over the Google
+  // name everywhere, and Google sign-in must never overwrite it
+  // (see the adapter wrapper in src/auth.ts). Null = Google name.
+  // nameChangedAt doubles as the edited flag and the cooldown
+  // clock for the next name change.
+  displayName   String?
+  nameChangedAt DateTime?
+  // Cooldown clock for area changes (separate from name, so
+  // changing one never locks the other).
+  areaChangedAt DateTime?
   email         String?   @unique
   emailVerified DateTime?
   image         String?
@@ -152,6 +162,11 @@ model User {
   confirmedDeals Int      @default(0)
   suspended     Boolean   @default(false)
   suspendedReason String?
+  // Current suspension stamp. Full penalty history (suspend,
+  // unsuspend, warn, note edits) lives in UserPenaltyHistory and
+  // is never erased; restoring clears only the current fields.
+  suspendedAt   DateTime?
+  suspendedById String?
   // Per-user limit overrides (null = use LimitConfig)
   limitOverride Json?
   // TOTP / 2FA (Batch 2 Step 2). totpSecret is the base32 secret,
@@ -202,6 +217,8 @@ model User {
   waitlists     Waitlist[]
   settingsUpdated SiteSetting[] @relation("SettingsUpdatedBy")
   blogPosts     BlogPost[]  @relation("AuthorBlogPosts")
+  penaltyHistory UserPenaltyHistory[] @relation("PenaltyUser")
+  penaltiesGiven UserPenaltyHistory[] @relation("PenaltyActor")
 
   @@index([role])
   @@index([email])
@@ -344,6 +361,10 @@ model Listing {
   reservedProposalId String? @unique
   reservedProposal Proposal? @relation("ReservedProposal", fields: [reservedProposalId], references: [id])
   soldAt      DateTime?
+  // Who pressed "mark sold" (seller or reserved buyer). Reverting a
+  // buyer-marked sale blocks that buyer by default; a seller-marked
+  // sale never does. Null on sales marked before this field existed.
+  soldMarkedById String?
   // Stamped by the expiry cron when a reservation becomes
   // ASSUMED_SOLD; sold-image cleanup counts from here.
   assumedSoldAt DateTime?
@@ -588,11 +609,15 @@ model PhoneVerification {
   expiresAt  DateTime
   attempts   Int       @default(0)
   consumedAt DateTime?
+  // SHA-256 hash of the requesting IP, for the per-IP OTP limit.
+  // The raw IP is never stored. Null on rows from before this field.
+  ipHash     String?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
   @@index([userId, createdAt])
   @@index([phone, createdAt])
+  @@index([ipHash, createdAt])
   @@index([expiresAt])
 }
 
@@ -783,6 +808,9 @@ model BlogPost {
   status      BlogStatus @default(DRAFT)
   authorId    String
   author      User       @relation("AuthorBlogPosts", fields: [authorId], references: [id])
+  // Optional display override for the byline. authorId stays the
+  // owner for permissions; empty/null shows the author's own name.
+  authorName  String?
   publishedAt DateTime?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
@@ -866,4 +894,40 @@ model GalleryItem {
 
   @@index([isPublished, sortOrder])
   @@index([type, isPublished])
+}
+
+// ---------------------------------------------------------------------------
+// Rate limiting (14 Dec 2026). One row per allowed attempt on a
+// sensitive endpoint, per subject (user id or hashed IP). The
+// limiter counts rows inside a sliding window, which works across
+// serverless instances where in-memory counters would not. Rows
+// older than the window are cleaned up opportunistically.
+// ---------------------------------------------------------------------------
+
+model RateLimitHit {
+  id          String   @id @default(cuid())
+  bucket      String // e.g. "proposal_create", "upload"
+  subjectHash String // "user:<id>" or "ip:<sha256>"
+  createdAt   DateTime @default(now())
+
+  @@index([bucket, subjectHash, createdAt])
+  @@index([createdAt])
+}
+
+// Append-only penalty history: every suspend, unsuspend, warning
+// and admin-note edit is a row, never updated or deleted, so the
+// admin user card can show the full record with timestamps.
+model UserPenaltyHistory {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation("PenaltyUser", fields: [userId], references: [id], onDelete: Cascade)
+  actorId      String?
+  actor        User?    @relation("PenaltyActor", fields: [actorId], references: [id], onDelete: SetNull)
+  // SUSPEND | UNSUSPEND | WARN | NOTE_EDIT
+  action       String
+  note         String?  @db.Text
+  previousNote String?  @db.Text
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

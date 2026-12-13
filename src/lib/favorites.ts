@@ -17,10 +17,10 @@ const listingInclude = {
     select: {
       id: true,
       name: true,
-      firstName: true,
+      firstName: true, displayName: true,
       image: true,
       phoneVerifiedAt: true,
-      confirmedDeals: true,
+      confirmedDeals: true, createdAt: true, suspended: true,
     },
   },
   images: { orderBy: { sortOrder: "asc" }, take: 1 },

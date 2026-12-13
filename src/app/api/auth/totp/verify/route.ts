@@ -5,6 +5,7 @@
 // totp.enable and totp.verify are audit-logged.
 
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   auditTotp,
   decryptTotpSecret,
@@ -19,6 +20,14 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await enforceRateLimit({
+    bucket: "auth_check",
+    request,
+    userId: session.user.id,
+    userLimitKey: "rate_limit_auth_user_per_hour",
+    ipLimitKey: "rate_limit_auth_ip_per_hour",
+  });
+  if (limited) return limited;
   let body: { code?: unknown };
   try {
     body = await request.json();

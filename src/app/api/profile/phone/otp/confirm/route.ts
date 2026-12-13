@@ -4,52 +4,26 @@
 // verified. Friendly errors only.
 
 import { auth } from "@/auth";
-import { PhoneOtpError, confirmPhoneOtp } from "@/lib/phone";
-
-function otpError(error: PhoneOtpError) {
-  const messages = {
-    invalid_phone: [
-      "সঠিক ফোন নম্বর দিন, যেমন 01XXXXXXXXX। / Enter a valid phone number, like 01XXXXXXXXX.",
-      400,
-    ],
-    taken: [
-      "এই নম্বরটি অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে। / This number is already used by another account.",
-      409,
-    ],
-    not_available: [
-      "SMS দিয়ে ফোন যাচাই এখন চালু নেই। / Phone verification by SMS is not available right now.",
-      503,
-    ],
-    cooldown: [
-      "কিছুক্ষণ পরে আবার কোড পাঠান। / Please wait a little before requesting another code.",
-      429,
-    ],
-    daily_limit: [
-      "আজকের কোড পাঠানোর সীমা শেষ। পরে আবার চেষ্টা করুন। / Today's code limit is finished. Please try again later.",
-      429,
-    ],
-    send_failed: [
-      "SMS পাঠানো যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন। / The SMS could not be sent. Please try again later.",
-      503,
-    ],
-    invalid_code: [
-      "কোডটি সঠিক নয়। SMS-এর ৬ সংখ্যার কোডটি আবার দেখুন। / The code is not correct. Check the 6-digit code in the SMS again.",
-      400,
-    ],
-    expired_code: [
-      "কোডটির মেয়াদ শেষ। নতুন কোড পাঠান। / The code has expired. Request a new code.",
-      400,
-    ],
-  } as const;
-  const [message, status] = messages[error.code];
-  return Response.json({ error: message, code: error.code }, { status });
-}
+import {
+  PhoneOtpError,
+  confirmPhoneOtp,
+  phoneOtpErrorResponse,
+} from "@/lib/phone";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await enforceRateLimit({
+    bucket: "auth_check",
+    request,
+    userId: session.user.id,
+    userLimitKey: "rate_limit_auth_user_per_hour",
+    ipLimitKey: "rate_limit_auth_ip_per_hour",
+  });
+  if (limited) return limited;
   let body: { phone?: unknown; code?: unknown };
   try {
     body = (await request.json()) as { phone?: unknown; code?: unknown };
@@ -67,7 +41,7 @@ export async function POST(request: Request) {
       await confirmPhoneOtp(session.user.id, body.phone, body.code),
     );
   } catch (e) {
-    if (e instanceof PhoneOtpError) return otpError(e);
+    if (e instanceof PhoneOtpError) return phoneOtpErrorResponse(e);
     throw e;
   }
 }

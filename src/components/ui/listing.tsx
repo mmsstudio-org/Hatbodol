@@ -5,7 +5,7 @@ import { useLang, useBi, num } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
 import { cx, Money } from "./base";
 import { Badge, Cond, Status } from "./badges";
-import { BookCover } from "./BookCover";
+import { ModuleCover } from "./BookCover";
 import { Chip } from "./choice";
 import type { L } from "./types";
 import OptimizedImage from "@/components/OptimizedImage";
@@ -103,7 +103,7 @@ export function ListingCard({
                 className="absolute inset-0 w-full h-full object-cover"
               />
             ) : (
-              <BookCover title={d.t} author={d.a} small={list} />
+              <ModuleCover module={d.module} title={d.t} author={d.a} small={list} />
             )}
           </Link>
         ) : d.coverUrl ? (
@@ -114,7 +114,7 @@ export function ListingCard({
             className="absolute inset-0 w-full h-full object-cover"
           />
         ) : (
-          <BookCover title={d.t} author={d.a} small={list} />
+          <ModuleCover module={d.module} title={d.t} author={d.a} small={list} />
         )}
         {href && (
           <FavoriteHeart

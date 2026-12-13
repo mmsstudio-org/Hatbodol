@@ -21,8 +21,9 @@ import {
   Chip,
   Icon,
   Money,
-  NativeSelect,
   Pagination,
+  PhoneVerifiedBadge,
+  SellerTrustBadge,
   SkeletonList,
   SkeletonModalList,
 } from "@/components/ui";
@@ -31,23 +32,8 @@ import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
 import PhoneVerificationToggle from "./PhoneVerificationToggle";
+import UserActionsModal, { type AdminUserRow } from "./UserActionsModal";
 
-interface AdminUserRow {
-  id: string;
-  name: string;
-  image: string | null;
-  email: string | null;
-  phone: string | null;
-  phoneVerified: boolean;
-  role: string;
-  confirmedDeals: number;
-  suspended: boolean;
-  createdAt: string;
-  areaBn: string | null;
-  areaEn: string | null;
-  postsCount: number;
-  proposalsCount: number;
-}
 
 interface UserPostRow {
   id: string;
@@ -94,6 +80,7 @@ export default function AdminUsers() {
   // once. Phone verify (PATCH) never needs it.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [actionsUser, setActionsUser] = useState<AdminUserRow | null>(null);
 
   const { data, isFetching: loading } = useQuery({
     queryKey: ["admin", "users", q, filter, page],
@@ -139,6 +126,9 @@ export default function AdminUsers() {
     onSuccess: (_d, values) => {
       toast.success(values.okMsg);
       reload();
+      void queryClient.invalidateQueries({
+        queryKey: ["admin", "users", values.id, "history"],
+      });
     },
     onError: fail,
     onSettled: () => {
@@ -149,18 +139,6 @@ export default function AdminUsers() {
   const patchUser = (id: string, body: Record<string, unknown>, okMsg: string) => {
     patchUserMutation.mutate({ id, body, okMsg });
   };
-
-  const toggleSuspend = (u: AdminUserRow) =>
-    patchUser(
-      u.id,
-      u.suspended
-        ? { action: "restore" }
-        : { action: "suspend", reason: "suspended by admin" },
-      u.suspended ? x("পুনরুদ্ধার করা হয়েছে", "Restored") : x("বন্ধ করা হয়েছে", "Suspended"),
-    );
-
-  const changeRole = (u: AdminUserRow, role: string) =>
-    patchUser(u.id, { action: "role", role }, x("ভূমিকা বদলানো হয়েছে", "Role changed"));
 
   const phoneAction = (u: AdminUserRow, method: "PATCH" | "DELETE") => {
     setBusyId(u.id);
@@ -188,10 +166,6 @@ export default function AdminUsers() {
       })
       .catch(fail)
       .finally(() => setBusyId(null));
-  };
-
-  const togglePosts = (u: AdminUserRow) => {
-    setExpandedId(expandedId === u.id ? null : u.id);
   };
 
   const hidePostMutation = useMutation({
@@ -279,101 +253,54 @@ export default function AdminUsers() {
             const isSelf = session?.user?.id === u.id;
             return (
             <Card key={u.id} className="grid gap-3">
-              <div className="flex items-center gap-3 flex-wrap">
-                <Avatar n={u.name} img={u.image} s={40} />
-                <div className="min-w-0 flex-1">
+              <div className="flex items-start gap-3 flex-wrap">
+                <Avatar n={u.name} img={u.image} s={48} />
+                <div className="min-w-0 flex-1 grid gap-1">
                   <div className="font-semibold flex items-center gap-2 flex-wrap">
                     <Link href={`/user/${u.id}`} className="hover:underline">
                       {u.name}
                     </Link>
                     {isSelf && <Badge t="acc">{x("আপনি", "You")}</Badge>}
+                    <Badge t="mute">
+                      {x(ROLE_LABELS[u.role]?.[0] ?? u.role, ROLE_LABELS[u.role]?.[1] ?? u.role)}
+                    </Badge>
+                    <SellerTrustBadge trusted={u.trusted} />
+                    <PhoneVerifiedBadge verified={u.phoneVerified} showUnverified={Boolean(u.phone)} />
                     {u.suspended && <Badge t="bad">{x("বন্ধ", "Suspended")}</Badge>}
-                    {u.phone && (
-                      <Badge t={u.phoneVerified ? "ok" : "warn"}>
-                        {u.phoneVerified ? x("ফোন যাচাইকৃত", "Phone verified") : x("ফোন যাচাই হয়নি", "Phone unverified")}
-                      </Badge>
-                    )}
                   </div>
                   <div className="text-[12px] text-muted">
                     {u.email ?? ""}
+                    {u.googleName && u.displayName
+                      ? ` · ${x("গুগল নাম", "Google name")}: ${u.googleName}`
+                      : ""}
                     {u.areaBn ? ` · ${x(u.areaBn, u.areaEn ?? "")}` : ""} ·{" "}
-                    {lang === "bn" ? num(u.confirmedDeals, "bn") : u.confirmedDeals}{" "}
-                    {x("লেনদেন", "deals")} ·{" "}
-                    {lang === "bn" ? num(u.postsCount, "bn") : u.postsCount}{" "}
-                    {x("পোস্ট", "posts")}
+                    {x("যোগ দিয়েছেন", "Joined")}{" "}
+                    {new Date(u.createdAt).toLocaleDateString(
+                      lang === "bn" ? "bn-BD" : "en-GB",
+                      { day: "numeric", month: "short", year: "numeric" },
+                    )}
                   </div>
+                  <div className="text-[12px] text-muted tabular-nums">
+                    {num(u.postsCount, lang)} {x("বিজ্ঞাপন", "listings")} ·{" "}
+                    {num(u.soldCount, lang)} {x("বিক্রি", "sold")} ·{" "}
+                    {num(u.proposalsCount, lang)} {x("প্রস্তাব", "proposals")} ·{" "}
+                    {num(u.confirmedDeals, lang)} {x("নিশ্চিত লেনদেন", "confirmed deals")}
+                  </div>
+                  {u.suspended && u.suspendedReason && (
+                    <p className="text-[12px] text-bad">
+                      {x("বন্ধের কারণ: ", "Suspension note: ")}
+                      {u.suspendedReason}
+                    </p>
+                  )}
                 </div>
-                {isSuperAdmin ? (
-                  <NativeSelect
-                    value={u.role}
-                    disabled={isSelf || busyId === u.id}
-                    className={
-                      isSelf || busyId === u.id
-                        ? "opacity-70 [&_select]:bg-surface2 [&_select]:text-muted [&_select]:border-dashed [&_select]:cursor-not-allowed"
-                        : undefined
-                    }
-                    onChange={(v) => changeRole(u, v)}
-                    ariaLabel={x("ভূমিকা", "Role")}
-                    options={(["USER", "ADMIN", "SUPER_ADMIN"] as const).map((r) => ({
-                      value: r,
-                      label: x(ROLE_LABELS[r][0], ROLE_LABELS[r][1]),
-                    }))}
-                  />
-                ) : (
-                  <Badge t="mute">{x(ROLE_LABELS[u.role]?.[0] ?? u.role, ROLE_LABELS[u.role]?.[1] ?? u.role)}</Badge>
-                )}
-              </div>
-
-              <div className="flex gap-2 flex-wrap">
                 <Btn
                   size="sm"
-                  v="secondary"
-                  onClick={() => togglePosts(u)}
-                  st={u.postsCount === 0 ? "disabled" : "default"}
+                  v="primary"
+                  icon="Settings"
+                  onClick={() => setActionsUser(u)}
                 >
-                  {expandedId === u.id
-                    ? x("পোস্ট লুকান", "Hide posts")
-                    : x(`পোস্ট দেখুন (${num(u.postsCount, lang)})`, `View posts (${u.postsCount})`)}
+                  {x("অ্যাকশন", "Actions")}
                 </Btn>
-                {u.suspended ? (
-                  <Btn
-                    size="sm"
-                    v="secondary"
-                    st={busyId === u.id ? "disabled" : "default"}
-                    onClick={() => toggleSuspend(u)}
-                  >
-                    {x("পুনরুদ্ধার", "Restore")}
-                  </Btn>
-                ) : (
-                  <Btn
-                    size="sm"
-                    v="danger"
-                    st={isSelf || busyId === u.id ? "disabled" : "default"}
-                    onClick={() => toggleSuspend(u)}
-                  >
-                    {isSelf ? x("নিজেকে বন্ধ করা যাবে না", "Cannot suspend yourself") : x("বন্ধ করুন", "Suspend")}
-                  </Btn>
-                )}
-                {isSuperAdmin && u.phone && !u.phoneVerified && (
-                  <Btn
-                    size="sm"
-                    v="secondary"
-                    st={busyId === u.id ? "disabled" : "default"}
-                    onClick={() => phoneAction(u, "PATCH")}
-                  >
-                    {x("ফোন যাচাই করুন", "Verify phone")}
-                  </Btn>
-                )}
-                {isSuperAdmin && u.phone && (
-                  <Btn
-                    size="sm"
-                    v="danger"
-                    st={busyId === u.id ? "disabled" : "default"}
-                    onClick={() => phoneAction(u, "DELETE")}
-                  >
-                    {x("ফোন সরান", "Remove phone")}
-                  </Btn>
-                )}
               </div>
 
               {expandedId === u.id && (
@@ -427,6 +354,24 @@ export default function AdminUsers() {
           }}
         />
       </div>
+
+      {actionsUser && (
+        <UserActionsModal
+          user={
+            items.find((u) => u.id === actionsUser.id) ?? actionsUser
+          }
+          isSelf={session?.user?.id === actionsUser.id}
+          isSuperAdmin={isSuperAdmin}
+          busy={busyId === actionsUser.id}
+          onClose={() => setActionsUser(null)}
+          onPatch={(body, okMsg) => patchUser(actionsUser.id, body, okMsg)}
+          onPhoneAction={(method) => phoneAction(actionsUser, method)}
+          onViewPosts={() => {
+            setActionsUser(null);
+            setExpandedId(actionsUser.id);
+          }}
+        />
+      )}
 
       {totpRetry && (
         <TotpConfirmModal

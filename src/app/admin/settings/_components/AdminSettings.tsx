@@ -14,6 +14,7 @@
 
 "use client";
 
+import { scrollToId } from "@/lib/scroll";
 import { toast } from "react-toastify";
 
 import { useEffect, useState } from "react";
@@ -38,6 +39,7 @@ import PushBroadcastCard from "./PushBroadcastCard";
 import CleanupCard from "./CleanupCard";
 import StorageProvidersEditor from "./StorageProvidersEditor";
 import RemoteConfigInfoCard from "./RemoteConfigInfoCard";
+import { RATE_LIMIT_FIELDS } from "@/lib/rate-limit-shared";
 
 interface SettingRow {
   key: string;
@@ -68,8 +70,21 @@ const HOME_COPY_LABELS: Record<string, [string, string]> = Object.fromEntries(
   }),
 );
 
+const RATE_LIMIT_LABELS: Record<string, [string, string]> =
+  Object.fromEntries(
+    RATE_LIMIT_FIELDS.map((f) => [f.key, [f.labelBn, f.labelEn]]),
+  );
+const RATE_LIMIT_HELP: Record<string, [string, string]> = Object.fromEntries(
+  RATE_LIMIT_FIELDS.map((f) => [f.key, [f.helpBn, f.helpEn]]),
+);
+const RATE_LIMIT_UI_RANGES: Record<string, [number, number]> =
+  Object.fromEntries(
+    RATE_LIMIT_FIELDS.map((f) => [f.key, [f.min, f.max]]),
+  );
+
 const LABELS: Record<string, [string, string]> = {
   ...HOME_COPY_LABELS,
+  ...RATE_LIMIT_LABELS,
   site_title_bn: ["সাইটের নাম (বাংলা)", "Site title (Bangla)"],
   site_title_en: ["সাইটের নাম (English)", "Site title (English)"],
   tagline_bn: ["ট্যাগলাইন (বাংলা)", "Tagline (Bangla)"],
@@ -94,6 +109,8 @@ const LABELS: Record<string, [string, string]> = {
   donation_verify_note_en: ["ভেরিফাই নোট (English)", "Verify note (English)"],
   donation_payment_methods: ["পেমেন্ট মাধ্যম", "Payment methods"],
   proposal_meetup_points: ["সাক্ষাতের স্থানের পরামর্শ", "Meetup point suggestions"],
+  buyer_sold_delay_hours: ["ক্রেতার বিক্রি সম্পন্নের অপেক্ষা (ঘণ্টা)", "Buyer sold-mark delay (hours)"],
+  profile_change_cooldown_days: ["নাম/এলাকা বদলের অপেক্ষা (দিন)", "Name/area change cooldown (days)"],
   payment_verify_enabled: ["পেমেন্ট ভেরিফিকেশন চালু করুন", "Enable payment verification"],
   payment_verify_base_url: ["Base URL", "Base URL"],
   payment_verify_path: ["Endpoint path", "Endpoint path"],
@@ -200,7 +217,7 @@ const SECTIONS: SettingsSection[] = [
     titleEn: "Proposals",
     descBn: "প্রস্তাবের ফর্মে সাক্ষাতের স্থানের পরামর্শ, ক্রেতা নিজে লিখেও জায়গা দিতে পারবেন",
     descEn: "Meetup place suggestions in the proposal form; buyers can also type any place",
-    keys: ["proposal_meetup_points"],
+    keys: ["proposal_meetup_points", "buyer_sold_delay_hours"],
   },
   {
     id: "donations",
@@ -315,7 +332,10 @@ const SECTIONS: SettingsSection[] = [
     titleEn: "Phone",
     descBn: "ফোন নম্বর যাচাইয়ের নিয়ম",
     descEn: "Phone number verification rules",
-    keys: ["phone_verification_required"],
+    keys: [
+      "phone_verification_required",
+      ...RATE_LIMIT_FIELDS.filter((f) => f.group === "otp").map((f) => f.key),
+    ],
   },
   {
     id: "twofa",
@@ -325,7 +345,95 @@ const SECTIONS: SettingsSection[] = [
     descEn: "Two-step verification for users",
     keys: ["two_factor_for_users", "two_factor_users_required"],
   },
+  {
+    id: "profile-rules",
+    titleBn: "প্রোফাইলের নিয়ম",
+    titleEn: "Profile rules",
+    descBn: "নাম ও এলাকা কত ঘন ঘন বদলানো যাবে",
+    descEn: "How often users can change their name and area",
+    keys: ["profile_change_cooldown_days"],
+  },
+  {
+    id: "rate-limits",
+    titleBn: "রেট লিমিট ও নিরাপত্তা",
+    titleEn: "Rate limits & security",
+    descBn: "সংবেদনশীল কাজের প্রতি ঘণ্টার সীমা: লগইন যাচাই, প্রস্তাব, পোস্ট, রিপোর্ট, অনুদান যাচাই, পছন্দ ও আপলোড। ০ দিলে সেই সীমা বন্ধ থাকবে",
+    descEn: "Hourly limits for sensitive actions: auth checks, proposals, posts, reports, donation verify, favorites and uploads. 0 turns that limit off",
+    keys: RATE_LIMIT_FIELDS.filter((f) => f.group === "api").map((f) => f.key),
+  },
 ];
+
+// Logical grouping + display order for the cards and the sticky
+// section navigation. Identity and content first, then contact,
+// homepage copy, marketplace rules, storage, integrations,
+// security, and maintenance last. Remote Config documentation is
+// a nav-only entry at the end, linking to the docs card at the
+// bottom of the page.
+const SECTION_GROUPS: {
+  id: string;
+  titleBn: string;
+  titleEn: string;
+  sectionIds: string[];
+}[] = [
+  {
+    id: "identity",
+    titleBn: "পরিচয় ও রং",
+    titleEn: "Identity & colours",
+    sectionIds: ["identity", "colours", "logo"],
+  },
+  {
+    id: "contact",
+    titleBn: "যোগাযোগ",
+    titleEn: "Contact & social",
+    sectionIds: ["social"],
+  },
+  {
+    id: "homepage",
+    titleBn: "হোমপেজের লেখা",
+    titleEn: "Homepage copy",
+    sectionIds: HOME_COPY_SECTIONS.map((section) => `copy-${section.id}`),
+  },
+  {
+    id: "marketplace",
+    titleBn: "প্রস্তাব ও অনুদান",
+    titleEn: "Proposals & donations",
+    sectionIds: ["proposals", "donations"],
+  },
+  {
+    id: "storage",
+    titleBn: "স্টোরেজ ও আপলোড",
+    titleEn: "Storage & uploads",
+    sectionIds: ["storage"],
+  },
+  {
+    id: "integrations",
+    titleBn: "ইন্টিগ্রেশন",
+    titleEn: "Integrations",
+    sectionIds: [
+      "telegram",
+      "sms-gateway",
+      "payment-verification",
+      "smtp",
+      "push",
+      "analytics",
+      "seo",
+    ],
+  },
+  {
+    id: "security",
+    titleBn: "নিরাপত্তা ও সীমা",
+    titleEn: "Security & limits",
+    sectionIds: ["phone", "twofa", "profile-rules", "rate-limits"],
+  },
+  {
+    id: "maintenance",
+    titleBn: "রক্ষণাবেক্ষণ ও ডকুমেন্টেশন",
+    titleEn: "Maintenance & docs",
+    sectionIds: ["cleanup"],
+  },
+];
+
+const SECTION_ORDER = SECTION_GROUPS.flatMap((g) => g.sectionIds);
 
 const TEXTAREA_KEYS = new Set([
   "donation_verify_note_bn",
@@ -354,6 +462,15 @@ const HOME_COPY_HELP: Record<string, [string, string]> = Object.fromEntries(
 
 const HELP: Record<string, [string, string]> = {
   ...HOME_COPY_HELP,
+  ...RATE_LIMIT_HELP,
+  profile_change_cooldown_days: [
+    "নাম বদলানোর পর আবার নাম বদলাতে এত দিন অপেক্ষা করতে হবে। এলাকার জন্যও আলাদাভাবে একই নিয়ম। প্রথমবার বসানো সবসময় ফ্রি। ০ দিলে অপেক্ষা বন্ধ থাকবে। অ্যাডমিন বদলে দিলে এই নিয়ম প্রযোজ্য নয়।",
+    "After changing their display name, a user waits this many days before changing it again. The same rule applies separately to area changes. The first set is always free. 0 turns the cooldown off. Admin edits bypass it.",
+  ],
+  buyer_sold_delay_hours: [
+    "বিক্রেতা প্রস্তাব গ্রহণ করার পর ক্রেতা এত ঘণ্টা পরে বিক্রি সম্পন্ন করতে পারবেন। বিক্রেতার কোনো অপেক্ষা নেই। ০ দিলে অপেক্ষা বন্ধ থাকবে। সর্বোচ্চ ২৪ ঘণ্টা।",
+    "After the seller accepts a proposal, the buyer must wait this many hours before marking the deal sold. The seller never waits. 0 turns the delay off. Maximum 24 hours.",
+  ],
   footer_credit_url_bn: [
     "ফুটারের কৃতিত্বের নামে ক্লিক করলে এই ঠিকানা খুলবে। পুরো https লিংক দিন।",
     "Clicking the credit name in the footer opens this address. Use a full https link.",
@@ -483,6 +600,9 @@ const PLACEHOLDERS: Record<string, string> = {
 
 // Allowed ranges for number inputs (the API enforces the same).
 const NUMBER_RANGES: Record<string, [number, number]> = {
+  buyer_sold_delay_hours: [0, 24],
+  profile_change_cooldown_days: [0, 90],
+  ...RATE_LIMIT_UI_RANGES,
   cleanup_push_token_stale_days: [7, 365],
   cleanup_sold_image_days: [1, 365],
   upload_max_dimension: [200, 4000],
@@ -914,7 +1034,7 @@ export default function AdminSettings() {
 
   const scrollToSection = (id: string) => {
     setActiveSection(id);
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToId(`settings-${id}`);
   };
 
   // Scrollspy for the sticky section pills: the section nearest the
@@ -1206,7 +1326,10 @@ export default function AdminSettings() {
     (section) =>
       section.keys.some((key) => rowsByKey.has(key)) ||
       (section.id === "push" && access.technical),
+  ).sort(
+    (a, b) => SECTION_ORDER.indexOf(a.id) - SECTION_ORDER.indexOf(b.id),
   );
+  const visibleById = new Map(visibleSections.map((s) => [s.id, s]));
 
   return (
     <div>
@@ -1226,27 +1349,71 @@ export default function AdminSettings() {
         }
       />
 
-      {/* Sticky section index: chips smooth-scroll to each card. */}
-      <div className="sticky top-14 lg:top-16 z-20 mb-4 rounded-lg bg-surface border border-line p-2 flex gap-2 flex-wrap">
-        {visibleSections.map((section) => {
-          const active = activeSection === section.id;
+      {/* Sticky grouped section index: chips smooth-scroll to each
+          card, scroll-spy highlights the current one. Remote Config
+          documentation is marked as docs and links to the bottom
+          card. */}
+      <nav
+        aria-label={x("সেটিংস অংশ", "Settings sections")}
+        className="sticky top-14 lg:top-16 z-20 mb-4 rounded-lg bg-surface border border-line p-2 grid gap-1.5 max-h-[40vh] overflow-y-auto"
+      >
+        {SECTION_GROUPS.map((group) => {
+          const sections = group.sectionIds
+            .map((id) => visibleById.get(id))
+            .filter((section) => section !== undefined);
+          const showRemoteConfig =
+            group.id === "maintenance" && access.technical;
+          if (sections.length === 0 && !showRemoteConfig) return null;
           return (
-            <button
-              key={section.id}
-              type="button"
-              aria-current={active ? "true" : undefined}
-              onClick={() => scrollToSection(section.id)}
-              className={`h-9 px-3 rounded-full border text-[13px] cursor-pointer ${
-                active
-                  ? "border-accent bg-accent text-accent-c font-semibold"
-                  : "border-line bg-surface2 font-medium hover:border-accent"
-              }`}
-            >
-              {x(section.titleBn, section.titleEn)}
-            </button>
+            <div key={group.id} className="flex gap-2 flex-wrap items-center">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-muted w-28 shrink-0">
+                {x(group.titleBn, group.titleEn)}
+              </span>
+              {sections.map((section) => {
+                const active = activeSection === section.id;
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    aria-current={active ? "true" : undefined}
+                    onClick={() => scrollToSection(section.id)}
+                    className={`min-h-9 px-3 rounded-full border text-[13px] cursor-pointer ${
+                      active
+                        ? "border-accent bg-accent text-accent-c font-semibold"
+                        : "border-line bg-surface2 font-medium hover:border-accent"
+                    }`}
+                  >
+                    {x(section.titleBn, section.titleEn)}
+                  </button>
+                );
+              })}
+              {showRemoteConfig && (
+                <button
+                  type="button"
+                  aria-current={
+                    activeSection === "remote-config" ? "true" : undefined
+                  }
+                  onClick={() => scrollToSection("remote-config")}
+                  className={`min-h-9 px-3 rounded-full border text-[13px] cursor-pointer inline-flex items-center gap-1.5 ${
+                    activeSection === "remote-config"
+                      ? "border-accent bg-accent text-accent-c font-semibold"
+                      : "border-dashed border-accent bg-surface2 font-medium hover:border-accent"
+                  }`}
+                >
+                  <Icon n="BookOpen" s={14} />
+                  {x(
+                    "Remote Config ডকুমেন্টেশন",
+                    "Remote Config documentation",
+                  )}
+                  <span className="text-[10px] font-bold uppercase tracking-wide rounded-full border border-current px-1.5 py-px">
+                    Docs
+                  </span>
+                </button>
+              )}
+            </div>
           );
         })}
-      </div>
+      </nav>
 
       <Banner t="info" icon="Info">
         {x(
@@ -1258,12 +1425,12 @@ export default function AdminSettings() {
       {/* Masonry columns: each card keeps its natural height and
           packs tightly, so a short card never stretches to match a
           long neighbour. Stacked single column on mobile. */}
-      <div className="columns-1 lg:columns-2 xl:columns-3 gap-4 mt-4">
+      <div className="columns-1 md:columns-2 gap-5 mt-4">
         {visibleSections.map((section) => (
           <div
             key={section.id}
             id={`settings-${section.id}`}
-            className="scroll-mt-32 lg:scroll-mt-36 break-inside-avoid mb-4"
+            className="scroll-mt-40 lg:scroll-mt-44 break-inside-avoid mb-5"
           >
             <Card className="grid gap-3 content-start">
               <div className="flex items-start justify-between gap-2 flex-wrap">

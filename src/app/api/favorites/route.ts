@@ -8,6 +8,7 @@
 
 import { auth } from "@/auth";
 import { listFavorites, toggleFavorite } from "@/lib/favorites";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
   const session = await auth();
@@ -24,6 +25,14 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await enforceRateLimit({
+    bucket: "favorite_toggle",
+    request,
+    userId: session.user.id,
+    userLimitKey: "rate_limit_favorite_user_per_hour",
+    ipLimitKey: "rate_limit_favorite_ip_per_hour",
+  });
+  if (limited) return limited;
   let body: { listingId?: unknown };
   try {
     body = (await request.json()) as { listingId?: unknown };

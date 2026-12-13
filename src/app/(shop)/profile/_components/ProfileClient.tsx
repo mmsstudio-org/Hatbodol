@@ -1,6 +1,7 @@
 // HatBodol — own profile with settings merged in (13 Dec 2026).
 // One rich account page: identity header with stats, verification,
-// quick links, favorites, then the settings sections under
+// quick links (favorites live on their own /favorites page), then
+// the settings sections under
 // #settings (the old /settings route redirects here). Two
 // independent column stacks on desktop so neither side leaves a
 // void, one column on mobile. GET /api/profile is the real data.
@@ -12,6 +13,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { logoutToHome } from "@/lib/logout";
 import { num, useLang, useT2 } from "@/lib/i18n";
+import { scrollToId } from "@/lib/scroll";
 import {
   Avatar,
   Badge,
@@ -22,9 +24,9 @@ import {
 import type { ProfileResponse } from "./profile-types";
 import ProfileSkeleton from "./ProfileSkeleton";
 import PushSettingsCard from "./PushSettingsCard";
-import FavoritesSection from "./FavoritesSection";
 import {
   AppearanceCard,
+  DisplayNameCard,
   AreaCard,
   DangerZoneCard,
   ModulesCard,
@@ -63,7 +65,7 @@ export default function ProfileClient() {
     const hash = window.location.hash.slice(1);
     if (!hash) return;
     scrolledToHash.current = true;
-    document.getElementById(hash)?.scrollIntoView({ block: "start" });
+    scrollToId(hash);
   }, [data]);
 
   if (loading) {
@@ -116,7 +118,7 @@ export default function ProfileClient() {
   }
 
   const u = data.user;
-  const display = u.firstName ?? u.name ?? x("ব্যবহারকারী", "User");
+  const display = u.name ?? u.firstName ?? x("ব্যবহারকারী", "User");
   const areaName =
     lang === "bn" ? (u.areaBn ?? u.areaEn) : (u.areaEn ?? u.areaBn);
   const memberSince = new Intl.DateTimeFormat(
@@ -165,11 +167,35 @@ export default function ProfileClient() {
     { href: "/my-listings", icon: "BookMarked", label: ["আমার বিজ্ঞাপন", "My listings"] },
     { href: "/proposals", icon: "Handshake", label: ["প্রস্তাব", "Proposals"] },
     { href: "/notifications", icon: "Bell", label: ["নোটিফিকেশন", "Notifications"] },
+    { href: "/favorites", icon: "Heart", label: ["প্রিয় তালিকা", "Favorites"] },
   ];
 
   return (
     <div className="container py-4 md:py-6">
       <div className="grid gap-5">
+        {u.suspended && (
+          <section
+            className="rounded-lg border border-bad-b bg-bad-s p-4 grid gap-1"
+            role="alert"
+          >
+            <h2 className="font-bold text-bad flex items-center gap-2">
+              <Icon n="CircleAlert" s={18} />
+              {x("আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে", "Your account is suspended")}
+            </h2>
+            {u.suspendedReason && (
+              <p className="text-[14px]">
+                {x("অ্যাডমিনের নোট: ", "Admin note: ")}
+                {u.suspendedReason}
+              </p>
+            )}
+            <p className="text-[13px] text-muted">
+              {x(
+                "বন্ধ থাকা অবস্থায় নতুন বিজ্ঞাপন দেওয়া বা প্রস্তাব পাঠানো যাবে না। আপনি সাইট দেখতে ও এই নোট পড়তে পারবেন।",
+                "While suspended you cannot post listings or send proposals. You can still browse and read this note.",
+              )}
+            </p>
+          </section>
+        )}
         {/* Identity header */}
         <section className="bg-surface border border-line rounded-lg p-4 sm:p-5">
           <div className="flex flex-wrap items-start gap-4">
@@ -209,7 +235,15 @@ export default function ProfileClient() {
                 )}
               </div>
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex gap-2 shrink-0 flex-wrap">
+              <Link
+                href="/favorites"
+                className="inline-flex items-center gap-2 h-11 px-4 rounded-[6px] border border-line font-semibold hover:bg-surface2"
+              >
+                <Icon n="Heart" s={18} />
+                {x("প্রিয় তালিকা", "Favorites")}
+                <span className="text-muted">({num(data.favoritesTotal, lang)})</span>
+              </Link>
               <Link
                 href="#settings"
                 className="inline-flex items-center gap-2 h-11 px-4 rounded-[6px] border border-line font-semibold hover:bg-surface2"
@@ -309,11 +343,6 @@ export default function ProfileClient() {
           </nav>
         </div>
 
-        <FavoritesSection
-          initialItems={data.favorites}
-          initialTotal={data.favoritesTotal}
-        />
-
         {/* Settings, merged into the profile */}
         <h2
           id="settings"
@@ -325,6 +354,7 @@ export default function ProfileClient() {
             column ends with a void under its last card. */}
         <div className="columns-1 lg:columns-2 gap-5">
           {[
+            <DisplayNameCard key="name" user={u} />,
             <AreaCard key="area" user={u} />,
             <AppearanceCard key="appearance" />,
             <PhoneCard key="phone" />,

@@ -5,7 +5,8 @@
 
 import Link from "next/link";
 import { useT2, num } from "@/lib/i18n";
-import { Badge, Btn, BookCover, Icon, Money, PhoneVerifiedBadge } from "@/components/ui";
+import { Badge, Btn, Icon, Money, PhoneVerifiedBadge, SellerTrustBadge } from "@/components/ui";
+import { ModuleCover } from "@/components/ui/BookCover";
 import { Card } from "@/app/admin/_components/AdminUI";
 import type { QueueItem } from "./AdminReview";
 
@@ -32,7 +33,7 @@ export default function ReviewCard({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.coverUrl} alt={item.title} className="w-full h-full object-cover" />
           ) : (
-            <BookCover title={item.title} author={item.author} small />
+            <ModuleCover module={item.module} title={item.title} author={item.author} small />
           )}
         </div>
         <div className="flex-1 min-w-0">
@@ -52,11 +53,7 @@ export default function ReviewCard({
           </div>
           <div className="flex gap-1.5 mt-1 flex-wrap">
             <PhoneVerifiedBadge verified={item.sellerPhoneVerified} showUnverified />
-            <Badge t={item.sellerPhoneVerified ? "ok" : "warn"} icon="Flag">
-              {item.sellerPhoneVerified
-                ? x("বিশ্বস্ত বিক্রেতা", "Trusted seller")
-                : x("নতুন বিক্রেতা", "New seller")}
-            </Badge>
+            <SellerTrustBadge trusted={item.sellerTrusted} />
             {item.reportCount > 0 && (
               <Badge t="bad">
                 {x(

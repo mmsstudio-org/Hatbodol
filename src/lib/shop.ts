@@ -12,6 +12,9 @@
 // with these structural interfaces and cast at the call site, the
 // same pattern the existing libs use.
 
+import { effectiveFullName, firstTokenOf } from "@/lib/display-name";
+import { isTrustedSeller } from "@/lib/trust";
+
 export type ListingStatusLower =
   | "review"
   | "active"
@@ -33,6 +36,8 @@ export interface ApiSeller {
   image: string | null;
   phoneVerified: boolean;
   confirmedDeals: number;
+  /** Server-computed trusted rule (deals + phone + account age). */
+  trusted: boolean;
 }
 
 export interface ApiListingCard {
@@ -114,6 +119,12 @@ export interface ApiListingDetail extends ApiListingCard {
   images: ApiListingImage[];
   reservedUntil: string | null;
   reservedProposalId: string | null;
+  /** When the buyer may mark sold (accept time + admin delay).
+   *  Null when there is no reservation. Seller has no lock. */
+  buyerSoldUnlockAt: string | null;
+  /** Who marked it sold. Only sent to the seller and admin viewers;
+   *  null for everyone else and for older sales. */
+  soldMarkedBy: "buyer" | "seller" | null;
   /** The viewer is the seller. */
   isOwn: boolean;
   /** The viewer passed the admin review/listings permission gate. */
@@ -178,6 +189,8 @@ export interface ApiProposal {
   status: string;
   createdAt: string;
   reservedUntil: string | null;
+  /** When the buyer may mark sold (accept time + admin delay). */
+  buyerSoldUnlockAt: string | null;
 }
 
 export interface ApiNotification {
@@ -215,6 +228,9 @@ export interface SellerRow {
   id: string;
   name: string | null;
   firstName: string | null;
+  displayName?: string | null;
+  createdAt?: Date | string | null;
+  suspended?: boolean | null;
   image?: string | null;
   phone?: string | null;
   phoneVerifiedAt: Date | null;
@@ -275,13 +291,16 @@ export interface NotificationRow {
 }
 
 export function sellerPublic(s: SellerRow): ApiSeller {
+  // Edited display name wins over the Google name on every card.
+  const effective = effectiveFullName(s);
   return {
     id: s.id,
-    name: s.name,
-    firstName: s.firstName,
+    name: effective,
+    firstName: firstTokenOf(effective) ?? s.firstName,
     image: s.image ?? null,
     phoneVerified: Boolean(s.phoneVerifiedAt),
     confirmedDeals: s.confirmedDeals,
+    trusted: isTrustedSeller(s),
   };
 }
 
@@ -328,8 +347,9 @@ export function toProposalMini(
   return {
     id: p.id,
     buyerId: p.buyerId,
-    buyerName: p.buyer.name,
-    buyerFirstName: p.buyer.firstName,
+    buyerName: effectiveFullName(p.buyer),
+    buyerFirstName:
+      firstTokenOf(effectiveFullName(p.buyer)) ?? p.buyer.firstName,
     buyerImage: p.buyer.image ?? null,
     declineReason: p.declineReason ?? null,
     buyerBlocked,

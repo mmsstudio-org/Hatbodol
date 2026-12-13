@@ -2,12 +2,25 @@
 // PATCH /api/admin/users/[id]
 //   { action: "role", role: "USER" | "ADMIN" | "SUPER_ADMIN" }
 //     Super Admin only.
-//   { action: "suspend", reason: string } — Admin / Super Admin.
-//   { action: "restore" } — Admin / Super Admin.
+//   { action: "suspend", reason: string } — reason required.
+//   { action: "restore", note?: string }
+//   { action: "warn", reason: string } — warning, no suspension.
+//   { action: "note_edit", reason: string } — edit suspension note.
+//   { action: "edit_profile", displayName?, areaId? } — admin edit,
+//     bypasses the name/area cooldowns.
+// GET /api/admin/users/[id] — penalty history for the user card.
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
-import { restoreUser, setUserRole, suspendUser } from "@/lib/users";
+import {
+  editSuspendNote,
+  penaltyHistory,
+  restoreUser,
+  setUserRole,
+  suspendUser,
+  warnUser,
+} from "@/lib/users";
+import { validateDisplayName } from "@/lib/display-name";
 
 const ROLES = ["USER", "ADMIN", "SUPER_ADMIN"] as const;
 
@@ -18,7 +31,14 @@ export async function PATCH(
   const gate = await adminSession({ permission: "admin.users" });
   if (!gate.ok) return gate.response;
   const { id } = await params;
-  let body: { action?: unknown; role?: unknown; reason?: unknown };
+  let body: {
+    action?: unknown;
+    role?: unknown;
+    reason?: unknown;
+    note?: unknown;
+    displayName?: unknown;
+    areaId?: unknown;
+  };
   try {
     body = await request.json();
   } catch {
@@ -73,15 +93,109 @@ export async function PATCH(
       );
     }
     const reason =
-      typeof body.reason === "string" && body.reason.trim()
-        ? body.reason.trim().slice(0, 500)
-        : "suspended by admin";
+      typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+    if (!reason) {
+      return Response.json(
+        {
+          error:
+            "বন্ধের কারণ লিখুন। / A suspension reason is required.",
+          code: "reason_required",
+        },
+        { status: 400 },
+      );
+    }
     await suspendUser(id, reason, actorId);
     return Response.json({ ok: true, suspended: true });
   }
   if (body.action === "restore") {
-    await restoreUser(id, actorId);
+    await restoreUser(
+      id,
+      actorId,
+      typeof body.note === "string" ? body.note : undefined,
+    );
     return Response.json({ ok: true, suspended: false });
   }
+  if (body.action === "warn" || body.action === "note_edit") {
+    const reason =
+      typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+    if (!reason) {
+      return Response.json(
+        { error: "কারণ লিখুন। / A note is required.", code: "reason_required" },
+        { status: 400 },
+      );
+    }
+    try {
+      if (body.action === "warn") await warnUser(id, reason, actorId);
+      else await editSuspendNote(id, reason, actorId);
+    } catch (e) {
+      if ((e as Error).message === "not_suspended") {
+        return Response.json(
+          { error: "user is not suspended" },
+          { status: 400 },
+        );
+      }
+      throw e;
+    }
+    return Response.json({ ok: true });
+  }
+  if (body.action === "edit_profile") {
+    // Admin edit bypasses name/area cooldowns, but does not stamp
+    // them: the user's own next change is judged from their last
+    // own change, not the admin's fix.
+    const data: Record<string, unknown> = {};
+    if (body.displayName !== undefined) {
+      if (body.displayName === null || body.displayName === "") {
+        data.displayName = null;
+      } else if (typeof body.displayName === "string") {
+        const check = validateDisplayName(body.displayName);
+        if (!check.ok) {
+          return Response.json(
+            { error: "invalid display name", code: check.error },
+            { status: 400 },
+          );
+        }
+        data.displayName = check.name;
+      }
+    }
+    if (body.areaId !== undefined) {
+      if (body.areaId === null || body.areaId === "") {
+        data.areaId = null;
+      } else if (typeof body.areaId === "string") {
+        const area = await db.addressNode.findUnique({
+          where: { id: body.areaId },
+          select: { id: true },
+        });
+        if (!area) {
+          return Response.json({ error: "unknown area" }, { status: 400 });
+        }
+        data.areaId = body.areaId;
+      }
+    }
+    if (Object.keys(data).length === 0) {
+      return Response.json({ error: "nothing to edit" }, { status: 400 });
+    }
+    await db.user.update({ where: { id }, data });
+    await db.auditLog.create({
+      data: {
+        actorId,
+        action: "user.admin_edit",
+        entityType: "User",
+        entityId: id,
+        details: { fields: Object.keys(data) },
+      },
+    });
+    return Response.json({ ok: true });
+  }
   return Response.json({ error: "unknown action" }, { status: 400 });
+}
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const gate = await adminSession({ permission: "admin.users" });
+  if (!gate.ok) return gate.response;
+  const { id } = await params;
+  const history = await penaltyHistory(id);
+  return Response.json({ history });
 }

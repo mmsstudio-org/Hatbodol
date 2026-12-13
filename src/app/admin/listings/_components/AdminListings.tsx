@@ -1,5 +1,6 @@
 // HatBodol — admin listings, wired to the real database.
 // Status filter + search, paginated. Hide / unhide / reject /
+// revert a sold listing back to Active /
 // delete, every action audit-logged on the server.
 
 "use client";
@@ -13,7 +14,6 @@ import { apiGet } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import {
   Badge,
-  BookCover,
   Btn,
   Chip,
   Icon,
@@ -27,6 +27,8 @@ import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
+import RevertSoldModal from "@/components/listings/RevertSoldModal";
+import { ModuleCover } from "@/components/ui/BookCover";
 
 interface AdminListingRow {
   id: string;
@@ -45,6 +47,8 @@ interface AdminListingRow {
   coverUrl: string | null;
   proposalsCount: number;
   reportsCount: number;
+  soldMarkedByBuyer?: boolean;
+  module: string;
 }
 
 const FILTERS: [string, [string, string]][] = [
@@ -59,6 +63,17 @@ const FILTERS: [string, [string, string]][] = [
   ["rejected", ["প্রত্যাখ্যাত", "Rejected"]],
 ];
 
+const MODULE_FILTERS: [string, [string, string]][] = [
+  ["all", ["সব মডিউল", "All modules"]],
+  ["books", ["বই", "Books"]],
+  ["new_books", ["নতুন বই", "New books"]],
+  ["mess_seats", ["মেস সিট", "Mess seats"]],
+  ["household_items", ["গৃহস্থালি", "Household"]],
+  ["mess_leaving", ["মেস ছাড়ছি", "Mess leaving"]],
+  ["giveaway", ["ফ্রি বই", "Free books"]],
+  ["book_swap", ["বই অদলবদল", "Book swap"]],
+];
+
 const PER_PAGE = 10;
 
 export default function AdminListings() {
@@ -68,11 +83,13 @@ export default function AdminListings() {
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
   const [filter, setFilter] = useState("all");
+  const [moduleFilter, setModuleFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminListingRow | null>(null);
   const [rejectRow, setRejectRow] = useState<AdminListingRow | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [revertRow, setRevertRow] = useState<AdminListingRow | null>(null);
   // Set when a delete / reject API answers needTwoFactor: the TOTP
   // modal opens and, after a correct code, retries the same action
   // once. Hide / unhide never need it.
@@ -93,7 +110,7 @@ export default function AdminListings() {
     return () => clearTimeout(timer);
   }, [qInput, q]);
 
-  const listingsKey = ["admin", "listings", filter, q, page] as const;
+  const listingsKey = ["admin", "listings", filter, moduleFilter, q, page] as const;
   const { data, isFetching: loading } = useQuery({
     queryKey: listingsKey,
     queryFn: ({ signal }) =>
@@ -102,8 +119,9 @@ export default function AdminListings() {
         total: number;
         totalPages: number;
         counts: Record<string, number>;
+        moduleCounts: Record<string, number>;
       }>(
-        `/api/admin/listings?status=${filter}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
+        `/api/admin/listings?status=${filter}&module=${moduleFilter}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
         { signal },
       ),
   });
@@ -168,6 +186,23 @@ export default function AdminListings() {
       .finally(() => setBusyId(null));
   };
 
+  const revertSold = (row: AdminListingRow, reason: string, blockBuyer: boolean) => {
+    setBusyId(row.id);
+    fetch(`/api/listings/${row.id}/revert-sold`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason, blockBuyer }),
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("revert failed");
+        setRevertRow(null);
+        void queryClient.invalidateQueries({ queryKey: ["admin", "listings"] });
+        toast.success(x("বিজ্ঞাপন আবার Active হয়েছে", "Listing is Active again"));
+      })
+      .catch(fail)
+      .finally(() => setBusyId(null));
+  };
+
   return (
     <div>
       <AdminTitle
@@ -215,6 +250,31 @@ export default function AdminListings() {
         ))}
       </div>
 
+      <div
+        className="flex gap-2 flex-wrap mb-4"
+        aria-label={x("মডিউল অনুযায়ী", "Filter by module")}
+      >
+        {MODULE_FILTERS.map(([k, label]) => (
+          <Chip
+            key={k}
+            on={moduleFilter === k}
+            onClick={() => {
+              setModuleFilter(k);
+              setPage(1);
+            }}
+          >
+            {x(label[0], label[1])}
+            {data?.moduleCounts && (
+              <span className="opacity-75 tabular-nums">
+                {" ("}
+                {num(data.moduleCounts[k] ?? 0, lang)}
+                {")"}
+              </span>
+            )}
+          </Chip>
+        ))}
+      </div>
+
       {loading ? (
         <SkeletonList rows={5} avatar label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")} />
       ) : (
@@ -226,7 +286,7 @@ export default function AdminListings() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={l.coverUrl} alt={l.title} className="w-full h-full object-cover" />
                 ) : (
-                  <BookCover title={l.title} author={l.author} small />
+                  <ModuleCover module={l.module} title={l.title} author={l.author} small />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -252,6 +312,11 @@ export default function AdminListings() {
                       {x(`${num(l.reportsCount, lang)} রিপোর্ট`, `${l.reportsCount} reports`)}
                     </Badge>
                   )}
+                  {l.status === "SOLD" && l.soldMarkedByBuyer && (
+                    <Badge t="warn">
+                      {x("ক্রেতা বিক্রি চিহ্নিত করেছেন", "Buyer marked sold")}
+                    </Badge>
+                  )}
                   {l.proposalsCount > 0 && (
                     <Badge t="mute">
                       {x(`${num(l.proposalsCount, lang)} প্রস্তাব`, `${l.proposalsCount} proposals`)}
@@ -261,7 +326,11 @@ export default function AdminListings() {
               </div>
               <Status k={l.status.toLowerCase()} />
               <div className="flex gap-2 flex-wrap">
-                {l.status === "HIDDEN" ? (
+                {l.status === "SOLD" ? (
+                  <Btn size="sm" v="secondary" icon="RotateCcw" st={busyId === l.id ? "disabled" : "default"} onClick={() => setRevertRow(l)}>
+                    {x("বিক্রি ফিরিয়ে Active", "Revert sale")}
+                  </Btn>
+                ) : l.status === "HIDDEN" ? (
                   <Btn size="sm" v="secondary" st={busyId === l.id ? "disabled" : "default"} onClick={() => act(l, "unhide")}>
                     {x("দেখান", "Unhide")}
                   </Btn>
@@ -306,6 +375,18 @@ export default function AdminListings() {
           {x("অপসারণের কারণ অডিট লগে থাকবে", "Removal reasons are kept in the audit log")}
         </Badge>
       </div>
+
+      {revertRow && (
+        <RevertSoldModal
+          title={revertRow.title}
+          buyerMarkedSold={Boolean(revertRow.soldMarkedByBuyer)}
+          acting={busyId === revertRow.id}
+          onClose={() => setRevertRow(null)}
+          onConfirm={(reason, blockBuyer) =>
+            revertSold(revertRow, reason, blockBuyer)
+          }
+        />
+      )}
 
       {confirmDelete && !totpRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">

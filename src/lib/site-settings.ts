@@ -17,6 +17,7 @@ import {
   meetupPointsJson,
 } from "@/lib/meetup-points";
 import { HOME_COPY_SETTING_DEFAULTS } from "@/lib/home-copy";
+import { RATE_LIMIT_SETTING_DEFAULTS } from "@/lib/rate-limit-shared";
 
 export type SettingSegment = "BASIC" | "TECHNICAL" | "SYSTEM";
 
@@ -328,6 +329,44 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // Firebase Performance Monitoring. Default ON; automatic
   // page-load/network traces plus post/proposal custom traces.
   performance_enabled: true,
+  // Buyer sold-mark delay: after the seller accepts/reserves, the
+  // buyer must wait this many hours before they can mark the deal
+  // sold, so a buyer cannot close a deal that never happened. The
+  // seller can mark sold at any time. 0 turns the delay off.
+  buyer_sold_delay_hours: 2,
+  // Days a user must wait between display-name changes, and
+  // separately between area changes. First set is always free.
+  // 0 turns the cooldown off. Admin edits bypass it.
+  profile_change_cooldown_days: 7,
+  // OTP + API rate limits (see src/lib/rate-limit-shared.ts for
+  // every key, default and range; 0 turns one limit off).
+  ...RATE_LIMIT_SETTING_DEFAULTS,
   cleanup_push_token_stale_days: 90,
   cleanup_sold_image_days: 30,
 };
+
+/** Buyer sold-mark delay in whole hours (TECHNICAL, default 2,
+ *  clamped to 0..24; 0 means no delay). */
+export async function getBuyerSoldDelayHours(): Promise<number> {
+  const raw = await getSetting<unknown>(
+    "TECHNICAL",
+    "buyer_sold_delay_hours",
+    2,
+  );
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 2;
+  return Math.min(24, Math.max(0, Math.round(n)));
+}
+
+/** Name/area change cooldown in whole days (TECHNICAL, default 7,
+ *  clamped 0..90; 0 means no cooldown). */
+export async function getProfileChangeCooldownDays(): Promise<number> {
+  const raw = await getSetting<unknown>(
+    "TECHNICAL",
+    "profile_change_cooldown_days",
+    7,
+  );
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 7;
+  return Math.min(90, Math.max(0, Math.round(n)));
+}

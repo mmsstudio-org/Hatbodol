@@ -10,6 +10,7 @@
 //   one audit.clean entry so the cleanup itself stays on record.
 
 import { adminSession } from "@/lib/admin-guard";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 import { requireTotpWindow } from "@/lib/totp";
 
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
       skip: (page - 1) * perPage,
       take: perPage,
       include: {
-        actor: { select: { firstName: true, name: true, email: true } },
+        actor: { select: { firstName: true, displayName: true, name: true, email: true } },
       },
     }),
   ]);
@@ -86,7 +87,7 @@ export async function GET(request: Request) {
       details: r.details,
       createdAt: r.createdAt.toISOString(),
       actorName:
-        r.actor?.firstName || r.actor?.name || r.actor?.email || null,
+        effectiveDisplayName(r.actor ?? {}) || r.actor?.email || null,
     }),
   );
 

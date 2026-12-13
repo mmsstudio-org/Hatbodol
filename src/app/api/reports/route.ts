@@ -7,6 +7,7 @@
 
 import { auth } from "@/auth";
 import db from "@/lib/db";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const REASONS = [
   "suspicious_price",
@@ -22,6 +23,14 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const limited = await enforceRateLimit({
+    bucket: "report_create",
+    request,
+    userId: session.user.id,
+    userLimitKey: "rate_limit_report_user_per_hour",
+    ipLimitKey: "rate_limit_report_ip_per_hour",
+  });
+  if (limited) return limited;
   let body: {
     listingId?: unknown;
     targetUserId?: unknown;

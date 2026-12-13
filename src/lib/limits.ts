@@ -1,10 +1,12 @@
 // HatBodol — weekly / per-user limits.
 // Limits live in LimitConfig (Admin > Limits), with a New User column
 // and a Trusted User column. A user is trusted after 2 confirmed
-// deals (promotion rule, editable in LimitConfig). Per-user overrides
+// deals plus verified phone and account age (see src/lib/trust.ts;
+// promotion rule threshold editable in LimitConfig). Per-user overrides
 // in User.limitOverride win over both columns.
 
 import db from "@/lib/db";
+import { isTrustedSeller } from "@/lib/trust";
 
 export const TRUSTED_DEALS = 2;
 
@@ -37,6 +39,9 @@ export async function getUserLimit(
   if (!user) return null;
   const u = user as {
     confirmedDeals: number;
+    phoneVerifiedAt: Date | null;
+    createdAt: Date;
+    suspended: boolean;
     limitOverride: Record<string, number> | null;
   };
   if (u.limitOverride && typeof u.limitOverride[key] === "number") {
@@ -45,7 +50,7 @@ export async function getUserLimit(
   const limit = await getLimit(key);
   if (!limit) return null;
   const trustedDeals = await getTrustedDeals();
-  return u.confirmedDeals >= trustedDeals
+  return isTrustedSeller(u, trustedDeals)
     ? limit.trustedUserValue
     : limit.newUserValue;
 }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useLang, useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
 import { cx } from "./base";
+import { TRUST_RULE_BN, TRUST_RULE_EN } from "@/lib/trust";
 
 const tone = {
   ok: "bg-ok-s text-ok",
@@ -17,13 +18,16 @@ const tone = {
 export const Badge = ({
   t = "mute",
   icon,
+  title,
   children,
 }: {
   t?: keyof typeof tone;
   icon?: string;
+  title?: string;
   children: ReactNode;
 }) => (
   <span
+    title={title}
     className={cx(
       "inline-flex w-fit items-center gap-1 rounded-[4px] px-2 min-h-7 py-0.5 text-[13px] leading-normal font-semibold whitespace-nowrap",
       tone[t],
@@ -84,6 +88,25 @@ export const PhoneVerifiedBadge = ({
       {verified
         ? x("ফোন যাচাইকৃত", "Phone verified")
         : x("ফোন যাচাই হয়নি", "Phone unverified")}
+    </Badge>
+  );
+};
+
+/** Trusted / New seller badge. The server computes `trusted`
+ *  (confirmed deals + verified phone + account age, see
+ *  src/lib/trust.ts); this only renders it, with the rule as a
+ *  tooltip so nobody has to guess what trusted means. */
+export const SellerTrustBadge = ({ trusted }: { trusted: boolean }) => {
+  const x = useT2();
+  return (
+    <Badge
+      t={trusted ? "ok" : "warn"}
+      icon={trusted ? "ShieldCheck" : "Sparkles"}
+      title={x(TRUST_RULE_BN, TRUST_RULE_EN)}
+    >
+      {trusted
+        ? x("বিশ্বস্ত বিক্রেতা", "Trusted seller")
+        : x("নতুন বিক্রেতা", "New seller")}
     </Badge>
   );
 };

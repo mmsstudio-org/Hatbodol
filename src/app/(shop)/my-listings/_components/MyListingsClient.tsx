@@ -24,6 +24,7 @@ import AcceptProposalModal from "@/components/proposals/AcceptProposalModal";
 import type { ApiProposalMini } from "@/lib/shop";
 import MyListingsTabs from "./MyListingsTabs";
 import { trackEvent } from "@/lib/analytics";
+import RevertSoldModal from "@/components/listings/RevertSoldModal";
 
 type TabKey = "active" | "reserved" | "sold" | "review" | "assumed";
 const TABS: TabKey[] = ["active", "reserved", "sold", "review", "assumed"];
@@ -40,7 +41,13 @@ type Action =
       sellerShareContact?: boolean;
     }
   | { kind: "reject"; proposalId: string; reason: string; block: boolean }
-  | { kind: "unblock"; listingId: string; buyerId: string };
+  | { kind: "unblock"; listingId: string; buyerId: string }
+  | {
+      kind: "revert-sold";
+      listingId: string;
+      reason: string;
+      blockBuyer: boolean;
+    };
 
 interface MyListingsResponse {
   items: MyListingItem[];
@@ -58,6 +65,9 @@ export default function MyListingsClient() {
     useState<ApiProposalMini | null>(null);
   const [acceptTarget, setAcceptTarget] =
     useState<ApiProposalMini | null>(null);
+  const [revertTarget, setRevertTarget] = useState<MyListingItem | null>(
+    null,
+  );
 
   const {
     data,
@@ -101,7 +111,9 @@ export default function MyListingsClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          action.kind === "reject"
+          action.kind === "revert-sold"
+            ? { reason: action.reason, blockBuyer: action.blockBuyer }
+            : action.kind === "reject"
             ? { reason: action.reason, block: action.block }
             : action.kind === "accept"
               ? {
@@ -155,6 +167,8 @@ export default function MyListingsClient() {
             ? x("প্রস্তাব প্রত্যাখ্যান করা হয়েছে", "Proposal declined")
             : action.kind === "unblock"
               ? x("ব্লক তুলে নেওয়া হয়েছে", "Buyer unblocked")
+            : action.kind === "revert-sold"
+              ? x("বিজ্ঞাপন আবার Active হয়েছে", "Listing is Active again")
             : action.kind === "sold"
               ? x("বিক্রি সম্পন্ন", "Marked as sold")
               : action.kind === "release"
@@ -163,6 +177,7 @@ export default function MyListingsClient() {
       );
       setDeclineTarget(null);
       setAcceptTarget(null);
+      setRevertTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["my-listings"] });
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
     },
@@ -245,6 +260,7 @@ export default function MyListingsClient() {
                 onUnblock={(listingId, buyerId) =>
                   onAction({ kind: "unblock", listingId, buyerId })
                 }
+                onRevertSold={setRevertTarget}
                 acting={acting}
               />
             ))
@@ -267,6 +283,23 @@ export default function MyListingsClient() {
                 proposalId: acceptTarget.id,
                 sellerNote,
                 sellerShareContact,
+              })
+            }
+          />
+        )}
+
+        {revertTarget && (
+          <RevertSoldModal
+            title={revertTarget.title}
+            buyerMarkedSold={Boolean(revertTarget.soldMarkedByBuyer)}
+            acting={acting}
+            onClose={() => setRevertTarget(null)}
+            onConfirm={(reason, blockBuyer) =>
+              actionMutation.mutate({
+                kind: "revert-sold",
+                listingId: revertTarget.id,
+                reason,
+                blockBuyer,
               })
             }
           />

@@ -127,9 +127,9 @@ or write TECHNICAL settings or any credential.
 | `listing_reactivate` | `listings.manage` | Reactivate a `HIDDEN` listing back to `ACTIVE` |
 | `listing_delete` | `listings.delete` | Permanently delete a listing and its image files from their original providers |
 | `blog_post_list` | `blog.read` | Blog posts by status (`published`, `draft`, `all`), paginated; `limit` kept as a `perPage` alias |
-| `blog_post_create` | `blog.create` | Create a post from Tiptap JSON, draft by default; direct publish also needs `blog.publish` |
+| `blog_post_create` | `blog.create` | Create a post from Tiptap JSON, draft by default; direct publish also needs `blog.publish`. Optional `authorName` overrides the displayed byline (ownership stays with the first Super Admin) |
 | `blog_post_publish` | `blog.publish` | Publish or unpublish by slug |
-| `blog_post_update` | `blog.update` | Edit fields by slug or id, stable slug unless `newSlug`; `status: DRAFT` unpublishes, `PUBLISHED` also needs `blog.publish` |
+| `blog_post_update` | `blog.update` | Edit fields by slug or id, stable slug unless `newSlug`; `authorName` sets the byline override, empty or null clears it; `status: DRAFT` unpublishes, `PUBLISHED` also needs `blog.publish` |
 | `blog_post_delete` | `blog.delete` | Delete a post and its cover image file |
 | `gallery_list` | `gallery.read` | Gallery photos and videos, visible and hidden, manual order, paginated |
 | `gallery_create` | `gallery.write` | Add a photo by URL or a YouTube video, title and BN/EN description (Tiptap JSON or plain text) |

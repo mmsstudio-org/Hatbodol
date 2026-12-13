@@ -5,6 +5,7 @@
 //   reported listing (if any) and the reported user (if any).
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 
 export async function GET(request: Request) {
@@ -28,19 +29,19 @@ export async function GET(request: Request) {
       where,
       include: {
         reporter: {
-          select: { id: true, firstName: true, name: true, email: true },
+          select: { id: true, firstName: true, displayName: true, name: true, email: true },
         },
         listing: { select: { id: true, slug: true, title: true } },
         targetUser: {
           select: {
             id: true,
-            firstName: true,
+            firstName: true, displayName: true,
             name: true,
             email: true,
             phone: true,
           },
         },
-        resolvedBy: { select: { firstName: true, name: true } },
+        resolvedBy: { select: { firstName: true, displayName: true, name: true } },
       },
       orderBy: [{ priority: "asc" }, { createdAt: "desc" }],
       skip: (page - 1) * perPage,
@@ -72,17 +73,17 @@ export async function GET(request: Request) {
       actionTaken: r.actionTaken,
       createdAt: r.createdAt.toISOString(),
       resolvedAt: r.resolvedAt?.toISOString() ?? null,
-      reporterName: r.reporter.firstName || r.reporter.name || r.reporter.email,
+      reporterName: effectiveDisplayName(r.reporter) || r.reporter.email,
       reporterId: r.reporter.id,
       listingId: r.listing?.id ?? null,
       listingSlug: r.listing?.slug ?? null,
       listingTitle: r.listing?.title ?? null,
       targetUserId: r.targetUser?.id ?? null,
       targetUserName:
-        r.targetUser?.firstName || r.targetUser?.name || r.targetUser?.email || null,
+        effectiveDisplayName(r.targetUser ?? {}) || r.targetUser?.email || null,
       targetUserPhone: r.targetUser?.phone ?? null,
       resolvedByName:
-        r.resolvedBy?.firstName || r.resolvedBy?.name || null,
+        effectiveDisplayName(r.resolvedBy ?? {}) || null,
     })),
     total,
     openCount,

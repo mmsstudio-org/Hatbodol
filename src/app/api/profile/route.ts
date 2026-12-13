@@ -1,10 +1,14 @@
 // HatBodol — own profile.
 // GET /api/profile — signed in. Real user row, deal stats, favourites
-// (as listing cards), weekly posts left, notification preferences and
+// count (the list lives on /favorites), weekly posts left, notification preferences and
 // the saved area with its ancestor path (so the profile settings
 // picker can preselect it instead of auto-selecting something else).
-// PATCH /api/profile { notifyProposal?, notifyReserve?, notifyReport? }
-// — persist notification preferences.
+// PATCH /api/profile { notifyProposal?, notifyReserve?, notifyReport?,
+//   displayName? } — persist notification preferences and/or the
+//   edited display name (null or empty resets to the Google name).
+//   Name changes have an admin-set cooldown
+//   (profile_change_cooldown_days, default 7, 0 = off); first edit
+//   is free, then 403 with nextAllowedAt until the period passes.
 // DELETE /api/profile { confirm: true } — delete the account for
 // real. Listings, proposals and reports have no cascade in the
 // schema, so they are removed explicitly in one transaction; the
@@ -20,7 +24,14 @@ import { auth } from "@/auth";
 import db from "@/lib/db";
 import { getMyProfile } from "@/lib/users";
 import { getWeeklyPostsLeft } from "@/lib/limits";
-import { toListingCard } from "@/lib/shop";
+import {
+  DISPLAY_NAME_ERRORS,
+  effectiveFullName,
+  firstTokenOf,
+  nextAllowedChangeAt,
+  validateDisplayName,
+} from "@/lib/display-name";
+import { getProfileChangeCooldownDays } from "@/lib/site-settings";
 
 interface AreaNodeRow {
   id: string;
@@ -99,6 +110,9 @@ export async function GET(request: Request) {
     id: string;
     name: string | null;
     firstName: string | null;
+    displayName: string | null;
+    nameChangedAt: Date | null;
+    areaChangedAt: Date | null;
     email: string | null;
     image: string | null;
     phone: string | null;
@@ -107,6 +121,9 @@ export async function GET(request: Request) {
     supporter: boolean;
     confirmedDeals: number;
     createdAt: Date;
+    suspended: boolean;
+    suspendedReason: string | null;
+    suspendedAt: Date | null;
     area: { nameBn: string; nameEn: string } | null;
   };
   const e = extra as {
@@ -121,11 +138,16 @@ export async function GET(request: Request) {
   for (let node = e?.area ?? null; node; node = node.parent) {
     areaPath.unshift(node.id);
   }
+  const cooldownDays = await getProfileChangeCooldownDays();
+  const nameNext = nextAllowedChangeAt(u.nameChangedAt, cooldownDays);
+  const areaNext = nextAllowedChangeAt(u.areaChangedAt, cooldownDays);
   return Response.json({
     user: {
       id: u.id,
-      name: u.name,
-      firstName: u.firstName,
+      name: effectiveFullName(u),
+      googleName: u.name,
+      displayName: u.displayName,
+      firstName: firstTokenOf(effectiveFullName(u)) ?? u.firstName,
       email: u.email,
       emailVerified: Boolean(e?.emailVerified),
       image: u.image,
@@ -139,6 +161,14 @@ export async function GET(request: Request) {
       areaEn: u.area?.nameEn ?? null,
       areaSlug: e?.area?.slug ?? null,
       areaPath,
+      nameChangedAt: u.nameChangedAt?.toISOString() ?? null,
+      areaChangedAt: u.areaChangedAt?.toISOString() ?? null,
+      cooldownDays,
+      nameNextAllowedAt: nameNext?.toISOString() ?? null,
+      areaNextAllowedAt: areaNext?.toISOString() ?? null,
+      suspended: u.suspended,
+      suspendedReason: u.suspendedReason,
+      suspendedAt: u.suspendedAt?.toISOString() ?? null,
     },
     stats: {
       activeListings,
@@ -152,9 +182,6 @@ export async function GET(request: Request) {
       report: e?.notifyReport ?? false,
     },
     weeklyPosts: posts,
-    favorites: (profile.favorites as never[]).map((f) =>
-      toListingCard((f as { listing: never }).listing as never, true),
-    ),
     favoritesTotal: profile.favoritesTotal,
   });
 }
@@ -175,6 +202,68 @@ export async function PATCH(request: Request) {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  if ("displayName" in body) {
+    const raw = body.displayName;
+    if (raw !== null && typeof raw !== "string") {
+      return Response.json({ error: "displayName must be text" }, { status: 400 });
+    }
+    const current = (await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { displayName: true, nameChangedAt: true, name: true },
+    })) as {
+      displayName: string | null;
+      nameChangedAt: Date | null;
+      name: string | null;
+    } | null;
+    if (!current) {
+      return Response.json({ error: "User not found" }, { status: 404 });
+    }
+    let nextName: string | null = null;
+    if (typeof raw === "string" && raw.trim() !== "") {
+      const valid = validateDisplayName(raw);
+      if (!valid.ok) {
+        const [bn, en] = DISPLAY_NAME_ERRORS[valid.error];
+        return Response.json(
+          { error: `${bn} / ${en}`, code: valid.error },
+          { status: 400 },
+        );
+      }
+      nextName = valid.name;
+    }
+    if (nextName === current.displayName) {
+      return Response.json({ ok: true, displayName: nextName, unchanged: true });
+    }
+    const cooldownDays = await getProfileChangeCooldownDays();
+    const nextAllowed = nextAllowedChangeAt(
+      current.nameChangedAt,
+      cooldownDays,
+    );
+    if (nextAllowed) {
+      return Response.json(
+        {
+          error:
+            "নাম আবার বদলাতে আরও কিছুদিন অপেক্ষা করতে হবে। / You must wait before changing your name again.",
+          code: "name_cooldown",
+          nextAllowedAt: nextAllowed.toISOString(),
+        },
+        { status: 403 },
+      );
+    }
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { displayName: nextName, nameChangedAt: new Date() },
+    });
+    await db.auditLog.create({
+      data: {
+        actorId: session.user.id,
+        action: "profile.display_name",
+        entityType: "User",
+        entityId: session.user.id,
+        details: { reset: nextName === null },
+      },
+    });
+    return Response.json({ ok: true, displayName: nextName });
   }
   const data: Record<string, boolean> = {};
   for (const [key, field] of Object.entries(NOTIFY_FIELDS)) {

@@ -10,6 +10,7 @@ import { BLOG_LIMITS, validateBlogFields } from "@/lib/field-limits";
 import {
   blogSlug,
   isValidTiptapDoc,
+  normalizeAuthorName,
   toBlogCard,
   type BlogPostRow,
 } from "@/lib/blog";
@@ -73,7 +74,7 @@ export async function GET(request: Request) {
   const [items, total] = await Promise.all([
     db.blogPost.findMany({
       where,
-      include: { author: { select: { name: true, firstName: true } } },
+      include: { author: { select: { name: true, firstName: true, displayName: true } } },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * perPage,
       take: perPage,
@@ -139,11 +140,12 @@ export async function POST(request: Request) {
       coverProviderId,
       coverSizeBytes,
       category,
+      authorName: normalizeAuthorName(body.authorName),
       tags,
       status: "DRAFT",
       authorId: gate.session.user.id,
     },
-    include: { author: { select: { name: true, firstName: true } } },
+    include: { author: { select: { name: true, firstName: true, displayName: true } } },
   })) as BlogPostRow;
   await db.auditLog.create({
     data: {

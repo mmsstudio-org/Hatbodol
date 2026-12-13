@@ -4,6 +4,9 @@
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import { searchUsers, type UserFilter } from "@/lib/users";
+import { isTrustedSeller } from "@/lib/trust";
+import db from "@/lib/db";
+import { effectiveFullName } from "@/lib/display-name";
 
 const FILTERS: UserFilter[] = [
   "all",
@@ -26,12 +29,26 @@ export async function GET(request: Request) {
     ? (rawFilter as UserFilter)
     : "all";
   const { items, total, totalPages } = await searchUsers(q, page, perPage, filter);
+  const ids = (items as { id: string }[]).map((u) => u.id);
+  const soldRows = ids.length
+    ? await db.listing.groupBy({
+        by: ["sellerId"],
+        where: { sellerId: { in: ids }, status: "SOLD" },
+        _count: { _all: true },
+      })
+    : [];
+  const soldBy = new Map(
+    (
+      soldRows as { sellerId: string; _count: { _all: number } }[]
+    ).map((r) => [r.sellerId, r._count._all]),
+  );
   return Response.json({
     items: (
       items as {
         id: string;
         name: string | null;
         firstName: string | null;
+        displayName: string | null;
         image: string | null;
         email: string | null;
         phone: string | null;
@@ -39,20 +56,30 @@ export async function GET(request: Request) {
         role: string;
         confirmedDeals: number;
         suspended: boolean;
+        suspendedReason: string | null;
+        suspendedAt: Date | null;
+        areaId: string | null;
         createdAt: Date;
         area: { nameBn: string; nameEn: string } | null;
         _count: { listings: number; proposals: number };
       }[]
     ).map((u) => ({
       id: u.id,
-      name: u.firstName || u.name || u.email || "",
+      name: effectiveFullName(u) || u.email || "",
+      googleName: u.name,
+      displayName: u.displayName,
       image: u.image,
       email: u.email,
       phone: u.phone,
       phoneVerified: Boolean(u.phoneVerifiedAt),
       role: u.role,
       confirmedDeals: u.confirmedDeals,
+      trusted: isTrustedSeller(u),
       suspended: u.suspended,
+      suspendedReason: u.suspendedReason,
+      suspendedAt: u.suspendedAt?.toISOString() ?? null,
+      areaId: u.areaId,
+      soldCount: soldBy.get(u.id) ?? 0,
       createdAt: u.createdAt.toISOString(),
       areaBn: u.area?.nameBn ?? null,
       areaEn: u.area?.nameEn ?? null,

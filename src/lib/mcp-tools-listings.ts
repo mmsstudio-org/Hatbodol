@@ -8,6 +8,7 @@
 // image files are removed from their original providers.
 
 import { z } from "zod";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 import { deleteListingWithImages } from "@/lib/cleanup";
 import { MODULE_META } from "@/lib/modules";
@@ -41,7 +42,7 @@ const STATUSES = [
 
 const sellerSelect = {
   id: true,
-  firstName: true,
+  firstName: true, displayName: true,
   name: true,
   email: true,
   phone: true,
@@ -121,7 +122,7 @@ function toListing(row: ListingRow, full = false) {
     areaBn: row.area.nameBn,
     areaEn: row.area.nameEn,
     sellerId: row.seller.id,
-    sellerName: row.seller.firstName || row.seller.name || "",
+    sellerName: effectiveDisplayName(row.seller) || "",
     coverUrl: row.images[0]?.url ?? null,
     reportCount: row.reportCount,
     resubmitCount: row.resubmitCount ?? 0,

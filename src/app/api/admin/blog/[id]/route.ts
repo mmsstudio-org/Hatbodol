@@ -13,6 +13,7 @@ import { requireTotpWindow } from "@/lib/totp";
 import {
   blogSlug,
   isValidTiptapDoc,
+  normalizeAuthorName,
   toBlogCard,
   type BlogPostRow,
 } from "@/lib/blog";
@@ -42,7 +43,7 @@ async function uniqueSlug(base: string, excludeId: string): Promise<string> {
 async function load(id: string) {
   return (await db.blogPost.findUnique({
     where: { id },
-    include: { author: { select: { name: true, firstName: true } } },
+    include: { author: { select: { name: true, firstName: true, displayName: true } } },
   })) as BlogPostRow | null;
 }
 
@@ -90,7 +91,7 @@ export async function PATCH(
         status: "PUBLISHED",
         publishedAt: post.publishedAt ?? new Date(),
       },
-      include: { author: { select: { name: true, firstName: true } } },
+      include: { author: { select: { name: true, firstName: true, displayName: true } } },
     })) as BlogPostRow;
     await db.auditLog.create({
       data: {
@@ -110,7 +111,7 @@ export async function PATCH(
     const updated = (await db.blogPost.update({
       where: { id },
       data: { status: "DRAFT" },
-      include: { author: { select: { name: true, firstName: true } } },
+      include: { author: { select: { name: true, firstName: true, displayName: true } } },
     })) as BlogPostRow;
     await db.auditLog.create({
       data: {
@@ -145,6 +146,10 @@ export async function PATCH(
     const category = str(body, "category");
     if (!category) return err("Category is required", 400);
     data.category = category;
+  }
+  // Author display override: string sets it, empty/null clears it.
+  if (typeof body.authorName === "string" || body.authorName === null) {
+    data.authorName = normalizeAuthorName(body.authorName);
   }
   if (body.content !== undefined) {
     if (!isValidTiptapDoc(body.content)) {
@@ -205,7 +210,7 @@ export async function PATCH(
   const updated = (await db.blogPost.update({
     where: { id },
     data: data as never,
-    include: { author: { select: { name: true, firstName: true } } },
+    include: { author: { select: { name: true, firstName: true, displayName: true } } },
   })) as BlogPostRow;
   if (oldCover && (oldCover.key || oldCover.url)) {
     // Best-effort: the post already points at the new cover; a

@@ -5,6 +5,7 @@
 // cipher (for later reveal) are stored.
 
 import { adminSession } from "@/lib/admin-guard";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 import { generateMcpKey } from "@/lib/mcp-keys";
 import {
@@ -19,7 +20,7 @@ export async function GET() {
   if (!gate.ok) return gate.response;
   const keys = await db.mcpApiKey.findMany({
     orderBy: { createdAt: "desc" },
-    include: { createdBy: { select: { name: true, firstName: true } } },
+    include: { createdBy: { select: { name: true, firstName: true, displayName: true } } },
   });
   return Response.json({
     keys: keys.map((k: Record<string, unknown>) => ({
@@ -30,11 +31,13 @@ export async function GET() {
       permissions: effectiveMcpScopes(k.permissions),
       lastUsedAt: k.lastUsedAt,
       createdAt: k.createdAt,
-      createdBy:
-        (k.createdBy as { firstName?: string | null; name?: string | null } | null)
-          ?.firstName ??
-        (k.createdBy as { name?: string | null } | null)?.name ??
-        null,
+      createdBy: effectiveDisplayName(
+        (k.createdBy as {
+          firstName?: string | null;
+          name?: string | null;
+          displayName?: string | null;
+        } | null) ?? {},
+      ),
     })),
   });
 }

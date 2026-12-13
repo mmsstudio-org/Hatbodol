@@ -5,6 +5,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { notifyUser } from "@/lib/push";
 
 export async function POST(
   _request: Request,
@@ -15,12 +16,12 @@ export async function POST(
   const { id } = await params;
   const report = await db.report.findUnique({
     where: { id },
-    select: { id: true, listingId: true },
+    select: { id: true, listingId: true, reporterId: true },
   });
   if (!report) {
     return Response.json({ error: "report not found" }, { status: 404 });
   }
-  const r = report as { id: string; listingId: string | null };
+  const r = report as { id: string; listingId: string | null; reporterId: string };
   if (!r.listingId) {
     return Response.json(
       { error: "this report has no listing" },
@@ -40,6 +41,15 @@ export async function POST(
       resolvedById: gate.session.user.id,
     },
   });
+  await notifyUser({
+    userId: r.reporterId,
+    type: "REPORT_UPDATE",
+    titleBn: "আপনার রিপোর্টের ব্যবস্থা নেওয়া হয়েছে",
+    titleEn: "Action was taken on your report",
+    bodyBn: "রিপোর্ট করা বিজ্ঞাপনটি লুকানো হয়েছে।",
+    bodyEn: "The reported listing has been hidden.",
+    listingId: r.listingId,
+  }).catch(() => undefined);
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,

@@ -40,6 +40,8 @@ export interface QueueItem {
   sellerName: string;
   sellerPhoneVerified: boolean;
   sellerDeals: number;
+  sellerTrusted: boolean;
+  module: string;
   coverUrl: string | null;
 }
 

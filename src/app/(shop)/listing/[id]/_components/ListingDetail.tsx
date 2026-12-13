@@ -49,6 +49,8 @@ import {
 import ReportModal, { REPORT_REASONS } from "./ReportModal";
 import SimilarListings from "./SimilarListings";
 import AdminReviewBar from "./AdminReviewBar";
+import RevertSoldModal from "@/components/listings/RevertSoldModal";
+import { formatSoldWait } from "@/lib/sold-mark";
 import { trackEvent } from "@/lib/analytics";
 import { useFavoriteToggle } from "@/components/FavoriteHeart";
 import { withPerformanceTrace } from "@/lib/performance";
@@ -78,6 +80,8 @@ export default function ListingDetail({ id }: { id: string }) {
   const [reportReason, setReportReason] = useState(0);
   const [reportDetails, setReportDetails] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [revertOpen, setRevertOpen] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
 
   // Shared ["listings", id] key with ModuleDetailClient, so the
   // detail fetch happens once for both.
@@ -373,6 +377,39 @@ export default function ListingDetail({ id }: { id: string }) {
     },
   });
 
+  const revertMutation = useMutation({
+    mutationFn: ({ reason, blockBuyer }: { reason: string; blockBuyer: boolean }) =>
+      apiSend(`/api/listings/${detail?.id}/revert-sold`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason, blockBuyer }),
+      }),
+    onSuccess: () => {
+      toast.success(x("বিজ্ঞাপন আবার Active হয়েছে", "Listing is Active again"));
+      setRevertOpen(false);
+      invalidateDetail();
+    },
+    onError: (e) => {
+      toast.error(e.message || x("কাজটি হয়নি", "Action failed"));
+    },
+  });
+
+  // Buyer sold-mark lock countdown: tick so the button unlocks
+  // by itself when the admin-set delay passes.
+  const unlockMs = detail?.buyerSoldUnlockAt
+    ? new Date(detail.buyerSoldUnlockAt).getTime()
+    : null;
+  const buyerSoldLocked =
+    Boolean(detail?.isReservedBuyer) &&
+    !detail?.isOwn &&
+    unlockMs !== null &&
+    now < unlockMs;
+  useEffect(() => {
+    if (!buyerSoldLocked) return;
+    const t = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(t);
+  }, [buyerSoldLocked]);
+
   if (loading) {
     return (
       <div className="container py-4 md:py-6">
@@ -511,6 +548,7 @@ export default function ListingDetail({ id }: { id: string }) {
         <ListingGallery
           title={d.title}
           author={d.author}
+          module={d.module}
           images={d.images}
           slide={slide}
           setSlide={setSlide}
@@ -635,6 +673,7 @@ export default function ListingDetail({ id }: { id: string }) {
             image={d.seller.image}
             deals={d.seller.confirmedDeals}
             phoneVerified={d.seller.phoneVerified}
+            trusted={d.seller.trusted}
           />
 
           {d.youtubeVideoId && (
@@ -820,15 +859,48 @@ export default function ListingDetail({ id }: { id: string }) {
           )}
 
           {d.isReservedBuyer && status === "reserved" && (
-            <Btn
-              size="lg"
-              icon="BadgeCheck"
-              full
-              st={acting ? "disabled" : "default"}
-              onClick={() => actOnListing("sold")}
-            >
-              {x("বিক্রি সম্পন্ন", "Mark as sold")}
-            </Btn>
+            <div className="grid gap-1.5">
+              <Btn
+                size="lg"
+                icon="BadgeCheck"
+                full
+                st={acting || buyerSoldLocked ? "disabled" : "default"}
+                onClick={() => !buyerSoldLocked && actOnListing("sold")}
+              >
+                {x("বিক্রি সম্পন্ন", "Mark as sold")}
+              </Btn>
+              {buyerSoldLocked && unlockMs !== null && (
+                <p className="text-[13px] text-muted text-center">
+                  {x(
+                    `আরও ${formatSoldWait(unlockMs - now, "bn")} পরে বিক্রি সম্পন্ন করতে পারবেন`,
+                    `You can mark this sold in ${formatSoldWait(unlockMs - now, "en")}`,
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+
+          {isOwn && status === "sold" && (
+            <div className="grid gap-1.5">
+              {d.soldMarkedBy === "buyer" && (
+                <p className="text-[13px] text-muted">
+                  {x(
+                    "ক্রেতা বিক্রি সম্পন্ন চিহ্নিত করেছেন। লেনদেন না হয়ে থাকলে বিক্রি ফিরিয়ে Active করতে পারেন।",
+                    "The buyer marked this sold. If no deal happened, you can revert it to Active.",
+                  )}
+                </p>
+              )}
+              <Btn
+                size="lg"
+                v="secondary"
+                icon="RotateCcw"
+                full
+                st={revertMutation.isPending ? "disabled" : "default"}
+                onClick={() => setRevertOpen(true)}
+              >
+                {x("বিক্রি ফিরিয়ে Active করুন", "Revert sale to Active")}
+              </Btn>
+            </div>
           )}
 
           {!isOwn && (
@@ -901,6 +973,7 @@ export default function ListingDetail({ id }: { id: string }) {
       {modal === "proposal" && (
         <ProposalModal
           title={d.title}
+          module={d.module}
           price={d.price}
           coverUrl={d.coverUrl}
           offer={offer}
@@ -923,6 +996,7 @@ export default function ListingDetail({ id }: { id: string }) {
           status={status}
           canReview={d.canReview}
           canManage={d.canManageListings}
+          soldMarkedByBuyer={d.soldMarkedBy === "buyer"}
           onStatusChange={(nextStatus) => {
             if (nextStatus !== "deleted") {
               queryClient.setQueryData<ApiListingDetail>(
@@ -941,6 +1015,18 @@ export default function ListingDetail({ id }: { id: string }) {
               queryKey: ["admin", "reports"],
             });
           }}
+        />
+      )}
+
+      {revertOpen && (
+        <RevertSoldModal
+          title={d.title}
+          buyerMarkedSold={d.soldMarkedBy === "buyer"}
+          acting={revertMutation.isPending}
+          onClose={() => setRevertOpen(false)}
+          onConfirm={(reason, blockBuyer) =>
+            revertMutation.mutate({ reason, blockBuyer })
+          }
         />
       )}
 

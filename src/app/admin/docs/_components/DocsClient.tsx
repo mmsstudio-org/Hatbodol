@@ -13,6 +13,7 @@
 
 "use client";
 
+import { smoothBehavior } from "@/lib/scroll";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
@@ -98,7 +99,7 @@ export default function DocsClient() {
       const id = window.location.hash.replace(/^#/, "");
       if (!id || !sections.some((s) => s.id === id)) return;
       setActive(id);
-      scrollToSection(id, "smooth");
+      scrollToSection(id, smoothBehavior());
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -112,14 +113,14 @@ export default function DocsClient() {
     if (!nav || !chip || nav.scrollWidth <= nav.clientWidth) return;
     nav.scrollTo({
       left: chip.offsetLeft - nav.clientWidth / 2 + chip.clientWidth / 2,
-      behavior: "smooth",
+      behavior: smoothBehavior(),
     });
   }, [active]);
 
   const jumpTo = (id: string) => {
     setActive(id);
     writeHash(id, true);
-    scrollToSection(id, "smooth");
+    scrollToSection(id, smoothBehavior());
   };
 
   if (isError) {

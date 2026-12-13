@@ -8,6 +8,7 @@
 //   Sensitive: TOTP window. Audit role.unassign.
 
 import { adminSession, pageParams, sensitiveGate } from "@/lib/admin-guard";
+import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 
 async function roleOr404(id: string) {
@@ -33,7 +34,7 @@ export async function GET(
           select: {
             id: true,
             name: true,
-            firstName: true,
+            firstName: true, displayName: true,
             email: true,
             role: true,
           },
@@ -58,7 +59,7 @@ export async function GET(
     }>
   ).map((r) => ({
     id: r.user.id,
-    name: r.user.firstName || r.user.name || r.user.email || "",
+    name: effectiveDisplayName(r.user) || r.user.email || "",
     email: r.user.email,
     role: r.user.role,
     assignedAt: r.createdAt.toISOString(),

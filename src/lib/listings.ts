@@ -7,6 +7,9 @@
 
 import db from "@/lib/db";
 import { notifyUser } from "@/lib/push";
+import { getBuyerSoldDelayHours } from "@/lib/site-settings";
+import { formatSoldWait } from "@/lib/sold-mark";
+import { isTrustedSeller } from "@/lib/trust";
 
 export const RESERVE_HOURS = 72;
 export const REACTIVATE_DAYS = 7;
@@ -28,11 +31,11 @@ export interface ListingFilters {
 
 const sellerSelect = {
   id: true,
-  firstName: true,
+  firstName: true, displayName: true,
   name: true,
   image: true,
   phoneVerifiedAt: true,
-  confirmedDeals: true,
+  confirmedDeals: true, createdAt: true, suspended: true,
 };
 
 // Buyer phone is selected only so the proposal mapper can reveal
@@ -186,23 +189,72 @@ export async function releaseListing(listingId: string, sellerId: string) {
   });
 }
 
+/** Thrown when the buyer tries to mark sold before the admin-set
+ *  delay after accept/reserve has passed. The route maps this to
+ *  403 with the unlock time, so the rule holds even if a client
+ *  skips the disabled button. */
+export class SoldMarkTooEarlyError extends Error {
+  unlockAt: Date;
+  delayHours: number;
+  constructor(unlockAt: Date, delayHours: number) {
+    const waitMs = unlockAt.getTime() - Date.now();
+    super(
+      `ক্রেতা এখনো বিক্রি সম্পন্ন করতে পারবেন না। আরও ${formatSoldWait(waitMs, "bn")} অপেক্ষা করুন। / You cannot mark this sold yet. Please wait ${formatSoldWait(waitMs, "en")} more.`,
+    );
+    this.unlockAt = unlockAt;
+    this.delayHours = delayHours;
+  }
+}
+
 export async function markListingSold(listingId: string, userId: string) {
   const listing = await db.listing.findUnique({ where: { id: listingId } });
   if (!listing) throw new Error("Listing not found");
   const l = listing as {
     sellerId: string;
+    status: string;
     reservedProposalId: string | null;
+    reservedAt: Date | null;
+    reservedUntil: Date | null;
     title: string;
   };
+  if (l.status === "SOLD") throw new Error("This listing is already sold");
   const isSeller = l.sellerId === userId;
-  const isReservedBuyer =
-    l.reservedProposalId !== null &&
-    (await db.proposal.findUnique({ where: { id: l.reservedProposalId } }).then(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (p: any) => (p as { buyerId: string } | null)?.buyerId === userId,
-    ));
+  const proposal = l.reservedProposalId
+    ? await db.proposal.findUnique({ where: { id: l.reservedProposalId } })
+    : null;
+  const buyerId =
+    (proposal as { buyerId: string } | null)?.buyerId ?? null;
+  const isReservedBuyer = buyerId !== null && buyerId === userId;
   if (!isSeller && !isReservedBuyer) {
     throw new Error("Only the seller or the reserved buyer can mark it sold");
+  }
+  // Buyer lock: the buyer cannot close the deal until the admin-set
+  // delay after accept/reserve has passed. This stops a buyer from
+  // marking a deal sold before any meetup could have happened. The
+  // seller is never locked.
+  if (isReservedBuyer && !isSeller) {
+    const delayHours = await getBuyerSoldDelayHours();
+    if (delayHours > 0) {
+      const p = proposal as {
+        reservedAt: Date | null;
+        acceptedAt: Date | null;
+      } | null;
+      const acceptedAt =
+        l.reservedAt ??
+        p?.reservedAt ??
+        p?.acceptedAt ??
+        (l.reservedUntil
+          ? new Date(l.reservedUntil.getTime() - RESERVE_HOURS * 60 * 60 * 1000)
+          : null);
+      if (acceptedAt) {
+        const unlockAt = new Date(
+          acceptedAt.getTime() + delayHours * 60 * 60 * 1000,
+        );
+        if (Date.now() < unlockAt.getTime()) {
+          throw new SoldMarkTooEarlyError(unlockAt, delayHours);
+        }
+      }
+    }
   }
   // Marking sold completes the deal: the reserved proposal becomes
   // DONE and both sides gain one confirmed deal (which is what
@@ -213,11 +265,11 @@ export async function markListingSold(listingId: string, userId: string) {
     async (tx: any) => {
     const updated = await tx.listing.update({
       where: { id: listingId },
-      data: { status: "SOLD", soldAt: new Date() },
+      data: { status: "SOLD", soldAt: new Date(), soldMarkedById: userId },
     });
     if (reservedId) {
-      const proposal = await tx.proposal.findUnique({ where: { id: reservedId } });
-      if (proposal) {
+      const prop = await tx.proposal.findUnique({ where: { id: reservedId } });
+      if (prop && (prop as { status: string }).status !== "DONE") {
         await tx.proposal.update({
           where: { id: reservedId },
           data: { status: "DONE", completedAt: new Date() },
@@ -227,36 +279,204 @@ export async function markListingSold(listingId: string, userId: string) {
           data: { confirmedDeals: { increment: 1 } },
         });
         await tx.user.update({
-          where: { id: (proposal as { buyerId: string }).buyerId },
+          where: { id: (prop as { buyerId: string }).buyerId },
           data: { confirmedDeals: { increment: 1 } },
         });
       }
     }
+    await tx.auditLog.create({
+      data: {
+        actorId: userId,
+        action: "listing.sold_mark",
+        entityType: "Listing",
+        entityId: listingId,
+        details: {
+          markedBy: isSeller ? "seller" : "buyer",
+          buyerId,
+          proposalId: reservedId,
+        },
+      },
+    });
     return updated;
   });
-  // Tell the other party the deal completed (in-app + push).
+  // Tell the other party the deal completed (in-app + push). When
+  // the buyer marked it, the seller hears that clearly, because
+  // that is the case they may want to revert.
   if (reservedId) {
-    const proposal = await db.proposal.findUnique({
-      where: { id: reservedId },
-      select: { buyerId: true },
-    });
-    const buyerId = (proposal as { buyerId: string } | null)?.buyerId;
     const notifyTarget = isSeller ? buyerId : l.sellerId;
     if (notifyTarget) {
       await notifyUser({
         userId: notifyTarget,
         type: "RESERVED",
-        titleBn: "বিক্রি সম্পন্ন হয়েছে",
-        titleEn: "The sale is complete",
+        titleBn: isSeller
+          ? "বিক্রি সম্পন্ন হয়েছে"
+          : "ক্রেতা বিক্রি সম্পন্ন চিহ্নিত করেছেন",
+        titleEn: isSeller
+          ? "The sale is complete"
+          : "The buyer marked this sale complete",
         bodyBn: l.title,
         bodyEn: l.title,
         listingId,
         proposalId: reservedId,
-        url: "/proposals",
+        url: isSeller ? "/proposals" : "/my-listings",
       }).catch(() => undefined);
     }
   }
   return updated;
+}
+
+/** Seller or admin reverts a SOLD listing back to ACTIVE. The deal
+ *  proposal is not restored (it becomes RELEASED, confirmed-deal
+ *  counts are taken back) and the reserved buyer is cleared, so the
+ *  listing reopens for fresh proposals. When the buyer was the one
+ *  who marked it sold, that buyer is blocked on this listing by
+ *  default (blockBuyer, switch in the dialog, default ON); the
+ *  seller or an admin can unblock later. A seller-marked sale never
+ *  blocks anyone. */
+export async function revertSoldListing(
+  listingId: string,
+  actorId: string,
+  options: { reason?: unknown; blockBuyer?: boolean; isAdmin?: boolean } = {},
+) {
+  const listing = await db.listing.findUnique({ where: { id: listingId } });
+  if (!listing) throw new Error("Listing not found");
+  const l = listing as {
+    sellerId: string;
+    status: string;
+    reservedProposalId: string | null;
+    soldMarkedById: string | null;
+    title: string;
+  };
+  const isSeller = l.sellerId === actorId;
+  if (!isSeller && !options.isAdmin) {
+    throw new Error("Only the seller or an admin can revert a sold listing");
+  }
+  if (l.status !== "SOLD") {
+    throw new Error("Only a sold listing can be reverted");
+  }
+  const reason =
+    typeof options.reason === "string" && options.reason.trim()
+      ? options.reason.trim().slice(0, 300)
+      : null;
+  const proposal = l.reservedProposalId
+    ? await db.proposal.findUnique({ where: { id: l.reservedProposalId } })
+    : null;
+  const buyerId = (proposal as { buyerId: string } | null)?.buyerId ?? null;
+  const buyerMarkedSold =
+    buyerId !== null && l.soldMarkedById === buyerId;
+  const blockBuyer = buyerMarkedSold && options.blockBuyer !== false;
+  const wasDone =
+    (proposal as { status: string } | null)?.status === "DONE";
+
+  const updated = await db.$transaction(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async (tx: any) => {
+      const updated = await tx.listing.update({
+        where: { id: listingId },
+        data: {
+          status: "ACTIVE",
+          soldAt: null,
+          soldMarkedById: null,
+          reservedAt: null,
+          reservedUntil: null,
+          reservedProposalId: null,
+          publishedAt: new Date(),
+        },
+      });
+      if (l.reservedProposalId && proposal) {
+        await tx.proposal.update({
+          where: { id: l.reservedProposalId },
+          data: { status: "RELEASED", completedAt: null },
+        });
+        if (wasDone && buyerId) {
+          // Take back the confirmed deal both sides gained.
+          await tx.user.updateMany({
+            where: { id: l.sellerId, confirmedDeals: { gt: 0 } },
+            data: { confirmedDeals: { decrement: 1 } },
+          });
+          await tx.user.updateMany({
+            where: { id: buyerId, confirmedDeals: { gt: 0 } },
+            data: { confirmedDeals: { decrement: 1 } },
+          });
+        }
+      }
+      if (blockBuyer && buyerId) {
+        await tx.listingBlock.upsert({
+          where: {
+            listingId_buyerId: { listingId, buyerId },
+          },
+          // sellerId stays the listing seller even for an admin
+          // revert, so the seller's own unblock UI keeps working.
+          update: { sellerId: l.sellerId },
+          create: { listingId, buyerId, sellerId: l.sellerId },
+        });
+      }
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "listing.sold_revert",
+          entityType: "Listing",
+          entityId: listingId,
+          details: {
+            revertedBy: isSeller ? "seller" : "admin",
+            markedBy: buyerMarkedSold
+              ? "buyer"
+              : l.soldMarkedById === l.sellerId
+                ? "seller"
+                : "unknown",
+            buyerId,
+            blocked: blockBuyer,
+            reason,
+          },
+        },
+      });
+      if (blockBuyer && buyerId) {
+        await tx.auditLog.create({
+          data: {
+            actorId,
+            action: "listing_block.create",
+            entityType: "Listing",
+            entityId: listingId,
+            details: { buyerId, source: "sold_revert" },
+          },
+        });
+      }
+      return updated;
+    },
+  );
+
+  // Buyer hears about the revert (and the block, when it applies).
+  if (buyerId && buyerId !== actorId) {
+    await notifyUser({
+      userId: buyerId,
+      type: "REPORT_UPDATE",
+      titleBn: blockBuyer
+        ? "বিজ্ঞাপনটি আবার Active হয়েছে, আপনি এই বিজ্ঞাপনে ব্লক হয়েছেন"
+        : "বিজ্ঞাপনটি আবার Active হয়েছে",
+      titleEn: blockBuyer
+        ? "The listing is active again and you are blocked from it"
+        : "The listing is active again",
+      bodyBn: reason ? `${l.title}। কারণ: ${reason}` : l.title,
+      bodyEn: reason ? `${l.title}. Reason: ${reason}` : l.title,
+      listingId,
+      proposalId: l.reservedProposalId,
+      url: "/proposals",
+    }).catch(() => undefined);
+  }
+  // Seller hears when an admin reverted their sold listing.
+  if (!isSeller) {
+    await notifyUser({
+      userId: l.sellerId,
+      type: "REPORT_UPDATE",
+      titleBn: "অ্যাডমিন বিক্রি ফিরিয়ে বিজ্ঞাপন Active করেছেন",
+      titleEn: "An admin reverted the sale and reactivated your listing",
+      bodyBn: reason ? `${l.title}। কারণ: ${reason}` : l.title,
+      bodyEn: reason ? `${l.title}. Reason: ${reason}` : l.title,
+      listingId,
+      url: "/my-listings",
+    }).catch(() => undefined);
+  }
+  return { listing: updated, blocked: blockBuyer, buyerId };
 }
 
 /** Seller reactivates an Assumed Sold listing, within 7 days of it
@@ -333,11 +553,11 @@ export async function getListingById(id: string) {
         select: {
           id: true,
           name: true,
-          firstName: true,
+          firstName: true, displayName: true,
           image: true,
           phone: true,
           phoneVerifiedAt: true,
-          confirmedDeals: true,
+          confirmedDeals: true, createdAt: true, suspended: true,
         },
       },
       images: { orderBy: { sortOrder: "asc" } },
@@ -347,11 +567,11 @@ export async function getListingById(id: string) {
             select: {
               id: true,
               name: true,
-              firstName: true,
+              firstName: true, displayName: true,
               image: true,
               phone: true,
               phoneVerifiedAt: true,
-              confirmedDeals: true,
+              confirmedDeals: true, createdAt: true, suspended: true,
             },
           },
         },
@@ -403,9 +623,12 @@ export interface CreateListingInput {
   bundleItems?: string[];
 }
 
-/** Creates a listing in REVIEW. Trusted users (2+ confirmed deals)
- *  go live at once; everyone else waits for admin review. */
+/** Creates a listing in REVIEW. Trusted sellers (see
+ *  src/lib/trust.ts: confirmed deals threshold + verified phone +
+ *  account age) go live at once; everyone else waits for review. */
 export async function createListing(input: CreateListingInput) {
+  const { assertNotSuspended } = await import("@/lib/users");
+  await assertNotSuspended(input.sellerId);
   const category = await db.category.findUnique({
     where: { key: input.categoryKey },
   });
@@ -414,10 +637,16 @@ export async function createListing(input: CreateListingInput) {
   const slug = listingSlug(input.title);
   const seller = await db.user.findUnique({
     where: { id: input.sellerId },
-    select: { confirmedDeals: true },
+    select: {
+      confirmedDeals: true,
+      phoneVerifiedAt: true,
+      createdAt: true,
+      suspended: true,
+    },
   });
-  const trusted = (seller as { confirmedDeals: number } | null)?.confirmedDeals
-    ? ((seller as { confirmedDeals: number }).confirmedDeals >= 2)
+  const { getTrustedDeals } = await import("@/lib/limits");
+  const trusted = seller
+    ? isTrustedSeller(seller as never, await getTrustedDeals())
     : false;
   return db.listing.create({
     data: {
