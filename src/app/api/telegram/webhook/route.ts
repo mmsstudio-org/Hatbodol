@@ -1,8 +1,9 @@
 // HatBodol — Telegram webhook (Phase 6).
 // POST /api/telegram/webhook — Telegram calls this when an admin taps
-//   Approve / Decline on a review message.
+//   Accept / Deny on a review message.
 //   approve:<listingId> -> listing ACTIVE, message edited to show it.
 //   decline:<listingId> -> listing REJECTED, message edited to show it.
+//   Photo review messages are edited by caption; text messages by text.
 // Verification: when telegram_webhook_secret is set in Site Settings,
 //   Telegram must send it as ?secret= or as the
 //   X-Telegram-Bot-Api-Secret-Token header (the setWebhook call in
@@ -14,14 +15,14 @@ import { after } from "next/server";
 import db from "@/lib/db";
 import {
   answerTelegramCallback,
-  editTelegramMessage,
+  buildTelegramDecisionMessage,
+  editTelegramMessageDetailed,
   getTelegramConfig,
+  getTelegramListingDetails,
   postListingToChannel,
   recordTelegramEvent,
-  reviewDecisionText,
   telegramTargetChat,
   testDecisionText,
-  type ReviewListing,
 } from "@/lib/telegram";
 
 interface TelegramUpdate {
@@ -31,6 +32,8 @@ interface TelegramUpdate {
     message?: {
       message_id: number;
       chat?: { id: number | string };
+      photo?: unknown[];
+      caption?: string;
     };
   };
 }
@@ -71,12 +74,12 @@ export async function POST(request: Request) {
   const approved = data.startsWith("approve:");
   const declined = data.startsWith("decline:");
   if (!approved && !declined) {
-    await answerTelegramCallback(query.id, "অজানা নির্দেশ");
+    await answerTelegramCallback(query.id, "Unknown action");
     return Response.json({ ok: true });
   }
   const listingId = data.slice(approved ? "approve:".length : "decline:".length);
   if (!listingId) {
-    await answerTelegramCallback(query.id, "বিজ্ঞাপন পাওয়া যায়নি");
+    await answerTelegramCallback(query.id, "Listing not found");
     return Response.json({ ok: true });
   }
 
@@ -88,50 +91,35 @@ export async function POST(request: Request) {
     const target = String(query.message?.chat?.id ?? telegramTargetChat(cfg));
     const messageId = query.message?.message_id;
     if (target && messageId) {
-      await editTelegramMessage(
+      const edited = await editTelegramMessageDetailed(
         target,
         messageId,
         testDecisionText(approved),
+        { isPhoto: false },
       );
+      if (!edited.ok) {
+        await recordTelegramEvent(false, "message_edit", edited.description);
+      }
     }
     await answerTelegramCallback(
       query.id,
-      "টেস্ট বাটন কাজ করছে — কোনো বিজ্ঞাপন বদলায়নি",
+      "Test button works. No listing was changed.",
     );
     return Response.json({ ok: true, test: true });
   }
 
-  const listing = (await db.listing.findUnique({
-    where: { id: listingId },
-    include: { area: { select: { nameBn: true } } },
-  })) as
-    | {
-        id: string;
-        status: string;
-        sellerId: string;
-        title: string;
-        price: number;
-        area: { nameBn: string } | null;
-      }
-    | null;
+  const listing = await getTelegramListingDetails(listingId);
   if (!listing) {
-    await answerTelegramCallback(query.id, "বিজ্ঞাপনটি পাওয়া যায়নি");
+    await answerTelegramCallback(query.id, "Listing not found");
     return Response.json({ ok: true });
   }
   if (listing.status !== "REVIEW") {
     await answerTelegramCallback(
       query.id,
-      "এই বিজ্ঞাপনের সিদ্ধান্ত আগেই নেওয়া হয়েছে",
+      "A decision has already been made for this listing",
     );
     return Response.json({ ok: true });
   }
-
-  const reviewListing: ReviewListing = {
-    id: listing.id,
-    title: listing.title,
-    price: listing.price,
-    areaName: listing.area?.nameBn ?? "",
-  };
 
   await db.listing.update({
     where: { id: listing.id },
@@ -139,7 +127,7 @@ export async function POST(request: Request) {
       ? { status: "ACTIVE", publishedAt: new Date() }
       : {
           status: "REJECTED",
-          reviewNote: "Telegram থেকে প্রত্যাখ্যান করা হয়েছে",
+          reviewNote: "Denied from Telegram",
         },
   });
   await db.notification
@@ -182,20 +170,31 @@ export async function POST(request: Request) {
   const target = String(query.message?.chat?.id ?? telegramTargetChat(cfg));
   const messageId = query.message?.message_id;
   if (target && messageId) {
-    await editTelegramMessage(
+    const isPhoto = Array.isArray(query.message?.photo)
+      ? query.message.photo.length > 0
+      : undefined;
+    const includeSeller = Boolean(cfg.chatId && target !== cfg.channelId);
+    const edited = await editTelegramMessageDetailed(
       target,
       messageId,
-      reviewDecisionText(reviewListing, approved),
+      buildTelegramDecisionMessage(listing, approved, {
+        includeSeller,
+        maxLength: isPhoto ? 1024 : 4096,
+      }),
+      { isPhoto },
     );
+    if (!edited.ok) {
+      await recordTelegramEvent(false, "message_edit", edited.description);
+    }
   }
   await answerTelegramCallback(
     query.id,
-    approved ? "অনুমোদিত হয়েছে" : "প্রত্যাখ্যান করা হয়েছে",
+    approved ? "Listing accepted" : "Listing denied",
   );
   await recordTelegramEvent(
     true,
     "webhook_callback",
-    approved ? "Listing approved from Telegram." : "Listing declined from Telegram.",
+    approved ? "Listing accepted from Telegram." : "Listing denied from Telegram.",
   );
   return Response.json({ ok: true, status: approved ? "ACTIVE" : "REJECTED" });
 }

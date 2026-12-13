@@ -6,7 +6,10 @@
 import { after } from "next/server";
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
-import { postListingToChannel } from "@/lib/telegram";
+import {
+  postListingToChannel,
+  updateTelegramReviewDecisionMessage,
+} from "@/lib/telegram";
 import { requireTotpWindow } from "@/lib/totp";
 
 export async function PATCH(
@@ -89,10 +92,12 @@ export async function PATCH(
       details: { reason: reason || null },
     },
   });
-  // Approved listings also go to the Telegram channel (public info
-  // only). Fire-and-forget: a channel failure never breaks approval.
-  if (approved) {
-    after(async () => { await postListingToChannel(id); });
-  }
+  // Keep the original Telegram review message in sync, and post
+  // approved listings to the Telegram channel (public info only).
+  // Fire-and-forget: Telegram failures never break the decision.
+  after(async () => {
+    await updateTelegramReviewDecisionMessage(id, approved);
+    if (approved) await postListingToChannel(id);
+  });
   return Response.json({ ok: true, status: approved ? "ACTIVE" : "REJECTED" });
 }

@@ -94,6 +94,12 @@ export interface ApiListingDetail extends ApiListingCard {
   reservedProposalId: string | null;
   /** The viewer is the seller. */
   isOwn: boolean;
+  /** The viewer passed the admin review/listings permission gate. */
+  isAdminViewer: boolean;
+  /** The viewer may Accept/Deny this listing from the detail page. */
+  canReview: boolean;
+  /** The viewer may Hide/Reactivate/Delete from the detail page. */
+  canManageListings: boolean;
   /** The viewer is the accepted / reserved buyer. */
   isReservedBuyer: boolean;
   /** Seller phone, only when isReservedBuyer. Never shown publicly. */

@@ -131,7 +131,10 @@ export default function ListingsClient() {
       conditionParam,
       maxPrice,
     ],
-    queryFn: () => apiGet<FeedResponse>(`/api/listings?${feedParams.toString()}`),
+    queryFn: ({ signal }) =>
+      apiGet<FeedResponse>(`/api/listings?${feedParams.toString()}`, {
+        signal,
+      }),
   });
   const items = feed?.items ?? [];
   const total = feed?.total ?? 0;

@@ -7,7 +7,10 @@
 import { after } from "next/server";
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
-import { postListingToChannel } from "@/lib/telegram";
+import {
+  postListingToChannel,
+  updateTelegramReviewDecisionMessage,
+} from "@/lib/telegram";
 
 const sellerSelect = {
   id: true,
@@ -140,7 +143,10 @@ export async function POST(request: Request) {
   // Approved listings also go to the Telegram channel (public info
   // only). Fire-and-forget: a channel failure never breaks approval.
   for (const row of pending) {
-    after(async () => { await postListingToChannel(row.id); });
+    after(async () => {
+      await updateTelegramReviewDecisionMessage(row.id, true);
+      await postListingToChannel(row.id);
+    });
   }
   return Response.json({ approved: approved.count });
 }

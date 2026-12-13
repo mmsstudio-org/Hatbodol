@@ -11,9 +11,14 @@ export async function generateMetadata(props: {
   try {
     const listing = (await db.listing.findFirst({
       where: { OR: [{ id }, { slug: id }] },
-      select: { title: true },
-    })) as { title: string } | null;
-    if (listing?.title) return { title: `${listing.title} · হাতবদল` };
+      select: { title: true, status: true },
+    })) as { title: string; status: string } | null;
+    // Do not leak a pending/rejected listing title through metadata;
+    // only ACTIVE listings are public.
+    if (listing?.title && listing.status === "ACTIVE") {
+      return { title: `${listing.title} · হাতবদল` };
+    }
+    if (listing) return { title: "বিজ্ঞাপন · হাতবদল" };
   } catch {
     // Fall back to the readable slug during setup/build.
   }

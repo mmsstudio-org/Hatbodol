@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { useT2 } from "@/lib/i18n";
-import { Badge, Banner, Btn } from "@/components/ui";
+import { Badge, Banner, Btn, Icon } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
 import type { ReportItem } from "./AdminReports";
 
@@ -98,6 +98,19 @@ export default function ReportCard({
           )}
         </Banner>
       )}
+
+      <div className="flex gap-2 flex-wrap">
+        {report.listingId && (
+          <Link
+            href={`/listing/${report.listingSlug ?? report.listingId}`}
+            target="_blank"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-semibold text-accent-c"
+          >
+            <Icon n="ExternalLink" s={15} />
+            {x("Product খুলুন, action নিন", "Open product, take action")}
+          </Link>
+        )}
+      </div>
 
       {open && (
         <div className="flex gap-2 flex-wrap">

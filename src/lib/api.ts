@@ -2,8 +2,11 @@
 // apiGet throws on a non-OK response so useQuery sees the error; the
 // server's `error` string is used as the message when present.
 
-export async function apiGet<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+export async function apiGet<T>(
+  url: string,
+  init?: RequestInit,
+): Promise<T> {
+  const res = await fetch(url, init);
   if (!res.ok) {
     throw new Error(await errorMessage(res));
   }

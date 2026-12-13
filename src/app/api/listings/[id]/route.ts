@@ -1,11 +1,14 @@
 // HatBodol — listing detail.
 // GET /api/listings/[id] — id or slug. Public for ACTIVE listings; the
-// seller and the reserved buyer can also see their own RESERVED /
-// REVIEW / SOLD listing. Seller phone is revealed ONLY to the
-// accepted / reserved buyer. Proposals are included only for the
-// seller. Reading search params keeps the route dynamic.
+// seller, the accepted/reserved buyer, and an admin with the review
+// or listings permission can also see non-public listings. Everyone
+// else gets the same 404 as a missing listing. Seller phone is
+// revealed only to the accepted/reserved buyer and that authorized
+// admin viewer. Proposals are included only for the seller. Reading
+// search params keeps the route dynamic.
 
 import { auth } from "@/auth";
+import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import {
   getListingById,
@@ -80,7 +83,33 @@ export async function GET(
             (p as { status: string }).status === "RESERVED"),
       ),
   );
-  if (l.status !== "ACTIVE" && !isOwn && !isReservedBuyer && !isAcceptedBuyer) {
+  // Telegram View Product opens this same detail page while the
+  // listing is still REVIEW. Authorized admins therefore need the
+  // detail API too, gated exactly like the admin panel (relevant
+  // permission plus mandatory TOTP setup). A seller who is also an
+  // admin still does not get the review action bar on their own post.
+  let isAdminViewer = false;
+  let canReview = false;
+  let canManageListings = false;
+  if (viewerId) {
+    const gate = await adminSession({
+      permission: ["admin.review", "admin.listings"],
+    });
+    if (gate.ok) {
+      isAdminViewer = true;
+      canReview =
+        !isOwn && gate.session.permissions.includes("admin.review");
+      canManageListings =
+        !isOwn && gate.session.permissions.includes("admin.listings");
+    }
+  }
+  if (
+    l.status !== "ACTIVE" &&
+    !isOwn &&
+    !isReservedBuyer &&
+    !isAcceptedBuyer &&
+    !isAdminViewer
+  ) {
     return err("Listing not found", 404);
   }
 
@@ -91,11 +120,14 @@ export async function GET(
       )
     : null;
 
-  const similar = await getPublicListings(
-    { categoryKey: card.categoryKey, module: card.module },
-    1,
-    5,
-  );
+  const similar =
+    l.status === "ACTIVE"
+      ? await getPublicListings(
+          { categoryKey: card.categoryKey, module: card.module },
+          1,
+          5,
+        )
+      : { items: [] };
   const detail: ApiListingDetail = {
     ...card,
     description: l.description,
@@ -106,9 +138,14 @@ export async function GET(
     reservedUntil: l.reservedUntil ? l.reservedUntil.toISOString() : null,
     reservedProposalId: l.reservedProposalId,
     isOwn,
+    isAdminViewer,
+    canReview,
+    canManageListings,
     isReservedBuyer: isReservedBuyer || isAcceptedBuyer,
     sellerPhone:
-      isReservedBuyer || isAcceptedBuyer ? (l.seller.phone ?? null) : null,
+      isReservedBuyer || isAcceptedBuyer || isAdminViewer
+        ? (l.seller.phone ?? null)
+        : null,
     myProposal: myProposal
       ? toProposalMini(myProposal as never)
       : null,
@@ -121,6 +158,8 @@ export async function GET(
       .slice(0, 4),
   };
 
-  if (!isOwn) void bumpViewCount(l.id);
+  if (l.status === "ACTIVE" && !isOwn && !isAdminViewer) {
+    void bumpViewCount(l.id);
+  }
   return Response.json({ listing: detail, status: statusLower(l.status) });
 }

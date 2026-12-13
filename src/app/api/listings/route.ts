@@ -332,20 +332,15 @@ export async function POST(request: Request) {
       id: string;
       slug: string;
       status: string;
-      area: { nameBn: string } | null;
     };
     // A listing waiting for review is announced to the Telegram
-    // channel/group with Approve / Decline buttons. Fire-and-forget:
-    // Telegram never breaks posting, and a listing that goes live at
-    // once (trusted user) is never announced.
+    // admin chat with full product information and Accept / Deny
+    // buttons. Fire-and-forget: Telegram never breaks posting, and
+    // a listing that goes live at once (trusted user) is never
+    // announced.
     if (c.status === "REVIEW") {
       after(async () => {
-        await notifyListingForReview({
-          id: c.id,
-          title,
-          price: effectivePrice,
-          areaName: c.area?.nameBn ?? "",
-        });
+        await notifyListingForReview(c.id);
       });
     }
     return Response.json(

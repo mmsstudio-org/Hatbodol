@@ -41,7 +41,11 @@ export default function SiteFooter() {
   const yearEn =
     currentYear === START_YEAR ? String(START_YEAR) : `${START_YEAR}–${currentYear}`;
 
-  const columns: { title: [string, string]; links: { href: string; label: [string, string] }[] }[] = [
+  const columns: {
+    title: [string, string];
+    wide?: boolean;
+    links: { href: string; label: [string, string] }[];
+  }[] = [
     {
       title: ["মার্কেটপ্লেস", "Marketplace"],
       links: [
@@ -53,6 +57,9 @@ export default function SiteFooter() {
     },
     {
       title: ["হাতবদল", "HatBodol"],
+      // Eight links: rendered as two balanced columns of four so
+      // the footer is no taller than the four-link columns beside it.
+      wide: true,
       links: [
         { href: "/#about", label: ["আমাদের সম্পর্কে", "About us"] },
         { href: "/#how", label: ["কীভাবে কাজ করে", "How it works"] },
@@ -84,8 +91,8 @@ export default function SiteFooter() {
   return (
     <footer className="mt-12 border-t border-line bg-surface">
       <div className="container py-12 grid gap-10">
-        <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div className="grid gap-3 content-start">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.75fr_1.55fr_0.85fr]">
+          <div className="order-0 grid gap-3 content-start sm:col-span-2 lg:order-1 lg:col-span-1">
             <BrandLogo size={56} className="mb-1" />
             <p className="text-[14px] text-muted max-w-xs">
               {x(COMPANY.tagline[0], COMPANY.tagline[1])}
@@ -107,22 +114,39 @@ export default function SiteFooter() {
             </div>
           </div>
 
-          {columns.map((col) => (
-            <div key={col.title[0]} className="grid gap-2.5 content-start">
+          {columns.map((col, index) => (
+            <div
+              key={col.title[0]}
+              className={`grid gap-2.5 content-start ${
+                col.wide
+                  ? "order-3 sm:col-span-2 lg:order-3 lg:col-span-1"
+                  : index === 0
+                    ? "order-1 lg:order-2"
+                    : "order-2 lg:order-4"
+              }`}
+            >
               <div className="font-semibold text-[14px]">
                 {x(col.title[0], col.title[1])}
               </div>
-              {col.links
-                .filter((l) => (l.href !== "/admin" || isAdmin) && (l.href !== "/login" || !session))
-                .map((l) => (
-                  <Link
-                    key={l.href + l.label[0]}
-                    href={l.href}
-                    className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
-                  >
-                    {x(l.label[0], l.label[1])}
-                  </Link>
-                ))}
+              <div
+                className={
+                  col.wide
+                    ? "grid grid-cols-2 gap-x-6 gap-y-2.5"
+                    : "grid gap-2.5"
+                }
+              >
+                {col.links
+                  .filter((l) => (l.href !== "/admin" || isAdmin) && (l.href !== "/login" || !session))
+                  .map((l) => (
+                    <Link
+                      key={l.href + l.label[0]}
+                      href={l.href}
+                      className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
+                    >
+                      {x(l.label[0], l.label[1])}
+                    </Link>
+                  ))}
+              </div>
             </div>
           ))}
         </div>

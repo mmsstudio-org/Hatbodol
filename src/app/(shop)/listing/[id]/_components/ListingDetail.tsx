@@ -40,6 +40,7 @@ import SellerCard from "./SellerCard";
 import ProposalModal from "./ProposalModal";
 import ReportModal, { REPORT_REASONS } from "./ReportModal";
 import SimilarListings from "./SimilarListings";
+import AdminReviewBar from "./AdminReviewBar";
 
 export default function ListingDetail({ id }: { id: string }) {
   const x = useT2();
@@ -235,6 +236,10 @@ export default function ListingDetail({ id }: { id: string }) {
   const status = d.status;
   const isOwn = d.isOwn;
   const canPropose = status === "active" && !isOwn && !d.myProposal;
+  const showAdminBar =
+    !isOwn &&
+    ((d.canReview && status === "review") ||
+      (d.canManageListings && status !== "review"));
   const left = hoursLeftUntil(d.reservedUntil);
   const signedIn = Boolean(session?.user?.id);
 
@@ -287,7 +292,11 @@ export default function ListingDetail({ id }: { id: string }) {
   );
 
   return (
-    <div className="container py-4 md:py-6">
+    <div
+      className={`container py-4 md:py-6 ${
+        showAdminBar ? "pb-40 lg:pb-32" : ""
+      }`}
+    >
       <nav className="text-[13px] text-muted mb-3">
         <Link href="/listings" className="hover:text-accent">
           {x("বই", "Books")}
@@ -321,10 +330,28 @@ export default function ListingDetail({ id }: { id: string }) {
           <Price p={d.price} o={d.originalPrice ?? undefined} big />
 
           {status === "review" && (
-            <Banner t="info" icon="Hourglass" title={x("পর্যালোচনায় আছে", "Under review")}>
+            <Banner
+              t="warn"
+              icon="Hourglass"
+              title={x("পর্যালোচনা অপেক্ষমাণ", "Pending review")}
+            >
               {x(
-                "এই বিজ্ঞাপনটি এখনো অনুমোদিত হয়নি। অনুমোদনের পর সবার জন্য দেখা যাবে।",
-                "This listing is not approved yet. It becomes public after approval.",
+                "এই বিজ্ঞাপনটি এখনো public নয়। শুধু বিক্রেতা ও অনুমোদিত admin এটি দেখতে পারবেন। অনুমোদনের পর সবার জন্য দেখা যাবে।",
+                "This listing is not public yet. Only the seller and authorized admins can view it. It becomes public after approval.",
+              )}
+            </Banner>
+          )}
+          {(status === "rejected" ||
+            status === "hidden" ||
+            status === "expired") && (
+            <Banner
+              t="warn"
+              icon="EyeOff"
+              title={x("Public নয়", "Not public")}
+            >
+              {x(
+                "এই বিজ্ঞাপনটি public নয়। শুধু বিক্রেতা ও অনুমোদিত admin এটি দেখতে পারবেন।",
+                "This listing is not public. Only the seller and authorized admins can view it.",
               )}
             </Banner>
           )}
@@ -401,8 +428,16 @@ export default function ListingDetail({ id }: { id: string }) {
             <p className="text-[15px] text-muted">{d.description}</p>
           </div>
 
-          {d.isReservedBuyer && d.sellerPhone && (
-            <Banner t="ok" icon="Phone" title={x("বিক্রেতার যোগাযোগ", "Seller contact")}>
+          {(d.isReservedBuyer || d.isAdminViewer) && d.sellerPhone && (
+            <Banner
+              t="ok"
+              icon="Phone"
+              title={
+                d.isAdminViewer && !d.isReservedBuyer
+                  ? x("Admin: বিক্রেতার যোগাযোগ", "Admin: Seller contact")
+                  : x("বিক্রেতার যোগাযোগ", "Seller contact")
+              }
+            >
               {d.sellerPhone}
               <span className="block text-[12px] text-muted mt-1">
                 {x(
@@ -575,6 +610,34 @@ export default function ListingDetail({ id }: { id: string }) {
           error={proposalError}
           onClose={() => setModal(null)}
           onSend={sendProposal}
+        />
+      )}
+
+      {showAdminBar && (
+        <AdminReviewBar
+          listingId={d.id}
+          title={d.title}
+          status={status}
+          canReview={d.canReview}
+          canManage={d.canManageListings}
+          onStatusChange={(nextStatus) => {
+            if (nextStatus !== "deleted") {
+              queryClient.setQueryData<ApiListingDetail>(
+                ["listings", id],
+                (old) => (old ? { ...old, status: nextStatus } : old),
+              );
+              invalidateDetail();
+            }
+            void queryClient.invalidateQueries({
+              queryKey: ["admin", "review"],
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ["admin", "listings"],
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ["admin", "reports"],
+            });
+          }}
         />
       )}
 

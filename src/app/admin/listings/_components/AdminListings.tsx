@@ -6,7 +6,7 @@
 
 import { toast } from "react-toastify";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
@@ -52,6 +52,8 @@ const FILTERS: [string, [string, string]][] = [
   ["review", ["পর্যালোচনায়", "Review"]],
   ["reserved", ["রিজার্ভড", "Reserved"]],
   ["sold", ["বিক্রি", "Sold"]],
+  ["assumed_sold", ["বিক্রি ধরা", "Assumed sold"]],
+  ["expired", ["মেয়াদ শেষ", "Expired"]],
   ["hidden", ["লুকানো", "Hidden"]],
   ["rejected", ["প্রত্যাখ্যাত", "Rejected"]],
 ];
@@ -75,12 +77,33 @@ export default function AdminListings() {
   // once. Hide / unhide never need it.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
+  // Debounced search: typing only updates qInput. After 350ms of
+  // quiet the trimmed text becomes the query and pagination resets
+  // to page 1, so there is no request per keystroke. The fetch
+  // signal cancels a superseded request, and React Query keys keep
+  // any late response from replacing the current result.
+  useEffect(() => {
+    const next = qInput.trim();
+    if (next === q) return;
+    const timer = setTimeout(() => {
+      setQ(next);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [qInput, q]);
+
   const listingsKey = ["admin", "listings", filter, q, page] as const;
   const { data, isFetching: loading } = useQuery({
     queryKey: listingsKey,
-    queryFn: () =>
-      apiGet<{ items: AdminListingRow[]; total: number; totalPages: number }>(
+    queryFn: ({ signal }) =>
+      apiGet<{
+        items: AdminListingRow[];
+        total: number;
+        totalPages: number;
+        counts: Record<string, number>;
+      }>(
         `/api/admin/listings?status=${filter}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
+        { signal },
       ),
   });
   const items = data?.items ?? [];
@@ -127,6 +150,9 @@ export default function AdminListings() {
             ),
           };
         });
+        void queryClient.invalidateQueries({
+          queryKey: ["admin", "listings"],
+        });
         toast.success(
           action === "delete"
             ? x("বিজ্ঞাপন মুছে ফেলা হয়েছে", "Listing deleted")
@@ -159,7 +185,7 @@ export default function AdminListings() {
             <input
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
-              placeholder={x("বিজ্ঞাপন / বিক্রেতা খুঁজুন", "Search listing / seller")}
+              placeholder={x("Title, slug, ID, বিক্রেতা, email, phone", "Title, slug, ID, seller, email, phone")}
               className="flex-1 bg-transparent outline-none min-w-0 text-[14px] placeholder:text-muted"
             />
           </form>
@@ -177,6 +203,12 @@ export default function AdminListings() {
             }}
           >
             {x(label[0], label[1])}
+            {data?.counts && (
+              <span className="opacity-75">
+                {" "}
+                ({lang === "bn" ? num(data.counts[k] ?? 0, "bn") : (data.counts[k] ?? 0)})
+              </span>
+            )}
           </Chip>
         ))}
       </div>
