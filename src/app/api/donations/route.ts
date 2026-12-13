@@ -31,6 +31,7 @@ import { auth } from "@/auth";
 import db from "@/lib/db";
 import {
   getPaymentVerifyConfig,
+  shouldSaveVerifiedDonation,
   verifyPayment,
   type PaymentVerifyReason,
 } from "@/lib/payment-verify";
@@ -152,11 +153,12 @@ export async function POST(request: Request) {
     );
   }
   // Strict gate: disabled or unconfigured verification never
-  // fake-verifies and never saves.
+  // fake-verifies and never saves. The public wording stays
+  // neutral; it never hints at an admin or setup state.
   const config = await getPaymentVerifyConfig();
   if (!config.enabled || !config.configured) {
     return err(
-      "পেমেন্ট ভেরিফিকেশন এখন চালু নেই, তাই এখন ভেরিফাই করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন। / Payment verification is currently unavailable, so we cannot verify right now. Please try again later.",
+      "এই মুহূর্তে অনলাইন ভেরিফিকেশন সম্পন্ন করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন। / Online verification could not be completed right now. Please try again after a while.",
       503,
     );
   }
@@ -165,13 +167,13 @@ export async function POST(request: Request) {
     amount,
     donorNote,
   });
-  if (!result.ok) {
+  if (!shouldSaveVerifiedDonation(result)) {
     const messages: Record<
       Exclude<PaymentVerifyReason, "verified">,
       [string, number]
     > = {
       already_redeemed: [
-        "এই TrxID আগেই ব্যবহার করা হয়েছে। নতুন পেমেন্টের TrxID দিন। / This TrxID has already been used. Enter the TrxID of a new payment.",
+        "এই TrxID আগেই ব্যবহার করা হয়েছে। নতুন পেমেন্টের TrxID দিন। / This TrxID has already been used. Please enter the TrxID of a new payment.",
         400,
       ],
       wrong_service: [
@@ -179,11 +181,11 @@ export async function POST(request: Request) {
         400,
       ],
       invalid: [
-        "কোনো রেকর্ড পাওয়া যায়নি। Payment পৌঁছাতে কিছুটা সময় লাগতে পারে, কিছুক্ষণ পর আবার চেষ্টা করুন। TrxID ও টাকার পরিমাণও মিলিয়ে দেখুন। / No record found. The payment may take a little time to arrive, please try again after a while. Also check the TrxID and amount.",
+        "এই Transaction ID-এর কোনো পেমেন্ট রেকর্ড পাওয়া যায়নি। TrxID ও টাকার পরিমাণ মিলিয়ে দেখুন। পেমেন্ট পৌঁছাতে কিছুটা সময় লাগতে পারে, তাই কিছুক্ষণ পরে আবার চেষ্টা করুন। / No payment record was found for this Transaction ID. Please check the TrxID and the amount. The payment may take a little time to arrive, so please try again after a while.",
         400,
       ],
       unavailable: [
-        "যাচাই সার্ভিস এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন। / The verification service is unavailable right now. Please try again later.",
+        "এই মুহূর্তে অনলাইন ভেরিফিকেশন সম্পন্ন করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন। / Online verification could not be completed right now. Please try again after a while.",
         503,
       ],
     };

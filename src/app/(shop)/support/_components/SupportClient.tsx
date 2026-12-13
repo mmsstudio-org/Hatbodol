@@ -5,9 +5,9 @@
 // first, then the how-to-pay instructions, then a verify section.
 // The donor always enters the TrxID and the amount paid. Strict
 // flow: the backend saves a record only after the payment
-// verification API confirms success; when verification is disabled
-// or not configured the form shows an unavailable notice and the
-// submit saves nothing. One name-sharing toggle
+// verification API confirms success; when verification cannot
+// run the form shows a neutral try-again notice, submit stays
+// disabled and nothing is saved. One name-sharing toggle
 // decides whether the
 // account name appears on the public list; sharing a name needs a
 // signed-in account, and the saved name is the account name, never
@@ -182,8 +182,8 @@ export default function SupportClient() {
     if (!verificationAvailable) {
       setError(
         x(
-          "পেমেন্ট ভেরিফিকেশন এখন চালু নেই, তাই এখন ভেরিফাই করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
-          "Payment verification is currently unavailable, so we cannot verify right now. Please try again later.",
+          "এই মুহূর্তে অনলাইন ভেরিফিকেশন সম্পন্ন করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+          "Online verification could not be completed right now. Please try again after a while.",
         ),
       );
       return;
@@ -380,8 +380,8 @@ export default function SupportClient() {
               {!infoLoading && !verificationAvailable ? (
                 <p className="px-4 py-3 rounded-lg bg-warn-s border border-warn-b text-ink text-[14px] leading-relaxed">
                   {x(
-                    "পেমেন্ট ভেরিফিকেশন এখন চালু নেই, তাই এখন ভেরিফাই করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
-                    "Payment verification is currently unavailable, so we cannot verify right now. Please try again later.",
+                    "এই মুহূর্তে অনলাইন ভেরিফিকেশন সম্পন্ন করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+                    "Online verification could not be completed right now. Please try again after a while.",
                   )}
                 </p>
               ) : null}

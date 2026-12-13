@@ -6,7 +6,11 @@
 // Raw gateway messages are kept in these typed results for admin
 // diagnostics only; public callers must show friendly messages.
 
-import { joinIntegrationUrl } from "@/lib/integration-url";
+import {
+  authorizationHeaderValue,
+  joinIntegrationUrl,
+  normalizeBearerKey,
+} from "@/lib/integration-url";
 import { getSecretSetting, getSetting } from "@/lib/site-settings";
 
 export type SmsReason = "sent" | "not_configured" | "rejected" | "unavailable";
@@ -58,7 +62,7 @@ export async function getSmsConfig(): Promise<SmsConfig> {
   const cleanBaseUrl = String(baseUrl ?? "").trim();
   const cleanSendPath = String(sendPath ?? "").trim();
   const cleanBulkPath = String(bulkPath ?? "").trim();
-  const cleanBearerKey = bearerKey.trim();
+  const cleanBearerKey = normalizeBearerKey(bearerKey);
   return {
     baseUrl: cleanBaseUrl,
     sendPath: cleanSendPath,
@@ -193,12 +197,15 @@ async function postSms(
   bearerKey: string,
   body: Record<string, unknown>,
 ): Promise<{ status: number; payload: unknown }> {
+  const authorization = authorizationHeaderValue(bearerKey);
   const response = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      Authorization: `Bearer ${bearerKey}`,
+      // postSms only runs when configured, so a key exists; a
+      // pasted "Bearer " prefix is never doubled.
+      ...(authorization ? { Authorization: authorization } : {}),
     },
     body: JSON.stringify(body),
     cache: "no-store",

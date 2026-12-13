@@ -68,7 +68,7 @@ const LABELS: Record<string, [string, string]> = {
   payment_verify_path: ["Endpoint path", "Endpoint path"],
   payment_verify_bearer_key: ["Bearer key (ঐচ্ছিক)", "Bearer key (optional)"],
   payment_verify_pkg: ["Package / Project name (খালি থাকলে HatBodol)", "Package / Project name (blank = HatBodol)"],
-  payment_verify_note: ["Note (ঐচ্ছিক)", "Note (optional)"],
+  payment_verify_note: ["ভেরিফিকেশন নোট (ঐচ্ছিক)", "Verification note (optional)"],
   sms_base_url: ["Base URL", "Base URL"],
   sms_send_path: ["Single SMS path", "Single SMS path"],
   sms_bulk_path: ["Bulk SMS path", "Bulk SMS path"],
@@ -246,6 +246,10 @@ const HELP: Record<string, [string, string]> = {
     "সার্ভিসের Bearer key লাগলে দিন, না লাগলে খালি রাখুন। এনক্রিপ্ট করে রাখা হয়।",
     "Add the service bearer key only if it needs one. Stored encrypted.",
   ],
+  payment_verify_note: [
+    "পেমেন্ট ভেরিফিকেশনের সাথে পাঠানো note লেখাটি বাড়াতে এই লেখা ব্যবহার হয়। দাতা নাম জানালে নাম ও ইমেইলের পরে এটি যোগ হয়। নাম ছাড়া পেমেন্টে এটিই note হিসেবে যায়। অতিরিক্ত কোনো লেখা পাঠাতে না চাইলে খালি রাখুন।",
+    "This text extends the note string sent with payment verification. When the donor shares their name, it is appended after the donor name and email. For anonymous payments, it is sent as the note on its own. Leave it empty to send no extra text.",
+  ],
   sms_bearer_key: [
     "Relay গেটওয়ের Bearer key। এনক্রিপ্ট করে রাখা হয়, কখনো ব্রাউজারে পাঠানো হয় না।",
     "Bearer key for the Relay gateway. Stored encrypted and never sent to the browser.",
@@ -265,7 +269,7 @@ const PLACEHOLDERS: Record<string, string> = {
   payment_verify_path: "/api/v2/purchase-verify",
   payment_verify_bearer_key: "Bearer key (optional)",
   payment_verify_pkg: "HatBodol",
-  payment_verify_note: "Optional note",
+  payment_verify_note: "Optional extra note text",
   sms_base_url: "https://example.com",
   sms_send_path: "/api/v1/send-sms",
   sms_bulk_path: "/api/v1/send-bulk",
