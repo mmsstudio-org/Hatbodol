@@ -29,6 +29,8 @@ import TotpConfirmModal, {
 } from "@/components/auth/TotpConfirmModal";
 import DonationMethodsEditor from "./DonationMethodsEditor";
 import MeetupPointsEditor from "./MeetupPointsEditor";
+import PushBroadcastCard from "./PushBroadcastCard";
+import CleanupCard from "./CleanupCard";
 import StorageProvidersEditor from "./StorageProvidersEditor";
 
 interface SettingRow {
@@ -95,6 +97,8 @@ const LABELS: Record<string, [string, string]> = {
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
   two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
   two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
+  cleanup_push_token_stale_days: ["পুরনো পুশ টোকেন মোছা (দিন)", "Delete stale push tokens after (days)"],
+  cleanup_sold_image_days: ["বিক্রির পর ছবি মোছা (দিন)", "Delete sold listing images after (days)"],
 };
 
 // Every setting key lives in exactly one card. The Donations card
@@ -195,6 +199,22 @@ const SECTIONS: SettingsSection[] = [
     ],
   },
   {
+    id: "push",
+    titleBn: "পুশ নোটিফিকেশন",
+    titleEn: "Push notifications",
+    descBn: "Firebase পুশের অবস্থা ও সবাইকে ব্রডকাস্ট বার্তা",
+    descEn: "Firebase push status and broadcast messages to all users",
+    keys: [],
+  },
+  {
+    id: "cleanup",
+    titleBn: "পরিষ্কার",
+    titleEn: "Cleanup",
+    descBn: "পুরনো পুশ টোকেন ও বিক্রি হওয়া বিজ্ঞাপনের ছবি মোছার নিয়ম",
+    descEn: "Retention for stale push tokens and sold listing images",
+    keys: ["cleanup_push_token_stale_days", "cleanup_sold_image_days"],
+  },
+  {
     id: "smtp",
     titleBn: "SMTP",
     titleEn: "SMTP",
@@ -240,6 +260,14 @@ const TEXTAREA_KEYS = new Set(["tagline_bn", "tagline_en", "donation_verify_note
 // Short help line under a field, for settings whose meaning is not
 // obvious from the label alone.
 const HELP: Record<string, [string, string]> = {
+  cleanup_push_token_stale_days: [
+    "এত দিন কোনো ডিভাইস থেকে খবর না এলে সেই পুশ টোকেন মুছে যাবে। ব্যবহারকারী আবার এলে নতুন করে নিবন্ধন হবে।",
+    "Push tokens with no activity for this many days are deleted. The device registers again on the next visit.",
+  ],
+  cleanup_sold_image_days: [
+    "বিক্রি সম্পন্ন হওয়ার এত দিন পর বিজ্ঞাপনের আপলোড করা ছবি স্টোরেজ থেকে মুছে যাবে। বিজ্ঞাপনের রেকর্ড ও ইতিহাস থেকে যাবে, ছবির জায়গায় তৈরি কভার দেখাবে।",
+    "Uploaded images are deleted from storage this many days after a sale completes. The listing record and history stay, with the generated cover shown instead.",
+  ],
   upload_max_dimension: [
     "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। অনুপাত অনুযায়ী কেটে ছোট করা হবে, যেমন 4:3 অনুপাতে 1000 দিলে সর্বোচ্চ 1000x750।",
     "The longer side (width or height, whichever is bigger) will not exceed this many pixels. Images are cropped to the ratio and shrunk to fit, e.g. 1000 at 4:3 gives at most 1000x750.",
@@ -288,6 +316,8 @@ const PLACEHOLDERS: Record<string, string> = {
 
 // Allowed ranges for number inputs (the API enforces the same).
 const NUMBER_RANGES: Record<string, [number, number]> = {
+  cleanup_push_token_stale_days: [7, 365],
+  cleanup_sold_image_days: [1, 365],
   upload_max_dimension: [200, 4000],
   upload_max_size_kb: [20, 5000],
   upload_max_photos: [1, 20],
@@ -966,8 +996,10 @@ export default function AdminSettings() {
   const rowsByKey = new Map(allRows.map((row) => [row.key, row]));
   // Only sections the caller has access to (their rows came back
   // from the API). A basic-only grant hides every technical card.
-  const visibleSections = SECTIONS.filter((section) =>
-    section.keys.some((key) => rowsByKey.has(key)),
+  const visibleSections = SECTIONS.filter(
+    (section) =>
+      section.keys.some((key) => rowsByKey.has(key)) ||
+      (section.id === "push" && access.technical),
   );
 
   return (
@@ -1027,9 +1059,11 @@ export default function AdminSettings() {
                     {x(section.descBn, section.descEn)}
                   </span>
                 </span>
-                <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection(section)}>
-                  {x("সংরক্ষণ", "Save")}
-                </Btn>
+                {section.keys.length > 0 && (
+                  <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection(section)}>
+                    {x("সংরক্ষণ", "Save")}
+                  </Btn>
+                )}
               </div>
               {section.id === "payment-verification" && (
                 <div className="grid gap-2">
@@ -1102,6 +1136,16 @@ export default function AdminSettings() {
                     )}
                   </p>
                 </div>
+              )}
+              {section.id === "push" && (
+                <PushBroadcastCard
+                  onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}
+                />
+              )}
+              {section.id === "cleanup" && (
+                <CleanupCard
+                  onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}
+                />
               )}
               {section.id === "storage" && (
                 <StorageProvidersEditor

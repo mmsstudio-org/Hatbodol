@@ -1,0 +1,59 @@
+// HatBodol — cleanup retention rules, pure helpers.
+// Used by src/lib/cleanup.ts and the smoke test.
+
+export const DEFAULT_PUSH_TOKEN_STALE_DAYS = 90;
+export const DEFAULT_SOLD_IMAGE_DAYS = 30;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Clamp a configured retention value into its allowed range,
+ *  falling back to the default when unset or malformed. */
+export function clampRetentionDays(
+  raw: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  const n = typeof raw === "string" ? Number(raw) : (raw as number);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+export function staleCutoff(now: Date, days: number): Date {
+  return new Date(now.getTime() - days * DAY_MS);
+}
+
+export function isStaleToken(
+  lastSeenAt: Date,
+  now: Date,
+  days: number,
+): boolean {
+  return lastSeenAt.getTime() < staleCutoff(now, days).getTime();
+}
+
+/**
+ * When a sold listing's images become due for cleanup. SOLD uses
+ * soldAt, stamped when the sale completed. ASSUMED_SOLD uses
+ * assumedSoldAt, stamped by the expiry cron; rows from before that
+ * field existed fall back to updatedAt. Anything else is never due.
+ */
+export function soldImageDue(
+  listing: {
+    status: string;
+    soldAt: Date | null;
+    assumedSoldAt: Date | null;
+    updatedAt: Date;
+  },
+  now: Date,
+  days: number,
+): boolean {
+  const cutoff = staleCutoff(now, days).getTime();
+  if (listing.status === "SOLD") {
+    return listing.soldAt !== null && listing.soldAt.getTime() < cutoff;
+  }
+  if (listing.status === "ASSUMED_SOLD") {
+    const at = listing.assumedSoldAt ?? listing.updatedAt;
+    return at.getTime() < cutoff;
+  }
+  return false;
+}

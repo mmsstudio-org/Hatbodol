@@ -297,4 +297,9 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // two_factor_users_required: users MUST set it up (no Skip).
   two_factor_for_users: false,
   two_factor_users_required: false,
+  // Garbage cleanup retention (see src/lib/cleanup.ts). Push
+  // tokens not seen for this many days are deleted; sold listing
+  // images are deleted this many days after the sale.
+  cleanup_push_token_stale_days: 90,
+  cleanup_sold_image_days: 30,
 };

@@ -8,7 +8,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { logoutToHome } from "@/lib/logout";
 import { useT2 } from "@/lib/i18n";
 import {
   Avatar,
@@ -72,7 +73,7 @@ export default function MobileDrawer({
 
   const handleLogout = () => {
     onClose();
-    void signOut({ callbackUrl: "/" });
+    void logoutToHome();
   };
 
   return (

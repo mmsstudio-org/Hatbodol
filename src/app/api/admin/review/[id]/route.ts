@@ -6,6 +6,7 @@
 import { after } from "next/server";
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { notifyUser } from "@/lib/push";
 import {
   postListingToChannel,
   updateTelegramReviewDecisionMessage,
@@ -66,9 +67,7 @@ export async function PATCH(
       ? { status: "ACTIVE", publishedAt: new Date() }
       : { status: "REJECTED", reviewNote: reason || null },
   });
-  await db.notification
-    .create({
-      data: {
+  await notifyUser({
         userId: l.sellerId,
         type: approved ? "LISTING_APPROVED" : "LISTING_REJECTED",
         titleBn: approved
@@ -80,9 +79,7 @@ export async function PATCH(
         bodyBn: approved ? l.title : reason || null,
         bodyEn: approved ? l.title : reason || null,
         listingId: id,
-      },
-    })
-    .catch(() => undefined);
+      }).catch(() => undefined);
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,

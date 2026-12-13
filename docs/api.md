@@ -129,6 +129,11 @@ All endpoints in this section need a signed-in session and return `401 { "error"
 | POST | `/api/proposals/[id]/reject` | Signed-in user | Decline a proposal (seller) |
 | GET | `/api/notifications` | Signed-in user | Own notifications, 20 per page |
 | PATCH | `/api/notifications` | Signed-in user | Mark one or all notifications read |
+| POST | `/api/push/tokens` | Signed-in user | Register this device FCM token |
+| DELETE | `/api/push/tokens` | Signed-in user | Remove this device FCM token |
+| GET | `/api/push/status` | Signed-in user | Push configured state, toggle, device count |
+| PATCH | `/api/push/preferences` | Signed-in user | Master push toggle |
+| POST | `/api/push/test` | Signed-in user | Test push to own devices |
 | POST | `/api/reports` | Signed-in user | Report a listing or a user |
 | POST | `/api/uploads` | Signed-in user | Upload one image (multipart), optimised to WebP server-side |
 | GET | `/api/uploads/limits` | Public | Configured upload limits (size, ratio, quality) |
@@ -174,6 +179,8 @@ Errors: `400` for invalid fields, unknown module, unknown or unavailable area, i
 ### Notifications, reports and uploads
 
 `GET /api/notifications` takes `page` and returns `{ items, total, unread, page, perPage, totalPages }`, 20 per page, newest first. Each item has `id`, `type`, `titleBn`, `titleEn`, `bodyBn`, `bodyEn`, `listingId`, `listingSlug`, `proposalId`, `isRead` and `createdAt`. `PATCH /api/notifications` body is either `{ id }` to mark one notification read or `{ all: true }` to mark all read. It returns `{ ok: true }`, or `400` when neither field is given.
+
+Push notifications (Firebase FCM, optional; setup in `docs/firebase-push.md`). `POST /api/push/tokens` body `{ token, platform? }` registers this browser/device for the signed-in user; the token is unique, so the same browser under a different user reassigns the row, and the token is subscribed server-side to the `all_users` topic. `DELETE /api/push/tokens` body `{ token }` removes this device token and unsubscribes it (logout and toggle off use it). `GET /api/push/status` returns `{ serverConfigured, clientConfigured, topic, enabled, tokenCount }`, booleans and counts only, never secret values. `PATCH /api/push/preferences` body `{ enabled }` flips the master toggle; turning it off deletes every device token and unsubscribes them. `POST /api/push/test` sends a test push to the caller's own devices only and returns `{ ok, sent, pruned, configured }`. The background worker is served at `GET /firebase-messaging-sw.js` with the public Firebase config injected from env. When Firebase is unconfigured, push no-ops and in-app notifications are unchanged. Admin: `GET /api/admin/push/status` (permission `site_settings.technical`) returns configured booleans, topic and registered device count. `POST /api/admin/push/broadcast` body `{ title, body, link? }` sends to the `all_users` topic; title max 100 and body max 300 characters, link must be a site path or https URL, the TOTP sensitive window is required, and the send is audit-logged as `push.broadcast`. Unconfigured returns `503` with setup guidance. `POST /api/admin/cleanup/run` (same permission and TOTP window) runs garbage cleanup now and returns counts; the daily cron is `GET /api/cron/cleanup` with `Authorization: Bearer <CRON_SECRET>`.
 
 `POST /api/reports` body: `{ listingId, targetUserId, reason, details }`. Exactly one of `listingId` and `targetUserId` must be given. `reason` must be one of `suspicious_price`, `phone_or_address`, `fake_book`, `safety_issue`, `phone_misuse` or `other`. `details` is optional, max 1000 characters. Reporting yourself returns `400`; an unknown listing or user returns `404`. A `safety_issue` report is stored with urgent priority, others with normal priority. Reporting a listing increments its report count. Success returns `201 { ok: true, id }`.
 

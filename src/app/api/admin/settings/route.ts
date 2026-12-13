@@ -42,6 +42,8 @@ import {
 // Numeric settings with an allowed range. Out-of-range saves are
 // rejected with a clear error; the form sets the same min/max.
 const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
+  cleanup_push_token_stale_days: { min: 7, max: 365 },
+  cleanup_sold_image_days: { min: 1, max: 365 },
   upload_max_dimension: UPLOAD_DIMENSION_RANGE,
   upload_max_size_kb: UPLOAD_SIZE_KB_RANGE,
 };

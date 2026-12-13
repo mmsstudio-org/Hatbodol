@@ -13,6 +13,7 @@
 
 import { after } from "next/server";
 import db from "@/lib/db";
+import { notifyUser } from "@/lib/push";
 import {
   answerTelegramCallback,
   buildTelegramDecisionMessage,
@@ -130,9 +131,7 @@ export async function POST(request: Request) {
           reviewNote: "Denied from Telegram",
         },
   });
-  await db.notification
-    .create({
-      data: {
+  await notifyUser({
         userId: listing.sellerId,
         type: approved ? "LISTING_APPROVED" : "LISTING_REJECTED",
         titleBn: approved
@@ -144,9 +143,7 @@ export async function POST(request: Request) {
         bodyBn: listing.title,
         bodyEn: listing.title,
         listingId: listing.id,
-      },
-    })
-    .catch(() => undefined);
+      }).catch(() => undefined);
   await db.auditLog.create({
     data: {
       actorId: null,

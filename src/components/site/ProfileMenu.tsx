@@ -6,7 +6,8 @@
 "use client";
 
 import Link from "next/link";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { logoutToHome } from "@/lib/logout";
 import { useT2 } from "@/lib/i18n";
 import {
   Avatar,
@@ -47,7 +48,7 @@ export default function ProfileMenu() {
 
   const handleLogout = () => {
     close();
-    void signOut({ callbackUrl: "/" });
+    void logoutToHome();
   };
 
   if (status === "loading") {

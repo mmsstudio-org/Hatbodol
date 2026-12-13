@@ -7,6 +7,7 @@
 import { after } from "next/server";
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { notifyUser } from "@/lib/push";
 import {
   postListingToChannel,
   updateTelegramReviewDecisionMessage,
@@ -125,7 +126,7 @@ export async function POST(request: Request) {
   // channel-posted below); already-live ids are never re-posted.
   const pending = await db.listing.findMany({
     where: { id: { in: ids }, status: "REVIEW" },
-    select: { id: true },
+    select: { id: true, sellerId: true, title: true },
   });
   const approved = await db.listing.updateMany({
     where: { id: { in: ids }, status: "REVIEW" },
@@ -144,6 +145,15 @@ export async function POST(request: Request) {
   // only). Fire-and-forget: a channel failure never breaks approval.
   for (const row of pending) {
     after(async () => {
+      await notifyUser({
+        userId: row.sellerId,
+        type: "LISTING_APPROVED",
+        titleBn: "আপনার বিজ্ঞাপন অনুমোদিত হয়েছে",
+        titleEn: "Your listing was approved",
+        bodyBn: row.title,
+        bodyEn: row.title,
+        listingId: row.id,
+      }).catch(() => undefined);
       await updateTelegramReviewDecisionMessage(row.id, true);
       await postListingToChannel(row.id);
     });

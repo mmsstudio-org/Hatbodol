@@ -13,6 +13,7 @@ import ProfileMenu from "./ProfileMenu";
 import MobileBottomNav from "./MobileBottomNav";
 import MobileDrawer from "./MobileDrawer";
 import SiteFooter from "./SiteFooter";
+import PushManager from "@/components/push/PushManager";
 import BrandLogo from "./BrandLogo";
 import TotpAccountGate from "@/components/auth/TotpAccountGate";
 import { useAdminAccess } from "@/components/auth/useAdminAccess";
@@ -157,6 +158,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
         }
       >
         <MobileBottomNav />
+        <PushManager />
       </Suspense>
 
       <MobileDrawer open={drawer} onClose={() => setDrawer(false)} />

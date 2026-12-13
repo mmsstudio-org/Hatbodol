@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2, useSetLang, useLang } from "@/lib/i18n";
 import { isModuleOn, useModules } from "@/lib/modules-client";
+import PushSettingsCard from "./PushSettingsCard";
 import {
   Badge,
   Btn,
@@ -195,6 +196,8 @@ export default function SettingsClient() {
           </div>
         ))}
       </div>
+
+      <PushSettingsCard />
 
       <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
         <b>{x("মডিউল", "Modules")}</b>

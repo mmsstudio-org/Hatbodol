@@ -6,6 +6,7 @@
 // can reactivate it within 7 days.
 
 import db from "@/lib/db";
+import { notifyUser } from "@/lib/push";
 
 export const RESERVE_HOURS = 72;
 export const REACTIVATE_DAYS = 7;
@@ -183,7 +184,11 @@ export async function releaseListing(listingId: string, sellerId: string) {
 export async function markListingSold(listingId: string, userId: string) {
   const listing = await db.listing.findUnique({ where: { id: listingId } });
   if (!listing) throw new Error("Listing not found");
-  const l = listing as { sellerId: string; reservedProposalId: string | null };
+  const l = listing as {
+    sellerId: string;
+    reservedProposalId: string | null;
+    title: string;
+  };
   const isSeller = l.sellerId === userId;
   const isReservedBuyer =
     l.reservedProposalId !== null &&
@@ -198,7 +203,7 @@ export async function markListingSold(listingId: string, userId: string) {
   // DONE and both sides gain one confirmed deal (which is what
   // promotes a user to trusted after 2 deals).
   const reservedId = l.reservedProposalId;
-  return db.$transaction(
+  const updated = await db.$transaction(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async (tx: any) => {
     const updated = await tx.listing.update({
@@ -224,6 +229,29 @@ export async function markListingSold(listingId: string, userId: string) {
     }
     return updated;
   });
+  // Tell the other party the deal completed (in-app + push).
+  if (reservedId) {
+    const proposal = await db.proposal.findUnique({
+      where: { id: reservedId },
+      select: { buyerId: true },
+    });
+    const buyerId = (proposal as { buyerId: string } | null)?.buyerId;
+    const notifyTarget = isSeller ? buyerId : l.sellerId;
+    if (notifyTarget) {
+      await notifyUser({
+        userId: notifyTarget,
+        type: "RESERVED",
+        titleBn: "বিক্রি সম্পন্ন হয়েছে",
+        titleEn: "The sale is complete",
+        bodyBn: l.title,
+        bodyEn: l.title,
+        listingId,
+        proposalId: reservedId,
+        url: "/proposals",
+      }).catch(() => undefined);
+    }
+  }
+  return updated;
 }
 
 /** Seller reactivates an Assumed Sold listing, within 7 days of it
@@ -263,13 +291,27 @@ export async function expireReservedListings(): Promise<number> {
   const now = new Date();
   const expired = await db.listing.findMany({
     where: { status: "RESERVED", reservedUntil: { lt: now } },
-    select: { id: true },
+    select: { id: true, sellerId: true, title: true },
   });
-  for (const item of expired as Array<{ id: string }>) {
+  for (const item of expired as Array<{
+    id: string;
+    sellerId: string;
+    title: string;
+  }>) {
     await db.listing.update({
       where: { id: item.id },
-      data: { status: "ASSUMED_SOLD" },
+      data: { status: "ASSUMED_SOLD", assumedSoldAt: now },
     });
+    await notifyUser({
+      userId: item.sellerId,
+      type: "EXPIRED",
+      titleBn: "রিজার্ভের সময় শেষ হয়েছে",
+      titleEn: "The reservation time has ended",
+      bodyBn: item.title,
+      bodyEn: item.title,
+      listingId: item.id,
+      url: "/my-listings",
+    }).catch(() => undefined);
   }
   return expired.length;
 }

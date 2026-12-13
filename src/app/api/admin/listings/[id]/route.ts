@@ -3,12 +3,12 @@
 //   { action: "hide" }    -> HIDDEN (leaves the public feed)
 //   { action: "unhide" }  -> ACTIVE again (only from HIDDEN)
 //   { action: "reject", reason? } -> REJECTED, reason as reviewNote
-//   { action: "delete" }  -> hard delete (images cascade)
+//   { action: "delete" }  -> hard delete, image files removed too
 // Every action is audit-logged.
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
-import { deleteObject, deleteObjectByUrl } from "@/lib/storage";
+import { deleteListingWithImages } from "@/lib/cleanup";
 import { requireTotpWindow } from "@/lib/totp";
 
 export async function PATCH(
@@ -50,39 +50,11 @@ export async function PATCH(
   }
 
   if (action === "delete") {
-    // Remember the images first: each file is deleted from the
-    // storage provider it was uploaded to (fix batch 5), even if
-    // that provider is no longer the active one. Drive images have
-    // no storage key and are skipped.
-    const images = (await db.listingImage.findMany({
-      where: { listingId: id },
-      select: {
-        url: true,
-        storageKey: true,
-        storageProviderId: true,
-      },
-    })) as {
-      url: string;
-      storageKey: string | null;
-      storageProviderId: string | null;
-    }[];
-    await db.listing.delete({ where: { id } });
-    for (const img of images) {
-      const cleanup = img.storageKey
-        ? deleteObject(img.storageKey, img.storageProviderId)
-        : deleteObjectByUrl(img.url, img.storageProviderId);
-      await cleanup.catch(() => undefined);
-    }
-    await db.auditLog.create({
-      data: {
-        actorId,
-        action: "listing.delete",
-        entityType: "Listing",
-        entityId: id,
-        details: { reason: reason || null },
-      },
-    });
-    return Response.json({ ok: true, status: "DELETED" });
+    // Shared helper: deletes the listing and every uploaded image
+    // file from its original provider, audit-logs counts and any
+    // file failures. Drive images have no file to delete.
+    const result = await deleteListingWithImages(id, actorId, reason);
+    return Response.json({ ok: true, status: "DELETED", ...result });
   }
   if (action === "hide") {
     await db.listing.update({ where: { id }, data: { status: "HIDDEN" } });

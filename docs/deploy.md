@@ -6,7 +6,7 @@ Vercel auto-deploys. Nothing in this doc deploys anything by itself.
 
 ## Environment variables (Vercel only)
 
-`.env` holds **only** these eight values. Everything else (SMTP,
+`.env` holds **only** these values. Everything else (SMTP,
 Telegram, storage, bKash, site copy, colours, logo) comes from Site
 Settings in the database — never add them as env vars.
 
@@ -20,6 +20,8 @@ Settings in the database — never add them as env vars.
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
 | `CRON_SECRET` | Shared secret for `/api/cron/*` (Bearer token) |
 | `ENCRYPTION_KEY` | 64 hex chars (32 bytes) for secrets stored in Site Settings |
+| `NEXT_PUBLIC_FIREBASE_*` | Public Firebase web config + VAPID key (optional, see `docs/firebase-push.md`) |
+| `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Firebase service account (server secret, optional) |
 
 Generate `NEXTAUTH_SECRET` and `CRON_SECRET` with
 `openssl rand -hex 32`, and `ENCRYPTION_KEY` with
@@ -41,14 +43,30 @@ the local `http://localhost:3000/api/auth/callback/google`.
 
 ## Cron
 
-`vercel.json` schedules one hourly job:
+`vercel.json` schedules two jobs:
 
 ```json
-{ "crons": [{ "path": "/api/cron/expire-reservations", "schedule": "0 * * * *" }] }
+{
+  "crons": [
+    { "path": "/api/cron/expire-reservations", "schedule": "0 * * * *" },
+    { "path": "/api/cron/cleanup", "schedule": "0 3 * * *" }
+  ]
+}
 ```
 
-Every hour it expires reservations older than 72 hours (they become
-ASSUMED_SOLD). The route requires
+Every hour the first expires reservations older than 72 hours (they
+become ASSUMED_SOLD, stamped with `assumedSoldAt`, and the seller is
+notified). Daily at 03:00 UTC the cleanup job deletes push tokens
+not seen for the configured retention (Site Settings > Cleanup,
+`cleanup_push_token_stale_days`, default 90) after unsubscribing
+them from the `all_users` topic, and deletes uploaded images of
+SOLD / ASSUMED_SOLD listings past the sold retention
+(`cleanup_sold_image_days`, default 30, counted from `soldAt` or
+`assumedSoldAt`). Listing records stay; the page falls back to the
+generated cover. Both batches are limited and idempotent, and each
+run audit-logs counts as `cleanup.run`. Admins can also run it now
+from Site Settings > Cleanup (permission `site_settings.technical`,
+TOTP window required). The route requires
 `Authorization: Bearer <CRON_SECRET>`; Vercel Cron sends its own
 header, so set `CRON_SECRET` in Vercel and the route accepts it.
 The route is a plain Route Handler (dynamic by default); do not add

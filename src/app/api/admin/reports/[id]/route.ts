@@ -7,6 +7,7 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { notifyUser } from "@/lib/push";
 
 const RESOLVE_STATUSES = ["ACTION_TAKEN", "DISMISSED", "ESCALATED"] as const;
 
@@ -56,9 +57,7 @@ export async function PATCH(
     },
   });
   if (resolved) {
-    await db.notification
-      .create({
-        data: {
+    await notifyUser({
           userId: r.reporterId,
           type: "REPORT_UPDATE",
           titleBn: "আপনার রিপোর্টের ব্যবস্থা নেওয়া হয়েছে",
@@ -66,9 +65,7 @@ export async function PATCH(
           bodyBn: actionTaken || null,
           bodyEn: actionTaken || null,
           listingId: r.listingId,
-        },
-      })
-      .catch(() => undefined);
+        }).catch(() => undefined);
   }
   await db.auditLog.create({
     data: {

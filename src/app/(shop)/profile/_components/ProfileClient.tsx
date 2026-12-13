@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
-import { signOut } from "next-auth/react";
+import { logoutToHome } from "@/lib/logout";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Avatar,
@@ -220,7 +220,7 @@ export default function ProfileClient() {
 
       <button
         type="button"
-        onClick={() => void signOut({ callbackUrl: "/" })}
+        onClick={() => void logoutToHome()}
         className="inline-flex items-center justify-center gap-2 h-11 rounded-[6px] border border-line text-bad font-semibold cursor-pointer"
       >
         <Icon n="LogIn" s={18} />

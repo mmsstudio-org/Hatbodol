@@ -6,6 +6,7 @@
 // active-proposal limits in src/lib/limits.ts.
 
 import db from "@/lib/db";
+import { notifyUser, sendPushToUser } from "@/lib/push";
 import {
   ACTIVE_PROPOSAL_STATUSES,
   PROPOSAL_SEND_MESSAGES,
@@ -87,16 +88,17 @@ export async function sendProposal(input: SendProposalInput) {
       status: "PENDING",
     },
   });
-  await db.notification.create({
-    data: {
-      userId: (listing as { sellerId: string }).sellerId,
-      type: "NEW_PROPOSAL",
-      titleBn: "নতুন প্রস্তাব এসেছে",
-      titleEn: "New proposal received",
-      listingId: input.listingId,
-      proposalId: (proposal as { id: string }).id,
-    },
-  });
+  await notifyUser({
+    userId: (listing as { sellerId: string }).sellerId,
+    type: "NEW_PROPOSAL",
+    titleBn: "নতুন প্রস্তাব এসেছে",
+    titleEn: "New proposal received",
+    bodyBn: (listing as { title?: string }).title ?? null,
+    bodyEn: (listing as { title?: string }).title ?? null,
+    listingId: input.listingId,
+    proposalId: (proposal as { id: string }).id,
+    url: "/proposals",
+  }).catch(() => undefined);
   return proposal;
 }
 
@@ -156,16 +158,15 @@ export async function acceptProposal(proposalId: string, sellerId: string) {
     where: { id: proposalId },
     data: { status: "ACCEPTED", acceptedAt: new Date(), sellerContactRevealed: true },
   });
-  await db.notification.create({
-    data: {
-      userId: p.buyerId,
-      type: "ACCEPTED",
-      titleBn: "আপনার প্রস্তাব গৃহীত হয়েছে",
-      titleEn: "Your proposal was accepted",
-      listingId: p.listingId,
-      proposalId,
-    },
-  });
+  await notifyUser({
+    userId: p.buyerId,
+    type: "ACCEPTED",
+    titleBn: "আপনার প্রস্তাব গৃহীত হয়েছে",
+    titleEn: "Your proposal was accepted",
+    listingId: p.listingId,
+    proposalId,
+    url: "/proposals",
+  }).catch(() => undefined);
   return updated;
 }
 
@@ -196,7 +197,7 @@ export async function rejectProposal(
   if (p.status !== "PENDING") {
     throw new Error("Only a pending proposal can be declined");
   }
-  return db.$transaction(
+  const updated = await db.$transaction(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     async (tx: any) => {
       const updated = await tx.proposal.update({
@@ -252,6 +253,16 @@ export async function rejectProposal(
       return updated;
     },
   );
+  // Push after the transaction commits, with the reason.
+  await sendPushToUser(p.buyerId, {
+    titleBn: "আপনার প্রস্তাব গৃহীত হয়নি",
+    titleEn: "Your proposal was not accepted",
+    bodyBn: reason ? `কারণ: ${reason}` : null,
+    bodyEn: reason ? `Reason: ${reason}` : null,
+    type: "REPORT_UPDATE",
+    url: "/proposals",
+  }).catch(() => undefined);
+  return updated;
 }
 
 /** Seller removes a per-listing block, so the buyer may propose on

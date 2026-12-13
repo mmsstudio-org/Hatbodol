@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import db from "@/lib/db";
 import { acceptProposal } from "@/lib/proposals";
 import { reserveListing } from "@/lib/listings";
+import { notifyUser } from "@/lib/push";
 
 export async function POST(
   _request: Request,
@@ -34,16 +35,15 @@ export async function POST(
     }
     await acceptProposal(id, session.user.id);
     await reserveListing(p.listingId, id, session.user.id);
-    await db.notification.create({
-      data: {
-        userId: p.buyerId,
-        type: "RESERVED",
-        titleBn: "আপনার জন্য বইটি রিজার্ভ করা হয়েছে",
-        titleEn: "The book is reserved for you",
-        listingId: p.listingId,
-        proposalId: id,
-      },
-    });
+    await notifyUser({
+      userId: p.buyerId,
+      type: "RESERVED",
+      titleBn: "আপনার জন্য বইটি রিজার্ভ করা হয়েছে",
+      titleEn: "The book is reserved for you",
+      listingId: p.listingId,
+      proposalId: id,
+      url: "/proposals",
+    }).catch(() => undefined);
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json(
