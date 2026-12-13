@@ -66,6 +66,8 @@ export interface ApiListingCard {
   reviewNote?: string | null;
   /** Times the seller fixed and resubmitted after rejection. */
   resubmitCount?: number;
+  /** Signed-in viewer has favourited this listing. */
+  isFavorite: boolean;
 }
 
 export interface ApiListingImage {
@@ -285,6 +287,7 @@ export function sellerPublic(s: SellerRow): ApiSeller {
 
 export function toListingCard(
   l: ListingWithRelations,
+  isFavorite = false,
 ): ApiListingCard {
   const cover = l.images[0]?.url ?? null;
   return {
@@ -309,6 +312,7 @@ export function toListingCard(
     module: l.module ?? "BOOKS",
     gender: l.gender ?? null,
     swapWanted: l.swapWanted ?? null,
+    isFavorite,
     bundleItems: Array.isArray(l.bundleItems)
       ? (l.bundleItems as string[]).filter((v) => typeof v === "string")
       : [],
@@ -447,6 +451,7 @@ export function cardToL(c: ApiListingCard): L {
     categoryKey: c.categoryKey,
     areaSlug: c.areaSlug,
     module: c.module?.toLowerCase(),
+    fav: c.isFavorite,
     status,
   };
 }

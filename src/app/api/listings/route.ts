@@ -22,6 +22,7 @@ import { getWeeklyPostsLeft } from "@/lib/limits";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { toListingCard } from "@/lib/shop";
+import { favoriteIdSet } from "@/lib/favorites";
 import { notifyListingForReview } from "@/lib/telegram";
 import { isPhoneVerificationRequired } from "@/lib/site-settings";
 import { getUploadLimits } from "@/lib/storage-providers";
@@ -104,9 +105,14 @@ export async function GET(request: Request) {
     page,
     PER_PAGE,
   );
+  const session = await auth();
+  const favIds = await favoriteIdSet(
+    session?.user?.id,
+    (result.items as never[]).map((l) => (l as { id: string }).id),
+  );
   return Response.json({
     items: (result.items as never[]).map((l) =>
-      toListingCard(l as never),
+      toListingCard(l as never, favIds.has((l as { id: string }).id)),
     ),
     total: result.total,
     page: result.page,

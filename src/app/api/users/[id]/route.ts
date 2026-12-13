@@ -5,6 +5,8 @@
 import { getPublicProfile } from "@/lib/users";
 import { getUserActiveListings } from "@/lib/listings";
 import { toListingCard } from "@/lib/shop";
+import { auth } from "@/auth";
+import { favoriteIdSet } from "@/lib/favorites";
 
 export async function GET(
   request: Request,
@@ -18,9 +20,16 @@ export async function GET(
     return Response.json({ error: "User not found" }, { status: 404 });
   }
   const listings = await getUserActiveListings(id, page, 8);
+  const session = await auth();
+  const favIds = await favoriteIdSet(
+    session?.user?.id,
+    (listings.items as never[]).map((l) => (l as { id: string }).id),
+  );
   return Response.json({
     user: profile,
-    items: (listings.items as never[]).map((l) => toListingCard(l as never)),
+    items: (listings.items as never[]).map((l) =>
+      toListingCard(l as never, favIds.has((l as { id: string }).id)),
+    ),
     total: listings.total,
     page: listings.page,
     perPage: listings.perPage,

@@ -214,7 +214,7 @@ export async function getMyProfile(userId: string) {
     },
   });
   if (!user) return null;
-  const [sold, bought, favorites] = await Promise.all([
+  const [sold, bought, favorites, favoritesTotal] = await Promise.all([
     db.listing.count({ where: { sellerId: userId, status: "SOLD" } }),
     db.proposal.count({ where: { buyerId: userId, status: "DONE" } }),
     db.favorite.findMany({
@@ -229,6 +229,7 @@ export async function getMyProfile(userId: string) {
                 id: true,
                 name: true,
                 firstName: true,
+                image: true,
                 phoneVerifiedAt: true,
                 confirmedDeals: true,
               },
@@ -239,8 +240,9 @@ export async function getMyProfile(userId: string) {
         },
       },
       orderBy: { createdAt: "desc" },
-      take: 6,
+      take: 8,
     }),
+    db.favorite.count({ where: { userId } }),
   ]);
-  return { user, sold, bought, favorites };
+  return { user, sold, bought, favorites, favoritesTotal };
 }

@@ -14,6 +14,11 @@ import { apiSend } from "@/lib/api";
 import { useLang, useT2 } from "@/lib/i18n";
 import { Btn, Icon, Pagination, Switch, SkeletonTable } from "@/components/ui";
 import { AdminTitle, Card, formatAdminDate } from "@/app/admin/_components/AdminUI";
+import {
+  DEFAULT_MCP_SCOPES,
+  MCP_SCOPES,
+  type McpScope,
+} from "@/lib/mcp-scopes";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
@@ -26,11 +31,50 @@ const PER_PAGE = 10;
 interface McpKey {
   id: string;
   name: string;
+  permissions: McpScope[];
   keyPrefix: string;
   isEnabled: boolean;
   lastUsedAt: string | null;
   createdAt: string;
   createdBy: string | null;
+}
+
+function ScopeSwitches({
+  value,
+  onChange,
+}: {
+  value: McpScope[];
+  onChange: (next: McpScope[]) => void;
+}) {
+  const x = useT2();
+  const toggle = (scope: McpScope, on: boolean) =>
+    onChange(
+      on ? [...value, scope] : value.filter((v) => v !== scope),
+    );
+  return (
+    <div className="grid gap-1 sm:grid-cols-2">
+      {MCP_SCOPES.map((scope) => (
+        <div
+          key={scope.key}
+          className="flex items-center gap-3 rounded-[8px] border border-line px-3 py-2 min-h-11"
+        >
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-medium">
+              {x(scope.labelBn, scope.labelEn)}
+            </div>
+            <div className="text-[12px] text-muted">
+              {x(scope.descBn, scope.descEn)}
+            </div>
+          </div>
+          <Switch
+            on={value.includes(scope.key)}
+            ariaLabel={x(scope.labelBn, scope.labelEn)}
+            onChange={(on) => toggle(scope.key, on)}
+          />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function McpKeysClient({
@@ -42,6 +86,13 @@ export default function McpKeysClient({
   const lang = useLang();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
+  const [createScopes, setCreateScopes] =
+    useState<McpScope[]>(DEFAULT_MCP_SCOPES);
+  const [editing, setEditing] = useState<McpKey | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editScopes, setEditScopes] = useState<McpScope[]>([]);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editRetry, setEditRetry] = useState<(() => void) | null>(null);
   const [newKey, setNewKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<McpKey | null>(null);
@@ -95,7 +146,7 @@ export default function McpKeysClient({
       apiSend<{ key: string }>("/api/admin/mcp-keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: keyName }),
+        body: JSON.stringify({ name: keyName, permissions: createScopes }),
       }),
     onSuccess: (data) => {
       setNewKey(data.key);
@@ -142,6 +193,39 @@ export default function McpKeysClient({
 
   const toggle = (key: McpKey) => {
     toggleMutation.mutate(key);
+  };
+
+  const openEdit = (key: McpKey) => {
+    setEditing(key);
+    setEditName(key.name);
+    setEditScopes(key.permissions ?? []);
+  };
+
+  const saveEdit = async () => {
+    if (!editing || !editName.trim()) return;
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/admin/mcp-keys/${editing.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editName.trim(),
+          permissions: editScopes,
+        }),
+      });
+      if (await responseNeedsTotp(res)) {
+        setEditRetry(() => () => void saveEdit());
+        return;
+      }
+      if (!res.ok) throw new Error("save failed");
+      void queryClient.invalidateQueries({ queryKey: ["admin", "mcp-keys"] });
+      setEditing(null);
+      toast.success(x("Key আপডেট হয়েছে", "Key updated"));
+    } catch {
+      toast.error(x("সংরক্ষণ হয়নি।", "Could not save."));
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const remove = async () => {
@@ -261,6 +345,18 @@ export default function McpKeysClient({
             {creating ? x("তৈরি হচ্ছে…", "Creating…") : x("নতুন Key", "New key")}
           </Btn>
         </div>
+        <div className="mt-4 grid gap-2">
+          <div className="text-[13px] font-semibold text-muted uppercase tracking-wide">
+            {x("অনুমতি", "Permissions")}
+          </div>
+          <ScopeSwitches value={createScopes} onChange={setCreateScopes} />
+          <p className="text-[12px] text-muted">
+            {x(
+              "পরে যেকোনো সময় নাম ও অনুমতি বদলানো যাবে। অনুমতি বদলাতে 2FA লাগবে।",
+              "Name and permissions can be changed anytime later. Permission changes need 2FA.",
+            )}
+          </p>
+        </div>
         {newKey && (
           <div className="mt-4 grid gap-2">
             <div className="flex items-center gap-2">
@@ -303,11 +399,25 @@ export default function McpKeysClient({
                     </div>
                     <div className="text-[12px] text-muted truncate">
                       {k.keyPrefix}… ·{" "}
+                      {x(
+                        `${(k.permissions ?? []).length}টি অনুমতি`,
+                        `${(k.permissions ?? []).length} permissions`,
+                      )}{" "}
+                      ·{" "}
                       {k.lastUsedAt
                         ? `${x("শেষ ব্যবহার", "Last used")}: ${formatAdminDate(k.lastUsedAt, lang)}`
                         : x("কখনো ব্যবহার হয়নি", "Never used")}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(k)}
+                    aria-label={x("নাম ও অনুমতি বদলান", "Edit name and permissions")}
+                    title={x("নাম ও অনুমতি বদলান", "Edit name and permissions")}
+                    className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+                  >
+                    <Icon n="Pencil" s={16} c="text-muted" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => void reveal(k)}
@@ -367,6 +477,60 @@ export default function McpKeysClient({
         />
       </div>
 
+      {editing && !editRetry && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <button
+            type="button"
+            aria-label={x("বন্ধ", "Close")}
+            onClick={() => setEditing(null)}
+            className="absolute inset-0 bg-black/50"
+          />
+          <div className="relative bg-surface border border-line rounded-lg shadow-xl grid w-full sm:w-[560px] max-h-[90vh]">
+            <div className="p-5 pb-3">
+              <h3 className="font-serif font-bold text-[19px]">
+                {x("Key সম্পাদনা", "Edit key")}
+              </h3>
+            </div>
+            <div className="px-5 grid gap-4 overflow-y-auto">
+              <label className="grid gap-1.5">
+                <span className="text-[13px] font-semibold text-muted uppercase tracking-wide">
+                  {x("নাম", "Name")}
+                </span>
+                <input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  maxLength={80}
+                  className="h-11 px-3 rounded-[8px] bg-surface border border-line outline-none focus:border-accent text-[15px]"
+                />
+              </label>
+              <div className="grid gap-2">
+                <div className="text-[13px] font-semibold text-muted uppercase tracking-wide">
+                  {x("অনুমতি", "Permissions")}
+                </div>
+                <ScopeSwitches value={editScopes} onChange={setEditScopes} />
+                <p className="text-[12px] text-muted">
+                  {x(
+                    "বদল সাথে সাথে কার্যকর হবে। অনুমতি বদলাতে 2FA যাচাই লাগবে।",
+                    "Changes take effect immediately. Permission changes need 2FA verification.",
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="p-5 pt-3 flex gap-2 justify-end">
+              <Btn v="secondary" onClick={() => setEditing(null)}>
+                {x("বাতিল", "Cancel")}
+              </Btn>
+              <Btn
+                st={savingEdit || !editName.trim() ? "disabled" : "default"}
+                onClick={() => void saveEdit()}
+              >
+                {savingEdit ? x("সংরক্ষণ হচ্ছে…", "Saving…") : x("সংরক্ষণ করুন", "Save")}
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
+
       {confirmDelete && !totpRetry && !revealRetry && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
@@ -396,7 +560,7 @@ export default function McpKeysClient({
         </div>
       )}
 
-      {(totpRetry || revealRetry) && (
+      {(totpRetry || revealRetry || editRetry) && (
         <TotpConfirmModal
           title={
             revealRetry
@@ -406,11 +570,13 @@ export default function McpKeysClient({
           onClose={() => {
             setTotpRetry(null);
             setRevealRetry(null);
+            setEditRetry(null);
           }}
           onVerified={() => {
-            const retry = totpRetry ?? revealRetry;
+            const retry = totpRetry ?? revealRetry ?? editRetry;
             setTotpRetry(null);
             setRevealRetry(null);
+            setEditRetry(null);
             retry?.();
           }}
         />

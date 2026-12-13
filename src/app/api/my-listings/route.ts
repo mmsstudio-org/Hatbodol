@@ -4,6 +4,7 @@
 import { auth } from "@/auth";
 import { getMyListingsPaged, type MyListingsTab } from "@/lib/listings";
 import { toListingCard, toProposalMini } from "@/lib/shop";
+import { favoriteIdSet } from "@/lib/favorites";
 
 const TABS: MyListingsTab[] = ["active", "reserved", "sold", "review", "assumed"];
 
@@ -19,6 +20,10 @@ export async function GET(request: Request) {
     : "active";
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const result = await getMyListingsPaged(session.user.id, tab, page, 10);
+  const favIds = await favoriteIdSet(
+    session.user.id,
+    (result.items as never[]).map((l) => (l as { id: string }).id),
+  );
   return Response.json({
     items: (result.items as never[]).map((l) => {
       const row = l as {
@@ -43,7 +48,7 @@ export async function GET(request: Request) {
           )
         : null;
       return {
-        ...toListingCard(l as never),
+        ...toListingCard(l as never, favIds.has((l as { id: string }).id)),
         reviewNote: row.reviewNote,
         resubmitCount: row.resubmitCount,
         reservedUntil: row.reservedUntil

@@ -1,0 +1,47 @@
+// HatBodol — favourites.
+// GET /api/favorites?page= — signed in. My favourited listings as
+//   cards, newest first, paginated. Sold/hidden listings stay with
+//   their status so they can be seen and removed.
+// POST /api/favorites { listingId } — signed in. Toggles: adds
+//   when absent (ACTIVE listings only), removes when present.
+//   Returns { ok, favorited, listingId }.
+
+import { auth } from "@/auth";
+import { listFavorites, toggleFavorite } from "@/lib/favorites";
+
+export async function GET(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const sp = new URL(request.url).searchParams;
+  const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
+  return Response.json(await listFavorites(session.user.id, page));
+}
+
+export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  let body: { listingId?: unknown };
+  try {
+    body = (await request.json()) as { listingId?: unknown };
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const listingId =
+    typeof body.listingId === "string" ? body.listingId.trim() : "";
+  if (!listingId) {
+    return Response.json({ error: "listingId is required" }, { status: 400 });
+  }
+  const result = await toggleFavorite(session.user.id, listingId);
+  if (!result.ok) {
+    return Response.json({ error: result.error }, { status: result.status });
+  }
+  return Response.json({
+    ok: true,
+    favorited: result.favorited,
+    listingId,
+  });
+}

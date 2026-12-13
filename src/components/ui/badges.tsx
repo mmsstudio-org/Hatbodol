@@ -44,6 +44,9 @@ export const STATUS: Record<
   assumed: ["mute", "বিক্রি ধরা হয়েছে", "Assumed Sold", "Clock"],
   expired: ["bad", "মেয়াদ শেষ", "Expired", "CalendarX"],
   review: ["info", "পর্যালোচনায়", "Under Review", "Hourglass"],
+  assumed_sold: ["mute", "বিক্রি ধরা হয়েছে", "Assumed Sold", "Clock"],
+  hidden: ["mute", "লুকানো", "Hidden", "EyeOff"],
+  rejected: ["bad", "অনুমোদিত হয়নি", "Not approved", "CircleAlert"],
 };
 
 export const Status = ({ k }: { k: string }) => {

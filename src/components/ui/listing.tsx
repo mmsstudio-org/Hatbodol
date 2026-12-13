@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useLang, useT2, useBi, num } from "@/lib/i18n";
+import { useLang, useBi, num } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
 import { cx, Money } from "./base";
 import { Badge, Cond, Status } from "./badges";
@@ -11,6 +10,7 @@ import { Chip } from "./choice";
 import type { L } from "./types";
 import OptimizedImage from "@/components/OptimizedImage";
 import { trackEvent } from "@/lib/analytics";
+import FavoriteHeart from "@/components/FavoriteHeart";
 
 export const Price = ({
   p,
@@ -63,9 +63,7 @@ export function ListingCard({
   /** Home hero only (Batch 2 Step 8): the hero books show no price. */
   hidePrice?: boolean;
 }) {
-  const x = useT2();
   const bi = useBi();
-  const [fav, setFav] = useState(!!initialFav);
   const selectItem = () => {
     if (!href) return;
     trackEvent("select_item", {
@@ -118,23 +116,18 @@ export function ListingCard({
         ) : (
           <BookCover title={d.t} author={d.a} small={list} />
         )}
-        <button
-          type="button"
-          aria-label={x("পছন্দ", "Favourite")}
-          onClick={() => {
-            trackEvent(fav ? "remove_from_favorite" : "add_to_favorite", {
-              item_id: d.id,
-              module: d.module ?? "books",
-              category: d.categoryKey ?? "unknown",
+        {href && (
+          <FavoriteHeart
+            listingId={d.id}
+            initialFav={initialFav ?? !!d.fav}
+            meta={{
+              module: d.module,
+              categoryKey: d.categoryKey,
+              areaSlug: d.areaSlug,
               price: d.p,
-              currency: "BDT",
-            });
-            setFav((v) => !v);
-          }}
-          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-surface/90 border border-line grid place-items-center text-ink cursor-pointer"
-        >
-          <Icon n="Heart" s={16} c={fav ? "fill-bad text-bad" : ""} />
-        </button>
+            }}
+          />
+        )}
         {status && (
           <span className="absolute top-2 left-2">
             <Status k={status} />

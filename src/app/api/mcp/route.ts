@@ -30,7 +30,7 @@ async function handle(request: Request): Promise<Response> {
       { status: 401 },
     );
   }
-  const server = createMcpServer(key.name);
+  const server = createMcpServer(key.name, key.permissions);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
   });

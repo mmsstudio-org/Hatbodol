@@ -21,6 +21,7 @@ import {
   toProposalMini,
   type ApiListingDetail,
 } from "@/lib/shop";
+import { favoriteIdSet } from "@/lib/favorites";
 
 function err(message: string, status: number) {
   return Response.json({ error: message }, { status });
@@ -116,7 +117,8 @@ export async function GET(
     return err("Listing not found", 404);
   }
 
-  const card = toListingCard(row as never);
+  const favIds = await favoriteIdSet(viewerId, [l.id]);
+  const card = toListingCard(row as never, favIds.has(l.id));
   // Proposals come newest first, so the first match is the
   // viewer's latest. A declined latest proposal does not bar a
   // fresh one; the client checks status, count and block state.
@@ -138,6 +140,10 @@ export async function GET(
           5,
         )
       : { items: [] };
+  const similarFavIds = await favoriteIdSet(
+    viewerId,
+    (similar.items as never[]).map((s) => (s as { id: string }).id),
+  );
   const detail: ApiListingDetail = {
     ...card,
     reviewNote: isOwn || isAdminViewer ? l.reviewNote : null,
@@ -175,7 +181,7 @@ export async function GET(
         )
       : [],
     similar: (similar.items as never[])
-      .map((s) => toListingCard(s as never))
+      .map((s) => toListingCard(s as never, similarFavIds.has((s as { id: string }).id)))
       .filter((s) => s.id !== l.id)
       .slice(0, 4),
   };

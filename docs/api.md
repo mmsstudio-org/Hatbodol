@@ -156,7 +156,9 @@ Errors: `400` for invalid fields, unknown module, unknown or unavailable area, i
 
 `GET /api/onboarding` returns `{ done }`, where done means an area is saved on the profile. `POST /api/onboarding` body: `{ areaSlug, lang, theme }`, all optional. `areaSlug` must name an effectively enabled AREA or the request returns `400`. `lang` accepts `bn` or `en` and `theme` accepts `light`, `gray` or `dark`; other values are ignored. Returns `{ ok: true }`.
 
-`GET /api/profile` returns `{ user, stats, weeklyPosts, favorites }`. `user` has `id`, `name`, `firstName`, `email`, `image`, `phone`, `phoneVerified`, `role`, `supporter`, `confirmedDeals`, `createdAt`, `areaBn` and `areaEn`. `stats` has `confirmedDeals`, `sold` and `bought`. `weeklyPosts` has `used`, `limit` and `left`. `favorites` is an array of listing cards. An unknown user row returns `404`.
+`GET /api/profile` returns `{ user, stats, weeklyPosts, favorites, favoritesTotal }`. `user` has `id`, `name`, `firstName`, `email`, `image`, `phone`, `phoneVerified`, `role`, `supporter`, `confirmedDeals`, `createdAt`, `areaBn` and `areaEn`. `stats` has `confirmedDeals`, `sold` and `bought`. `weeklyPosts` has `used`, `limit` and `left`. `favorites` is the first page (8) of favourited listing cards and `favoritesTotal` the full count. An unknown user row returns `404`.
+
+`GET /api/favorites?page=` (signed in) returns `{ items, total, page, perPage, totalPages }`, 8 per page, newest first. Sold or hidden listings stay in the list with their status so they can be seen and removed. `POST /api/favorites` body `{ listingId }` (signed in) toggles: it adds the favourite when absent (ACTIVE listings only, otherwise `409`) and removes it when present, returning `{ ok: true, favorited, listingId }`. Guests get `401`. Listing cards and detail carry `isFavorite` for the signed-in viewer.
 
 `GET /api/profile/phone` returns `{ phone, verified, verificationRequired, otpAvailable }`. `otpAvailable` is true only when mandatory phone verification is ON and the Relay-compatible SMS gateway is configured. `POST /api/profile/phone` body: `{ phone }`. It returns the same shape on success. A malformed number returns `400 { "error": "invalid phone number" }` and a number already bound to another account returns a friendly bilingual `409`; the existing report (`phone_misuse`) and admin unbind flow handles misuse. Saving a different number clears its verified state; saving the same verified number keeps it.
 
@@ -453,15 +455,15 @@ Deleting and revealing a key need the TOTP window.
 | --- | --- | --- | --- |
 | GET | `/api/admin/mcp-keys` | Super Admin | List MCP keys, never the plain key |
 | POST | `/api/admin/mcp-keys` | Super Admin | Create an MCP key, plain key returned once |
-| PATCH | `/api/admin/mcp-keys/[id]` | Super Admin | Enable or disable one key |
+| PATCH | `/api/admin/mcp-keys/[id]` | Super Admin (TOTP window for permission changes) | Rename, change permissions, enable or disable one key |
 | DELETE | `/api/admin/mcp-keys/[id]` | Super Admin, TOTP window | Revoke one key |
 | POST | `/api/admin/mcp-keys/[id]/reveal` | Super Admin, TOTP window | Re-view a key's plain text |
 
-`GET /api/admin/mcp-keys` returns `{ keys }`, newest first. Each key has `id`, `name`, `keyPrefix`, `isEnabled`, `lastUsedAt`, `createdAt` and `createdBy` (creator name or `null`).
+`GET /api/admin/mcp-keys` returns `{ keys }`, newest first. Each key has `id`, `name`, `keyPrefix`, `isEnabled`, `permissions` (scope array), `lastUsedAt`, `createdAt` and `createdBy` (creator name or `null`).
 
-`POST /api/admin/mcp-keys` body: `{ name }`, required. Success returns `201 { ok: true, id, name, key, keyPrefix }` where `key` is the plain MCP key, shown at creation. A missing name returns `400`.
+`POST /api/admin/mcp-keys` body: `{ name, permissions? }`. `name` is required (max 80 characters). `permissions` is an array of scopes (`locations.read`, `locations.write`, `locations.delete`, `blog.read`, `blog.create`, `blog.publish`); omitted means the default set (everything except `locations.delete`), an unknown scope returns `400`. Success returns `201 { ok: true, id, name, key, keyPrefix, permissions }` where `key` is the plain MCP key, shown at creation.
 
-`PATCH /api/admin/mcp-keys/[id]` body: `{ isEnabled }`, a boolean. Returns `{ ok: true, isEnabled }`. A non-boolean value returns `400`. Note there is no existence check in this handler, so an unknown id surfaces as a server error rather than a `404`.
+`PATCH /api/admin/mcp-keys/[id]` body: any of `{ name, permissions, isEnabled }`. Returns `{ ok: true, name, isEnabled, permissions }`. Invalid values return `400`, an unknown id returns `404`. Changing `permissions` needs the TOTP window and returns `403 { needTwoFactor: true }` without it. Changes take effect on the next MCP request and are audit-logged (`mcp_key.rename`, `mcp_key.permissions`, `mcp_key.enable` / `mcp_key.disable`).
 
 `DELETE /api/admin/mcp-keys/[id]` deletes the key so it stops working immediately and returns `{ ok: true }`. An unknown id returns `404`.
 
@@ -503,7 +505,7 @@ Only the Super Admin, or a dynamic role granting `documentation.view`, can call 
 
 The MCP (Model Context Protocol) endpoint is `/api/mcp` over Streamable HTTP. `POST` carries MCP requests; `GET` and `DELETE` are handled by the same transport for the event stream and session close. The server is stateless, so every request is independent.
 
-Authentication is by MCP key, created by a Super Admin through the MCP keys endpoints above. Send the key either as a query parameter, `/api/mcp?key=<key>`, or as a header, `Authorization: Bearer <key>`. A missing, unknown or disabled key returns `401` before any MCP work runs. Tool results are returned as MCP text content holding a JSON string. A tool failure returns text content starting with `Error:` and the MCP `isError` flag set, rather than an HTTP error code. Mutations are audit logged under the key's name.
+Authentication is by MCP key, created by a Super Admin through the MCP keys endpoints above. Send the key either as a query parameter, `/api/mcp?key=<key>`, or as a header, `Authorization: Bearer <key>`. A missing, unknown or disabled key returns `401` before any MCP work runs. Each key only sees the tools its permission scopes allow (see the scopes table in `docs/mcp.md`); unpermitted tools are not registered for that key and never appear in its tool list. Tool results are returned as MCP text content holding a JSON string. A tool failure returns text content starting with `Error:` and the MCP `isError` flag set, rather than an HTTP error code. Mutations are audit logged under the key's name.
 
 | Tool | Parameters | Description |
 | --- | --- | --- |

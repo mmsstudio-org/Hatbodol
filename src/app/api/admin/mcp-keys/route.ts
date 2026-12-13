@@ -7,6 +7,10 @@
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { generateMcpKey } from "@/lib/mcp-keys";
+import {
+  DEFAULT_MCP_SCOPES,
+  normalizeMcpScopes,
+} from "@/lib/mcp-scopes";
 
 export async function GET() {
   const gate = await adminSession(true);
@@ -21,6 +25,7 @@ export async function GET() {
       name: k.name,
       keyPrefix: k.keyPrefix,
       isEnabled: k.isEnabled,
+      permissions: normalizeMcpScopes(k.permissions) ?? [],
       lastUsedAt: k.lastUsedAt,
       createdAt: k.createdAt,
       createdBy:
@@ -35,15 +40,22 @@ export async function GET() {
 export async function POST(request: Request) {
   const gate = await adminSession(true);
   if (!gate.ok) return gate.response;
-  let body: { name?: string };
+  let body: { name?: string; permissions?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
   const name = (body.name ?? "").trim();
-  if (!name) {
-    return Response.json({ error: "name is required" }, { status: 400 });
+  if (!name || name.length > 80) {
+    return Response.json({ error: "name is required (max 80 characters)" }, { status: 400 });
+  }
+  const permissions =
+    body.permissions === undefined
+      ? DEFAULT_MCP_SCOPES
+      : normalizeMcpScopes(body.permissions);
+  if (!permissions) {
+    return Response.json({ error: "Unknown permission scope" }, { status: 400 });
   }
   const { plain, hash, cipher, prefix } = generateMcpKey();
   const created = await db.mcpApiKey.create({
@@ -52,6 +64,7 @@ export async function POST(request: Request) {
       keyHash: hash,
       keyCipher: cipher,
       keyPrefix: prefix,
+      permissions,
       createdById: gate.session.user.id,
     },
   });
@@ -61,7 +74,7 @@ export async function POST(request: Request) {
       action: "mcp_key.create",
       entityType: "McpApiKey",
       entityId: (created as { id: string }).id,
-      details: { name },
+      details: { name, permissions },
     },
   });
   return Response.json(
@@ -71,6 +84,7 @@ export async function POST(request: Request) {
       name,
       key: plain,
       keyPrefix: prefix,
+      permissions,
     },
     { status: 201 },
   );

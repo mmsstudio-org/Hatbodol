@@ -19,6 +19,7 @@ import {
   toBlogCard,
   type BlogPostRow,
 } from "@/lib/blog";
+import { ALL_MCP_SCOPES, type McpScope } from "@/lib/mcp-scopes";
 import {
   createLocation,
   deleteLocation,
@@ -35,14 +36,24 @@ function err(message: string): { content: { type: "text"; text: string }[]; isEr
   return { content: [{ type: "text" as const, text: `Error: ${message}` }], isError: true as const };
 }
 
-export function createMcpServer(keyName: string): McpServer {
+export function createMcpServer(
+  keyName: string,
+  permissions: McpScope[] = ALL_MCP_SCOPES,
+): McpServer {
   const actor: LocationActor = { type: "mcp", keyName };
+  const can = (scope: McpScope) => permissions.includes(scope);
+  // Tools outside the key's scopes are never registered, so they
+  // do not appear in this key's tool list at all.
+  const gatedTool = (scope: McpScope): McpServer["tool"] =>
+    can(scope)
+      ? (server.tool.bind(server) as McpServer["tool"])
+      : ((() => undefined) as unknown as McpServer["tool"]);
   const server = new McpServer({
     name: "hatbodol",
     version: "0.1.0",
   });
 
-  server.tool(
+  gatedTool("locations.read")(
     "locations_list",
     "List locations. No parentSlug lists the Divisions (A-Z). With parentSlug lists that node's children. includeDisabled also returns disabled nodes; otherwise only effectively enabled ones (a disabled parent hides its children).",
     {
@@ -81,7 +92,7 @@ export function createMcpServer(keyName: string): McpServer {
     },
   );
 
-  server.tool(
+  gatedTool("locations.write")(
     "location_create",
     "Create a location. Give the parent by slug (omit parentSlug for a top-level Division). The level is the direct child of the parent (Division > District > Upazila > Area). After Upazila comes Area, created manually. Post offices are not a level. slug is auto-made from nameEn when omitted.",
     {
@@ -113,7 +124,7 @@ export function createMcpServer(keyName: string): McpServer {
     },
   );
 
-  server.tool(
+  gatedTool("locations.write")(
     "location_update",
     "Rename a location and/or toggle it on or off, by slug. Toggling a parent OFF hides it and all its descendants everywhere (public pickers, onboarding, post flow) until it is on again. Returns how many descendants the change affects.",
     {
@@ -147,7 +158,7 @@ export function createMcpServer(keyName: string): McpServer {
     },
   );
 
-  server.tool(
+  gatedTool("locations.write")(
     "location_toggle",
     "Enable or disable a location by slug. Same as location_update with only isEnabled, kept as its own tool so clients can say 'turn off Dhaka division' in one call. Turning a parent OFF hides its whole subtree everywhere.",
     {
@@ -173,7 +184,7 @@ export function createMcpServer(keyName: string): McpServer {
     },
   );
 
-  server.tool(
+  gatedTool("locations.delete")(
     "location_delete",
     "Delete a location by slug. Refuses when it has children (the error reports how many) unless force is true, which deletes the whole subtree. Use force carefully: a Division deletes its districts, upazilas and areas.",
     {
@@ -201,7 +212,7 @@ export function createMcpServer(keyName: string): McpServer {
     },
   );
 
-  server.tool(
+  gatedTool("blog.read")(
     "blog_post_list",
     "List blog posts, newest first. status 'published' (default) lists only public posts; 'draft' only drafts; 'all' both. Returns cards with slug, titles, excerpt, category, tags, author and reading time.",
     {
@@ -228,7 +239,7 @@ export function createMcpServer(keyName: string): McpServer {
     },
   );
 
-  server.tool(
+  gatedTool("blog.create")(
     "blog_post_create",
     "Create a blog post. titleBn, excerpt, category and a Tiptap JSON content document ({ type: 'doc', content: [...] }) are required. slug is auto-made from the title when omitted. status defaults to DRAFT; publishing is explicit (see blog_post_publish). The post is authored by the first Super Admin, since an MCP key is not a user.",
     {
@@ -244,6 +255,11 @@ export function createMcpServer(keyName: string): McpServer {
     },
     async ({ titleBn, titleEn, excerpt, content, category, tags, coverImageUrl, slug, status }) => {
       try {
+        if (status === "PUBLISHED" && !can("blog.publish")) {
+          return err(
+            "Permission denied: this key has blog.create but not blog.publish. Create it as DRAFT, or ask a Super Admin to enable blog.publish for this key.",
+          );
+        }
         // Over-limit values are rejected with a clear error, never
         // silently truncated (same limits as the admin blog API).
         const limitError = validateBlogFields({
@@ -312,7 +328,7 @@ export function createMcpServer(keyName: string): McpServer {
     },
   );
 
-  server.tool(
+  gatedTool("blog.publish")(
     "blog_post_publish",
     "Publish or unpublish a blog post by slug. publish=true (default) makes it public and sets publishedAt on first publish; publish=false returns it to DRAFT. Editing a published post never changes its status.",
     {

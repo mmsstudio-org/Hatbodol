@@ -153,10 +153,9 @@ export async function GET(request: Request) {
     },
     weeklyPosts: posts,
     favorites: (profile.favorites as never[]).map((f) =>
-      toListingCard(
-        (f as { listing: never }).listing as never,
-      ),
+      toListingCard((f as { listing: never }).listing as never, true),
     ),
+    favoritesTotal: profile.favoritesTotal,
   });
 }
 

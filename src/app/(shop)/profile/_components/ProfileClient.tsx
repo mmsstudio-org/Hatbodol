@@ -15,16 +15,14 @@ import { num, useLang, useT2 } from "@/lib/i18n";
 import {
   Avatar,
   Badge,
-  Empty,
   Icon,
   LinkBtn,
-  ListingCard,
   PhoneVerifiedBadge,
 } from "@/components/ui";
-import { cardToL } from "@/lib/shop";
 import type { ProfileResponse } from "./profile-types";
 import ProfileSkeleton from "./ProfileSkeleton";
 import PushSettingsCard from "./PushSettingsCard";
+import FavoritesSection from "./FavoritesSection";
 import {
   AppearanceCard,
   AreaCard,
@@ -311,38 +309,10 @@ export default function ProfileClient() {
           </nav>
         </div>
 
-        {/* Favorites */}
-        <section aria-labelledby="profile-favorites">
-          <h2 id="profile-favorites" className="font-bold text-[18px] mb-3">
-            {x("প্রিয় তালিকা", "Favorites")}
-          </h2>
-          {data.favorites.length === 0 ? (
-            <Empty
-              icon="Heart"
-              title={x("এখনো কিছু পছন্দ করা হয়নি", "Nothing favorited yet")}
-              text={x(
-                "পছন্দের বইয়ে হার্ট চাপলে সেগুলো এখানে জমা হবে।",
-                "Tap the heart on books you like and they will collect here.",
-              )}
-              action={
-                <LinkBtn href="/listings" icon="BookOpen">
-                  {x("বই দেখুন", "Browse books")}
-                </LinkBtn>
-              }
-            />
-          ) : (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
-              {data.favorites.map((l) => (
-                <ListingCard
-                  key={l.id}
-                  d={cardToL(l)}
-                  fav
-                  href={`/listing/${l.slug}`}
-                />
-              ))}
-            </div>
-          )}
-        </section>
+        <FavoritesSection
+          initialItems={data.favorites}
+          initialTotal={data.favoritesTotal}
+        />
 
         {/* Settings, merged into the profile */}
         <h2

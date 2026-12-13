@@ -156,7 +156,12 @@ export default function ListingGallery({
         </span>
         <button
           type="button"
-          aria-label={x("পছন্দ", "Favourite")}
+          aria-pressed={fav}
+          aria-label={
+            fav
+              ? x("পছন্দ থেকে সরান", "Remove from favourites")
+              : x("পছন্দে যোগ করুন", "Add to favourites")
+          }
           onClick={onToggleFav}
           className="absolute top-3 right-3 w-11 h-11 rounded-full bg-surface/90 border border-line grid place-items-center cursor-pointer"
         >

@@ -21,6 +21,8 @@ export interface L {
   categoryKey?: string;
   areaSlug?: string;
   module?: string;
+  /** Signed-in viewer favourited this listing. */
+  fav?: boolean;
   status: "active" | "reserved" | "sold" | "expired" | "review";
 }
 

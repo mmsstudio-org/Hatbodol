@@ -41,9 +41,31 @@ No key, or a disabled/revoked key, gets `401` before any MCP
 work runs. Every mutation is written to the audit log with the
 key name as the actor (`details.mcpKey`).
 
+## Per-key permissions
+
+Each key has its own permission scopes, chosen at creation and
+editable anytime in Admin > MCP Keys (name too). Changes take
+effect on the very next request. Permission changes need the
+Super Admin 2FA window and are audit-logged
+(`mcp_key.permissions`, `mcp_key.rename`).
+
+| Scope | Tools |
+| --- | --- |
+| `locations.read` | `locations_list` |
+| `locations.write` | `location_create`, `location_update`, `location_toggle` |
+| `locations.delete` | `location_delete` |
+| `blog.read` | `blog_post_list` |
+| `blog.create` | `blog_post_create` (drafts; creating directly as PUBLISHED also needs `blog.publish`) |
+| `blog.publish` | `blog_post_publish` |
+
+Tools outside a key's scopes are not registered for that key, so
+they never appear in its tool list. Existing keys received every
+scope when this shipped, so nothing broke. New keys default to
+everything except `locations.delete`.
+
 ## Tools
 
-| Tool | What it does |
+| Tool | What it does (scope in the permissions table above) |
 | --- | --- |
 | `locations_list` | List children of a node. No `parentSlug` lists Divisions (A-Z). `includeDisabled` (default false) also returns disabled nodes; otherwise only effectively enabled ones. A disabled parent hides its children. |
 | `location_create` | Create a location under `parentSlug` (omit for a Division). Level is the parent's direct child: Division > District > Upazila > Area. After Upazila comes Area, created manually — post offices are not a level. `slug` is auto-made from `nameEn` when omitted. |

@@ -744,6 +744,10 @@ model McpApiKey {
   createdById String?
   createdBy   User?     @relation("McpKeyCreator", fields: [createdById], references: [id], onDelete: SetNull)
   isEnabled   Boolean   @default(true)
+  // Per-key MCP permission scopes (see src/lib/mcp-scopes.ts).
+  // Existing keys get every current scope by default, so nothing
+  // breaks; an admin can narrow any key anytime.
+  permissions String[]  @default(["locations.read", "locations.write", "locations.delete", "blog.read", "blog.create", "blog.publish"])
   lastUsedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

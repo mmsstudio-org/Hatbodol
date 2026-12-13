@@ -50,6 +50,7 @@ import ReportModal, { REPORT_REASONS } from "./ReportModal";
 import SimilarListings from "./SimilarListings";
 import AdminReviewBar from "./AdminReviewBar";
 import { trackEvent } from "@/lib/analytics";
+import { useFavoriteToggle } from "@/components/FavoriteHeart";
 import { withPerformanceTrace } from "@/lib/performance";
 
 export default function ListingDetail({ id }: { id: string }) {
@@ -60,7 +61,6 @@ export default function ListingDetail({ id }: { id: string }) {
 
   const queryClient = useQueryClient();
   const [slide, setSlide] = useState(0);
-  const [fav, setFav] = useState(false);
   const [modal, setModal] = useState<null | "proposal" | "report">(null);
   const [offer, setOffer] = useState("");
   const [note, setNote] = useState("");
@@ -92,6 +92,16 @@ export default function ListingDetail({ id }: { id: string }) {
         `/api/listings/${encodeURIComponent(id)}`,
       ).then((d) => d.listing),
   });
+  const { fav, toggle: toggleFav } = useFavoriteToggle(
+    detail?.id ?? id,
+    detail?.isFavorite ?? false,
+    {
+      module: detail?.module?.toLowerCase(),
+      categoryKey: detail?.categoryKey,
+      areaSlug: detail?.areaSlug,
+      price: detail?.price,
+    },
+  );
   // Any load failure shows the same "not found" page as before.
   const notFound = isError || detail === null;
   const viewedItemRef = useRef("");
@@ -505,17 +515,7 @@ export default function ListingDetail({ id }: { id: string }) {
           slide={slide}
           setSlide={setSlide}
           fav={fav}
-          onToggleFav={() => {
-            trackEvent(fav ? "remove_from_favorite" : "add_to_favorite", {
-              item_id: d.id,
-              module: d.module?.toLowerCase() ?? "books",
-              category: d.categoryKey,
-              area_slug: d.areaSlug,
-              price: d.price,
-              currency: "BDT",
-            });
-            setFav((v) => !v);
-          }}
+          onToggleFav={() => void toggleFav()}
           description={d.description}
         />
 

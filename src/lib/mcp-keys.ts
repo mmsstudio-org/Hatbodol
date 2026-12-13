@@ -10,6 +10,7 @@
 import { randomBytes, createHash } from "node:crypto";
 import db from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/encryption";
+import { normalizeMcpScopes, type McpScope } from "@/lib/mcp-scopes";
 
 export const MCP_KEY_PREFIX = "hb_mcp_";
 
@@ -35,6 +36,7 @@ export function hashMcpKey(plain: string): string {
 export interface ValidMcpKey {
   id: string;
   name: string;
+  permissions: McpScope[];
 }
 
 /** Validates a key from the URL or the Authorization header.
@@ -46,14 +48,19 @@ export async function validateMcpKey(
   if (!plain || !plain.startsWith(MCP_KEY_PREFIX)) return null;
   const row = await db.mcpApiKey.findUnique({
     where: { keyHash: hashMcpKey(plain) },
-    select: { id: true, name: true, isEnabled: true },
+    select: { id: true, name: true, isEnabled: true, permissions: true },
   });
   if (!row || !row.isEnabled) return null;
   await db.mcpApiKey.update({
     where: { id: (row as { id: string }).id },
     data: { lastUsedAt: new Date() },
   });
-  return { id: (row as { id: string }).id, name: (row as { name: string }).name };
+  return {
+    id: (row as { id: string }).id,
+    name: (row as { name: string }).name,
+    permissions:
+      normalizeMcpScopes((row as { permissions?: unknown }).permissions) ?? [],
+  };
 }
 
 /** Pulls the key out of a request: ?key= first, then

@@ -37,4 +37,5 @@ export interface ProfileResponse {
   notify: NotifyPrefs;
   weeklyPosts: { used: number; limit: number; left: number };
   favorites: ApiListingCard[];
+  favoritesTotal: number;
 }
