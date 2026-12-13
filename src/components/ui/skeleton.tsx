@@ -64,13 +64,19 @@ export function SkeletonAvatarRow({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function SkeletonCard({ image = true }: { image?: boolean }) {
+export function SkeletonCard({
+  image = true,
+  imageAspect = "aspect-[4/3]",
+}: {
+  image?: boolean;
+  imageAspect?: string;
+}) {
   return (
     <div
       className="overflow-hidden rounded-lg border border-line bg-surface"
       aria-hidden
     >
-      {image && <SkeletonBlock className="aspect-[4/3] w-full rounded-none" />}
+      {image && <SkeletonBlock className={`${imageAspect} w-full rounded-none`} />}
       <div className="grid gap-2 p-3">
         <SkeletonBlock className="h-4 w-4/5" />
         <SkeletonBlock className="h-3.5 w-3/5" />
@@ -88,16 +94,18 @@ export function SkeletonCardGrid({
   label = "Loading",
   className = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3",
   image = true,
+  imageAspect,
 }: {
   cards?: number;
   label?: string;
   className?: string;
   image?: boolean;
+  imageAspect?: string;
 }) {
   return (
     <div className={className} aria-busy="true" aria-label={label}>
       {Array.from({ length: cards }, (_, i) => (
-        <SkeletonCard key={i} image={image} />
+        <SkeletonCard key={i} image={image} imageAspect={imageAspect} />
       ))}
     </div>
   );

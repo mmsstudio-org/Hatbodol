@@ -18,7 +18,11 @@ import {
   toAdminGalleryItem,
   type GalleryRow,
 } from "@/lib/gallery";
-import { deleteObject, deleteObjectByUrl } from "@/lib/storage";
+import {
+  deleteObject,
+  deleteObjectByUrl,
+  markStoredFilesAttached,
+} from "@/lib/storage";
 import {
   auditMcp,
   err,
@@ -196,6 +200,13 @@ export function registerContentTools(tool: GatedTool, ctx: McpCtx): void {
           data: data as never,
           include: { author: { select: { name: true, firstName: true, displayName: true } } },
         })) as BlogPostRow;
+        await markStoredFilesAttached({
+          keys: [updated.coverStorageKey],
+          urls: [updated.coverImageUrl],
+          content: updated.content,
+          attachedType: "BlogPost",
+          attachedId: post.id,
+        });
         if (oldCover) await deleteCover(oldCover);
         await auditMcp(ctx.keyName, "blog.update", "BlogPost", post.id, {
           slug: updated.slug,
@@ -302,6 +313,13 @@ export function registerContentTools(tool: GatedTool, ctx: McpCtx): void {
             sortOrder,
           },
         })) as GalleryRow;
+        await markStoredFilesAttached({
+          keys: [created.photoStorageKey],
+          urls: [created.photoUrl],
+          content: [created.descriptionBn, created.descriptionEn],
+          attachedType: "GalleryItem",
+          attachedId: created.id,
+        });
         await auditMcp(ctx.keyName, "gallery.create", "GalleryItem", created.id, {
           type: created.type,
           titleBn: created.titleBn,
@@ -405,6 +423,13 @@ export function registerContentTools(tool: GatedTool, ctx: McpCtx): void {
               : {}),
           },
         })) as GalleryRow;
+        await markStoredFilesAttached({
+          keys: [updated.photoStorageKey],
+          urls: [updated.photoUrl],
+          content: [updated.descriptionBn, updated.descriptionEn],
+          attachedType: "GalleryItem",
+          attachedId: updated.id,
+        });
         if (oldPhoto) await deleteGalleryPhoto(oldPhoto);
         await auditMcp(
           ctx.keyName,

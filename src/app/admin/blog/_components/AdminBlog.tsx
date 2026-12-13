@@ -13,8 +13,8 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Badge, Btn, Chip, Modal, Pagination, SkeletonTable } from "@/components/ui";
-import { AdminTitle, Card, formatAdminDate } from "@/app/admin/_components/AdminUI";
+import { Badge, Btn, Chip, Modal, Pagination, SkeletonBlock } from "@/components/ui";
+import { AdminTitle, formatAdminDate } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
@@ -175,69 +175,151 @@ export default function AdminBlog() {
         </span>
       </div>
 
-      <Card className="p-0 overflow-hidden">
-        {loading ? (
-<SkeletonTable rows={6} columns={4} label={x("ব্লগ পোস্ট লোড হচ্ছে", "Loading blog posts")} className="rounded-none border-0" />
-        ) : items.length === 0 ? (
-          <p className="px-4 py-6 text-[14px] text-muted">
+      {loading ? (
+        <div
+          className="grid gap-3 xl:grid-cols-2"
+          aria-busy="true"
+          aria-label={x("ব্লগ পোস্ট লোড হচ্ছে", "Loading blog posts")}
+        >
+          {Array.from({ length: 4 }, (_, i) => (
+            <div
+              key={i}
+              className="grid gap-4 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[200px_1fr]"
+              aria-hidden
+            >
+              <SkeletonBlock className="aspect-video w-full" />
+              <div className="grid content-start gap-2">
+                <SkeletonBlock className="h-5 w-3/5" />
+                <SkeletonBlock className="h-4 w-full" />
+                <SkeletonBlock className="h-4 w-4/5" />
+                <SkeletonBlock className="h-3.5 w-2/5" />
+                <SkeletonBlock className="mt-2 h-9 w-3/5" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-lg border border-line bg-surface px-4 py-6">
+          <p className="text-[14px] text-muted">
             {x("কোনো পোস্ট পাওয়া যায়নি।", "No posts found.")}
           </p>
-        ) : (
-          items.map((p) => (
-            <div
-              key={p.id}
-              className="px-4 py-3 border-t border-line first:border-t-0 grid gap-1 md:grid-cols-[1fr_110px_130px_190px] md:items-center"
-            >
-              <div className="min-w-0">
+        </div>
+      ) : (
+        <div className="grid gap-3 xl:grid-cols-2">
+          {items.map((p) => {
+            const published = p.status === "PUBLISHED";
+            return (
+              <article
+                key={p.id}
+                className="grid h-full gap-4 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[200px_1fr]"
+              >
                 <Link
                   href={`/admin/blog/${p.id}`}
-                  className="font-semibold text-[15px] hover:text-accent truncate block"
+                  className="relative block aspect-video w-full overflow-hidden rounded-md border border-line bg-surface2"
+                  aria-label={p.titleBn}
                 >
-                  {p.titleBn}
+                  {p.coverImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.coverImageUrl}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="grid h-full w-full place-items-center p-3 text-center">
+                      <span className="font-serif text-[15px] font-bold leading-snug line-clamp-3">
+                        {p.titleBn}
+                      </span>
+                    </span>
+                  )}
                 </Link>
-                <p className="text-[13px] text-muted truncate">{p.excerpt}</p>
-                <p className="text-[12px] text-muted">
-                  {p.category}
-                  {p.authorName ? ` · ${p.authorName}` : ""} ·{" "}
-                  {num(p.readingMinutes, lang)} {x("মিনিটে পড়া যায়", "min read")}
-                </p>
-              </div>
-              <span>
-                {p.publishedAt ? (
-                  <Badge t="ok" icon="Check">
-                    {x("প্রকাশিত", "Published")}
-                  </Badge>
-                ) : (
-                  <Badge t="mute">{x("খসড়া", "Draft")}</Badge>
-                )}
-              </span>
-              <span className="text-[13px] text-muted">
-                {fmt(p.publishedAt ?? p.createdAt)}
-              </span>
-              <span className="flex gap-2 flex-wrap">
-                <Link
-                  href={`/admin/blog/${p.id}`}
-                  className="inline-flex items-center h-9 px-3 rounded-[6px] border border-line font-semibold text-[13px] hover:bg-surface2"
-                >
-                  {x("সম্পাদনা", "Edit")}
-                </Link>
-                {p.publishedAt ? (
-                  <Btn size="sm" v="secondary" onClick={() => void act(p.id, "unpublish")}>
-                    {x("খসড়ায় নিন", "Unpublish")}
-                  </Btn>
-                ) : (
-                  <Btn size="sm" onClick={() => void act(p.id, "publish")}>
-                    {x("প্রকাশ করুন", "Publish")}
-                  </Btn>
-                )}
-                <Btn size="sm" v="danger" icon="Trash2" onClick={() => setDeleteTarget(p)}>
-                  {x("মুছুন", "Delete")}
-                </Btn>
-              </span>
-            </div>
-          ))
-        )}
-      </Card>
+                <div className="flex min-w-0 flex-col">
+                  <div className="flex items-center justify-between gap-2">
+                    {published ? (
+                      <Badge t="ok" icon="Check">
+                        {x("প্রকাশিত", "Published")}
+                      </Badge>
+                    ) : (
+                      <Badge t="mute">{x("খসড়া", "Draft")}</Badge>
+                    )}
+                    <span className="shrink-0 text-[12.5px] text-muted">
+                      {fmt(published ? p.publishedAt : p.createdAt)}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/admin/blog/${p.id}`}
+                    className="mt-2 font-semibold text-[15.5px] leading-snug hover:text-accent line-clamp-2"
+                  >
+                    {p.titleBn}
+                  </Link>
+                  <p className="mt-1 text-[13px] leading-relaxed text-muted line-clamp-2">
+                    {p.excerpt}
+                  </p>
+                  <p className="mt-2 truncate text-[12px] text-muted">
+                    {p.category}
+                    {p.authorName ? ` · ${p.authorName}` : ""} ·{" "}
+                    {num(p.readingMinutes, lang)}{" "}
+                    {x("মিনিটে পড়া যায়", "min read")}
+                  </p>
+                  <div className="min-h-3 flex-1" aria-hidden />
+                  <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                    <Link
+                      href={`/admin/blog/${p.id}`}
+                      className="inline-flex h-9 items-center rounded-[6px] border border-line px-3 text-[13px] font-semibold hover:bg-surface2"
+                    >
+                      {x("সম্পাদনা", "Edit")}
+                    </Link>
+                    {published ? (
+                      <a
+                        href={`/blog/${p.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-9 items-center rounded-[6px] border border-line px-3 text-[13px] font-semibold hover:bg-surface2"
+                      >
+                        {x("লাইভ দেখুন", "View live")}
+                      </a>
+                    ) : (
+                      <span
+                        aria-disabled="true"
+                        title={x(
+                          "খসড়া পোস্ট লাইভে দেখা যায় না। আগে প্রকাশ করুন।",
+                          "A draft has no live page. Publish it first.",
+                        )}
+                        className="inline-flex h-9 cursor-not-allowed items-center rounded-[6px] border border-line px-3 text-[13px] font-semibold text-muted opacity-50"
+                      >
+                        {x("লাইভ দেখুন", "View live")}
+                      </span>
+                    )}
+                    {published ? (
+                      <Btn
+                        size="sm"
+                        v="secondary"
+                        onClick={() => void act(p.id, "unpublish")}
+                      >
+                        {x("খসড়ায় নিন", "Unpublish")}
+                      </Btn>
+                    ) : (
+                      <Btn size="sm" onClick={() => void act(p.id, "publish")}>
+                        {x("প্রকাশ করুন", "Publish")}
+                      </Btn>
+                    )}
+                    <span className="flex-1" />
+                    <Btn
+                      size="sm"
+                      v="danger"
+                      icon="Trash2"
+                      onClick={() => setDeleteTarget(p)}
+                    >
+                      {x("মুছুন", "Delete")}
+                    </Btn>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       <div className="mt-4">
         <Pagination

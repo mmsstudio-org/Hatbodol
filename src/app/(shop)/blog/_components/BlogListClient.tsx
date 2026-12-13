@@ -134,7 +134,7 @@ export default function BlogListClient() {
       </div>
 
       {loading ? (
-        <SkeletonCardGrid
+        <SkeletonCardGrid imageAspect="aspect-video"
           cards={6}
           label={x("ব্লগ লোড হচ্ছে", "Loading blog")}
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"

@@ -147,6 +147,7 @@ const LABELS: Record<string, [string, string]> = {
   performance_enabled: ["Firebase Performance চালু করুন", "Enable Firebase Performance"],
   cleanup_push_token_stale_days: ["পুরনো পুশ টোকেন মোছা (দিন)", "Delete stale push tokens after (days)"],
   cleanup_sold_image_days: ["বিক্রির পর ছবি মোছা (দিন)", "Delete sold listing images after (days)"],
+  cleanup_orphan_upload_hours: ["সেভ না করা আপলোড মোছা (ঘণ্টা)", "Delete unsaved uploads after (hours)"],
 };
 
 // Every setting key lives in exactly one card. The Donations card
@@ -301,9 +302,13 @@ const SECTIONS: SettingsSection[] = [
     id: "cleanup",
     titleBn: "পরিষ্কার",
     titleEn: "Cleanup",
-    descBn: "পুরনো পুশ টোকেন ও বিক্রি হওয়া বিজ্ঞাপনের ছবি মোছার নিয়ম",
-    descEn: "Retention for stale push tokens and sold listing images",
-    keys: ["cleanup_push_token_stale_days", "cleanup_sold_image_days"],
+    descBn: "পুরনো পুশ টোকেন, বিক্রি হওয়া বিজ্ঞাপনের ছবি ও সেভ না করা আপলোড মোছার নিয়ম",
+    descEn: "Retention for stale push tokens, sold listing images and unsaved uploads",
+    keys: [
+      "cleanup_push_token_stale_days",
+      "cleanup_sold_image_days",
+      "cleanup_orphan_upload_hours",
+    ],
   },
   {
     id: "smtp",
@@ -548,6 +553,10 @@ const HELP: Record<string, [string, string]> = {
     "বিক্রি সম্পন্ন হওয়ার এত দিন পর বিজ্ঞাপনের আপলোড করা ছবি স্টোরেজ থেকে মুছে যাবে। বিজ্ঞাপনের রেকর্ড ও ইতিহাস থেকে যাবে, ছবির জায়গায় তৈরি কভার দেখাবে। এই দিন বিক্রি ফিরিয়ে Active করার সময়সীমার চেয়ে বেশি রাখুন, নাহলে ফেরানো বিজ্ঞাপনে ছবি নাও থাকতে পারে।",
     "Uploaded images are deleted from storage this many days after a sale completes. The listing record and history stay, with the generated cover shown instead. Keep this longer than the sold revert window, otherwise a reverted listing may reopen with no photos.",
   ],
+  cleanup_orphan_upload_hours: [
+    "ছবি আপলোড করার পর বিজ্ঞাপন, ব্লগ, গ্যালারি বা লোগোতে সেভ না করলে সেই ছবি এত ঘণ্টা পর স্টোরেজ থেকে মুছে যাবে। সেভ করা ছবি কখনো মোছা হয় না, মোছার আগে আবার যাচাই করা হয় ছবিটি কোথাও ব্যবহার হচ্ছে কিনা। ০ দিলে এই পরিষ্কার বন্ধ থাকবে। ফর্ম অনেকক্ষণ খোলা রেখে পরে সেভ করলে ছবি আবার আপলোড করতে হতে পারে, তাই ২৪ ঘণ্টার কম না রাখাই ভালো।",
+    "A photo that was uploaded but never saved into a listing, blog post, gallery item or the logo/favicon is deleted from storage after this many hours. Saved photos are never deleted, and before deleting the system double-checks that the file is not used anywhere. Set 0 to turn this cleanup off. A form left open longer than this may need its photos uploaded again, so keeping at least 24 hours is safer.",
+  ],
   upload_max_dimension: [
     "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। ছবি কখনো কাটা হয় না, আসল অনুপাত ঠিক রেখে শুধু ছোট করা হয়।",
     "The longer side (width or height, whichever is bigger) will not exceed this many pixels. Images are never cropped, only shrunk with their original ratio kept.",
@@ -611,6 +620,7 @@ const NUMBER_RANGES: Record<string, [number, number]> = {
   ...RATE_LIMIT_UI_RANGES,
   cleanup_push_token_stale_days: [7, 365],
   cleanup_sold_image_days: [1, 365],
+  cleanup_orphan_upload_hours: [0, 720],
   upload_max_dimension: [200, 4000],
   upload_max_size_kb: [20, 5000],
   upload_max_photos: [1, 20],

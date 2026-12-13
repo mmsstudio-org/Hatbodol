@@ -8,7 +8,11 @@
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { BLOG_LIMITS, validateBlogFields } from "@/lib/field-limits";
-import { deleteObject, deleteObjectByUrl } from "@/lib/storage";
+import {
+  deleteObject,
+  deleteObjectByUrl,
+  markStoredFilesAttached,
+} from "@/lib/storage";
 import { requireTotpWindow } from "@/lib/totp";
 import {
   blogSlug,
@@ -93,6 +97,13 @@ export async function PATCH(
       },
       include: { author: { select: { name: true, firstName: true, displayName: true } } },
     })) as BlogPostRow;
+    await markStoredFilesAttached({
+      keys: [updated.coverStorageKey],
+      urls: [updated.coverImageUrl],
+      content: updated.content,
+      attachedType: "BlogPost",
+      attachedId: id,
+    });
     await db.auditLog.create({
       data: {
         actorId,
@@ -212,6 +223,15 @@ export async function PATCH(
     data: data as never,
     include: { author: { select: { name: true, firstName: true, displayName: true } } },
   })) as BlogPostRow;
+  // Orphan tracking: the saved cover + inline images attach to
+  // this post before the replaced cover file is removed below.
+  await markStoredFilesAttached({
+    keys: [updated.coverStorageKey],
+    urls: [updated.coverImageUrl],
+    content: updated.content,
+    attachedType: "BlogPost",
+    attachedId: id,
+  });
   if (oldCover && (oldCover.key || oldCover.url)) {
     // Best-effort: the post already points at the new cover; a
     // failed object delete leaves an orphan, never a broken post.

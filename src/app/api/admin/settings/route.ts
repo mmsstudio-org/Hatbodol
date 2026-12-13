@@ -37,6 +37,7 @@ import {
 import { normalizeAdsensePublisherId } from "@/lib/seo";
 import { RATE_LIMIT_RANGES } from "@/lib/rate-limit-shared";
 import { revalidateSettings } from "@/lib/revalidate-public";
+import { markStoredFilesAttached } from "@/lib/storage";
 import { BASIC_KEYS, TECHNICAL_KEYS, isSecretKey, settingSegment } from "./keys";
 import {
   MEETUP_POINTS_SETTING_KEY,
@@ -52,6 +53,7 @@ const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
   ...RATE_LIMIT_RANGES,
   cleanup_push_token_stale_days: { min: 7, max: 365 },
   cleanup_sold_image_days: { min: 1, max: 365 },
+  cleanup_orphan_upload_hours: { min: 0, max: 720 },
   upload_max_dimension: UPLOAD_DIMENSION_RANGE,
   upload_max_size_kb: UPLOAD_SIZE_KB_RANGE,
 };
@@ -231,6 +233,15 @@ export async function PATCH(request: Request) {
       gate.session.user.id,
       false,
     );
+  }
+  // Orphan tracking: an image URL saved into a setting (manual
+  // logo URL, rich-text donation instructions) attaches its file.
+  if (!secret && typeof value === "string") {
+    await markStoredFilesAttached({
+      content: value,
+      attachedType: "SiteSetting",
+      attachedId: `${expected}:${key}`,
+    });
   }
   // Expire cached public reads (homepage/footer copy) at once.
   revalidateSettings();

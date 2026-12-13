@@ -3,6 +3,10 @@
 // so no raw HTML ever reaches the page. Unknown nodes are skipped.
 
 import type { ReactNode } from "react";
+import {
+  imageStyle,
+  sanitizeHexColor,
+} from "@/lib/rich-text-shared";
 
 type TiptapNode = {
   type?: string;
@@ -19,6 +23,11 @@ function renderMarks(node: TiptapNode, key: string): ReactNode {
     else if (mark.type === "italic") out = <em key={key}>{out}</em>;
     else if (mark.type === "strike") out = <s key={key}>{out}</s>;
     else if (mark.type === "code") out = <code key={key}>{out}</code>;
+    else if (mark.type === "underline") out = <u key={key}>{out}</u>;
+    else if (mark.type === "textStyle") {
+      const color = sanitizeHexColor(mark.attrs?.color);
+      if (color) out = <span key={key} style={{ color }}>{out}</span>;
+    }
     else if (mark.type === "link") {
       const href =
         typeof mark.attrs?.href === "string" ? mark.attrs.href : "";
@@ -60,8 +69,16 @@ function renderNode(node: TiptapNode, key: string): ReactNode {
       const src = typeof node.attrs?.src === "string" ? node.attrs.src : "";
       if (!src) return null;
       const alt = typeof node.attrs?.alt === "string" ? node.attrs.alt : "";
-      // eslint-disable-next-line @next/next/no-img-element
-      return <img key={key} src={src} alt={alt} loading="lazy" />;
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={key}
+          src={src}
+          alt={alt}
+          loading="lazy"
+          style={imageStyle(node.attrs?.widthPercent, node.attrs?.align)}
+        />
+      );
     }
     default:
       return null;

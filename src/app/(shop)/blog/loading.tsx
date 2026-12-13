@@ -9,7 +9,7 @@ export default function Loading() {
           <SkeletonBlock className="h-4 w-72" />
         </div>
         <SkeletonChips count={5} label="Loading blog" />
-        <SkeletonCardGrid cards={6} label="Loading blog" className="grid gap-4 sm:grid-cols-2" />
+        <SkeletonCardGrid imageAspect="aspect-video" cards={6} label="Loading blog" className="grid gap-4 sm:grid-cols-2" />
       </div>
     </div>
   );

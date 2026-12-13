@@ -14,6 +14,7 @@ import {
 } from "@/lib/site-settings";
 import { formatSoldWait } from "@/lib/sold-mark";
 import { isTrustedSeller } from "@/lib/trust";
+import { markStoredFilesAttached } from "@/lib/storage";
 
 export const RESERVE_HOURS = 72;
 export const REACTIVATE_DAYS = 7;
@@ -686,7 +687,7 @@ export async function createListing(input: CreateListingInput) {
   const trusted = seller
     ? isTrustedSeller(seller as never, await getTrustedDeals())
     : false;
-  return db.listing.create({
+  const created = await db.listing.create({
     data: {
       slug,
       sellerId: input.sellerId,
@@ -724,6 +725,18 @@ export async function createListing(input: CreateListingInput) {
     },
     include: { category: true, area: true },
   });
+  // Orphan tracking: the uploaded photos this listing now uses
+  // are attached, so cleanup never deletes them. Drive images
+  // have no StoredFile row and are untouched by the mark.
+  await markStoredFilesAttached({
+    keys: input.images.map((img) => img.storageKey),
+    urls: input.images
+      .filter((img) => img.source !== "DRIVE")
+      .map((img) => img.url),
+    attachedType: "Listing",
+    attachedId: (created as { id: string }).id,
+  });
+  return created;
 }
 
 const MY_TABS = {

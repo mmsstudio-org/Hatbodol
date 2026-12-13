@@ -217,6 +217,7 @@ model User {
   waitlists     Waitlist[]
   settingsUpdated SiteSetting[] @relation("SettingsUpdatedBy")
   blogPosts     BlogPost[]  @relation("AuthorBlogPosts")
+  uploadedFiles StoredFile[] @relation("StoredFileUploader")
   penaltyHistory UserPenaltyHistory[] @relation("PenaltyUser")
   penaltiesGiven UserPenaltyHistory[] @relation("PenaltyActor")
 
@@ -418,16 +419,37 @@ model ListingImage {
 // here (or on the owning row) so the object is removed from the
 // bucket it actually lives in, even after the active provider
 // changes. Rows are removed when the object is deleted.
+// Orphan upload tracking (14 Dec 2026): a new upload starts
+// PENDING. When the form that received it is saved (listing, blog,
+// gallery, logo/favicon), the row becomes ATTACHED with the owner
+// entity recorded. Cleanup deletes PENDING rows older than the
+// admin-set hours, after a reference double-check. The schema
+// default is ATTACHED on purpose: rows that existed before this
+// tracking shipped are never mass-deleted as orphans.
+enum StoredFileStatus {
+  PENDING
+  ATTACHED
+}
+
 model StoredFile {
-  id         String   @id @default(cuid())
-  providerId String // Site Settings > Storage entry id
-  key        String   @unique // S3 object key
-  url        String
-  sizeBytes  Int
-  kind       String // "listing" | "blog-cover" | "blog-inline" | "logo" | "favicon" | "upload"
-  createdAt  DateTime @default(now())
+  id           String           @id @default(cuid())
+  providerId   String // Site Settings > Storage entry id
+  key          String           @unique // S3 object key
+  url          String
+  sizeBytes    Int
+  kind         String // "listing" | "blog-cover" | "blog-inline" | "gallery" | "logo" | "favicon" | "upload"
+  uploadedById String?
+  uploadedBy   User?            @relation("StoredFileUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  status       StoredFileStatus @default(ATTACHED)
+  attachedType String? // "Listing" | "BlogPost" | "GalleryItem" | "SiteSetting"
+  attachedId   String?
+  attachedAt   DateTime?
+  createdAt    DateTime         @default(now())
 
   @@index([providerId])
+  @@index([status, createdAt])
+  @@index([uploadedById])
+  @@index([attachedType, attachedId])
 }
 
 model Proposal {

@@ -9,6 +9,7 @@
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { BLOG_LIMITS, validateBlogFields } from "@/lib/field-limits";
+import { markStoredFilesAttached } from "@/lib/storage";
 import {
   blogSlug,
   isValidTiptapDoc,
@@ -160,6 +161,15 @@ export async function POST(request: Request) {
     },
     include: { author: { select: { name: true, firstName: true, displayName: true } } },
   })) as BlogPostRow;
+  // Orphan tracking: cover + inline content images are attached
+  // to this post. Drive covers have no StoredFile row.
+  await markStoredFilesAttached({
+    keys: [coverStorageKey],
+    urls: [coverImageUrl],
+    content: body.content,
+    attachedType: "BlogPost",
+    attachedId: created.id,
+  });
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,

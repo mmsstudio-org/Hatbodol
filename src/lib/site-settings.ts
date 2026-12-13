@@ -348,6 +348,10 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   ...RATE_LIMIT_SETTING_DEFAULTS,
   cleanup_push_token_stale_days: 90,
   cleanup_sold_image_days: 30,
+  // Orphan uploads: a photo uploaded but never saved into a
+  // listing, blog post, gallery item or logo/favicon is deleted
+  // after this many hours (0 turns orphan cleanup off).
+  cleanup_orphan_upload_hours: 24,
 };
 
 /** Buyer sold-mark delay in whole hours (TECHNICAL, default 2,

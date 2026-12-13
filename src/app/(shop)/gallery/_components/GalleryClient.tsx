@@ -122,7 +122,7 @@ export default function GalleryClient() {
       </div>
 
       {loading ? (
-        <SkeletonCardGrid
+        <SkeletonCardGrid imageAspect="aspect-video"
           cards={9}
           label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")}
           className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"

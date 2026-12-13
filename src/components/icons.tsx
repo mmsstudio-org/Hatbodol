@@ -1,7 +1,12 @@
 "use client";
 
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Armchair,
+  Baseline,
+  Eraser,
   ArrowDownUp,
   ArrowLeft,
   ArrowLeftRight,
@@ -144,7 +149,12 @@ import {
 } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Armchair,
+  Baseline,
+  Eraser,
   ArrowDownUp,
   ArrowLeft,
   ArrowLeftRight,

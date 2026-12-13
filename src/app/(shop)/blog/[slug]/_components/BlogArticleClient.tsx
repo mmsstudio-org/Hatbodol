@@ -103,11 +103,11 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
         </div>
 
         {post.coverImageUrl && (
-          <div className="relative aspect-[16/9] rounded-lg border border-line overflow-hidden">
+          <div className="relative mx-auto aspect-video w-[min(100%,853px)] rounded-lg border border-line overflow-hidden">
             <OptimizedImage
               src={post.coverImageUrl}
               alt=""
-              sizes="(max-width: 900px) 100vw, 900px"
+              sizes="(max-width: 900px) 100vw, 853px"
               className="absolute inset-0 w-full h-full object-cover"
             />
           </div>

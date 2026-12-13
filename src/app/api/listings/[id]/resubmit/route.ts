@@ -17,6 +17,7 @@ import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { notifyListingForReview } from "@/lib/telegram";
 import { isPhoneVerificationRequired } from "@/lib/site-settings";
 import { getUploadLimits } from "@/lib/storage-providers";
+import { markStoredFilesAttached } from "@/lib/storage";
 import { isModuleEnabled, moduleMetaByEnum } from "@/lib/modules";
 
 function err(message: string, status: number) {
@@ -278,6 +279,20 @@ export async function POST(
       });
     }
   }
+  // Orphan tracking: photos on the resubmitted listing (newly
+  // uploaded or kept) are attached to it.
+  const currentImages = (await db.listingImage.findMany({
+    where: { listingId: existing.id },
+    select: { url: true, source: true, storageKey: true },
+  })) as { url: string; source: string; storageKey: string | null }[];
+  await markStoredFilesAttached({
+    keys: currentImages.map((img) => img.storageKey),
+    urls: currentImages
+      .filter((img) => img.source !== "DRIVE")
+      .map((img) => img.url),
+    attachedType: "Listing",
+    attachedId: existing.id,
+  });
   await db.auditLog.create({
     data: {
       actorId: userId,

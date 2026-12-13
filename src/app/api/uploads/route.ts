@@ -9,7 +9,9 @@
 // within the configured size in WebP, uncropped.
 // The file goes to the ACTIVE storage provider under
 // listings/uploads/<userId>/<uuid>.webp and is registered in
-// StoredFile with its provider + size. When no storage is
+// StoredFile as PENDING with its provider, size and uploader.
+// Saving the form marks it ATTACHED; unsaved uploads are
+// orphan-cleaned later. When no storage is
 // configured the route returns a clear 503 and the post flow falls
 // back to the Google Drive link path, which always works.
 
@@ -110,6 +112,7 @@ export async function POST(request: Request) {
       body: optimised.buffer,
       contentType: optimised.contentType,
       kind,
+      uploadedById: session.user.id,
     });
     return Response.json(
       {

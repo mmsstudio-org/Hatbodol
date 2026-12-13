@@ -23,6 +23,7 @@ import {
   type BlogPostRow,
 } from "@/lib/blog";
 import { ALL_MCP_SCOPES, type McpScope } from "@/lib/mcp-scopes";
+import { markStoredFilesAttached } from "@/lib/storage";
 import { registerAdminTools } from "@/lib/mcp-tools-admin";
 import { registerContentTools } from "@/lib/mcp-tools-content";
 import { registerListingTools } from "@/lib/mcp-tools-listings";
@@ -350,6 +351,12 @@ export function createMcpServer(
           },
           include: { author: { select: { name: true, firstName: true, displayName: true } } },
         })) as BlogPostRow;
+        await markStoredFilesAttached({
+          urls: [created.coverImageUrl],
+          content: created.content,
+          attachedType: "BlogPost",
+          attachedId: created.id,
+        });
         await db.auditLog.create({
           data: {
             actorId: null,
@@ -391,6 +398,13 @@ export function createMcpServer(
             : { status: "DRAFT" },
           include: { author: { select: { name: true, firstName: true, displayName: true } } },
         })) as BlogPostRow;
+        await markStoredFilesAttached({
+          keys: [updated.coverStorageKey],
+          urls: [updated.coverImageUrl],
+          content: updated.content,
+          attachedType: "BlogPost",
+          attachedId: post.id,
+        });
         await db.auditLog.create({
           data: {
             actorId: null,

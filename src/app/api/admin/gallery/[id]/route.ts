@@ -8,7 +8,11 @@
 
 import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
-import { deleteObject, deleteObjectByUrl } from "@/lib/storage";
+import {
+  deleteObject,
+  deleteObjectByUrl,
+  markStoredFilesAttached,
+} from "@/lib/storage";
 import {
   parseGalleryBody,
   toAdminGalleryItem,
@@ -145,6 +149,15 @@ export async function PATCH(
       descriptionEn: parsed.data.descriptionEn as never,
     },
   })) as GalleryRow;
+  // Orphan tracking: saved photo + inline description images
+  // attach before the replaced photo file is removed.
+  await markStoredFilesAttached({
+    keys: [updated.photoStorageKey],
+    urls: [updated.photoUrl],
+    content: [updated.descriptionBn, updated.descriptionEn],
+    attachedType: "GalleryItem",
+    attachedId: updated.id,
+  });
   if (oldPhoto) await deletePhoto(oldPhoto);
   await audit(actorId, "gallery.update", updated);
   return Response.json({ ok: true, item: toAdminGalleryItem(updated) });

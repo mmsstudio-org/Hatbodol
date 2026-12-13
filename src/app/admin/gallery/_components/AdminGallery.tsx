@@ -17,8 +17,10 @@ import type {
   AdminGalleryItem,
   GalleryType,
 } from "@/lib/gallery";
-import { Badge, Btn, Chip, Icon, Modal, Pagination, Switch, SkeletonTable } from "@/components/ui";
-import { AdminTitle, Card, formatAdminDate } from "@/app/admin/_components/AdminUI";
+import { Badge, Btn, Chip, Modal, Pagination, Switch, SkeletonBlock } from "@/components/ui";
+import { AdminTitle, formatAdminDate } from "@/app/admin/_components/AdminUI";
+import GalleryThumb from "@/components/gallery/GalleryThumb";
+import { tiptapText } from "@/lib/blog";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
@@ -224,11 +226,6 @@ export default function AdminGallery() {
     }
   };
 
-  const thumb = (item: AdminGalleryItem) =>
-    item.type === "VIDEO" && item.youtubeId
-      ? `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`
-      : item.photoUrl;
-
   const formVideoId = form ? youtubeVideoId(form.youtubeUrl) : null;
 
   return (
@@ -252,123 +249,155 @@ export default function AdminGallery() {
         }
       />
 
-      <Card className="p-0 overflow-hidden">
-        {loading ? (
-<SkeletonTable rows={6} columns={4} label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")} className="rounded-none border-0" />
-        ) : items.length === 0 ? (
-          <p className="px-4 py-6 text-[14px] text-muted">
+      {loading ? (
+        <div
+          className="grid gap-3 xl:grid-cols-2"
+          aria-busy="true"
+          aria-label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")}
+        >
+          {Array.from({ length: 4 }, (_, i) => (
+            <div
+              key={i}
+              className="grid gap-4 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[200px_1fr]"
+              aria-hidden
+            >
+              <SkeletonBlock className="aspect-video w-full" />
+              <div className="grid content-start gap-2">
+                <SkeletonBlock className="h-5 w-3/5" />
+                <SkeletonBlock className="h-4 w-full" />
+                <SkeletonBlock className="h-4 w-4/5" />
+                <SkeletonBlock className="mt-2 h-9 w-3/5" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-lg border border-line bg-surface px-4 py-6">
+          <p className="text-[14px] text-muted">
             {x(
               "এখনো কিছু নেই। প্রথম ছবি বা ভিডিও যোগ করুন।",
               "Nothing yet. Add the first photo or video.",
             )}
           </p>
-        ) : (
-          items.map((item, i) => (
-            <div
-              key={item.id}
-              className="px-4 py-3 border-t border-line first:border-t-0 flex items-center gap-3"
-            >
-              <div className="w-20 h-14 rounded overflow-hidden shrink-0 bg-surface2 relative">
-                {thumb(item) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={thumb(item) ?? ""}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="absolute inset-0 grid place-items-center text-muted">
-                    <Icon n={item.type === "VIDEO" ? "Play" : "Image"} s={20} />
-                  </span>
-                )}
-                {item.type === "VIDEO" && (
-                  <span className="absolute inset-0 grid place-items-center text-bg">
-                    <span className="w-7 h-7 rounded-full bg-ink/55 grid place-items-center">
-                      <Icon n="Play" s={14} />
-                    </span>
-                  </span>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-[15px] truncate">
-                  {lang === "en" && item.titleEn ? item.titleEn : item.titleBn}
-                </p>
-                <p className="text-[12px] text-muted flex items-center gap-2 flex-wrap">
-                  <Badge t={item.type === "VIDEO" ? "acc" : "mute"}>
-                    {item.type === "VIDEO"
-                      ? x("ভিডিও", "Video")
-                      : x("ছবি", "Photo")}
-                  </Badge>
-                  {item.isPublished ? (
-                    <Badge t="ok" icon="Eye">
-                      {x("দেখাচ্ছে", "Visible")}
-                    </Badge>
-                  ) : (
-                    <Badge t="mute" icon="EyeOff">
-                      {x("লুকানো", "Hidden")}
-                    </Badge>
-                  )}
-                  <span>{formatAdminDate(item.createdAt, lang)}</span>
-                </p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <Btn
-                  v="ghost"
-                  size="sm"
-                  icon="ChevronUp"
-                  st={page === 1 && i === 0 ? "disabled" : "default"}
-                  onClick={() =>
-                    patchMutation.mutate({
-                      id: item.id,
-                      body: { action: "move", direction: "up" },
-                    })
-                  }
-                />
-                <Btn
-                  v="ghost"
-                  size="sm"
-                  icon="ChevronDown"
-                  st={
-                    page === totalPages && i === items.length - 1
-                      ? "disabled"
-                      : "default"
-                  }
-                  onClick={() =>
-                    patchMutation.mutate({
-                      id: item.id,
-                      body: { action: "move", direction: "down" },
-                    })
-                  }
-                />
-                <Switch
-                  on={item.isPublished}
-                  onChange={(v) =>
-                    patchMutation.mutate({
-                      id: item.id,
-                      body: { isPublished: v },
-                    })
-                  }
-                />
-                <Btn
-                  v="ghost"
-                  size="sm"
-                  icon="Pencil"
+        </div>
+      ) : (
+        <div className="grid gap-3 xl:grid-cols-2">
+          {items.map((item, i) => {
+            const description = tiptapText(
+              lang === "en"
+                ? (item.descriptionEn ?? item.descriptionBn)
+                : (item.descriptionBn ?? item.descriptionEn),
+            ).trim();
+            return (
+              <article
+                key={item.id}
+                className="grid h-full gap-4 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[200px_1fr]"
+              >
+                <button
+                  type="button"
                   onClick={() => {
                     setDescLang("bn");
                     setForm(formFrom(item));
                   }}
-                />
-                <Btn
-                  v="ghost"
-                  size="sm"
-                  icon="Trash2"
-                  onClick={() => setDeleteTarget(item)}
-                />
-              </div>
-            </div>
-          ))
-        )}
-      </Card>
+                  className="block w-full cursor-pointer overflow-hidden rounded-md border border-line text-left"
+                  aria-label={item.titleBn}
+                >
+                  <GalleryThumb item={item} playSize={16} />
+                </button>
+                <div className="flex min-w-0 flex-col">
+                  <div className="flex items-center justify-between gap-2">
+                    {item.isPublished ? (
+                      <Badge t="ok" icon="Eye">
+                        {x("দেখাচ্ছে", "Visible")}
+                      </Badge>
+                    ) : (
+                      <Badge t="mute" icon="EyeOff">
+                        {x("লুকানো", "Hidden")}
+                      </Badge>
+                    )}
+                    <span className="shrink-0 text-[12.5px] text-muted">
+                      {formatAdminDate(item.createdAt, lang)}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-semibold text-[15.5px] leading-snug line-clamp-2">
+                    {lang === "en" && item.titleEn
+                      ? item.titleEn
+                      : item.titleBn}
+                  </p>
+                  {description && (
+                    <p className="mt-1 text-[13px] leading-relaxed text-muted line-clamp-2">
+                      {description}
+                    </p>
+                  )}
+                  <div className="min-h-3 flex-1" aria-hidden />
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+                    <Btn
+                      v="ghost"
+                      size="sm"
+                      icon="ChevronUp"
+                      st={page === 1 && i === 0 ? "disabled" : "default"}
+                      onClick={() =>
+                        patchMutation.mutate({
+                          id: item.id,
+                          body: { action: "move", direction: "up" },
+                        })
+                      }
+                    />
+                    <Btn
+                      v="ghost"
+                      size="sm"
+                      icon="ChevronDown"
+                      st={
+                        page === totalPages && i === items.length - 1
+                          ? "disabled"
+                          : "default"
+                      }
+                      onClick={() =>
+                        patchMutation.mutate({
+                          id: item.id,
+                          body: { action: "move", direction: "down" },
+                        })
+                      }
+                    />
+                    <span className="mx-1 flex items-center gap-2 text-[12.5px] text-muted">
+                      <Switch
+                        on={item.isPublished}
+                        onChange={(v) =>
+                          patchMutation.mutate({
+                            id: item.id,
+                            body: { isPublished: v },
+                          })
+                        }
+                      />
+                      {x("দেখাবে", "Visible")}
+                    </span>
+                    <span className="flex-1" />
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Pencil"
+                      onClick={() => {
+                        setDescLang("bn");
+                        setForm(formFrom(item));
+                      }}
+                    >
+                      {x("সম্পাদনা", "Edit")}
+                    </Btn>
+                    <Btn
+                      v="danger"
+                      size="sm"
+                      icon="Trash2"
+                      onClick={() => setDeleteTarget(item)}
+                    >
+                      {x("মুছুন", "Delete")}
+                    </Btn>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       <div className="mt-4">
         <Pagination
@@ -456,12 +485,13 @@ export default function AdminGallery() {
                     </p>
                   )}
                   {formVideoId && (
-                    <div className="mt-2 w-48 aspect-video rounded overflow-hidden bg-surface2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`https://i.ytimg.com/vi/${formVideoId}/hqdefault.jpg`}
-                        alt=""
-                        className="w-full h-full object-cover"
+                    <div className="mt-2 w-[min(100%,320px)] overflow-hidden rounded-md border border-line">
+                      <GalleryThumb
+                        item={{
+                          type: "VIDEO",
+                          photoUrl: null,
+                          youtubeId: formVideoId,
+                        }}
                       />
                     </div>
                   )}
@@ -470,12 +500,13 @@ export default function AdminGallery() {
                 <div>
                   <p className={`${labelCls} mb-1`}>{x("ছবি", "Photo")}</p>
                   {form.photoUrl && (
-                    <div className="mb-2 w-48 rounded overflow-hidden bg-surface2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={form.photoUrl}
-                        alt=""
-                        className="w-full h-auto object-cover"
+                    <div className="mb-2 w-[min(100%,320px)] overflow-hidden rounded-md border border-line">
+                      <GalleryThumb
+                        item={{
+                          type: "PHOTO",
+                          photoUrl: form.photoUrl,
+                          youtubeId: null,
+                        }}
                       />
                     </div>
                   )}
@@ -504,8 +535,8 @@ export default function AdminGallery() {
                   </Btn>
                   <p className="text-[12px] text-muted mt-1">
                     {x(
-                      "ছবির আসল অনুপাত থাকবে, শুধু সাইজ ছোট হয়ে WebP হবে।",
-                      "The original ratio is kept; only the size shrinks to WebP.",
+                      "১৬:৯ অনুপাতের ছবি সবচেয়ে ভালো দেখাবে, যেমন ১২০০×৬৭৫ পিক্সেল। ছবি কাটা হয় না, আসল অনুপাত থাকে, শুধু সাইজ ছোট হয়ে WebP হয় আর দেখানোর সময় ১৬:৯ ফ্রেমে সাজানো হয়।",
+                      "A 16:9 photo looks best, for example 1200x675 pixels. The upload is never cropped and keeps its original ratio; only the size shrinks to WebP, and it is framed 16:9 when shown.",
                     )}
                   </p>
                 </div>

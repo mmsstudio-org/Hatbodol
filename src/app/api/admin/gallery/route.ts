@@ -8,6 +8,7 @@
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { markStoredFilesAttached } from "@/lib/storage";
 import {
   parseGalleryBody,
   toAdminGalleryItem,
@@ -63,6 +64,15 @@ export async function POST(request: Request) {
       sortOrder: (last?.sortOrder ?? -1) + 1,
     },
   })) as GalleryRow;
+  // Orphan tracking: the photo (and any inline description
+  // images) attach to this gallery item.
+  await markStoredFilesAttached({
+    keys: [created.photoStorageKey],
+    urls: [created.photoUrl],
+    content: [created.descriptionBn, created.descriptionEn],
+    attachedType: "GalleryItem",
+    attachedId: created.id,
+  });
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,

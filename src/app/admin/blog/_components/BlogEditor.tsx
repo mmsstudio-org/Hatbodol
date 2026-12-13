@@ -393,10 +393,22 @@ export default function BlogEditor({ postId }: { postId?: string }) {
 
         <Card className="grid gap-3">
           <span className={labelCls}>{x("কভার ছবি", "Cover image")}</span>
+          <p className="text-[12.5px] text-muted leading-relaxed">
+            {x(
+              "১৬:৯ অনুপাতের ছবি সবচেয়ে ভালো দেখাবে, যেমন ১২০০×৬৭৫ পিক্সেল। ছবি কাটা হয় না, শুধু দেখানোর সময় ১৬:৯ ফ্রেমে সাজানো হয়।",
+              "A 16:9 image looks best, for example 1200x675 pixels. The upload is never cropped, it is only framed 16:9 when shown.",
+            )}
+          </p>
           {coverUrl ? (
             <div className="grid gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={coverUrl} alt="" className="w-full rounded-lg border border-line" />
+              <div className="relative aspect-video w-[min(100%,640px)] overflow-hidden rounded-lg border border-line bg-surface2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={coverUrl}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              </div>
               <Btn
                 size="sm"
                 v="ghost"

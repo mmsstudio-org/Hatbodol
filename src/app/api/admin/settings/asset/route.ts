@@ -18,6 +18,7 @@ import { revalidateSettings } from "@/lib/revalidate-public";
 import {
   deleteObjectByUrl,
   isStorageConfigured,
+  markStoredFilesAttached,
   uploadObject,
 } from "@/lib/storage";
 
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
       body: Buffer.from(bytes),
       contentType: file.type,
       kind: key === "logo_url" ? "logo" : "favicon",
+      uploadedById: gate.session.user.id,
     });
   } catch {
     return Response.json({ error: "Upload failed" }, { status: 500 });
@@ -103,6 +105,14 @@ export async function POST(request: Request) {
     gate.session.user.id,
     false,
   );
+
+  // Orphan tracking: the setting now points at this file.
+  await markStoredFilesAttached({
+    keys: [storageKey],
+    urls: [uploaded.url],
+    attachedType: "SiteSetting",
+    attachedId: `BASIC:${key}`,
+  });
 
   revalidateSettings();
 

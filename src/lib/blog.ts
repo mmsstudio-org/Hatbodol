@@ -45,6 +45,7 @@ export interface ApiBlogCard {
   /** Raw override, for the admin editor. Public pages use authorName. */
   authorNameOverride: string | null;
   readingMinutes: number;
+  status: string;
   publishedAt: string | null;
   createdAt: string;
 }
@@ -109,6 +110,7 @@ export function toBlogCard(row: BlogPostRow): ApiBlogCard {
       null,
     authorNameOverride: row.authorName ?? null,
     readingMinutes: readingMinutes(row.content),
+    status: row.status,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
   };

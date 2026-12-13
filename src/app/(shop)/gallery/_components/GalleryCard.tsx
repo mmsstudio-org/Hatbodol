@@ -10,7 +10,8 @@
 import { useEffect } from "react";
 import { useLang, useT2 } from "@/lib/i18n";
 import type { GalleryCard as GalleryCardData } from "@/lib/gallery";
-import { Badge, Icon } from "@/components/ui";
+import { Icon } from "@/components/ui";
+import GalleryThumb from "@/components/gallery/GalleryThumb";
 import { BlogContent } from "@/components/blog/BlogContent";
 import OptimizedImage from "@/components/OptimizedImage";
 
@@ -30,13 +31,6 @@ export function galleryDescription(
     : (item.descriptionBn ?? item.descriptionEn);
 }
 
-export function galleryThumb(item: GalleryCardData): string | null {
-  if (item.type === "VIDEO" && item.youtubeId) {
-    return `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`;
-  }
-  return item.photoUrl;
-}
-
 export function GalleryCard({
   item,
   onOpen,
@@ -44,9 +38,7 @@ export function GalleryCard({
   item: GalleryCardData;
   onOpen: (item: GalleryCardData) => void;
 }) {
-  const x = useT2();
   const lang = useLang();
-  const thumb = galleryThumb(item);
   const description = galleryDescription(item, lang);
   return (
     <button
@@ -54,33 +46,8 @@ export function GalleryCard({
       onClick={() => onOpen(item)}
       className="text-left bg-surface border border-line rounded-lg overflow-hidden cursor-pointer hover:border-accent transition-colors grid content-start h-full w-full"
     >
-      <span className="relative block aspect-video bg-surface2">
-        {thumb ? (
-          <OptimizedImage
-            src={thumb}
-            alt=""
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : (
-          <span className="absolute inset-0 grid place-items-center text-muted">
-            <Icon n={item.type === "VIDEO" ? "Play" : "Image"} s={28} />
-          </span>
-        )}
-        {item.type === "VIDEO" && (
-          <span className="absolute inset-0 grid place-items-center">
-            <span className="w-12 h-12 rounded-full bg-black/60 text-white grid place-items-center">
-              <Icon n="Play" s={20} />
-            </span>
-          </span>
-        )}
-        <span className="absolute top-2 left-2">
-          <Badge t={item.type === "VIDEO" ? "acc" : "mute"}>
-            {item.type === "VIDEO" ? x("ভিডিও", "Video") : x("ছবি", "Photo")}
-          </Badge>
-        </span>
-      </span>
-      <span className="p-4 grid gap-1.5">
+      <GalleryThumb item={item} />
+      <span className="p-4 grid gap-1.5 content-start">
         <span className="font-serif font-bold text-[16px] leading-snug line-clamp-2">
           {galleryTitle(item, lang)}
         </span>

@@ -23,6 +23,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import db from "@/lib/db";
+import { collectUrlsFromContent } from "@/lib/stored-file-shared";
 import {
   getActiveStorageProvider,
   getAllStorageProviders,
@@ -161,13 +162,19 @@ export interface UploadedObject {
 
 /** Upload to the active provider (or a named one) and register the
  *  file in StoredFile with its provider + size, so usage sums and
- *  later deletes know exactly where it lives. */
+ *  later deletes know exactly where it lives. The row starts
+ *  PENDING (orphan tracking): the save that uses the file marks it
+ *  ATTACHED via markStoredFilesAttached, and cleanup removes
+ *  pending uploads nobody saved. Uploads stay immediate on select;
+ *  batching files into the save request would hit the Vercel
+ *  payload limit. */
 export async function uploadObject(opts: {
   key: string;
   body: Buffer | Uint8Array;
   contentType: string;
   providerId?: string;
   kind?: string;
+  uploadedById?: string | null;
 }): Promise<UploadedObject> {
   const provider = opts.providerId
     ? await getStorageProviderById(opts.providerId)
@@ -184,6 +191,7 @@ export async function uploadObject(opts: {
     url,
     sizeBytes,
     kind: opts.kind ?? "upload",
+    uploadedById: opts.uploadedById ?? null,
   });
   return { url, key: opts.key, providerId: provider.id, sizeBytes };
 }
@@ -196,20 +204,73 @@ export async function registerStoredFile(opts: {
   url: string;
   sizeBytes: number;
   kind: string;
+  uploadedById?: string | null;
 }): Promise<void> {
   try {
     await db.storedFile.upsert({
       where: { key: opts.key },
+      // A refresh never resets attachment: an already attached
+      // file stays attached even if its row is registered again.
       update: {
         providerId: opts.providerId,
         url: opts.url,
         sizeBytes: opts.sizeBytes,
         kind: opts.kind,
+        ...(opts.uploadedById ? { uploadedById: opts.uploadedById } : {}),
       },
-      create: opts,
+      create: { ...opts, status: "PENDING" },
     });
   } catch {
     // Usage tracking is approximate by design; never block uploads.
+  }
+}
+
+/**
+ * Mark pending uploads as attached to the entity that was just
+ * saved. Matches by storage key or URL, plus every URL inside
+ * rich-text content (blog inline images, gallery descriptions).
+ * Only PENDING rows move, so a file already attached elsewhere is
+ * never reassigned. Best-effort: the save already succeeded, and
+ * the cleanup reference double-check rescues a file whose mark
+ * failed, so this never throws into a save path.
+ */
+export async function markStoredFilesAttached(opts: {
+  keys?: (string | null | undefined)[];
+  urls?: (string | null | undefined)[];
+  content?: unknown;
+  attachedType: string;
+  attachedId: string;
+}): Promise<number> {
+  const keys = [...new Set((opts.keys ?? []).filter(Boolean))] as string[];
+  const urls = [
+    ...new Set([
+      ...(opts.urls ?? []).filter(Boolean),
+      ...(opts.content !== undefined
+        ? collectUrlsFromContent(opts.content)
+        : []),
+    ]),
+  ] as string[];
+  if (keys.length === 0 && urls.length === 0) return 0;
+  try {
+    const result = await db.storedFile.updateMany({
+      where: {
+        status: "PENDING",
+        OR: [
+          ...(keys.length > 0 ? [{ key: { in: keys } }] : []),
+          ...(urls.length > 0 ? [{ url: { in: urls } }] : []),
+        ],
+      },
+      data: {
+        status: "ATTACHED",
+        attachedType: opts.attachedType,
+        attachedId: opts.attachedId,
+        attachedAt: new Date(),
+      },
+    });
+    return (result as { count: number }).count;
+  } catch (e) {
+    console.error("markStoredFilesAttached failed", opts.attachedType, e);
+    return 0;
   }
 }
 
@@ -227,12 +288,16 @@ async function deleteRaw(p: StorageProvider, key: string): Promise<void> {
  *  files stay undeletable until it is restored) and the StoredFile
  *  row is kept, so restoring makes the file deletable again and
  *  usage stays honest. Deleting from the wrong bucket never
- *  happens. Throws only when the S3 delete itself fails. */
+ *  happens. Throws only when the S3 delete itself fails. Returns
+ *  true only when the object was actually deleted; false means it
+ *  was left alone (no record, trashed or unconfigured provider),
+ *  so callers like orphan cleanup can count it as not deleted and
+ *  retry later instead of claiming success. */
 export async function deleteObject(
   key: string,
   providerId?: string | null,
-): Promise<void> {
-  if (!key) return;
+): Promise<boolean> {
+  if (!key) return false;
   let recordedId = providerId ?? null;
   if (!recordedId) {
     const row = await db.storedFile
@@ -240,15 +305,16 @@ export async function deleteObject(
       .catch(() => null);
     recordedId = row?.providerId ?? null;
   }
-  if (!recordedId) return; // no record: never guess a bucket
+  if (!recordedId) return false; // no record: never guess a bucket
   const all = await getAllStorageProviders();
   const provider = all.find((p) => p.id === recordedId) ?? null;
-  if (!provider || provider.deletedAt) return; // trash/purged: keep file + row
-  if (!isProviderConfigured(provider)) return; // unconfigured: keep row for later
+  if (!provider || provider.deletedAt) return false; // trash/purged: keep file + row
+  if (!isProviderConfigured(provider)) return false; // unconfigured: keep row for later
   await deleteRaw(provider, key);
   await db.storedFile
     .deleteMany({ where: { key } })
     .catch(() => undefined);
+  return true;
 }
 
 /** Delete by public URL: the provider is matched from the URL host

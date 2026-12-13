@@ -15,6 +15,9 @@ interface CleanupResult {
   soldListingsCleaned: number;
   soldImagesDeleted: number;
   soldImageFailures: number;
+  orphanUploadsDeleted: number;
+  orphanUploadsRescued: number;
+  orphanUploadFailures: number;
 }
 
 export default function CleanupCard({
@@ -40,10 +43,11 @@ export default function CleanupCard({
           | (CleanupResult & { error?: string })
           | null;
         if (!res.ok || !d) throw new Error(d?.error ?? "Cleanup failed");
+        const failures = d.soldImageFailures + d.orphanUploadFailures;
         setResult(
           x(
-            `পুরনো টোকেন মোছা: ${num(d.staleTokensDeleted, lang)}, বিক্রি হওয়া বিজ্ঞাপন পরিষ্কার: ${num(d.soldListingsCleaned, lang)}, ছবি মোছা: ${num(d.soldImagesDeleted, lang)}${d.soldImageFailures ? `, ব্যর্থ: ${num(d.soldImageFailures, lang)} (পরের বার আবার চেষ্টা হবে)` : ""}`,
-            `Stale tokens deleted: ${d.staleTokensDeleted}, sold listings cleaned: ${d.soldListingsCleaned}, images deleted: ${d.soldImagesDeleted}${d.soldImageFailures ? `, failed: ${d.soldImageFailures} (retried next run)` : ""}`,
+            `পুরনো টোকেন মোছা: ${num(d.staleTokensDeleted, lang)}, বিক্রি হওয়া বিজ্ঞাপন পরিষ্কার: ${num(d.soldListingsCleaned, lang)}, ছবি মোছা: ${num(d.soldImagesDeleted, lang)}, সেভ না করা আপলোড মোছা: ${num(d.orphanUploadsDeleted, lang)}${d.orphanUploadsRescued ? `, ব্যবহারে থাকায় রাখা হয়েছে: ${num(d.orphanUploadsRescued, lang)}` : ""}${failures ? `, ব্যর্থ: ${num(failures, lang)} (পরের বার আবার চেষ্টা হবে)` : ""}`,
+            `Stale tokens deleted: ${d.staleTokensDeleted}, sold listings cleaned: ${d.soldListingsCleaned}, images deleted: ${d.soldImagesDeleted}, unsaved uploads deleted: ${d.orphanUploadsDeleted}${d.orphanUploadsRescued ? `, kept because still in use: ${d.orphanUploadsRescued}` : ""}${failures ? `, failed: ${failures} (retried next run)` : ""}`,
           ),
         );
         toast.success(x("পরিষ্কার শেষ হয়েছে।", "Cleanup finished."));
@@ -63,8 +67,8 @@ export default function CleanupCard({
     <div className="grid gap-2">
       <p className="text-[12.5px] text-muted leading-relaxed">
         {x(
-          "প্রতিদিন নিজে নিজেই চলে। এখনই চালালে পুরনো পুশ টোকেন আর বিক্রি হওয়া বিজ্ঞাপনের পুরনো ছবি মুছে যাবে। বিজ্ঞাপনের রেকর্ড থেকে যাবে।",
-          "This also runs automatically every day. Running it now deletes stale push tokens and old sold listing images. Listing records stay.",
+          "প্রতিদিন নিজে নিজেই চলে। এখনই চালালে পুরনো পুশ টোকেন, বিক্রি হওয়া বিজ্ঞাপনের পুরনো ছবি আর সেভ না করা আপলোড মুছে যাবে। বিজ্ঞাপনের রেকর্ড থেকে যাবে, সেভ করা ছবি মোছা হবে না।",
+          "This also runs automatically every day. Running it now deletes stale push tokens, old sold listing images and unsaved uploads. Listing records stay, and saved photos are never deleted.",
         )}
       </p>
       <Btn
