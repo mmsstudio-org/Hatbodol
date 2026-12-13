@@ -1,7 +1,9 @@
 // HatBodol — MMS payment verification, server-side only.
 //
 // The Super Admin configures the base URL, endpoint path, optional
-// bearer key, optional package and optional note in Site Settings
+// bearer key, optional package/project name and optional note in
+// Site Settings. The pkg field always carries the project name:
+// the configured value, or "HatBodol" when the admin left it empty.
 // (TECHNICAL). Nothing is prefilled and no credential or raw API
 // message is ever sent to a public client. Callers map the typed
 // reason to a friendly message; rawMessage exists only so the
@@ -63,6 +65,14 @@ export async function isPaymentVerificationEnabled(): Promise<boolean> {
   );
 }
 
+/** Verification can actually run: enabled AND base URL + path set.
+ * The support page and the donations endpoint both refuse to
+ * fake-verify when this is false; nothing is saved. */
+export async function isPaymentVerificationAvailable(): Promise<boolean> {
+  const config = await getPaymentVerifyConfig();
+  return config.enabled && config.configured;
+}
+
 function messageOf(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
   const message = (payload as { message?: unknown }).message;
@@ -117,9 +127,31 @@ export function mapPaymentVerifyResponse(
   return { ok: false, reason: "invalid", rawMessage, httpStatus };
 }
 
+/** Pure request-body builder, exported for mock tests.
+ * pkg is always sent: the configured project name, or "HatBodol".
+ * note carries the donor identity first when the donor agreed to
+ * share their name, then the admin settings note after a separator;
+ * anonymous donations send only the settings note, or no note. */
+export function buildPaymentVerifyBody(
+  input: { txnId: string; amount: number; donorNote?: string | null },
+  config: { pkg: string; note: string },
+): Record<string, string | number> {
+  const body: Record<string, string | number> = {
+    txnId: input.txnId,
+    amount: input.amount,
+    pkg: config.pkg.trim() || "HatBodol",
+  };
+  const noteParts = [input.donorNote?.trim(), config.note.trim()].filter(
+    Boolean,
+  );
+  if (noteParts.length > 0) body.note = noteParts.join(" | ");
+  return body;
+}
+
 export async function verifyPayment(input: {
   txnId: string;
   amount: number;
+  donorNote?: string | null;
 }): Promise<PaymentVerifyResult> {
   const config = await getPaymentVerifyConfig();
   const url = joinIntegrationUrl(config.baseUrl, config.path);
@@ -132,12 +164,7 @@ export async function verifyPayment(input: {
     };
   }
 
-  const body: Record<string, string | number> = {
-    txnId: input.txnId,
-    amount: input.amount,
-  };
-  if (config.note) body.note = config.note;
-  if (config.pkg) body.pkg = config.pkg;
+  const body = buildPaymentVerifyBody(input, config);
 
   try {
     const response = await fetch(url, {

@@ -3,8 +3,11 @@
 // motivational info cards on the right. Stacked on mobile. No cost
 // meter. The page shows the admin-configured payment methods
 // first, then the how-to-pay instructions, then a verify section.
-// The donor enters the TrxID, plus the amount only when server-side
-// MMS payment verification is enabled. One name-sharing toggle
+// The donor always enters the TrxID and the amount paid. Strict
+// flow: the backend saves a record only after the payment
+// verification API confirms success; when verification is disabled
+// or not configured the form shows an unavailable notice and the
+// submit saves nothing. One name-sharing toggle
 // decides whether the
 // account name appears on the public list; sharing a name needs a
 // signed-in account, and the saved name is the account name, never
@@ -39,7 +42,7 @@ interface SupportInfo {
   paymentEn: string | null;
   verifyNoteBn: string | null;
   verifyNoteEn: string | null;
-  paymentVerificationEnabled: boolean;
+  paymentVerificationAvailable: boolean;
   methods: { label: string; number: string; name: string | null }[];
 }
 
@@ -143,9 +146,11 @@ export default function SupportClient() {
     session?.user?.name ||
     null;
   const loginRequired = shareName && sessionStatus === "unauthenticated";
+  const verificationAvailable =
+    info?.paymentVerificationAvailable === true;
 
   const verifyMutation = useMutation({
-    mutationFn: (body: { trxId: string; amount?: number; shareName: boolean }) =>
+    mutationFn: (body: { trxId: string; amount: number; shareName: boolean }) =>
       apiSend("/api/donations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -174,6 +179,15 @@ export default function SupportClient() {
 
   const verify = () => {
     setError(null);
+    if (!verificationAvailable) {
+      setError(
+        x(
+          "পেমেন্ট ভেরিফিকেশন এখন চালু নেই, তাই এখন ভেরিফাই করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+          "Payment verification is currently unavailable, so we cannot verify right now. Please try again later.",
+        ),
+      );
+      return;
+    }
     const cleanTrxId = trxId.replace(/\s+/g, "").toUpperCase();
     if (cleanTrxId.length < 6) {
       setError(
@@ -186,13 +200,14 @@ export default function SupportClient() {
     }
     const parsedAmount = Number(amount);
     if (
-      info?.paymentVerificationEnabled &&
-      (!Number.isInteger(parsedAmount) || parsedAmount <= 0)
+      !Number.isInteger(parsedAmount) ||
+      parsedAmount <= 0 ||
+      parsedAmount > 1_000_000
     ) {
       setError(
         x(
-          "পেমেন্টের টাকার পরিমাণ দিন।",
-          "Enter the payment amount.",
+          "কত টাকা পাঠিয়েছেন তা দিন। পরিমাণ ধনাত্মক সংখ্যা হতে হবে।",
+          "Enter how much you paid. The amount must be a positive number.",
         ),
       );
       return;
@@ -208,7 +223,7 @@ export default function SupportClient() {
     }
     verifyMutation.mutate({
       trxId: cleanTrxId,
-      ...(info?.paymentVerificationEnabled ? { amount: parsedAmount } : {}),
+      amount: parsedAmount,
       shareName,
     });
   };
@@ -349,24 +364,27 @@ export default function SupportClient() {
             </div>
           </section>
 
-          {/* Payment verify: TrxID always, amount only when
-              server-side verification is enabled. Sharing a name
-              needs a signed-in account, and the account name is
-              what gets saved. Off means fully anonymous. */}
+          {/* Payment verify: TrxID and amount always. Sharing a
+              name needs a signed-in account, and the account name
+              is what gets saved. Off means fully anonymous. */}
           <section className="bg-surface border border-line rounded-lg overflow-hidden">
             <SectionHead
               icon="BadgeCheck"
               title={x("অনুদান দিয়ে থাকলে ভেরিফাই করুন", "Verify your payment")}
-              sub={
-                info?.paymentVerificationEnabled
-                  ? x(
-                      "পেমেন্টের TrxID ও টাকার পরিমাণ দিন",
-                      "Enter the TrxID and amount of your payment",
-                    )
-                  : x("পেমেন্টের TrxID টি দিলেই হবে", "Just enter the TrxID of your payment")
-              }
+              sub={x(
+                "পেমেন্টের TrxID ও কত টাকা পাঠিয়েছেন তা দিন",
+                "Enter the TrxID and how much you paid",
+              )}
             />
             <div className="p-4 grid gap-4">
+              {!infoLoading && !verificationAvailable ? (
+                <p className="px-4 py-3 rounded-lg bg-warn-s border border-warn-b text-ink text-[14px] leading-relaxed">
+                  {x(
+                    "পেমেন্ট ভেরিফিকেশন এখন চালু নেই, তাই এখন ভেরিফাই করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+                    "Payment verification is currently unavailable, so we cannot verify right now. Please try again later.",
+                  )}
+                </p>
+              ) : null}
               <div className="grid gap-1.5">
                 <label
                   htmlFor="support-trxid"
@@ -394,14 +412,17 @@ export default function SupportClient() {
                 </p>
               </div>
 
-              {info?.paymentVerificationEnabled ? (
-                <div className="grid gap-1.5">
-                  <label
-                    htmlFor="support-amount"
-                    className="text-[13px] font-medium"
-                  >
-                    {x("টাকার পরিমাণ (৳)", "Amount (৳)")}
-                  </label>
+              <div className="grid gap-1.5">
+                <label
+                  htmlFor="support-amount"
+                  className="text-[13px] font-medium"
+                >
+                  {x("কত টাকা পাঠিয়েছেন", "How much you paid")}
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-muted">
+                    ৳
+                  </span>
                   <input
                     id="support-amount"
                     value={amount}
@@ -411,16 +432,17 @@ export default function SupportClient() {
                     placeholder="100"
                     inputMode="numeric"
                     autoComplete="off"
-                    className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+                    required
+                    className="h-11 w-full rounded-lg border border-line bg-surface pl-8 pr-3 text-[15px] outline-none focus:border-accent"
                   />
-                  <p className="text-[12.5px] text-muted leading-relaxed">
-                    {x(
-                      "যত টাকা পাঠিয়েছেন, ঠিক তত টাকাই লিখুন।",
-                      "Enter the exact amount you sent.",
-                    )}
-                  </p>
                 </div>
-              ) : null}
+                <p className="text-[12.5px] text-muted leading-relaxed">
+                  {x(
+                    "যত টাকা পাঠিয়েছেন, ঠিক তত টাকাই লিখুন। পরিমাণটি শুধু admin দেখতে পাবেন, তালিকায় দেখানো হয় না।",
+                    "Enter the exact amount you sent. Only admins can see it; it never appears on the public list.",
+                  )}
+                </p>
+              </div>
 
               <div className="flex items-start gap-3 rounded-lg bg-surface2 border border-line px-3 py-3">
                 <div className="flex-1 min-w-0">
@@ -465,7 +487,11 @@ export default function SupportClient() {
 
               <Btn
                 full
-                st={submitting || loginRequired ? "disabled" : "default"}
+                st={
+                  submitting || loginRequired || !verificationAvailable
+                    ? "disabled"
+                    : "default"
+                }
                 onClick={() => void verify()}
               >
                 {submitting

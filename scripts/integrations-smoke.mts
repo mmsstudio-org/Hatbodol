@@ -2,7 +2,10 @@
 // smoke test. Mock payloads only; this never calls the real APIs.
 // Run: npx tsx scripts/integrations-smoke.mts
 
-import { mapPaymentVerifyResponse } from "@/lib/payment-verify";
+import {
+  buildPaymentVerifyBody,
+  mapPaymentVerifyResponse,
+} from "@/lib/payment-verify";
 import { mapSendBulkSmsResponse, mapSendSmsResponse } from "@/lib/sms";
 
 let checks = 0;
@@ -97,5 +100,43 @@ const bulk = mapSendBulkSmsResponse(
 expect(bulk.reason, "sent", "bulk SMS success");
 expect(bulk.successCount, 2, "bulk SMS success count");
 expect(bulk.messages.length, 2, "bulk SMS messages");
+
+// Request body: pkg always sent, donor identity only when sharing.
+const shareOn = buildPaymentVerifyBody(
+  {
+    txnId: "9H4K2LMQ1A",
+    amount: 100,
+    donorNote: "Donor: রাফি <rafi@example.com>",
+  },
+  { pkg: "", note: "" },
+);
+expect(shareOn.pkg, "HatBodol", "pkg defaults to project name");
+expect(shareOn.amount, 100, "amount always in body");
+expect(shareOn.note, "Donor: রাফি <rafi@example.com>", "donor note when sharing");
+const shareOnAdminNote = buildPaymentVerifyBody(
+  {
+    txnId: "9H4K2LMQ1A",
+    amount: 100,
+    donorNote: "Donor: রাফি <rafi@example.com>",
+  },
+  { pkg: "HatBodol", note: "Support donation" },
+);
+expect(
+  shareOnAdminNote.note,
+  "Donor: রাফি <rafi@example.com> | Support donation",
+  "admin note appended after donor identity",
+);
+const shareOff = buildPaymentVerifyBody(
+  { txnId: "9H4K2LMQ1A", amount: 100, donorNote: null },
+  { pkg: "", note: "" },
+);
+expect(shareOff.pkg, "HatBodol", "pkg sent when anonymous too");
+expect("note" in shareOff, false, "no note when anonymous and no admin note");
+const shareOffAdminNote = buildPaymentVerifyBody(
+  { txnId: "9H4K2LMQ1A", amount: 100, donorNote: null },
+  { pkg: "CustomProject", note: "Support donation" },
+);
+expect(shareOffAdminNote.pkg, "CustomProject", "configured pkg wins");
+expect(shareOffAdminNote.note, "Support donation", "admin note only when anonymous");
 
 console.log(`Integrations smoke test passed (${checks} checks).`);
