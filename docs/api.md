@@ -117,6 +117,7 @@ All endpoints in this section need a signed-in session and return `401 { "error"
 | --- | --- | --- | --- |
 | POST | `/api/listings` | Signed-in user | Create a listing |
 | POST | `/api/listings/[id]/sold` | Signed-in user | Mark a listing sold (seller or reserved buyer) |
+| POST | `/api/listings/[id]/revert-sold` | Seller or admin (`admin.listings`) | Revert a sold listing to Active within the revert window |
 | POST | `/api/listings/[id]/release` | Signed-in user | Release a reservation back to ACTIVE (seller) |
 | POST | `/api/listings/[id]/reactivate` | Signed-in user | Reactivate an assumed sold listing within 7 days (seller) |
 | GET | `/api/my-listings` | Signed-in user | Own listings by tab, 10 per page |
@@ -152,7 +153,7 @@ All endpoints in this section need a signed-in session and return `401 { "error"
 
 Errors: `400` for invalid fields, unknown module, unknown or unavailable area, invalid Drive or YouTube link, or a new Drive image while the Drive image option is OFF; `403 { "error": "This section is not live yet" }` when the module is off; bilingual `403` for every module when mandatory phone verification is ON and the seller phone is not verified; `429 { "error": "Weekly post limit reached" }` when the weekly post limit is used up. Proposals and buying are not blocked by phone verification, only posting. Mess seats still requires gender. Success returns `201 { ok: true, id, slug, status }`. New listings normally start in `REVIEW`; trusted users go live at once, so `status` says which happened. There is no endpoint for editing a listing after creation.
 
-`POST /api/listings/[id]/sold`, `POST /api/listings/[id]/release` and `POST /api/listings/[id]/reactivate` take no body and return `{ ok: true }`. Sold can be called by the seller or the reserved buyer. Release is seller only, returns the listing to ACTIVE and notifies the released buyer. Reactivate is seller only and only works for an assumed sold listing inside its 7 day window. Rule violations return `400` with the reason.
+`POST /api/listings/[id]/sold`, `POST /api/listings/[id]/release` and `POST /api/listings/[id]/reactivate` take no body and return `{ ok: true }`. Sold can be called by the seller or the reserved buyer. Release is seller only, returns the listing to ACTIVE and notifies the released buyer. Reactivate is seller only and only works for an assumed sold listing inside its 7 day window. Rule violations return `400` with the reason. `POST /api/listings/[id]/revert-sold` body `{ reason?, blockBuyer? }` reopens a SOLD listing as ACTIVE (proposal released, buyer blocked by default only when the buyer marked it sold). It only works within `sold_revert_window_days` (Site Settings TECHNICAL, default 3 days = 72 hours from `soldAt`; 0 means no limit, with an admin warning to keep it below `cleanup_sold_image_days` so photos still exist). After the window it returns `403 { code: "sold_revert_window_expired", deadline }` for seller and admin alike. Detail, my-listings and admin-listings payloads carry `soldRevertDeadline` and `soldRevertExpired` so the button disables with an explanation.
 
 `GET /api/my-listings` query parameters: `tab` (`active`, `reserved`, `sold`, `review` or `assumed`; anything else means `active`) and `page`. Response: `{ items, total, page, perPage, totalPages, counts }`, 10 per page. Each item is a listing card plus `reservedUntil`, `reservedProposal` (proposal mini or `null`) and `proposals` (proposal mini array). `counts` holds the listing count for every tab.
 
@@ -662,7 +663,8 @@ The location hierarchy is Division, District, Upazila, Area. Areas are created m
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | POST | `/api/telegram/webhook` | Webhook secret, when configured | Telegram Accept and Deny button callbacks |
-| GET | `/api/cron/expire-reservations` | Cron secret | Expire reservations older than 72 hours |
+| GET | `/api/cron/expire-reservations` | Cron secret | Expire reservations older than 72 hours (hourly) |
+| GET | `/api/cron/cleanup` | Cron secret | Garbage cleanup: stale push tokens, old sold images (daily) |
 | GET, POST | `/api/auth/[...nextauth]` | NextAuth | Sign-in, callback and session handling |
 
 ### Telegram webhook
@@ -673,7 +675,14 @@ Only callback queries with data of the form `approve:<listingId>` or `decline:<l
 
 ### Cron
 
-`GET /api/cron/expire-reservations` requires the header `Authorization: Bearer <cron secret>`. A missing secret configuration, or a header that does not match, returns `401 { "error": "Unauthorized" }`. It moves reservations that have passed 72 hours with no action to assumed sold and returns `{ ok: true, moved }` with the number of listings moved. It never reactivates a listing.
+Both cron routes require the header `Authorization: Bearer <CRON_SECRET>` (`CRON_SECRET` is env only). A missing secret configuration, or a header that does not match, returns `401 { "error": "Unauthorized" }`. Schedules live in `vercel.json`; Vercel Cron sends the Bearer header automatically when `CRON_SECRET` is set in Vercel. Any external scheduler can call the same URLs with the same header instead. Both jobs are idempotent: running one twice, or two runs at once, does not double-apply.
+
+| Job | Schedule (UTC) | What it does | Manual trigger |
+| --- | --- | --- | --- |
+| `GET /api/cron/expire-reservations` | `0 * * * *` (hourly) | Reservations past 72 hours with no action become `ASSUMED_SOLD` (stamped `assumedSoldAt`), seller notified once, returns `{ ok: true, moved }`. Never auto-reactivates; the seller can reactivate an assumed-sold listing within 7 days. | Call the URL with the Bearer header |
+| `GET /api/cron/cleanup` | `0 3 * * *` (daily 03:00) | Deletes push tokens not seen for `cleanup_push_token_stale_days` (default 90, batch 200, unsubscribed from `all_users` first) and uploaded images of SOLD / ASSUMED_SOLD listings past `cleanup_sold_image_days` (default 30, batch 50; Drive rows only, storage failure keeps the row for retry). Listing records stay. Audit-logged as `cleanup.run`. Returns counts. | Site Settings > Cleanup, Run cleanup now (`POST /api/admin/cleanup/run`, `site_settings.technical` + TOTP window), or call the URL with the Bearer header |
+
+There are no other scheduled jobs. Two related cleanups are not cron: expired storage-provider trash (30 days) is purged opportunistically when an admin opens Site Settings storage providers, and old audit entries are removed only by the admin Clean History action. Payment verification and Relay SMS are outbound calls from our server only; neither sends webhooks or callbacks to this site. The only inbound webhook is Telegram above.
 
 ### NextAuth handler
 

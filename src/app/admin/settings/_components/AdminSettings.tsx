@@ -110,6 +110,7 @@ const LABELS: Record<string, [string, string]> = {
   donation_payment_methods: ["পেমেন্ট মাধ্যম", "Payment methods"],
   proposal_meetup_points: ["সাক্ষাতের স্থানের পরামর্শ", "Meetup point suggestions"],
   buyer_sold_delay_hours: ["ক্রেতার বিক্রি সম্পন্নের অপেক্ষা (ঘণ্টা)", "Buyer sold-mark delay (hours)"],
+  sold_revert_window_days: ["বিক্রি ফিরিয়ে Active করার সময়সীমা (দিন)", "Sold revert window (days)"],
   profile_change_cooldown_days: ["নাম/এলাকা বদলের অপেক্ষা (দিন)", "Name/area change cooldown (days)"],
   payment_verify_enabled: ["পেমেন্ট ভেরিফিকেশন চালু করুন", "Enable payment verification"],
   payment_verify_base_url: ["Base URL", "Base URL"],
@@ -217,7 +218,7 @@ const SECTIONS: SettingsSection[] = [
     titleEn: "Proposals",
     descBn: "প্রস্তাবের ফর্মে সাক্ষাতের স্থানের পরামর্শ, ক্রেতা নিজে লিখেও জায়গা দিতে পারবেন",
     descEn: "Meetup place suggestions in the proposal form; buyers can also type any place",
-    keys: ["proposal_meetup_points", "buyer_sold_delay_hours"],
+    keys: ["proposal_meetup_points", "buyer_sold_delay_hours", "sold_revert_window_days"],
   },
   {
     id: "donations",
@@ -471,6 +472,10 @@ const HELP: Record<string, [string, string]> = {
     "বিক্রেতা প্রস্তাব গ্রহণ করার পর ক্রেতা এত ঘণ্টা পরে বিক্রি সম্পন্ন করতে পারবেন। বিক্রেতার কোনো অপেক্ষা নেই। ০ দিলে অপেক্ষা বন্ধ থাকবে। সর্বোচ্চ ২৪ ঘণ্টা।",
     "After the seller accepts a proposal, the buyer must wait this many hours before marking the deal sold. The seller never waits. 0 turns the delay off. Maximum 24 hours.",
   ],
+  sold_revert_window_days: [
+    "বিক্রি সম্পন্ন হওয়ার এত দিনের মধ্যে বিক্রেতা বা অ্যাডমিন বিজ্ঞাপন আবার Active করতে পারবেন। Default ৩ দিন, মানে ৭২ ঘণ্টা। এরপর আর ফেরানো যাবে না, কারণ পরে বিক্রি হওয়া বিজ্ঞাপনের ছবি মুছে ফেলা হয়। ০ দিলে সময়সীমা থাকবে না। সর্বোচ্চ ৩০ দিন।",
+    "Seller or admin can revert a sold listing to Active within this many days of the sale. Default 3 days, that is 72 hours. After that reverting is closed, because sold listing photos are deleted later. 0 means no time limit. Maximum 30 days.",
+  ],
   footer_credit_url_bn: [
     "ফুটারের কৃতিত্বের নামে ক্লিক করলে এই ঠিকানা খুলবে। পুরো https লিংক দিন।",
     "Clicking the credit name in the footer opens this address. Use a full https link.",
@@ -540,8 +545,8 @@ const HELP: Record<string, [string, string]> = {
     "Push tokens with no activity for this many days are deleted. The device registers again on the next visit.",
   ],
   cleanup_sold_image_days: [
-    "বিক্রি সম্পন্ন হওয়ার এত দিন পর বিজ্ঞাপনের আপলোড করা ছবি স্টোরেজ থেকে মুছে যাবে। বিজ্ঞাপনের রেকর্ড ও ইতিহাস থেকে যাবে, ছবির জায়গায় তৈরি কভার দেখাবে।",
-    "Uploaded images are deleted from storage this many days after a sale completes. The listing record and history stay, with the generated cover shown instead.",
+    "বিক্রি সম্পন্ন হওয়ার এত দিন পর বিজ্ঞাপনের আপলোড করা ছবি স্টোরেজ থেকে মুছে যাবে। বিজ্ঞাপনের রেকর্ড ও ইতিহাস থেকে যাবে, ছবির জায়গায় তৈরি কভার দেখাবে। এই দিন বিক্রি ফিরিয়ে Active করার সময়সীমার চেয়ে বেশি রাখুন, নাহলে ফেরানো বিজ্ঞাপনে ছবি নাও থাকতে পারে।",
+    "Uploaded images are deleted from storage this many days after a sale completes. The listing record and history stay, with the generated cover shown instead. Keep this longer than the sold revert window, otherwise a reverted listing may reopen with no photos.",
   ],
   upload_max_dimension: [
     "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। ছবি কখনো কাটা হয় না, আসল অনুপাত ঠিক রেখে শুধু ছোট করা হয়।",
@@ -601,6 +606,7 @@ const PLACEHOLDERS: Record<string, string> = {
 // Allowed ranges for number inputs (the API enforces the same).
 const NUMBER_RANGES: Record<string, [number, number]> = {
   buyer_sold_delay_hours: [0, 24],
+  sold_revert_window_days: [0, 30],
   profile_change_cooldown_days: [0, 90],
   ...RATE_LIMIT_UI_RANGES,
   cleanup_push_token_stale_days: [7, 365],
@@ -794,6 +800,26 @@ export default function AdminSettings() {
     // blank. An unset secret comes back "" and shows the "not set
     // yet" placeholder instead.
     return row.value ?? "";
+  };
+
+  // Cross-field time warning: the sold-revert window must stay
+  // below the sold-image cleanup days, otherwise a reverted
+  // listing may reopen after its photos were deleted. 0 revert
+  // days means no limit, which always conflicts.
+  const soldTimeConflict = (): boolean => {
+    const revertRow = technical.find(
+      (r) => r.key === "sold_revert_window_days",
+    );
+    const cleanupRow = technical.find(
+      (r) => r.key === "cleanup_sold_image_days",
+    );
+    if (!revertRow || !cleanupRow) return false;
+    const revertDays = Number(valueOf(revertRow));
+    const cleanupDays = Number(valueOf(cleanupRow));
+    if (!Number.isFinite(revertDays) || !Number.isFinite(cleanupDays)) {
+      return false;
+    }
+    return revertDays === 0 || revertDays >= cleanupDays;
   };
 
   const displayOf = (row: SettingRow): string => {
@@ -1292,6 +1318,16 @@ export default function AdminSettings() {
             {x(HELP[row.key][0], HELP[row.key][1])}
           </span>
         )}
+        {(row.key === "sold_revert_window_days" ||
+          row.key === "cleanup_sold_image_days") &&
+          soldTimeConflict() && (
+            <span className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
+              {x(
+                "সতর্কতা: বিক্রি ফিরিয়ে Active করার সময়সীমা ছবি মোছার দিনের চেয়ে কম রাখুন। সমান বা বেশি হলে, বা ০ দিয়ে সময়সীমা বন্ধ রাখলে, ফেরানো বিজ্ঞাপনে ছবি নাও থাকতে পারে, কারণ ছবি আগেই মুছে যেতে পারে।",
+                "Warning: keep the sold revert window below the sold image cleanup days. If it is equal or longer, or 0 for no limit, a reverted listing may have no photos because they were already deleted.",
+              )}
+            </span>
+          )}
       </label>
     );
   };
@@ -1355,7 +1391,7 @@ export default function AdminSettings() {
           card. */}
       <nav
         aria-label={x("সেটিংস অংশ", "Settings sections")}
-        className="sticky top-14 lg:top-16 z-20 mb-4 rounded-lg bg-surface border border-line p-2 grid gap-1.5 max-h-[40vh] overflow-y-auto"
+        className="sticky top-14 lg:top-16 z-20 mb-3 rounded-lg bg-surface border border-line px-2 py-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1"
       >
         {SECTION_GROUPS.map((group) => {
           const sections = group.sectionIds
@@ -1365,8 +1401,8 @@ export default function AdminSettings() {
             group.id === "maintenance" && access.technical;
           if (sections.length === 0 && !showRemoteConfig) return null;
           return (
-            <div key={group.id} className="flex gap-2 flex-wrap items-center">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-muted w-28 shrink-0">
+            <span key={group.id} className="contents">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-muted pl-1">
                 {x(group.titleBn, group.titleEn)}
               </span>
               {sections.map((section) => {
@@ -1377,7 +1413,7 @@ export default function AdminSettings() {
                     type="button"
                     aria-current={active ? "true" : undefined}
                     onClick={() => scrollToSection(section.id)}
-                    className={`min-h-9 px-3 rounded-full border text-[13px] cursor-pointer ${
+                    className={`min-h-7 px-2 py-0.5 rounded-full border text-[12px] leading-tight cursor-pointer ${
                       active
                         ? "border-accent bg-accent text-accent-c font-semibold"
                         : "border-line bg-surface2 font-medium hover:border-accent"
@@ -1394,23 +1430,20 @@ export default function AdminSettings() {
                     activeSection === "remote-config" ? "true" : undefined
                   }
                   onClick={() => scrollToSection("remote-config")}
-                  className={`min-h-9 px-3 rounded-full border text-[13px] cursor-pointer inline-flex items-center gap-1.5 ${
+                  className={`min-h-7 px-2 py-0.5 rounded-full border text-[12px] leading-tight cursor-pointer inline-flex items-center gap-1 ${
                     activeSection === "remote-config"
                       ? "border-accent bg-accent text-accent-c font-semibold"
                       : "border-dashed border-accent bg-surface2 font-medium hover:border-accent"
                   }`}
                 >
-                  <Icon n="BookOpen" s={14} />
-                  {x(
-                    "Remote Config ডকুমেন্টেশন",
-                    "Remote Config documentation",
-                  )}
-                  <span className="text-[10px] font-bold uppercase tracking-wide rounded-full border border-current px-1.5 py-px">
+                  <Icon n="BookOpen" s={12} />
+                  {x("Remote Config", "Remote Config")}
+                  <span className="text-[9px] font-bold uppercase tracking-wide rounded-full border border-current px-1">
                     Docs
                   </span>
                 </button>
               )}
-            </div>
+            </span>
           );
         })}
       </nav>
@@ -1430,7 +1463,7 @@ export default function AdminSettings() {
           <div
             key={section.id}
             id={`settings-${section.id}`}
-            className="scroll-mt-40 lg:scroll-mt-44 break-inside-avoid mb-5"
+            className="scroll-mt-52 lg:scroll-mt-44 break-inside-avoid mb-5"
           >
             <Card className="grid gap-3 content-start">
               <div className="flex items-start justify-between gap-2 flex-wrap">

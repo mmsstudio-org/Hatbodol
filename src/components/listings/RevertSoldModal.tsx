@@ -11,6 +11,20 @@ import { useState } from "react";
 import { Btn, Field, Icon, Switch } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
 
+/** Shown instead of an enabled revert button once the admin-set
+ *  revert window (default 72 hours) has passed. */
+export function SoldRevertExpiredNote() {
+  const x = useT2();
+  return (
+    <p className="text-[13px] text-muted">
+      {x(
+        "বিক্রি ফিরিয়ে Active করার সময় শেষ হয়ে গেছে। বিক্রি সম্পন্ন হওয়ার নির্দিষ্ট সময়ের মধ্যেই শুধু ফেরানো যায়।",
+        "The time to revert this sale has passed. A sold listing can only be reverted within the set window after the sale.",
+      )}
+    </p>
+  );
+}
+
 export default function RevertSoldModal({
   title,
   buyerMarkedSold,

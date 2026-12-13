@@ -125,6 +125,8 @@ export interface ApiListingDetail extends ApiListingCard {
   /** Who marked it sold. Only sent to the seller and admin viewers;
    *  null for everyone else and for older sales. */
   soldMarkedBy: "buyer" | "seller" | null;
+  soldRevertDeadline: string | null;
+  soldRevertExpired: boolean;
   /** The viewer is the seller. */
   isOwn: boolean;
   /** The viewer passed the admin review/listings permission gate. */

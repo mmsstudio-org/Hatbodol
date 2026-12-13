@@ -6,7 +6,10 @@
 
 import { auth } from "@/auth";
 import { adminSession } from "@/lib/admin-guard";
-import { revertSoldListing } from "@/lib/listings";
+import {
+  SoldRevertWindowError,
+  revertSoldListing,
+} from "@/lib/listings";
 
 export async function POST(
   request: Request,
@@ -32,6 +35,12 @@ export async function POST(
     });
     return Response.json({ ok: true, blocked: result.blocked });
   } catch (e) {
+    if (e instanceof SoldRevertWindowError) {
+      return Response.json(
+        { error: e.message, code: e.code, deadline: e.deadline },
+        { status: 403 },
+      );
+    }
     return Response.json(
       { error: (e as Error).message || "Could not revert the sale" },
       { status: 400 },

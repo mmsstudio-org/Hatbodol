@@ -24,7 +24,9 @@ import TotpConfirmModal, {
 } from "@/components/auth/TotpConfirmModal";
 import { Btn, Icon, Modal } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
-import RevertSoldModal from "@/components/listings/RevertSoldModal";
+import RevertSoldModal, {
+  SoldRevertExpiredNote,
+} from "@/components/listings/RevertSoldModal";
 
 type ConfirmAction = "deny" | "hide" | "delete" | "reactivate";
 type AdminBarStatus =
@@ -51,6 +53,7 @@ export default function AdminReviewBar({
   canReview,
   canManage,
   soldMarkedByBuyer = false,
+  soldRevertExpired = false,
   onStatusChange,
 }: {
   listingId: string;
@@ -59,6 +62,7 @@ export default function AdminReviewBar({
   canReview: boolean;
   canManage: boolean;
   soldMarkedByBuyer?: boolean;
+  soldRevertExpired?: boolean;
   onStatusChange: (status: AdminBarStatus) => void;
 }) {
   const x = useT2();
@@ -219,6 +223,9 @@ export default function AdminReviewBar({
                   ? x("বিজ্ঞাপন মুছে দেওয়া হয়েছে", "Listing deleted")
                   : `${STATUS_LABEL[status] ? x(STATUS_LABEL[status][0], STATUS_LABEL[status][1]) : x("বিজ্ঞাপন", "Listing")}: ${title}`}
               </div>
+              {status === "sold" && soldRevertExpired && (
+                <SoldRevertExpiredNote />
+              )}
             </div>
             {deleted ? (
               <Link
@@ -271,7 +278,7 @@ export default function AdminReviewBar({
                   <Btn
                     v="secondary"
                     icon="RotateCcw"
-                    st={busy ? "disabled" : "default"}
+                    st={busy || soldRevertExpired ? "disabled" : "default"}
                     onClick={() => setRevertOpen(true)}
                   >
                     {x("বিক্রি ফিরিয়ে Active", "Revert sale")}

@@ -7,6 +7,8 @@
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
+import { soldRevertDeadline } from "@/lib/listings";
+import { getSoldRevertWindowDays } from "@/lib/site-settings";
 
 const MODULES = [
   "BOOKS",
@@ -120,6 +122,7 @@ export async function GET(request: Request) {
     counts[row.status.toLowerCase()] = row._count._all;
     counts.all += row._count._all;
   }
+  const revertWindowDays = await getSoldRevertWindowDays();
   return Response.json({
     items: (
       items as {
@@ -136,6 +139,7 @@ export async function GET(request: Request) {
         seller: { id: string; firstName: string | null; name: string | null };
         images: { url: string }[];
         soldMarkedById: string | null;
+        soldAt: Date | null;
         reservedProposal: { buyerId: string } | null;
         _count: { proposals: number; reports: number };
       }[]
@@ -159,6 +163,14 @@ export async function GET(request: Request) {
         l.reservedProposal &&
           l.soldMarkedById === l.reservedProposal.buyerId,
       ),
+      soldRevertDeadline: (() => {
+        const d = soldRevertDeadline(l.soldAt, revertWindowDays);
+        return d ? d.toISOString() : null;
+      })(),
+      soldRevertExpired: (() => {
+        const d = soldRevertDeadline(l.soldAt, revertWindowDays);
+        return Boolean(d && Date.now() > d.getTime());
+      })(),
       proposalsCount: l._count.proposals,
       reportsCount: l._count.reports,
     })),

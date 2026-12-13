@@ -14,6 +14,7 @@ import {
   getListingById,
   getPublicListings,
   bumpViewCount,
+  soldRevertDeadline,
 } from "@/lib/listings";
 import {
   statusLower,
@@ -22,7 +23,10 @@ import {
   type ApiListingDetail,
 } from "@/lib/shop";
 import { favoriteIdSet } from "@/lib/favorites";
-import { getBuyerSoldDelayHours } from "@/lib/site-settings";
+import {
+  getBuyerSoldDelayHours,
+  getSoldRevertWindowDays,
+} from "@/lib/site-settings";
 import { buyerSoldUnlockAt } from "@/lib/sold-mark";
 
 function err(message: string, status: number) {
@@ -60,6 +64,7 @@ export async function GET(
     reservedAt: Date | null;
     reservedUntil: Date | null;
     soldMarkedById: string | null;
+    soldAt: Date | null;
     images: { url: string; source: string }[];
     proposals: never[];
     listingBlocks?: { buyerId: string }[];
@@ -135,6 +140,10 @@ export async function GET(
     l.reservedAt ? l.reservedAt.toISOString() : null,
     delayHours,
   );
+  const revertDeadline =
+    isOwn || isAdminViewer
+      ? soldRevertDeadline(l.soldAt, await getSoldRevertWindowDays())
+      : null;
   const card = toListingCard(row as never, favIds.has(l.id));
   // Proposals come newest first, so the first match is the
   // viewer's latest. A declined latest proposal does not bar a
@@ -173,6 +182,10 @@ export async function GET(
     reservedUntil: l.reservedUntil ? l.reservedUntil.toISOString() : null,
     reservedProposalId: l.reservedProposalId,
     buyerSoldUnlockAt: unlockAt ? unlockAt.toISOString() : null,
+    soldRevertDeadline: revertDeadline ? revertDeadline.toISOString() : null,
+    soldRevertExpired: Boolean(
+      revertDeadline && Date.now() > revertDeadline.getTime(),
+    ),
     soldMarkedBy:
       isOwn || isAdminViewer
         ? l.soldMarkedById && reservedBuyerId && l.soldMarkedById === reservedBuyerId

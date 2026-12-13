@@ -334,6 +334,11 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // sold, so a buyer cannot close a deal that never happened. The
   // seller can mark sold at any time. 0 turns the delay off.
   buyer_sold_delay_hours: 2,
+  // Days after a sale is marked sold during which seller/admin may
+  // revert it to ACTIVE (default 3 = 72 hours). Sold images are
+  // cleaned up later, so reverting after that would reopen a
+  // listing with no photos. 0 means no time limit.
+  sold_revert_window_days: 3,
   // Days a user must wait between display-name changes, and
   // separately between area changes. First set is always free.
   // 0 turns the cooldown off. Admin edits bypass it.
@@ -356,6 +361,19 @@ export async function getBuyerSoldDelayHours(): Promise<number> {
   const n = Number(raw);
   if (!Number.isFinite(n)) return 2;
   return Math.min(24, Math.max(0, Math.round(n)));
+}
+
+/** Sold-revert window in whole days (TECHNICAL, default 3,
+ *  clamped 0..30; 0 means no time limit). */
+export async function getSoldRevertWindowDays(): Promise<number> {
+  const raw = await getSetting<unknown>(
+    "TECHNICAL",
+    "sold_revert_window_days",
+    3,
+  );
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 3;
+  return Math.min(30, Math.max(0, Math.round(n)));
 }
 
 /** Name/area change cooldown in whole days (TECHNICAL, default 7,

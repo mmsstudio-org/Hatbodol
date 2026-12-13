@@ -48,6 +48,8 @@ interface AdminListingRow {
   proposalsCount: number;
   reportsCount: number;
   soldMarkedByBuyer?: boolean;
+  soldRevertDeadline?: string | null;
+  soldRevertExpired?: boolean;
   module: string;
 }
 
@@ -317,6 +319,11 @@ export default function AdminListings() {
                       {x("ক্রেতা বিক্রি চিহ্নিত করেছেন", "Buyer marked sold")}
                     </Badge>
                   )}
+                  {l.status === "SOLD" && l.soldRevertExpired && (
+                    <Badge t="mute">
+                      {x("ফেরানোর সময় শেষ", "Revert window passed")}
+                    </Badge>
+                  )}
                   {l.proposalsCount > 0 && (
                     <Badge t="mute">
                       {x(`${num(l.proposalsCount, lang)} প্রস্তাব`, `${l.proposalsCount} proposals`)}
@@ -327,7 +334,7 @@ export default function AdminListings() {
               <Status k={l.status.toLowerCase()} />
               <div className="flex gap-2 flex-wrap">
                 {l.status === "SOLD" ? (
-                  <Btn size="sm" v="secondary" icon="RotateCcw" st={busyId === l.id ? "disabled" : "default"} onClick={() => setRevertRow(l)}>
+                  <Btn size="sm" v="secondary" icon="RotateCcw" st={busyId === l.id || l.soldRevertExpired ? "disabled" : "default"} onClick={() => setRevertRow(l)}>
                     {x("বিক্রি ফিরিয়ে Active", "Revert sale")}
                   </Btn>
                 ) : l.status === "HIDDEN" ? (

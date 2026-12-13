@@ -21,12 +21,15 @@ import {
 import OptimizedImage from "@/components/OptimizedImage";
 import { ModuleCover } from "@/components/ui/BookCover";
 import ContactCard from "@/components/proposals/ContactCard";
+import { SoldRevertExpiredNote } from "@/components/listings/RevertSoldModal";
 
 export type MyListingItem = ApiListingCard & {
   reservedUntil: string | null;
   reservedProposal: ApiProposalMini | null;
   proposals: ApiProposalMini[];
   soldMarkedByBuyer?: boolean;
+  soldRevertDeadline?: string | null;
+  soldRevertExpired?: boolean;
   reservedBuyerBlocked?: boolean;
 };
 
@@ -232,11 +235,12 @@ export default function MyListingCard({
             size="sm"
             v="secondary"
             icon="RotateCcw"
-            st={acting ? "disabled" : "default"}
+            st={acting || item.soldRevertExpired ? "disabled" : "default"}
             onClick={() => onRevertSold(item)}
           >
             {x("বিক্রি ফিরিয়ে Active করুন", "Revert sale to Active")}
           </Btn>
+          {item.soldRevertExpired && <SoldRevertExpiredNote />}
         </div>
       )}
 

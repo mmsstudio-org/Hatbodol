@@ -7,7 +7,10 @@
 
 import db from "@/lib/db";
 import { notifyUser } from "@/lib/push";
-import { getBuyerSoldDelayHours } from "@/lib/site-settings";
+import {
+  getBuyerSoldDelayHours,
+  getSoldRevertWindowDays,
+} from "@/lib/site-settings";
 import { formatSoldWait } from "@/lib/sold-mark";
 import { isTrustedSeller } from "@/lib/trust";
 
@@ -325,6 +328,29 @@ export async function markListingSold(listingId: string, userId: string) {
   return updated;
 }
 
+export class SoldRevertWindowError extends Error {
+  code = "sold_revert_window_expired";
+  deadline: string;
+  constructor(deadline: Date) {
+    super(
+      "The time to revert this sale has passed. A sold listing can only be reverted within the admin-set window after it was marked sold.",
+    );
+    this.deadline = deadline.toISOString();
+  }
+}
+
+/** Deadline for reverting a sale, or null when there is no limit
+ *  (window 0, or no soldAt recorded on an old row). */
+export function soldRevertDeadline(
+  soldAt: Date | string | null,
+  windowDays: number,
+): Date | null {
+  if (!soldAt || windowDays <= 0) return null;
+  const start = soldAt instanceof Date ? soldAt : new Date(soldAt);
+  if (Number.isNaN(start.getTime())) return null;
+  return new Date(start.getTime() + windowDays * 24 * 60 * 60 * 1000);
+}
+
 /** Seller or admin reverts a SOLD listing back to ACTIVE. The deal
  *  proposal is not restored (it becomes RELEASED, confirmed-deal
  *  counts are taken back) and the reserved buyer is cleared, so the
@@ -345,6 +371,7 @@ export async function revertSoldListing(
     status: string;
     reservedProposalId: string | null;
     soldMarkedById: string | null;
+    soldAt: Date | null;
     title: string;
   };
   const isSeller = l.sellerId === actorId;
@@ -353,6 +380,15 @@ export async function revertSoldListing(
   }
   if (l.status !== "SOLD") {
     throw new Error("Only a sold listing can be reverted");
+  }
+  // Revert window (default 72 hours): after it, sold images may
+  // already be cleaned up, so reopening would leave no photos.
+  const revertDeadline = soldRevertDeadline(
+    l.soldAt,
+    await getSoldRevertWindowDays(),
+  );
+  if (revertDeadline && Date.now() > revertDeadline.getTime()) {
+    throw new SoldRevertWindowError(revertDeadline);
   }
   const reason =
     typeof options.reason === "string" && options.reason.trim()
@@ -518,15 +554,21 @@ export async function expireReservedListings(): Promise<number> {
     where: { status: "RESERVED", reservedUntil: { lt: now } },
     select: { id: true, sellerId: true, title: true },
   });
+  let moved = 0;
   for (const item of expired as Array<{
     id: string;
     sellerId: string;
     title: string;
   }>) {
-    await db.listing.update({
-      where: { id: item.id },
+    // Guarded update: a concurrent cron run or a seller action
+    // that already moved this listing makes this a no-op, so the
+    // seller is never notified twice. Idempotent.
+    const res = await db.listing.updateMany({
+      where: { id: item.id, status: "RESERVED" },
       data: { status: "ASSUMED_SOLD", assumedSoldAt: now },
     });
+    if ((res as { count: number }).count === 0) continue;
+    moved += 1;
     await notifyUser({
       userId: item.sellerId,
       type: "EXPIRED",
@@ -538,7 +580,7 @@ export async function expireReservedListings(): Promise<number> {
       url: "/my-listings",
     }).catch(() => undefined);
   }
-  return expired.length;
+  return moved;
 }
 
 /** Full detail row: seller phone is included here on purpose, but the

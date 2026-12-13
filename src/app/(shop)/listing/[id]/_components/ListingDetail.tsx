@@ -49,7 +49,9 @@ import {
 import ReportModal, { REPORT_REASONS } from "./ReportModal";
 import SimilarListings from "./SimilarListings";
 import AdminReviewBar from "./AdminReviewBar";
-import RevertSoldModal from "@/components/listings/RevertSoldModal";
+import RevertSoldModal, {
+  SoldRevertExpiredNote,
+} from "@/components/listings/RevertSoldModal";
 import { formatSoldWait } from "@/lib/sold-mark";
 import { trackEvent } from "@/lib/analytics";
 import { useFavoriteToggle } from "@/components/FavoriteHeart";
@@ -895,11 +897,16 @@ export default function ListingDetail({ id }: { id: string }) {
                 v="secondary"
                 icon="RotateCcw"
                 full
-                st={revertMutation.isPending ? "disabled" : "default"}
+                st={
+                  revertMutation.isPending || d.soldRevertExpired
+                    ? "disabled"
+                    : "default"
+                }
                 onClick={() => setRevertOpen(true)}
               >
                 {x("বিক্রি ফিরিয়ে Active করুন", "Revert sale to Active")}
               </Btn>
+              {d.soldRevertExpired && <SoldRevertExpiredNote />}
             </div>
           )}
 
@@ -997,6 +1004,7 @@ export default function ListingDetail({ id }: { id: string }) {
           canReview={d.canReview}
           canManage={d.canManageListings}
           soldMarkedByBuyer={d.soldMarkedBy === "buyer"}
+          soldRevertExpired={d.soldRevertExpired}
           onStatusChange={(nextStatus) => {
             if (nextStatus !== "deleted") {
               queryClient.setQueryData<ApiListingDetail>(

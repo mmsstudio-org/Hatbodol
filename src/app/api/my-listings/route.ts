@@ -2,7 +2,12 @@
 // GET /api/my-listings?tab=active|reserved|sold|review|assumed&page=
 
 import { auth } from "@/auth";
-import { getMyListingsPaged, type MyListingsTab } from "@/lib/listings";
+import {
+  getMyListingsPaged,
+  soldRevertDeadline,
+  type MyListingsTab,
+} from "@/lib/listings";
+import { getSoldRevertWindowDays } from "@/lib/site-settings";
 import { toListingCard, toProposalMini } from "@/lib/shop";
 import { favoriteIdSet } from "@/lib/favorites";
 
@@ -20,6 +25,7 @@ export async function GET(request: Request) {
     : "active";
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const result = await getMyListingsPaged(session.user.id, tab, page, 10);
+  const revertWindowDays = await getSoldRevertWindowDays();
   const favIds = await favoriteIdSet(
     session.user.id,
     (result.items as never[]).map((l) => (l as { id: string }).id),
@@ -32,6 +38,7 @@ export async function GET(request: Request) {
         reservedProposalId: string | null;
         reservedUntil: Date | null;
         soldMarkedById: string | null;
+        soldAt: Date | null;
         reviewNote: string | null;
         resubmitCount: number;
       };
@@ -66,6 +73,14 @@ export async function GET(request: Request) {
             row.soldMarkedById ===
               (reservedProposal as { buyerId: string }).buyerId,
         ),
+        soldRevertDeadline: (() => {
+          const d = soldRevertDeadline(row.soldAt, revertWindowDays);
+          return d ? d.toISOString() : null;
+        })(),
+        soldRevertExpired: (() => {
+          const d = soldRevertDeadline(row.soldAt, revertWindowDays);
+          return Boolean(d && Date.now() > d.getTime());
+        })(),
         reservedBuyerBlocked: Boolean(
           reservedProposal &&
             blockedBuyerIds.has(
