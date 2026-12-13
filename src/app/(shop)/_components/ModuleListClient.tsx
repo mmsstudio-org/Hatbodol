@@ -27,6 +27,7 @@ import { cardToL, type ApiListingCard } from "@/lib/shop";
 import ListingsResults from "@/app/(shop)/listings/_components/ListingsResults";
 import { numBn, type Sort, type View } from "@/app/(shop)/listings/_components/shared";
 import { safeSearchParams, trackEvent } from "@/lib/analytics";
+import { LISTING_SORT_OPTIONS } from "@/lib/listing-sort";
 
 interface AreaOpt {
   id: string;
@@ -81,7 +82,7 @@ export default function ModuleListClient({
   const feedParams = new URLSearchParams({
     module: moduleKey,
     page: String(page),
-    sort: sort === "price-asc" ? "price_asc" : sort === "price-desc" ? "price_desc" : "newest",
+    sort,
   });
   if (debouncedQ) feedParams.set("q", debouncedQ);
   if (area !== "all") feedParams.set("area", area);
@@ -174,12 +175,11 @@ export default function ModuleListClient({
               setPage(1);
               setSort(v as Sort);
             }}
-            className="w-40"
-            options={[
-              { value: "newest", label: x("নতুন আগে", "Newest") },
-              { value: "price-asc", label: x("দাম: কম থেকে বেশি", "Price: low to high") },
-              { value: "price-desc", label: x("দাম: বেশি থেকে কম", "Price: high to low") },
-            ]}
+            className="w-48"
+            options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+              value: v,
+              label: x(bn, en),
+            }))}
           />
         </div>
       </div>
@@ -228,6 +228,21 @@ export default function ModuleListClient({
         {areasLoading && (
           <SkeletonBlock className="h-9 w-24 rounded-full" />
         )}
+        <span className="sm:hidden">
+          <NativeSelect
+            ariaLabel={x("সাজান", "Sort")}
+            value={sort}
+            onChange={(v) => {
+              setPage(1);
+              setSort(v as Sort);
+            }}
+            className="w-48"
+            options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+              value: v,
+              label: x(bn, en),
+            }))}
+          />
+        </span>
         {moduleKey === "mess_seats" && (
           <>
             <Chip on={gender === "all"} onClick={() => setGender("all")}>

@@ -15,7 +15,7 @@ import { useT2, useLang, num } from "@/lib/i18n";
 import {
   Badge,
   Btn,
-  Chip,
+  NativeSelect,
   Icon,
   Modal,
   Money,
@@ -23,12 +23,17 @@ import {
   Status,
     SkeletonList,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import { AdminTitle, Card, openListing, openListingFromCard } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
 import RevertSoldModal from "@/components/listings/RevertSoldModal";
-import { ModuleCover } from "@/components/ui/BookCover";
+import { ListingThumb } from "@/components/ui/BookCover";
+import { useModules } from "@/lib/modules-client";
+import {
+  LISTING_SORT_OPTIONS,
+  type ListingSort,
+} from "@/lib/listing-sort";
 
 interface AdminListingRow {
   id: string;
@@ -86,6 +91,8 @@ export default function AdminListings() {
   const [qInput, setQInput] = useState("");
   const [filter, setFilter] = useState("all");
   const [moduleFilter, setModuleFilter] = useState("all");
+  const [sort, setSort] = useState<ListingSort>("newest");
+  const modules = useModules();
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminListingRow | null>(null);
@@ -112,7 +119,26 @@ export default function AdminListings() {
     return () => clearTimeout(timer);
   }, [qInput, q]);
 
-  const listingsKey = ["admin", "listings", filter, moduleFilter, q, page] as const;
+  const enabledModuleValues = new Set<string>(["books"]);
+  for (const m of modules ?? []) {
+    if (m.isEnabled || m.key === "books") {
+      enabledModuleValues.add(
+        m.key === "mess_leaving_bundle" ? "mess_leaving" : m.key,
+      );
+    }
+  }
+  const moduleOptions = MODULE_FILTERS.filter(
+    ([k]) => k === "all" || enabledModuleValues.has(k),
+  );
+  // A module switched off while selected falls back to All.
+  const effectiveModuleFilter =
+    modules &&
+    moduleFilter !== "all" &&
+    !enabledModuleValues.has(moduleFilter)
+      ? "all"
+      : moduleFilter;
+
+  const listingsKey = ["admin", "listings", filter, effectiveModuleFilter, sort, q, page] as const;
   const { data, isFetching: loading } = useQuery({
     queryKey: listingsKey,
     queryFn: ({ signal }) =>
@@ -123,7 +149,7 @@ export default function AdminListings() {
         counts: Record<string, number>;
         moduleCounts: Record<string, number>;
       }>(
-        `/api/admin/listings?status=${filter}&module=${moduleFilter}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
+        `/api/admin/listings?status=${filter}&module=${effectiveModuleFilter}&sort=${sort}&q=${encodeURIComponent(q)}&page=${page}&perPage=${PER_PAGE}`,
         { signal },
       ),
   });
@@ -210,71 +236,70 @@ export default function AdminListings() {
       <AdminTitle
         title={x("বিজ্ঞাপন", "Listings")}
         sub={x("সব বিজ্ঞাপন দেখুন ও ব্যবস্থা নিন", "View all listings and take action")}
-        actions={
+      />
+
+      {/* Compact sticky filter bar: search + status + module + sort
+          in one row (wraps on small screens), stuck under the admin
+          header (h-14, lg:h-16) while the list scrolls. */}
+      <div className="sticky top-14 lg:top-16 z-20 bg-bg py-2 mb-3 border-b border-line">
+        <div className="flex flex-wrap items-center gap-2">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               setQ(qInput.trim());
               setPage(1);
             }}
-            className="flex items-center gap-2 h-11 px-3 rounded-lg bg-surface border border-line w-full sm:w-72"
+            className="flex items-center gap-2 h-11 px-3 rounded-lg bg-surface border border-line basis-full sm:basis-auto sm:flex-1 min-w-0"
           >
             <Icon n="Search" s={18} c="text-muted" />
             <input
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder={x("Title, slug, ID, বিক্রেতা, email, phone", "Title, slug, ID, seller, email, phone")}
+              aria-label={x("বিজ্ঞাপন খুঁজুন", "Search listings")}
               className="flex-1 bg-transparent outline-none min-w-0 text-[14px] placeholder:text-muted"
             />
           </form>
-        }
-      />
-
-      <div className="flex gap-2 flex-wrap mb-4">
-        {FILTERS.map(([k, label]) => (
-          <Chip
-            key={k}
-            on={filter === k}
-            onClick={() => {
-              setFilter(k);
+          <NativeSelect
+            ariaLabel={x("অবস্থা অনুযায়ী", "Filter by status")}
+            value={filter}
+            onChange={(v) => {
+              setFilter(v);
               setPage(1);
             }}
-          >
-            {x(label[0], label[1])}
-            {data?.counts && (
-              <span className="opacity-75 tabular-nums">
-                {" ("}
-                {num(data.counts[k] ?? 0, lang)}
-                {")"}
-              </span>
-            )}
-          </Chip>
-        ))}
-      </div>
-
-      <div
-        className="flex gap-2 flex-wrap mb-4"
-        aria-label={x("মডিউল অনুযায়ী", "Filter by module")}
-      >
-        {MODULE_FILTERS.map(([k, label]) => (
-          <Chip
-            key={k}
-            on={moduleFilter === k}
-            onClick={() => {
-              setModuleFilter(k);
+            className="flex-1 min-w-[132px] sm:flex-none sm:w-44"
+            options={FILTERS.map(([k, label]) => ({
+              value: k,
+              label: `${x(label[0], label[1])}${data?.counts ? ` (${num(data.counts[k] ?? 0, lang)})` : ""}`,
+            }))}
+          />
+          <NativeSelect
+            ariaLabel={x("মডিউল অনুযায়ী", "Filter by module")}
+            value={effectiveModuleFilter}
+            onChange={(v) => {
+              setModuleFilter(v);
               setPage(1);
             }}
-          >
-            {x(label[0], label[1])}
-            {data?.moduleCounts && (
-              <span className="opacity-75 tabular-nums">
-                {" ("}
-                {num(data.moduleCounts[k] ?? 0, lang)}
-                {")"}
-              </span>
-            )}
-          </Chip>
-        ))}
+            className="flex-1 min-w-[132px] sm:flex-none sm:w-44"
+            options={moduleOptions.map(([k, label]) => ({
+              value: k,
+              label: `${x(label[0], label[1])}${data?.moduleCounts ? ` (${num(data.moduleCounts[k] ?? 0, lang)})` : ""}`,
+            }))}
+          />
+          <NativeSelect
+            ariaLabel={x("সাজান", "Sort listings")}
+            value={sort}
+            onChange={(v) => {
+              setSort(v as ListingSort);
+              setPage(1);
+            }}
+            className="flex-1 min-w-[150px] sm:flex-none sm:w-48"
+            options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+              value: v,
+              label: x(bn, en),
+            }))}
+          />
+        </div>
       </div>
 
       {loading ? (
@@ -282,15 +307,8 @@ export default function AdminListings() {
       ) : (
         <div className="grid gap-3">
           {items.map((l) => (
-            <Card key={l.id} className="flex gap-3 items-center flex-wrap">
-              <div className="w-16 h-12 rounded overflow-hidden shrink-0">
-                {l.coverUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={l.coverUrl} alt={l.title} className="w-full h-full object-cover" />
-                ) : (
-                  <ModuleCover module={l.module} title={l.title} author={l.author} small />
-                )}
-              </div>
+            <Card key={l.id} className="flex gap-3 items-center flex-wrap" onClick={(e) => openListingFromCard(e, l.slug)}>
+              <ListingThumb coverUrl={l.coverUrl} module={l.module} title={l.title} author={l.author} />
               <div className="min-w-0 flex-1">
                 <Link href={`/listing/${l.slug}`} target="_blank" className="font-semibold text-[15px] truncate hover:underline block">
                   {l.title}
@@ -332,7 +350,13 @@ export default function AdminListings() {
                 </div>
               </div>
               <Status k={l.status.toLowerCase()} />
-              <div className="flex gap-2 flex-wrap">
+              <div
+                className="flex gap-2 flex-wrap"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Btn size="sm" v="secondary" icon="ExternalLink" onClick={() => openListing(l.slug)}>
+                  {x("Product দেখুন", "View product")}
+                </Btn>
                 {l.status === "SOLD" ? (
                   <Btn size="sm" v="secondary" icon="RotateCcw" st={busyId === l.id || l.soldRevertExpired ? "disabled" : "default"} onClick={() => setRevertRow(l)}>
                     {x("বিক্রি ফিরিয়ে Active", "Revert sale")}

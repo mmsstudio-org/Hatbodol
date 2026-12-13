@@ -10,6 +10,7 @@ import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { notifyUser } from "@/lib/push";
 import { isTrustedSeller } from "@/lib/trust";
+import { LISTING_SORTS, listingOrderBy, parseSort } from "@/lib/listing-sort";
 import {
   postListingToChannel,
   updateTelegramReviewDecisionMessage,
@@ -80,27 +81,89 @@ function toQueueItem(row: {
   };
 }
 
+function searchParamsSort(request: Request): string {
+  const raw = new URL(request.url).searchParams.get("sort");
+  return raw && (LISTING_SORTS as readonly string[]).includes(raw)
+    ? raw
+    : "oldest";
+}
+
 export async function GET(request: Request) {
   const gate = await adminSession({ permission: "admin.review" });
   if (!gate.ok) return gate.response;
   const { page, perPage } = pageParams(request, 10);
-  const where = { status: "REVIEW" as never };
-  const [items, total] = await Promise.all([
+  // Queue order is oldest first unless the admin picks a sort.
+  const sort = parseSort(searchParamsSort(request));
+  const { searchParams } = new URL(request.url);
+  const q = (searchParams.get("q") ?? "").trim();
+  const MODULES = [
+    "BOOKS",
+    "NEW_BOOKS",
+    "MESS_SEATS",
+    "HOUSEHOLD_ITEMS",
+    "MESS_LEAVING",
+    "GIVEAWAY",
+    "BOOK_SWAP",
+  ] as const;
+  const rawModule = (searchParams.get("module") ?? "all")
+    .trim()
+    .toUpperCase();
+  const moduleFilter =
+    rawModule === "ALL" ||
+    !(MODULES as readonly string[]).includes(rawModule)
+      ? "ALL"
+      : rawModule;
+  const searchWhere: Record<string, unknown> = {
+    status: "REVIEW",
+  };
+  if (q) {
+    const digits = q.replace(/\D/g, "");
+    searchWhere.OR = [
+      { id: { contains: q, mode: "insensitive" } },
+      { slug: { contains: q, mode: "insensitive" } },
+      { title: { contains: q, mode: "insensitive" } },
+      { author: { contains: q, mode: "insensitive" } },
+      { seller: { name: { contains: q, mode: "insensitive" } } },
+      { seller: { firstName: { contains: q, mode: "insensitive" } } },
+      { seller: { email: { contains: q, mode: "insensitive" } } },
+      { seller: { phone: { contains: q } } },
+      ...(digits && digits !== q
+        ? [{ seller: { phone: { contains: digits } } }]
+        : []),
+    ];
+  }
+  const where: Record<string, unknown> = { ...searchWhere };
+  if (moduleFilter !== "ALL") where.module = moduleFilter;
+  const [items, total, moduleGrouped] = await Promise.all([
     db.listing.findMany({
       where,
       include: {
         category: true,
         area: true,
         seller: { select: sellerSelect },
-        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        images: { orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }], take: 1 },
       },
-      orderBy: { createdAt: "asc" },
+      orderBy: listingOrderBy(sort),
       skip: (page - 1) * perPage,
       take: perPage,
     }),
     db.listing.count({ where }),
+    db.listing.groupBy({
+      by: ["module"],
+      where: searchWhere,
+      _count: { _all: true },
+    }),
   ]);
+  const moduleCounts: Record<string, number> = { all: 0 };
+  for (const row of moduleGrouped as {
+    module: string;
+    _count: { _all: number };
+  }[]) {
+    moduleCounts[row.module.toLowerCase()] = row._count._all;
+    moduleCounts.all += row._count._all;
+  }
   return Response.json({
+    moduleCounts,
     items: (items as never[]).map((r) =>
       toQueueItem(r as never as Parameters<typeof toQueueItem>[0]),
     ),

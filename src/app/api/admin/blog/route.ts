@@ -1,5 +1,7 @@
 // HatBodol — admin blog management.
 // GET /api/admin/blog?status=DRAFT|PUBLISHED|all&q=&page= — Admin /
+//   q matches title BN/EN, slug, excerpt, category, tag, byline
+//   override and author name/email.
 //   Super Admin. Paginated, newest first.
 // POST /api/admin/blog — create. A new post is always DRAFT; publishing
 //   is an explicit PATCH action, never automatic.
@@ -65,10 +67,21 @@ export async function GET(request: Request) {
   const where: Record<string, unknown> = {};
   if (status !== "all") where.status = status;
   if (q) {
+    // Match anything an admin might type: both titles, slug,
+    // excerpt, category, a tag, the byline override, or the
+    // author account name / email.
     where.OR = [
       { titleBn: { contains: q, mode: "insensitive" } },
       { titleEn: { contains: q, mode: "insensitive" } },
+      { slug: { contains: q, mode: "insensitive" } },
       { excerpt: { contains: q, mode: "insensitive" } },
+      { category: { contains: q, mode: "insensitive" } },
+      { tags: { has: q } },
+      { authorName: { contains: q, mode: "insensitive" } },
+      { author: { name: { contains: q, mode: "insensitive" } } },
+      { author: { firstName: { contains: q, mode: "insensitive" } } },
+      { author: { displayName: { contains: q, mode: "insensitive" } } },
+      { author: { email: { contains: q, mode: "insensitive" } } },
     ];
   }
   const [items, total] = await Promise.all([

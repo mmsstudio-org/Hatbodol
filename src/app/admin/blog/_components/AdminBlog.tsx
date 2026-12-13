@@ -1,5 +1,6 @@
 // HatBodol — admin blog list (Phase 5).
-// Draft / Published filter, title search, pagination. Publish and
+// Draft / Published filter, debounced search over every field,
+// pagination. Publish and
 // unpublish are explicit admin actions; deleting keeps the audit entry.
 // Writing is admin-only; the API enforces it too.
 
@@ -7,7 +8,7 @@
 
 import { toast } from "react-toastify";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
@@ -69,6 +70,18 @@ export default function AdminBlog() {
     setQ(qInput.trim());
     setPage(1);
   };
+
+  // Debounced: typing searches after 350ms of quiet, combining
+  // with the status filter; Enter / the button still work at once.
+  useEffect(() => {
+    const next = qInput.trim();
+    if (next === q) return;
+    const t = setTimeout(() => {
+      setQ(next);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [qInput, q]);
 
   const actMutation = useMutation({
     mutationFn: (values: { id: string; action: "publish" | "unpublish" }) =>
@@ -153,8 +166,8 @@ export default function AdminBlog() {
             onKeyDown={(e) => {
               if (e.key === "Enter") search();
             }}
-            placeholder={x("শিরোনাম খুঁজুন…", "Search titles…")}
-            className="h-10 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent w-52"
+            placeholder={x("শিরোনাম, slug, লেখক, category, tag খুঁজুন", "Search title, slug, author, category, tag")}
+            className="h-11 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent w-64"
           />
           <Btn size="sm" onClick={search} icon="Search">
             {x("খুঁজুন", "Search")}

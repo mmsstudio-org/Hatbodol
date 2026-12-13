@@ -31,7 +31,20 @@ export async function GET(request: Request) {
         reporter: {
           select: { id: true, firstName: true, displayName: true, name: true, email: true },
         },
-        listing: { select: { id: true, slug: true, title: true } },
+        listing: {
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            author: true,
+            module: true,
+            images: {
+              orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }],
+              take: 1,
+              select: { url: true },
+            },
+          },
+        },
         targetUser: {
           select: {
             id: true,
@@ -61,7 +74,7 @@ export async function GET(request: Request) {
       createdAt: Date;
       resolvedAt: Date | null;
       reporter: { id: string; firstName: string | null; name: string | null; email: string | null };
-      listing: { id: string; slug: string; title: string } | null;
+      listing: { id: string; slug: string; title: string; author: string | null; module: string; images: { url: string }[] } | null;
       targetUser: { id: string; firstName: string | null; name: string | null; email: string | null; phone: string | null } | null;
       resolvedBy: { firstName: string | null; name: string | null } | null;
     }[]).map((r) => ({
@@ -78,6 +91,9 @@ export async function GET(request: Request) {
       listingId: r.listing?.id ?? null,
       listingSlug: r.listing?.slug ?? null,
       listingTitle: r.listing?.title ?? null,
+      listingAuthor: r.listing?.author ?? null,
+      listingModule: r.listing?.module ?? null,
+      listingCoverUrl: r.listing?.images[0]?.url ?? null,
       targetUserId: r.targetUser?.id ?? null,
       targetUserName:
         effectiveDisplayName(r.targetUser ?? {}) || r.targetUser?.email || null,

@@ -9,6 +9,7 @@ import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 import { soldRevertDeadline } from "@/lib/listings";
 import { getSoldRevertWindowDays } from "@/lib/site-settings";
+import { listingOrderBy, parseSort } from "@/lib/listing-sort";
 
 const MODULES = [
   "BOOKS",
@@ -84,11 +85,11 @@ export async function GET(request: Request) {
         seller: {
           select: { id: true, firstName: true, displayName: true, name: true },
         },
-        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        images: { orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }], take: 1 },
         reservedProposal: { select: { buyerId: true } },
         _count: { select: { proposals: true, reports: true } },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: listingOrderBy(parseSort(searchParams.get("sort"))),
       skip: (page - 1) * perPage,
       take: perPage,
     }),

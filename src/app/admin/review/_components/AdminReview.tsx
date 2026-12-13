@@ -7,17 +7,33 @@
 
 import { toast } from "react-toastify";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Badge, Btn, Icon, Modal, Pagination, SkeletonList,
+import { Badge, Btn, Icon, Modal, NativeSelect, Pagination, SkeletonList,
 } from "@/components/ui";
+import {
+  LISTING_SORT_OPTIONS,
+  type ListingSort,
+} from "@/lib/listing-sort";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
 import ReviewCard from "./ReviewCard";
+import { useModules } from "@/lib/modules-client";
+
+const MODULE_FILTERS: [string, [string, string]][] = [
+  ["all", ["সব মডিউল", "All modules"]],
+  ["books", ["বই", "Books"]],
+  ["new_books", ["নতুন বই", "New books"]],
+  ["mess_seats", ["মেস সিট", "Mess seats"]],
+  ["household_items", ["গৃহস্থালি", "Household"]],
+  ["mess_leaving", ["মেস ছাড়ছি", "Mess leaving"]],
+  ["giveaway", ["ফ্রি বই", "Free books"]],
+  ["book_swap", ["বই অদলবদল", "Book swap"]],
+];
 
 export interface QueueItem {
   id: string;
@@ -52,7 +68,42 @@ export default function AdminReview() {
   const lang = useLang();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<ListingSort>("oldest");
   const [selected, setSelected] = useState<string[]>([]);
+  const [q, setQ] = useState("");
+  const [qInput, setQInput] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("all");
+  const modules = useModules();
+
+  useEffect(() => {
+    const next = qInput.trim();
+    if (next === q) return;
+    const t = setTimeout(() => {
+      setQ(next);
+      setPage(1);
+      setSelected([]);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [qInput, q]);
+
+  const enabledModuleValues = new Set<string>(["books"]);
+  for (const m of modules ?? []) {
+    if (m.isEnabled || m.key === "books") {
+      enabledModuleValues.add(
+        m.key === "mess_leaving_bundle" ? "mess_leaving" : m.key,
+      );
+    }
+  }
+  const moduleOptions = MODULE_FILTERS.filter(
+    ([k]) => k === "all" || enabledModuleValues.has(k),
+  );
+  // A module switched off while selected falls back to All.
+  const effectiveModuleFilter =
+    modules &&
+    moduleFilter !== "all" &&
+    !enabledModuleValues.has(moduleFilter)
+      ? "all"
+      : moduleFilter;
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,10 +113,15 @@ export default function AdminReview() {
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
 
   const { data, isFetching: loading } = useQuery({
-    queryKey: ["admin", "review", page],
+    queryKey: ["admin", "review", page, sort, q, effectiveModuleFilter],
     queryFn: () =>
-      apiGet<{ items: QueueItem[]; total: number; totalPages: number }>(
-        `/api/admin/review?page=${page}&perPage=${PER_PAGE}`,
+      apiGet<{
+        items: QueueItem[];
+        total: number;
+        totalPages: number;
+        moduleCounts: Record<string, number>;
+      }>(
+        `/api/admin/review?page=${page}&perPage=${PER_PAGE}&sort=${sort}&module=${effectiveModuleFilter}&q=${encodeURIComponent(q)}`,
       ),
   });
   const items = data?.items ?? [];
@@ -192,6 +248,60 @@ export default function AdminReview() {
         }
       />
 
+      {/* Compact sticky filter bar, same shape as admin listings:
+          search + enabled modules only + sort, stuck under the
+          admin header while the queue scrolls. */}
+      <div className="sticky top-14 lg:top-16 z-20 bg-bg py-2 mb-3 border-b border-line">
+        <div className="flex flex-wrap items-center gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setQ(qInput.trim());
+              setPage(1);
+              setSelected([]);
+            }}
+            className="flex items-center gap-2 h-11 px-3 rounded-lg bg-surface border border-line basis-full sm:basis-auto sm:flex-1 min-w-0"
+          >
+            <Icon n="Search" s={18} c="text-muted" />
+            <input
+              value={qInput}
+              onChange={(e) => setQInput(e.target.value)}
+              placeholder={x("Title, slug, ID, বিক্রেতা, email, phone", "Title, slug, ID, seller, email, phone")}
+              aria-label={x("পর্যালোচনার বিজ্ঞাপন খুঁজুন", "Search review queue")}
+              className="flex-1 bg-transparent outline-none min-w-0 text-[14px] placeholder:text-muted"
+            />
+          </form>
+          <NativeSelect
+            ariaLabel={x("মডিউল অনুযায়ী", "Filter by module")}
+            value={effectiveModuleFilter}
+            onChange={(v) => {
+              setModuleFilter(v);
+              setPage(1);
+              setSelected([]);
+            }}
+            className="flex-1 min-w-[132px] sm:flex-none sm:w-44"
+            options={moduleOptions.map(([k, label]) => ({
+              value: k,
+              label: `${x(label[0], label[1])}${data?.moduleCounts ? ` (${num(data.moduleCounts[k] ?? 0, lang)})` : ""}`,
+            }))}
+          />
+          <NativeSelect
+            ariaLabel={x("সাজান", "Sort review queue")}
+            value={sort}
+            onChange={(v) => {
+              setSort(v as ListingSort);
+              setPage(1);
+              setSelected([]);
+            }}
+            className="flex-1 min-w-[150px] sm:flex-none sm:w-48"
+            options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+              value: v,
+              label: x(bn, en),
+            }))}
+          />
+        </div>
+      </div>
+
       {loading ? (
         <SkeletonList rows={4} avatar label={x("পর্যালোচনা সারি লোড হচ্ছে", "Loading review queue")} />
       ) : items.length === 0 ? (
@@ -203,7 +313,9 @@ export default function AdminReview() {
             {x("পর্যালোচনা সারি খালি", "Review queue empty")}
           </div>
           <p className="text-[14px] text-muted">
-            {x("সব বিজ্ঞাপন পর্যালোচনা হয়ে গেছে।", "All listings have been reviewed.")}
+            {q || effectiveModuleFilter !== "all"
+              ? x("এই খোঁজে কোনো বিজ্ঞাপন পাওয়া যায়নি।", "No listings match this search.")
+              : x("সব বিজ্ঞাপন পর্যালোচনা হয়ে গেছে।", "All listings have been reviewed.")}
           </p>
         </Card>
       ) : (

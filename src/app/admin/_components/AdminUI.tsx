@@ -7,15 +7,45 @@ import { Btn, Icon } from "@/components/ui";
 export function Card({
   children,
   className = "",
+  onClick,
 }: {
   children: ReactNode;
   className?: string;
+  onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
 }) {
   return (
-    <div className={`bg-surface border border-line rounded-lg p-4 ${className}`}>
+    <div
+      onClick={onClick}
+      className={`bg-surface border border-line rounded-lg p-4 ${onClick ? "cursor-pointer transition-colors hover:border-accent/60" : ""} ${className}`}
+    >
       {children}
     </div>
   );
+}
+
+/**
+ * Whole-card click to the product page. Clicks that land on a real
+ * control inside the card (button, link, switch, input) never
+ * navigate, so Hide / Reject / Delete / Approve keep working.
+ * Opens a new tab so the admin queue keeps its place. Keyboard
+ * users use the title link or the View product button.
+ */
+export function openListingFromCard(
+  e: React.MouseEvent<HTMLDivElement>,
+  slug: string,
+) {
+  if (
+    (e.target as HTMLElement).closest(
+      "button, a, input, select, textarea, [role='switch']",
+    )
+  ) {
+    return;
+  }
+  window.open(`/listing/${slug}`, "_blank", "noopener,noreferrer");
+}
+
+export function openListing(slug: string) {
+  window.open(`/listing/${slug}`, "_blank", "noopener,noreferrer");
 }
 
 export function AdminTitle({

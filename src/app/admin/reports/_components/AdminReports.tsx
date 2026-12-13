@@ -34,6 +34,9 @@ export interface ReportItem {
   listingId: string | null;
   listingSlug: string | null;
   listingTitle: string | null;
+  listingAuthor: string | null;
+  listingModule: string | null;
+  listingCoverUrl: string | null;
   targetUserId: string | null;
   targetUserName: string | null;
   targetUserPhone: string | null;

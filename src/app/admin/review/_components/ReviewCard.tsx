@@ -5,9 +5,9 @@
 
 import Link from "next/link";
 import { useT2, num } from "@/lib/i18n";
-import { Badge, Btn, Icon, Money, PhoneVerifiedBadge, SellerTrustBadge } from "@/components/ui";
-import { ModuleCover } from "@/components/ui/BookCover";
-import { Card } from "@/app/admin/_components/AdminUI";
+import { Badge, Btn, Money, PhoneVerifiedBadge, SellerTrustBadge } from "@/components/ui";
+import { ListingThumb } from "@/components/ui/BookCover";
+import { Card, openListing, openListingFromCard } from "@/app/admin/_components/AdminUI";
 import type { QueueItem } from "./AdminReview";
 
 export default function ReviewCard({
@@ -26,16 +26,9 @@ export default function ReviewCard({
   const x = useT2();
 
   return (
-    <Card className="grid gap-3">
+    <Card className="grid gap-3" onClick={(e) => openListingFromCard(e, item.slug)}>
       <div className="flex gap-3">
-        <div className="w-20 h-16 rounded overflow-hidden shrink-0">
-          {item.coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.coverUrl} alt={item.title} className="w-full h-full object-cover" />
-          ) : (
-            <ModuleCover module={item.module} title={item.title} author={item.author} small />
-          )}
-        </div>
+        <ListingThumb coverUrl={item.coverUrl} module={item.module} title={item.title} author={item.author} className="w-20 h-16" />
         <div className="flex-1 min-w-0">
           <Link
             href={`/listing/${item.slug}`}
@@ -74,23 +67,28 @@ export default function ReviewCard({
         </div>
         <button
           type="button"
-          role="checkbox"
+          role="switch"
           aria-checked={checked}
           aria-label={x(
             `বাল্ক অনুমোদনের জন্য বাছাই: ${item.title}`,
             `Select for bulk approve: ${item.title}`,
           )}
-          onClick={() => onToggle(item.id)}
-          className="-m-2 grid h-11 w-11 shrink-0 cursor-pointer place-items-center"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle(item.id);
+          }}
+          className="-m-2 grid min-h-11 min-w-11 shrink-0 cursor-pointer place-items-center"
         >
           <span
-            className={`grid h-5 w-5 place-items-center rounded-[4px] border ${
-              checked
-                ? "bg-accent border-accent text-accent-c"
-                : "border-muted bg-surface"
+            className={`flex w-11 h-6 items-center rounded-full p-0.5 transition-colors ${
+              checked ? "bg-accent" : "bg-muted/55 ring-1 ring-muted/70"
             }`}
           >
-            {checked && <Icon n="Check" s={14} />}
+            <span
+              className={`block w-5 h-5 shrink-0 rounded-full bg-surface ring-1 ring-ink/30 transition-transform ${
+                checked ? "translate-x-5" : "translate-x-0"
+              }`}
+            />
           </span>
         </button>
       </div>
@@ -103,7 +101,13 @@ export default function ReviewCard({
         </div>
       )}
 
-      <div className="flex gap-2">
+      <div
+        className="flex gap-2 flex-wrap"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Btn size="sm" v="secondary" icon="ExternalLink" onClick={() => openListing(item.slug)}>
+          {x("Product দেখুন", "View product")}
+        </Btn>
         <Btn size="sm" icon="Check" onClick={() => onApprove(item.id)}>
           {x("অনুমোদন", "Approve")}
         </Btn>

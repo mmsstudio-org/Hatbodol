@@ -10,6 +10,7 @@ import {
 import { getSoldRevertWindowDays } from "@/lib/site-settings";
 import { toListingCard, toProposalMini } from "@/lib/shop";
 import { favoriteIdSet } from "@/lib/favorites";
+import { parseSort } from "@/lib/listing-sort";
 
 const TABS: MyListingsTab[] = ["active", "reserved", "sold", "review", "assumed"];
 
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
     ? (tabRaw as MyListingsTab)
     : "active";
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
-  const result = await getMyListingsPaged(session.user.id, tab, page, 10);
+  const result = await getMyListingsPaged(session.user.id, tab, page, 10, parseSort(sp.get("sort")));
   const revertWindowDays = await getSoldRevertWindowDays();
   const favIds = await favoriteIdSet(
     session.user.id,

@@ -6,6 +6,7 @@
 // can reactivate it within 7 days.
 
 import db from "@/lib/db";
+import { listingOrderBy, type ListingSort } from "@/lib/listing-sort";
 import { notifyUser } from "@/lib/push";
 import {
   getBuyerSoldDelayHours,
@@ -27,7 +28,7 @@ export interface ListingFilters {
   minPrice?: number;
   maxPrice?: number;
   condition?: "NEW" | "GOOD" | "FAIR";
-  sort?: "newest" | "price_asc" | "price_desc";
+  sort?: ListingSort;
   /** Phase 4: Listing.module enum value, e.g. "MESS_SEATS". */
   module?: string;
 }
@@ -73,12 +74,7 @@ export async function getPublicListings(
       { author: { contains: filters.search, mode: "insensitive" } },
     ];
   }
-  const orderBy =
-    filters.sort === "price_asc"
-      ? { price: "asc" as const }
-      : filters.sort === "price_desc"
-        ? { price: "desc" as const }
-        : { createdAt: "desc" as const };
+  const orderBy = listingOrderBy(filters.sort ?? "newest");
   const [items, total] = await Promise.all([
     db.listing.findMany({
       where,
@@ -746,6 +742,7 @@ export async function getMyListingsPaged(
   tab: MyListingsTab = "active",
   page = 1,
   perPage = 10,
+  sort: ListingSort = "newest",
 ) {
   const statuses = MY_TABS[tab];
   const where = { sellerId, status: { in: statuses as never } };
@@ -759,7 +756,7 @@ export async function getMyListingsPaged(
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
         proposals: {
           include: { buyer: { select: buyerSelect } },
-          orderBy: { createdAt: "desc" },
+          orderBy: listingOrderBy(sort),
         },
         listingBlocks: { select: { buyerId: true } },
         _count: { select: { proposals: true } },

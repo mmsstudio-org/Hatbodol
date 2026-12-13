@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useT2 } from "@/lib/i18n";
 import { Badge, Banner, Btn, Icon } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
+import { ListingThumb } from "@/components/ui/BookCover";
 import type { ReportItem } from "./AdminReports";
 
 export const REASON_LABELS: Record<string, [string, string]> = {
@@ -46,7 +47,15 @@ export default function ReportCard({
   return (
     <Card className="grid gap-3">
       <div className="flex items-start justify-between gap-2">
-        <div>
+        {report.listingId && (
+          <ListingThumb
+            coverUrl={report.listingCoverUrl}
+            module={report.listingModule}
+            title={report.listingTitle ?? ""}
+            author={report.listingAuthor}
+          />
+        )}
+        <div className="flex-1 min-w-0">
           <div className="text-[13px] text-muted">
             {report.reporterName} →{" "}
             {report.listingId ? (

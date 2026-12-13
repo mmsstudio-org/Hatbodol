@@ -15,6 +15,7 @@ import {
   Btn,
   Empty,
   LinkBtn,
+  NativeSelect,
   Pagination,
   SkeletonCardGrid,
 } from "@/components/ui";
@@ -25,6 +26,10 @@ import type { ApiProposalMini } from "@/lib/shop";
 import MyListingsTabs from "./MyListingsTabs";
 import { trackEvent } from "@/lib/analytics";
 import RevertSoldModal from "@/components/listings/RevertSoldModal";
+import {
+  LISTING_SORT_OPTIONS,
+  type ListingSort,
+} from "@/lib/listing-sort";
 
 type TabKey = "active" | "reserved" | "sold" | "review" | "assumed";
 const TABS: TabKey[] = ["active", "reserved", "sold", "review", "assumed"];
@@ -61,6 +66,7 @@ export default function MyListingsClient() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<ListingSort>("newest");
   const [declineTarget, setDeclineTarget] =
     useState<ApiProposalMini | null>(null);
   const [acceptTarget, setAcceptTarget] =
@@ -75,10 +81,10 @@ export default function MyListingsClient() {
     isError: loadError,
     refetch,
   } = useQuery({
-    queryKey: ["my-listings", TABS[tab], page],
+    queryKey: ["my-listings", TABS[tab], page, sort],
     queryFn: () =>
       apiGet<MyListingsResponse>(
-        `/api/my-listings?tab=${TABS[tab]}&page=${page}&perPage=${PER_PAGE}`,
+        `/api/my-listings?tab=${TABS[tab]}&page=${page}&perPage=${PER_PAGE}&sort=${sort}`,
       ),
   });
   const items = data?.items ?? [];
@@ -211,11 +217,26 @@ export default function MyListingsClient() {
         <h1 className="font-serif font-bold text-[24px] md:text-[28px] mb-3">
           {x("আমার বিজ্ঞাপন", "My Listings")}
         </h1>
-        <MyListingsTabs
-          tab={tab}
-          onChange={changeTab}
-          counts={TABS.map((t) => counts[t])}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <MyListingsTabs
+            tab={tab}
+            onChange={changeTab}
+            counts={TABS.map((t) => counts[t])}
+          />
+          <NativeSelect
+            ariaLabel={x("সাজান", "Sort my listings")}
+            value={sort}
+            onChange={(v) => {
+              setSort(v as ListingSort);
+              setPage(1);
+            }}
+            className="w-48 shrink-0"
+            options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+              value: v,
+              label: x(bn, en),
+            }))}
+          />
+        </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {loading ? (

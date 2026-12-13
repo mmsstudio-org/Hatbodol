@@ -25,6 +25,7 @@ import { getWeeklyPostsLeft } from "@/lib/limits";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { toListingCard } from "@/lib/shop";
+import { parseSort } from "@/lib/listing-sort";
 import { favoriteIdSet } from "@/lib/favorites";
 import { notifyListingForReview } from "@/lib/telegram";
 import { isPhoneVerificationRequired } from "@/lib/site-settings";
@@ -56,9 +57,7 @@ export async function GET(request: Request) {
   if (!(await isModuleEnabled(moduleKey))) {
     return Response.json({ items: [], total: 0, page, perPage: PER_PAGE, totalPages: 0 });
   }
-  const sortRaw = sp.get("sort") ?? "newest";
-  const sort =
-    sortRaw === "price_asc" || sortRaw === "price_desc" ? sortRaw : "newest";
+  const sort = parseSort(sp.get("sort"));
   const conditionRaw = sp.get("condition") ?? undefined;
   const condition =
     conditionRaw === "NEW" || conditionRaw === "GOOD" || conditionRaw === "FAIR"

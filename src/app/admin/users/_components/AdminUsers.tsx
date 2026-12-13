@@ -32,6 +32,7 @@ import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
 import PhoneVerificationToggle from "./PhoneVerificationToggle";
+import { ListingThumb } from "@/components/ui/BookCover";
 import UserActionsModal, { type AdminUserRow } from "./UserActionsModal";
 
 
@@ -44,6 +45,8 @@ interface UserPostRow {
   createdAt: string;
   areaBn: string;
   areaEn: string;
+  author: string | null;
+  module: string;
   coverUrl: string | null;
 }
 
@@ -312,6 +315,7 @@ export default function AdminUsers() {
                   ) : (
                     posts.map((p) => (
                       <div key={p.id} className="flex items-center gap-3 flex-wrap text-[14px]">
+                        <ListingThumb coverUrl={p.coverUrl} module={p.module} title={p.title} author={p.author} className="w-14 h-11" />
                         <Link href={`/listing/${p.slug}`} target="_blank" className="flex-1 min-w-0 truncate hover:underline">
                           {p.title}
                         </Link>

@@ -208,3 +208,36 @@ export function ModuleCover({
     </div>
   );
 }
+
+/**
+ * Listing thumbnail with one priority rule everywhere: the first
+ * uploaded photo always wins, and the generated module cover shows
+ * only when the listing has no uploaded photo at all. Admin
+ * listings, review, reports and user posts all render through
+ * this so the rule cannot drift per page again.
+ */
+export function ListingThumb({
+  coverUrl,
+  module,
+  title,
+  author,
+  className = "w-16 h-12",
+}: {
+  coverUrl?: string | null;
+  module?: string | null;
+  title: string;
+  author?: string | null;
+  className?: string;
+}) {
+  const src = coverUrl?.trim() ? coverUrl.trim() : null;
+  return (
+    <div className={`${className} rounded overflow-hidden shrink-0`}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={title} className="w-full h-full object-cover" />
+      ) : (
+        <ModuleCover module={module} title={title} author={author ?? undefined} small />
+      )}
+    </div>
+  );
+}

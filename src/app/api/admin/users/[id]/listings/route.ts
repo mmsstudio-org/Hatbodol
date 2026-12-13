@@ -22,11 +22,13 @@ export async function GET(
         id: true,
         slug: true,
         title: true,
+        author: true,
+        module: true,
         price: true,
         status: true,
         createdAt: true,
         area: { select: { nameBn: true, nameEn: true } },
-        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        images: { orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }], take: 1 },
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * perPage,
@@ -40,6 +42,8 @@ export async function GET(
         id: string;
         slug: string;
         title: string;
+        author: string | null;
+        module: string;
         price: number;
         status: string;
         createdAt: Date;
@@ -55,6 +59,8 @@ export async function GET(
       createdAt: l.createdAt.toISOString(),
       areaBn: l.area.nameBn,
       areaEn: l.area.nameEn,
+      author: l.author,
+      module: l.module,
       coverUrl: l.images[0]?.url ?? null,
     })),
     total,

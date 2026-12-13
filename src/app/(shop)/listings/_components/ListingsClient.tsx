@@ -24,6 +24,7 @@ import FiltersPanel from "./FiltersPanel";
 import ListingsResults from "./ListingsResults";
 import { numBn, type Cond, type Sort, type View } from "./shared";
 import { safeSearchParams, trackEvent } from "@/lib/analytics";
+import { LISTING_SORT_OPTIONS } from "@/lib/listing-sort";
 
 interface CategoryOpt {
   key: string;
@@ -98,12 +99,7 @@ export default function ListingsClient() {
     conditions.length === 1 ? conditions[0] : "";
   const feedParams = new URLSearchParams({
     page: String(page),
-    sort:
-      sort === "price-asc"
-        ? "price_asc"
-        : sort === "price-desc"
-          ? "price_desc"
-          : "newest",
+    sort,
   });
   if (debouncedQ) feedParams.set("q", debouncedQ);
   if (category !== "all") feedParams.set("category", category);
@@ -288,11 +284,10 @@ export default function ListingsClient() {
                   setSort(v as Sort);
                 }}
                 className="w-48 shrink-0"
-                options={[
-                  { value: "newest", label: x("নতুন আগে", "Newest") },
-                  { value: "price-asc", label: x("দাম: কম থেকে বেশি", "Price: low to high") },
-                  { value: "price-desc", label: x("দাম: বেশি থেকে কম", "Price: high to low") },
-                ]}
+                options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+                  value: v,
+                  label: x(bn, en),
+                }))}
               />
             </div>
           </div>
@@ -355,7 +350,7 @@ export default function ListingsClient() {
                 </span>
               )}
             </button>
-            <div className="lg:hidden w-40">
+            <div className="lg:hidden w-48">
               <NativeSelect
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}
@@ -363,11 +358,10 @@ export default function ListingsClient() {
                   setPage(1);
                   setSort(v as Sort);
                 }}
-                options={[
-                  { value: "newest", label: x("নতুন আগে", "Newest") },
-                  { value: "price-asc", label: x("দাম: কম", "Price: low") },
-                  { value: "price-desc", label: x("দাম: বেশি", "Price: high") },
-                ]}
+                options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+                  value: v,
+                  label: x(bn, en),
+                }))}
               />
             </div>
             <button
