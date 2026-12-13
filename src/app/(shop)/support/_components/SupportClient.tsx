@@ -23,7 +23,15 @@ import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import { isValidTiptapDoc } from "@/lib/blog";
 import { BlogContent } from "@/components/blog/BlogContent";
-import { Btn, Icon, LinkBtn, Switch } from "@/components/ui";
+import {
+  Btn,
+  Icon,
+  LinkBtn,
+  SkeletonBlock,
+  SkeletonList,
+  SkeletonText,
+  Switch,
+} from "@/components/ui";
 import { Pagination } from "@/components/ui/pagination";
 
 interface SupportInfo {
@@ -262,7 +270,18 @@ export default function SupportClient() {
               {infoLoading ? (
                 <div className="grid gap-2" aria-busy="true" aria-label={x("পেমেন্ট তথ্য লোড হচ্ছে", "Loading payment information")}>
                   {[0, 1].map((i) => (
-                    <div key={i} className="h-14 animate-pulse rounded-lg border border-line bg-surface2" aria-hidden />
+                    <div
+                      key={i}
+                      className="flex items-center gap-3 rounded-lg border border-line bg-surface2 px-3 py-2.5"
+                      aria-hidden
+                    >
+                      <SkeletonBlock className="h-7 w-20 rounded-full" />
+                      <div className="grid flex-1 gap-2">
+                        <SkeletonBlock className="h-4 w-40" />
+                        <SkeletonBlock className="h-3.5 w-28" />
+                      </div>
+                      <SkeletonBlock className="h-9 w-20 rounded-md" />
+                    </div>
                   ))}
                 </div>
               ) : methods.length > 0 ? (
@@ -308,9 +327,8 @@ export default function SupportClient() {
                 </p>
               )}
               {infoLoading ? (
-                <div className="grid gap-2" aria-hidden>
-                  <div className="h-4 animate-pulse rounded bg-line" />
-                  <div className="h-4 w-4/5 animate-pulse rounded bg-line" />
+                <div aria-hidden>
+                  <SkeletonText lines={3} />
                 </div>
               ) : paymentDoc ? (
                 <div className="blog-article text-[14px] text-muted leading-relaxed">
@@ -473,7 +491,11 @@ export default function SupportClient() {
             />
             <div className="p-4 grid gap-3">
               {loadingDonors && donors.length === 0 ? (
-                <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
+                <SkeletonList
+                  rows={3}
+                  avatar
+                  label={x("সহায়তাকারীদের তালিকা লোড হচ্ছে", "Loading supporters")}
+                />
               ) : donors.length === 0 ? (
                 <p className="text-[14px] text-muted">
                   {x(

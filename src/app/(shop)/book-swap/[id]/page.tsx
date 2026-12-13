@@ -32,7 +32,7 @@ export const instant = false;
 export default async function ModuleDetailPage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
   return (
-    <ModuleGate moduleKey="book_swap">
+    <ModuleGate variant="detail" moduleKey="book_swap">
       <Suspense fallback={<ListingSkeleton />}>
         <ModuleDetailClient moduleKey="book_swap" id={id} />
       </Suspense>

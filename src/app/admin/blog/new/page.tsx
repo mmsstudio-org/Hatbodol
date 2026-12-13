@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = { title: "নতুন ব্লগ · New Blog · Admin · হাতবদল" };
 
 import { Suspense } from "react";
+import { SkeletonForm } from "@/components/ui";
 import BlogEditor from "../_components/BlogEditor";
 
 // Dynamic page: renders on request instead of being prerendered.
@@ -12,7 +13,7 @@ export const instant = false;
 
 export default function AdminBlogNewPage() {
   return (
-    <Suspense fallback={<p className="text-[14px] text-muted">লোড হচ্ছে…</p>}>
+    <Suspense fallback={<SkeletonForm fields={6} label="Loading blog editor" />}>
       <BlogEditor />
     </Suspense>
   );

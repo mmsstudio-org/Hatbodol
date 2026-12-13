@@ -1,10 +1,20 @@
 "use client";
 
 import { useT2 } from "@/lib/i18n";
-import { Banner, Btn, Icon, ListingCard, Pagination, type L } from "@/components/ui";
+import {
+  Banner,
+  Btn,
+  Icon,
+  ListingCard,
+  Pagination,
+  SkeletonCardGrid,
+  SkeletonList,
+  type L,
+} from "@/components/ui";
 import { type View } from "./shared";
 
 export default function ListingsResults({
+  loading = false,
   visible,
   view,
   pages,
@@ -19,6 +29,7 @@ export default function ListingsResults({
   /** Phase 4: override the safe-dealing banner text for a module. */
   bannerText,
 }: {
+  loading?: boolean;
   visible: L[];
   view: View;
   pages: number;
@@ -34,7 +45,23 @@ export default function ListingsResults({
 
   return (
     <>
-      {visible.length === 0 ? (
+      {loading ? (
+        view === "grid" ? (
+          <SkeletonCardGrid
+            cards={8}
+            label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")}
+            className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
+          />
+        ) : (
+          <div className="mt-4">
+            <SkeletonList
+              rows={5}
+              avatar
+              label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")}
+            />
+          </div>
+        )
+      ) : visible.length === 0 ? (
         <div className="mt-6 border border-dashed border-line rounded-lg p-8 text-center grid gap-2 justify-items-center bg-surface">
           <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
             <Icon n="SearchX" s={24} />

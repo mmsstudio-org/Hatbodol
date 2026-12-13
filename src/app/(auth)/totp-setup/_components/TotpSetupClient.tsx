@@ -13,7 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Icon } from "@/components/ui";
+import { Btn, Icon, SkeletonAuthCard } from "@/components/ui";
 import TotpChallenge from "@/components/auth/TotpChallenge";
 
 /** Only same-site paths are accepted as ?next= (no open redirect). */
@@ -132,9 +132,7 @@ export default function TotpSetupClient() {
       <div className="fixed inset-0 z-50 grid place-items-center p-4">
         <div aria-hidden className="absolute inset-0 bg-ink/45" />
         <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 w-full sm:w-[440px]">
-          <p className="text-[14px] text-muted">
-            {x("লোড হচ্ছে…", "Loading…")}
-          </p>
+<SkeletonAuthCard otp label={x("দুই ধাপের যাচাই সেটআপ লোড হচ্ছে", "Loading two-step setup")} />
         </div>
       </div>
     );

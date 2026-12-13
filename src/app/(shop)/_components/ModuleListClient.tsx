@@ -14,7 +14,15 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
-import { Btn, Chip, Icon, NativeSelect, Segmented } from "@/components/ui";
+import {
+  Btn,
+  Chip,
+  Icon,
+  NativeSelect,
+  Segmented,
+  SkeletonBlock,
+  SkeletonInline,
+} from "@/components/ui";
 import { cardToL, type ApiListingCard } from "@/lib/shop";
 import ListingsResults from "@/app/(shop)/listings/_components/ListingsResults";
 import { numBn, type Sort, type View } from "@/app/(shop)/listings/_components/shared";
@@ -62,7 +70,7 @@ export default function ModuleListClient({
     return () => clearTimeout(t);
   }, [q]);
 
-  const { data: areasData } = useQuery({
+  const { data: areasData, isPending: areasLoading } = useQuery({
     queryKey: ["areas"],
     queryFn: () =>
       apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => d.areas),
@@ -108,9 +116,11 @@ export default function ModuleListClient({
             {x(title[0], title[1])}
           </h1>
           <div className="text-[14px] text-muted">
-            {loading
-              ? x("লোড হচ্ছে", "Loading")
-              : `${lang === "bn" ? numBn(total) : total} ${x("টি বিজ্ঞাপন", "listings")}`}
+            {loading && !feed ? (
+              <SkeletonInline className="h-4 w-28" />
+            ) : (
+              `${lang === "bn" ? numBn(total) : total} ${x("টি বিজ্ঞাপন", "listings")}`
+            )}
             {" · "}
             {x(subtitle[0], subtitle[1])}
           </div>
@@ -170,6 +180,7 @@ export default function ModuleListClient({
             setArea(v);
           }}
           className="w-44"
+          disabled={areasLoading}
           options={[
             { value: "all", label: x("সব এলাকা", "All areas") },
             ...areas.map((a) => ({
@@ -178,6 +189,9 @@ export default function ModuleListClient({
             })),
           ]}
         />
+        {areasLoading && (
+          <SkeletonBlock className="h-9 w-24 rounded-full" />
+        )}
         {moduleKey === "mess_seats" && (
           <>
             <Chip on={gender === "all"} onClick={() => setGender("all")}>
@@ -212,6 +226,7 @@ export default function ModuleListClient({
         </div>
       ) : (
         <ListingsResults
+          loading={loading && !feed}
           visible={visible}
           view={view}
           pages={totalPages}

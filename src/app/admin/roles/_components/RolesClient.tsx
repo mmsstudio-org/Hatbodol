@@ -15,7 +15,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Badge, Btn, Icon, Modal, Pagination, Switch } from "@/components/ui";
+import { Badge, Btn, Icon, Modal, Pagination, Switch, SkeletonCardGrid, SkeletonModalList } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -283,9 +283,7 @@ export default function RolesClient() {
       />
 
       {rolesQuery.isPending ? (
-        <p className="text-[14px] text-muted py-6">
-          {x("লোড হচ্ছে…", "Loading…")}
-        </p>
+<SkeletonCardGrid cards={4} image={false} label={x("রোল লোড হচ্ছে", "Loading roles")} className="grid gap-4 lg:grid-cols-2" />
       ) : roles.length === 0 ? (
         <Card>
           <p className="text-[14px] text-muted">
@@ -500,9 +498,7 @@ export default function RolesClient() {
                     {x("যোগ করা ব্যবহারকারী", "Assigned users")}
                   </b>
                   {assignedQuery.isPending ? (
-                    <p className="text-[13px] text-muted">
-                      {x("লোড হচ্ছে…", "Loading…")}
-                    </p>
+<SkeletonModalList rows={3} label={x("যোগ করা ব্যবহারকারী লোড হচ্ছে", "Loading assigned users")} />
                   ) : (assignedQuery.data?.items.length ?? 0) === 0 ? (
                     <p className="text-[13px] text-muted">
                       {x("এখনো কেউ যোগ হয়নি।", "Nobody assigned yet.")}
@@ -555,9 +551,7 @@ export default function RolesClient() {
                   />
                   {search.trim().length >= 2 &&
                     (searchQuery.isPending ? (
-                      <p className="text-[13px] text-muted">
-                        {x("খুঁজছে…", "Searching…")}
-                      </p>
+<SkeletonModalList rows={3} label={x("ব্যবহারকারী খোঁজা হচ্ছে", "Searching users")} />
                     ) : (searchQuery.data?.items.length ?? 0) === 0 ? (
                       <p className="text-[13px] text-muted">
                         {x("কেউ পাওয়া যায়নি।", "No user found.")}

@@ -15,6 +15,7 @@ import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import { useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
+import { SkeletonBlock, SkeletonText } from "@/components/ui";
 import { driveDirectUrl, optimiseImageFile } from "@/lib/media";
 import { isValidTiptapDoc } from "@/lib/blog";
 
@@ -82,7 +83,25 @@ export default function RichTextEditor({
     },
   });
 
-  if (!editor) return null;
+  if (!editor) {
+    return (
+      <div
+        className="overflow-hidden rounded-lg border border-line bg-surface"
+        aria-busy="true"
+        aria-label={x("এডিটর লোড হচ্ছে", "Loading editor")}
+      >
+        <div className="flex flex-wrap gap-1.5 border-b border-line bg-surface2 p-2" aria-hidden>
+          {Array.from({ length: 12 }, (_, i) => (
+            <SkeletonBlock key={i} className="h-9 w-9 rounded-md" />
+          ))}
+        </div>
+        <div className="grid gap-4 p-4" aria-hidden>
+          <SkeletonText lines={5} />
+          <SkeletonText lines={4} />
+        </div>
+      </div>
+    );
+  }
 
   const applyUrl = () => {
     const raw = urlValue.trim();

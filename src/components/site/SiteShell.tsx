@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useLang, useT2, num } from "@/lib/i18n";
-import { Icon, LinkBtn } from "@/components/ui";
+import { Icon, LinkBtn, SkeletonBlock } from "@/components/ui";
 import DesktopLinks from "./DesktopLinks";
 import SearchForm from "./SearchForm";
 import ProfileMenu from "./ProfileMenu";
@@ -47,7 +47,23 @@ export default function SiteShell({ children }: { children: ReactNode }) {
           <BrandLogo size={40} />
           <SearchForm className="flex-1 min-w-0" />
           <div className="ml-auto" />
-          <Suspense fallback={<div className="h-11 w-40" />}>
+          <Suspense
+            fallback={
+              <div
+                className="flex h-11 items-center gap-2"
+                aria-busy="true"
+                aria-label={x("মেনু লোড হচ্ছে", "Loading menu")}
+              >
+                {[64, 72, 56, 72, 88].map((w) => (
+                  <SkeletonBlock
+                    key={w}
+                    className="h-9 rounded-md"
+                    style={{ width: w }}
+                  />
+                ))}
+              </div>
+            }
+          >
             <DesktopLinks />
           </Suspense>
           <Link
@@ -124,7 +140,22 @@ export default function SiteShell({ children }: { children: ReactNode }) {
 
       <TotpAccountGate />
 
-      <Suspense fallback={<div className="lg:hidden h-16" />}>
+      <Suspense
+        fallback={
+          <div
+            className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 items-center border-t border-line bg-surface lg:hidden"
+            aria-busy="true"
+            aria-label={x("নিচের মেনু লোড হচ্ছে", "Loading bottom menu")}
+          >
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="grid justify-items-center gap-1.5" aria-hidden>
+                <SkeletonBlock className="h-6 w-6 rounded-md" />
+                <SkeletonBlock className="h-3 w-10" />
+              </div>
+            ))}
+          </div>
+        }
+      >
         <MobileBottomNav />
       </Suspense>
 

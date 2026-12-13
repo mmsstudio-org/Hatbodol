@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
-import { BookCover, Icon } from "@/components/ui";
+import { BookCover, Icon, SkeletonBlock } from "@/components/ui";
 import { driveDirectUrl } from "@/lib/media";
 import OptimizedImage from "@/components/OptimizedImage";
 
@@ -30,6 +30,7 @@ export default function PhotoStep({
   uploadError,
   setUploadError,
   driveEnabled = true,
+  driveLoading = false,
 }: {
   photos: PostPhoto[];
   onPhotos: (p: PostPhoto[]) => void;
@@ -38,6 +39,7 @@ export default function PhotoStep({
   uploadError: string | null;
   setUploadError: (s: string | null) => void;
   driveEnabled?: boolean;
+  driveLoading?: boolean;
 }) {
   const x = useT2();
   const [driveLink, setDriveLink] = useState("");
@@ -167,7 +169,20 @@ export default function PhotoStep({
         )}
       </p>
 
-      {driveEnabled && (
+      {driveLoading ? (
+        <div
+          className="grid gap-2"
+          aria-busy="true"
+          aria-label={x("ছবি যোগ করার অপশন লোড হচ্ছে", "Loading photo options")}
+        >
+          <SkeletonBlock className="h-4 w-44" />
+          <div className="flex gap-2" aria-hidden>
+            <SkeletonBlock className="h-11 flex-1 rounded-lg" />
+            <SkeletonBlock className="h-11 w-24 rounded-md" />
+          </div>
+          <SkeletonBlock className="h-3.5 w-3/4" />
+        </div>
+      ) : driveEnabled && (
       <div>
         <div className="text-[13px] font-medium mb-1">
           {x("অথবা Google Drive লিংক", "Or a Google Drive link")}

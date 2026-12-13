@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Icon } from "@/components/ui";
+import { Btn, Icon, SkeletonForm, SkeletonTable } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import LimitsMobileCards from "./LimitsMobileCards";
 import LimitsTable, { type LimitRow } from "./LimitsTable";
@@ -113,7 +113,10 @@ export default function AdminLimits() {
       />
 
       {loading ? (
-        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+        <div className="grid gap-4">
+          <SkeletonTable rows={5} columns={4} label={x("সীমা লোড হচ্ছে", "Loading limits")} />
+          <SkeletonForm fields={2} label={x("বিশ্বস্ত ব্যবহারকারীর নিয়ম লোড হচ্ছে", "Loading trusted user rule")} />
+        </div>
       ) : (
         <>
           <LimitsTable rows={pagedRows} onUpdate={update} />

@@ -16,6 +16,8 @@ import {
   Icon,
   NativeSelect,
   Segmented,
+  SkeletonChips,
+  SkeletonInline,
 } from "@/components/ui";
 import { cardToL, type ApiListingCard } from "@/lib/shop";
 import FiltersPanel from "./FiltersPanel";
@@ -59,7 +61,7 @@ export default function ListingsClient() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
 
-  const { data: categoriesData } = useQuery({
+  const { data: categoriesData, isPending: categoriesLoading } = useQuery({
     queryKey: ["categories"],
     queryFn: () =>
       apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
@@ -203,9 +205,11 @@ export default function ListingsClient() {
                 {x("কাচিঝুলি ও কাছাকাছি বই", "Books near Kachijhuli")}
               </h1>
               <div className="text-[14px] text-muted">
-                {loading && !feed
-                  ? x("লোড হচ্ছে", "Loading")
-                  : `${lang === "bn" ? numBn(total) : total} ${x("টি বিজ্ঞাপন", "listings")}`}
+                {loading && !feed ? (
+                  <SkeletonInline className="h-4 w-28" />
+                ) : (
+                  `${lang === "bn" ? numBn(total) : total} ${x("টি বিজ্ঞাপন", "listings")}`
+                )}
               </div>
             </div>
             <div className="hidden sm:flex items-center gap-2">
@@ -258,6 +262,12 @@ export default function ListingsClient() {
             <Chip on={category === "all"} onClick={() => changeCategory("all")}>
               {x("সব", "All")}
             </Chip>
+            {categoriesLoading && (
+              <SkeletonChips
+                count={4}
+                label={x("শ্রেণি লোড হচ্ছে", "Loading sections")}
+              />
+            )}
             {categories.map((c) => (
               <Chip
                 key={c.key}
@@ -336,6 +346,7 @@ export default function ListingsClient() {
             </div>
           ) : (
             <ListingsResults
+              loading={loading && !feed}
               visible={visible}
               view={view}
               pages={totalPages}

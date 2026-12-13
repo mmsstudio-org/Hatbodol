@@ -17,7 +17,7 @@ import type {
   AdminGalleryItem,
   GalleryType,
 } from "@/lib/gallery";
-import { Badge, Btn, Chip, Icon, Modal, Pagination, Switch } from "@/components/ui";
+import { Badge, Btn, Chip, Icon, Modal, Pagination, Switch, SkeletonTable } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -254,9 +254,7 @@ export default function AdminGallery() {
 
       <Card className="p-0 overflow-hidden">
         {loading ? (
-          <p className="px-4 py-6 text-[14px] text-muted">
-            {x("লোড হচ্ছে…", "Loading…")}
-          </p>
+<SkeletonTable rows={6} columns={4} label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")} className="rounded-none border-0" />
         ) : items.length === 0 ? (
           <p className="px-4 py-6 text-[14px] text-muted">
             {x(

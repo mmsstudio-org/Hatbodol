@@ -21,6 +21,7 @@ export async function generateMetadata(props: {
 }
 
 import { Suspense } from "react";
+import { SkeletonArticle } from "@/components/ui";
 import BlogArticleClient from "./_components/BlogArticleClient";
 
 // Dynamic, DB-backed page; renders on every request instead of
@@ -34,8 +35,8 @@ export default async function BlogArticlePage(props: {
   return (
     <Suspense
       fallback={
-        <div className="container py-10">
-          <p className="text-[14px] text-muted">লোড হচ্ছে…</p>
+        <div className="container py-6 md:py-10">
+          <SkeletonArticle label="Loading article" />
         </div>
       }
     >

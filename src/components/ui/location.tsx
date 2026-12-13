@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLang, useT2, num } from "@/lib/i18n";
 import { Field, NativeSelect } from "./form";
+import { SkeletonBlock } from "./skeleton";
 
 interface AddressOption {
   id: string;
@@ -45,6 +46,7 @@ export function CascadeLocation({
   const [upazila, setUpazila] = useState("");
   const [area, setArea] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadedFor, setLoadedFor] = useState(["", "", "", ""]);
   const [loadError, setLoadError] = useState(false);
 
   const label = useCallback(
@@ -53,6 +55,10 @@ export function CascadeLocation({
     [lang],
   );
 
+  const markLoaded = useCallback((level: number, parentId: string) => {
+    setLoadedFor((prev) => prev.map((v, i) => (i === level ? parentId : v)));
+  }, []);
+
   // Fetches one level and selects its first row. Defined outside the
   // effects so no setState call sits lexically inside an effect body.
   const loadLevel = useCallback(
@@ -60,6 +66,7 @@ export function CascadeLocation({
       parentId: string | null,
       setRows: (rows: AddressOption[]) => void,
       setSelected: (id: string) => void,
+      level: number,
       onFirst?: (row: AddressOption) => void,
     ) => {
       setRows([]);
@@ -73,9 +80,11 @@ export function CascadeLocation({
         }
       } catch {
         /* keep the previous level visible */
+      } finally {
+        markLoaded(level, parentId ?? "");
       }
     },
-    [],
+    [markLoaded],
   );
 
   // Divisions on mount; prefer Mymensingh (the launch city).
@@ -102,17 +111,17 @@ export function CascadeLocation({
 
   useEffect(() => {
     if (!division) return;
-    void loadLevel(division, setDistricts, setDistrict);
+    void loadLevel(division, setDistricts, setDistrict, 1);
   }, [division, loadLevel]);
 
   useEffect(() => {
     if (!district) return;
-    void loadLevel(district, setUpazilas, setUpazila);
+    void loadLevel(district, setUpazilas, setUpazila, 2);
   }, [district, loadLevel]);
 
   useEffect(() => {
     if (!upazila) return;
-    void loadLevel(upazila, setAreas, setArea, (row) =>
+    void loadLevel(upazila, setAreas, setArea, 3, (row) =>
       onAreaChange?.(row.slug),
     );
   }, [upazila, loadLevel, onAreaChange]);
@@ -131,16 +140,18 @@ export function CascadeLocation({
     string,
     { value: string; label: string }[],
     (v: string) => void,
+    boolean,
   ][] = [
-    [`${num(1, lang)}. ${x("বিভাগ", "Division")}`, division, options(divisions), setDivision],
-    [`${num(2, lang)}. ${x("জেলা", "District")}`, district, options(districts), setDistrict],
-    [`${num(3, lang)}. ${x("উপজেলা", "Upazila")}`, upazila, options(upazilas), setUpazila],
-    [`${num(4, lang)}. ${x("এলাকা", "Area")}`, area, options(areas), handleArea],
+    [`${num(1, lang)}. ${x("বিভাগ", "Division")}`, division, options(divisions), setDivision, loading],
+    [`${num(2, lang)}. ${x("জেলা", "District")}`, district, options(districts), setDistrict, !division || loadedFor[1] !== division],
+    [`${num(3, lang)}. ${x("উপজেলা", "Upazila")}`, upazila, options(upazilas), setUpazila, !district || loadedFor[2] !== district],
+    [`${num(4, lang)}. ${x("এলাকা", "Area")}`, area, options(areas), handleArea, !upazila || loadedFor[3] !== upazila],
   ];
 
   // An upazila with no manual areas yet: the picker shows the
   // message instead of an empty select, and nothing is submitted.
-  const areaEmpty = !loading && areas.length === 0 && upazila !== "";
+  const areaEmpty =
+    !loading && loadedFor[3] === upazila && areas.length === 0 && upazila !== "";
 
   if (loadError) {
     return (
@@ -155,18 +166,20 @@ export function CascadeLocation({
 
   return (
     <div className="grid gap-3">
-      {rows.map(([rowLabel, value, opts, onChange]) => (
+      {rows.map(([rowLabel, value, opts, onChange, isPending]) => (
         <Field key={rowLabel} label={rowLabel}>
-          <NativeSelect
-            value={value}
-            onChange={onChange}
-            options={
-              loading && opts.length === 0
-                ? [{ value: "", label: x("লোড হচ্ছে…", "Loading…") }]
-                : opts
-            }
-            ariaLabel={rowLabel}
-          />
+          {isPending && opts.length === 0 ? (
+            <div aria-busy="true" aria-label={rowLabel}>
+              <SkeletonBlock className="h-11 w-full rounded-lg" />
+            </div>
+          ) : (
+            <NativeSelect
+              value={value}
+              onChange={onChange}
+              options={opts}
+              ariaLabel={rowLabel}
+            />
+          )}
         </Field>
       ))}
       {areaEmpty && (

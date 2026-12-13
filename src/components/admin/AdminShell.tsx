@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { useSession } from "next-auth/react";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Avatar, Icon, LangToggle, ThemeSwitcher } from "@/components/ui";
+import { Avatar, Icon, LangToggle, ThemeSwitcher, SkeletonBlock, SkeletonDashboard } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
 import {
   effectivePermissions,
@@ -209,10 +209,39 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   if (!gateOpen) {
     return (
-      <div className="min-h-screen bg-bg grid place-items-center p-4">
-        <p className="text-[14px] text-muted">
-          {x("লোড হচ্ছে…", "Loading…")}
-        </p>
+      <div
+        className="min-h-screen flex bg-bg"
+        aria-busy="true"
+        aria-label={x("অ্যাডমিন প্যানেল লোড হচ্ছে", "Loading admin panel")}
+      >
+        <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-surface lg:flex" aria-hidden>
+          <div className="flex h-14 items-center gap-3 border-b border-line px-4">
+            <SkeletonBlock className="h-9 w-9 rounded-lg" />
+            <SkeletonBlock className="h-4 w-20" />
+          </div>
+          <div className="grid content-start gap-1.5 p-2">
+            {Array.from({ length: 12 }, (_, i) => (
+              <div key={i} className="flex h-10 items-center gap-2.5 px-3">
+                <SkeletonBlock className="h-5 w-5 rounded" />
+                <SkeletonBlock className={`h-4 ${i % 3 === 0 ? "w-28" : "w-20"}`} />
+              </div>
+            ))}
+          </div>
+        </aside>
+        <div className="min-w-0 flex-1">
+          <header className="border-b border-line bg-surface" aria-hidden>
+            <div className="container flex h-14 items-center gap-3 lg:h-16">
+              <SkeletonBlock className="h-10 w-10 rounded-md lg:hidden" />
+              <SkeletonBlock className="h-6 w-44" />
+              <span className="flex-1" />
+              <SkeletonBlock className="h-10 w-24 rounded-full" />
+              <SkeletonBlock className="h-10 w-10 rounded-full" />
+            </div>
+          </header>
+          <main className="container py-4 md:py-6">
+            <SkeletonDashboard label={x("অ্যাডমিন প্যানেল লোড হচ্ছে", "Loading admin panel")} />
+          </main>
+        </div>
       </div>
     );
   }

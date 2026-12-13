@@ -14,7 +14,11 @@ import type {
   GalleryCard as GalleryCardData,
   GallerySort,
 } from "@/lib/gallery";
-import { Chip, Icon, Pagination, SkeletonList,
+import {
+  Chip,
+  Icon,
+  Pagination,
+  SkeletonCardGrid,
 } from "@/components/ui";
 import {
   GalleryCard,
@@ -110,7 +114,11 @@ export default function GalleryClient() {
       </div>
 
       {loading ? (
-        <SkeletonList label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")} />
+        <SkeletonCardGrid
+          cards={9}
+          label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")}
+          className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        />
       ) : items.length === 0 ? (
         <div className="mt-6 border border-dashed border-line rounded-lg p-10 text-center grid gap-2 justify-items-center bg-surface">
           <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">

@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { NEW_BOOK_SECTIONS, type NewBook } from "@/lib/data";
-import { Banner, Pagination } from "@/components/ui";
+import { Banner, Pagination, SkeletonCardGrid, SkeletonForm, SkeletonTable } from "@/components/ui";
 import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
@@ -284,7 +284,11 @@ export default function AdminNewBooks() {
       )}
 
       {loading ? (
-        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+        <div className="grid gap-4">
+          <SkeletonCardGrid cards={4} image={false} label={x("নতুন বইয়ের হিসাব লোড হচ্ছে", "Loading new book totals")} className="grid grid-cols-2 gap-3 xl:grid-cols-4" />
+          <SkeletonTable rows={6} columns={4} label={x("ইনভেন্টরি লোড হচ্ছে", "Loading inventory")} />
+          <SkeletonForm fields={3} label={x("বই যোগ করার ফর্ম লোড হচ্ছে", "Loading add book form")} />
+        </div>
       ) : (
         <>
           <NewBooksKpis

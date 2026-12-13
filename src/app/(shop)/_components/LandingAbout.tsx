@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useLang, useT2, num } from "@/lib/i18n";
 import { COMPANY } from "@/lib/data";
-import { Icon, LinkBtn } from "@/components/ui";
+import type { ReactNode } from "react";
+import { Icon, LinkBtn, SkeletonInline } from "@/components/ui";
 import { SectionHead } from "./LandingParts";
 
 export default function LandingAbout() {
@@ -12,12 +13,12 @@ export default function LandingAbout() {
   const lang = useLang();
   const n = (v: number) => num(v, lang);
 
-  const { data: stats } = useQuery({
+  const { data: stats, isPending: statsLoading } = useQuery({
     queryKey: ["home-stats"],
     queryFn: () =>
       apiGet<{ students: number; areas: number }>("/api/home-stats"),
   });
-  const { data: siteInfo } = useQuery({
+  const { data: siteInfo, isPending: siteInfoLoading } = useQuery({
     queryKey: ["site-info"],
     queryFn: () => apiGet<{ contactEmail: string | null }>("/api/site-info").catch(() => null),
   });
@@ -70,22 +71,32 @@ export default function LandingAbout() {
               [
                 "Users",
                 x("সম্প্রদায়", "Community"),
-                stats
-                  ? `${n(stats.students)} ${x("শিক্ষার্থী", "students")}`
-                  : x("লোড হচ্ছে…", "Loading…"),
+                stats ? (
+                  `${n(stats.students)} ${x("শিক্ষার্থী", "students")}`
+                ) : statsLoading ? (
+                  <SkeletonInline className="h-4 w-28" />
+                ) : (
+                  x("তথ্য নেই", "No data")
+                ),
               ],
               [
                 "MapPin",
                 x("এলাকা", "Areas"),
-                stats
-                  ? `${n(stats.areas)} ${x("টি", "areas")}`
-                  : x("লোড হচ্ছে…", "Loading…"),
+                stats ? (
+                  `${n(stats.areas)} ${x("টি", "areas")}`
+                ) : statsLoading ? (
+                  <SkeletonInline className="h-4 w-20" />
+                ) : (
+                  x("তথ্য নেই", "No data")
+                ),
               ],
               ...(siteInfo?.contactEmail
                 ? [["Mail", x("যোগাযোগ", "Contact"), siteInfo.contactEmail] as const]
-                : []),
+                : siteInfoLoading
+                  ? [["Mail", x("যোগাযোগ", "Contact"), <SkeletonInline key="contact" className="h-4 w-40" />] as const]
+                  : []),
               ["HandCoins", x("মডেল", "Model"), x("অলাভজনক · অনুদানভিত্তিক", "Non-profit · donation based")],
-            ] as const
+            ] as readonly (readonly [string, string, ReactNode])[]
           ).map(([ic, label, value]) => (
             <div
               key={label}

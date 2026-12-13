@@ -18,7 +18,8 @@ import {
   Modal,
   NativeSelect,
   Pagination,
-  } from "@/components/ui";
+    SkeletonTable,
+} from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import { auditActionLabel, auditDetailsSummary, auditEntityLabel } from "@/lib/audit-labels";
 import TotpConfirmModal, {
@@ -190,9 +191,7 @@ export default function AdminAudit() {
           <span>{x("পরিবর্তন", "Change")}</span>
         </div>
         {loading ? (
-          <p className="px-4 py-6 text-[14px] text-muted">
-            {x("লোড হচ্ছে…", "Loading…")}
-          </p>
+<SkeletonTable rows={6} columns={5} label={x("অডিট লগ লোড হচ্ছে", "Loading audit log")} className="rounded-none border-0" />
         ) : logs.length === 0 ? (
           <p className="px-4 py-6 text-[14px] text-muted">
             {x("কোনো লগ পাওয়া যায়নি।", "No log entries found.")}

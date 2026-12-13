@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { num, useLang, useT2 } from "@/lib/i18n";
-import { Btn, Icon, Switch } from "@/components/ui";
+import { Btn, Icon, Switch, SkeletonForm } from "@/components/ui";
 import { responseNeedsTotp } from "@/components/auth/TotpConfirmModal";
 import {
   STORAGE_PROVIDER_TYPES,
@@ -423,9 +423,10 @@ export default function StorageProvidersEditor({
 
   if (loading) {
     return (
-      <p className="text-[14px] text-muted">
-        {x("স্টোরেজ লোড হচ্ছে…", "Loading storage…")}
-      </p>
+<div className="grid gap-3">
+        <SkeletonForm fields={5} label={x("স্টোরেজ প্রোভাইডার লোড হচ্ছে", "Loading storage providers")} />
+        <SkeletonForm fields={3} label={x("স্টোরেজ প্রোভাইডার লোড হচ্ছে", "Loading storage providers")} />
+      </div>
     );
   }
 

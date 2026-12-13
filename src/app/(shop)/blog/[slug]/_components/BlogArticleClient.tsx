@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import Link from "next/link";
 import { useT2, useLang } from "@/lib/i18n";
-import { Badge } from "@/components/ui";
+import { Badge, SkeletonArticle } from "@/components/ui";
 import { BlogContent } from "@/components/blog/BlogContent";
 import type { ApiBlogPost } from "@/lib/blog";
 import OptimizedImage from "@/components/OptimizedImage";
@@ -48,8 +48,8 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
 
   if (isPending || !post) {
     return (
-      <div className="container py-10">
-        <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
+      <div className="container py-6 md:py-10">
+        <SkeletonArticle label={x("লেখা লোড হচ্ছে", "Loading article")} />
       </div>
     );
   }

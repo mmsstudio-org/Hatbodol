@@ -11,6 +11,9 @@ import {
   Icon,
   Segmented,
   Switch,
+  SkeletonAvatarRow,
+  SkeletonBlock,
+  SkeletonInline,
   ThemeSwitcher,
 } from "@/components/ui";
 
@@ -34,7 +37,7 @@ export default function SettingsClient() {
   const modules = useModules();
   const queryClient = useQueryClient();
 
-  const { data: phoneStatus } = useQuery({
+  const { data: phoneStatus, isPending: phoneLoading } = useQuery({
     queryKey: ["profile", "phone"],
     queryFn: () => apiGet<PhoneStatus>("/api/profile/phone").catch(() => null),
   });
@@ -196,9 +199,14 @@ export default function SettingsClient() {
       <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
         <b>{x("মডিউল", "Modules")}</b>
         {modules === null ? (
-          <p className="text-[13px] text-muted">
-            {x("লোড হচ্ছে…", "Loading…")}
-          </p>
+          <div className="grid gap-2" aria-busy="true" aria-label={x("মডিউল লোড হচ্ছে", "Loading modules")}>
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="flex items-center justify-between gap-3" aria-hidden>
+                <SkeletonInline className="h-4 w-36" />
+                <SkeletonBlock className="h-6 w-16 rounded-full" />
+              </div>
+            ))}
+          </div>
         ) : (
           modules.map((m) => (
             <div key={m.key} className="flex justify-between items-center">
@@ -240,6 +248,11 @@ export default function SettingsClient() {
               : x("সংরক্ষণ", "Save")}
           </Btn>
         </div>
+        {phoneLoading && (
+          <div aria-busy="true" aria-label={x("ফোনের অবস্থা লোড হচ্ছে", "Loading phone status")}>
+            <SkeletonAvatarRow compact />
+          </div>
+        )}
         {phoneStatus?.phone && (
           <div className="flex items-center gap-2 text-[13px]">
             {phoneStatus.verified ? (

@@ -12,7 +12,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Banner, Chip, Icon } from "@/components/ui";
+import { Banner, Chip, Icon, SkeletonDetail } from "@/components/ui";
 import type { ApiListingDetail } from "@/lib/shop";
 import ListingDetail from "@/app/(shop)/listing/[id]/_components/ListingDetail";
 import { moduleMetaByKey } from "@/lib/modules-client-meta";
@@ -47,8 +47,8 @@ export default function ModuleDetailClient({
 
   if (loading) {
     return (
-      <div className="container py-10">
-        <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
+      <div className="container py-4 md:py-6">
+        <SkeletonDetail label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listing")} />
       </div>
     );
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useT2 } from "@/lib/i18n";
-import { Badge, Switch } from "@/components/ui";
+import { Badge, Switch, SkeletonBlock, SkeletonInline } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
 
 export default function NewBooksHeader({
@@ -19,8 +19,9 @@ export default function NewBooksHeader({
     <AdminTitle
       title={x("নতুন বই", "New Books")}
       sub={
-        loading
-          ? x("মডিউলের অবস্থা লোড হচ্ছে…", "Loading module state…")
+        loading ? (
+          <SkeletonInline className="h-4 w-64" />
+        )
           : enabled
             ? x(
                 "মডিউল চালু আছে। ইনভেন্টরি ও সেকশন এখান থেকে পরিচালনা করুন",
@@ -33,7 +34,9 @@ export default function NewBooksHeader({
       }
       actions={
         <>
-          {!loading && (
+          {loading ? (
+            <SkeletonBlock className="h-6 w-24 rounded-full" />
+          ) : (
             <Badge t={enabled ? "acc" : "warn"} icon={enabled ? "Eye" : "EyeOff"}>
               {enabled
                 ? x("লাইভ আছে", "Live")

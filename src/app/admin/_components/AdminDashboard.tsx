@@ -17,7 +17,7 @@ import {
   KPI,
   P,
   Segmented,
-  SkeletonList,
+  SkeletonDashboard,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import { auditActionLabel, auditEntityLabel } from "@/lib/audit-labels";
@@ -86,7 +86,7 @@ export default function AdminDashboard() {
       />
 
       {loading && !data ? (
-        <SkeletonList rows={3} label={x("ড্যাশবোর্ড লোড হচ্ছে", "Loading dashboard")} />
+        <SkeletonDashboard label={x("ড্যাশবোর্ড লোড হচ্ছে", "Loading dashboard")} />
       ) : (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">

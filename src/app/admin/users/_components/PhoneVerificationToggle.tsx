@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Switch } from "@/components/ui";
+import { Switch, SkeletonAvatarRow, SkeletonBlock } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
 
 export default function PhoneVerificationToggle() {
@@ -18,7 +18,7 @@ export default function PhoneVerificationToggle() {
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState("");
 
-  const { data } = useQuery({
+  const { data, isPending: loading } = useQuery({
     queryKey: ["admin", "settings", "phone-verification"],
     queryFn: () =>
       apiGet<{ required: boolean }>(
@@ -59,6 +59,22 @@ export default function PhoneVerificationToggle() {
   });
   const saving = toggleMutation.isPending;
 
+  if (loading) {
+    return (
+      <Card className="mb-4">
+        <div
+          className="flex min-h-12 items-center gap-3"
+          aria-busy="true"
+          aria-label={x("ফোন যাচাইয়ের সেটিং লোড হচ্ছে", "Loading phone verification setting")}
+        >
+          <div className="min-w-0 flex-1">
+            <SkeletonAvatarRow compact />
+          </div>
+          <SkeletonBlock className="h-7 w-12 rounded-full" />
+        </div>
+      </Card>
+    );
+  }
   if (required === null) return null;
 
   const toggle = (v: boolean) => {

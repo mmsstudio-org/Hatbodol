@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import type { GalleryCard as GalleryCardData } from "@/lib/gallery";
+import { SkeletonBlock, SkeletonCardGrid } from "@/components/ui";
 import { SectionHead } from "./LandingParts";
 import {
   GalleryCard,
@@ -22,7 +23,7 @@ export default function LandingGallery() {
   const x = useT2();
   const [open, setOpen] = useState<GalleryCardData | null>(null);
 
-  const { data } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ["gallery", "home"],
     queryFn: () =>
       apiGet<{ items: GalleryCardData[]; total: number }>(
@@ -30,7 +31,23 @@ export default function LandingGallery() {
       ),
   });
   const items = data?.items ?? [];
-  if (items.length === 0) return null;
+  if (isPending) {
+    return (
+      <section className="container py-12 md:py-16" aria-busy="true">
+        <div className="grid gap-2" aria-hidden>
+          <SkeletonBlock className="h-4 w-24" />
+          <SkeletonBlock className="h-8 w-72" />
+          <SkeletonBlock className="h-4 w-96" />
+        </div>
+        <SkeletonCardGrid
+          cards={6}
+          label={x("গ্যালারি লোড হচ্ছে", "Loading gallery")}
+          className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        />
+      </section>
+    );
+  }
+  if (isError || items.length === 0) return null;
 
   return (
     <section className="container py-12 md:py-16">

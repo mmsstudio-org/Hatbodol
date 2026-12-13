@@ -4,7 +4,7 @@
 "use client";
 
 import { useT2, useLang, type Bi } from "@/lib/i18n";
-import { Chip } from "@/components/ui";
+import { Chip, SkeletonChips } from "@/components/ui";
 import { COND_LABEL, numBn, type Cond } from "./shared";
 
 export interface AreaOpt {
@@ -93,7 +93,10 @@ export default function FiltersPanel({
             {x("সব এলাকা", "All areas")}
           </Chip>
           {areasLoading && (
-            <span className="h-8 w-24 animate-pulse rounded-full bg-line" aria-hidden />
+            <SkeletonChips
+              count={3}
+              label={x("এলাকা লোড হচ্ছে", "Loading areas")}
+            />
           )}
           {areas.map((a) => (
             <Chip

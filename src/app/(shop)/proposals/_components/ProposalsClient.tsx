@@ -10,7 +10,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Icon, Pagination, Segmented, Tabs } from "@/components/ui";
+import {
+  Icon,
+  Pagination,
+  Segmented,
+  SkeletonList,
+  Tabs,
+} from "@/components/ui";
 import type { ApiProposal } from "@/lib/shop";
 import ProposalRow from "./ProposalRow";
 
@@ -118,9 +124,11 @@ export default function ProposalsClient() {
 
       <div className="mt-4 grid gap-4">
         {loading ? (
-          <div className="text-[14px] text-muted py-10 text-center">
-            {x("লোড হচ্ছে", "Loading")}
-          </div>
+          <SkeletonList
+            rows={4}
+            avatar
+            label={x("প্রস্তাব লোড হচ্ছে", "Loading proposals")}
+          />
         ) : loadError ? (
           <div className="border border-dashed border-line rounded-lg p-10 text-center bg-surface">
             <div className="font-serif font-bold text-[17px]">

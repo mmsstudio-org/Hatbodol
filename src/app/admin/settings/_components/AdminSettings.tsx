@@ -21,7 +21,7 @@ import { useSession } from "next-auth/react";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { settingLimit } from "@/lib/field-limits";
 import { isValidTiptapDoc } from "@/lib/blog";
-import { Banner, Btn, Icon, Switch } from "@/components/ui";
+import { Banner, Btn, Icon, Switch, SkeletonInline, SkeletonSettings } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import RichTextEditor from "@/app/admin/blog/_components/RichTextEditor";
 import TotpConfirmModal, {
@@ -915,7 +915,7 @@ export default function AdminSettings() {
   };
 
   if (status === "loading" || (loading && !forbidden)) {
-    return <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>;
+    return <SkeletonSettings label={x("সাইট সেটিংস লোড হচ্ছে", "Loading site settings")} />;
   }
   if (forbidden) {
     return (
@@ -1124,7 +1124,7 @@ export default function AdminSettings() {
                   </div>
                   <p className="text-[12px] text-muted break-words">
                     {webhookStatus === null
-                      ? x("ওয়েবহুক অবস্থা লোড হচ্ছে…", "Loading webhook status…")
+                      ? <SkeletonInline className="h-4 w-56" />
                       : webhookStatus.config_error
                         ? webhookStatus.config_error
                         : !webhookStatus.ok

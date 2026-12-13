@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
-import { Badge, Btn, Chip, Modal, Pagination } from "@/components/ui";
+import { Badge, Btn, Chip, Modal, Pagination, SkeletonTable } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -167,9 +167,7 @@ export default function AdminBlog() {
 
       <Card className="p-0 overflow-hidden">
         {loading ? (
-          <p className="px-4 py-6 text-[14px] text-muted">
-            {x("লোড হচ্ছে…", "Loading…")}
-          </p>
+<SkeletonTable rows={6} columns={4} label={x("ব্লগ পোস্ট লোড হচ্ছে", "Loading blog posts")} className="rounded-none border-0" />
         ) : items.length === 0 ? (
           <p className="px-4 py-6 text-[14px] text-muted">
             {x("কোনো পোস্ট পাওয়া যায়নি।", "No posts found.")}

@@ -74,7 +74,7 @@ export const Switch = ({
       }}
       className={cx(
         "flex w-11 h-6 shrink-0 items-center justify-start rounded-full p-0.5 transition-colors cursor-pointer disabled:cursor-not-allowed",
-        loading ? "animate-pulse bg-line" : v ? "bg-accent" : "bg-line",
+        loading ? "skeleton-shimmer bg-line" : v ? "bg-accent" : "bg-line",
         ring(st),
       )}
     >

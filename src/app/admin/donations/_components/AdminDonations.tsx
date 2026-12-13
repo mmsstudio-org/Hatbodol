@@ -73,7 +73,7 @@ export default function AdminDonations() {
 
       <div className="grid gap-3 content-start">
         {loading ? (
-          <SkeletonList label={x("লোড হচ্ছে", "Loading")} />
+          <SkeletonList rows={5} avatar label={x("অনুদান লোড হচ্ছে", "Loading donations")} />
         ) : items.length === 0 ? (
           <Card className="text-center py-10 text-muted">
             {x("কোনো অনুদান নেই", "No donations")}

@@ -11,6 +11,7 @@ export async function generateMetadata(props: {
 }
 
 import { Suspense } from "react";
+import { SkeletonProfile } from "@/components/ui";
 import PublicProfileClient from "./_components/PublicProfileClient";
 
 // `instant = false`: dynamic, DB-backed page; renders on every request
@@ -22,7 +23,13 @@ export default function PublicProfilePage(props: {
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="container py-4 md:py-6">
+          <SkeletonProfile label="Loading profile" />
+        </div>
+      }
+    >
       <PublicProfileLoader params={props.params} />
     </Suspense>
   );

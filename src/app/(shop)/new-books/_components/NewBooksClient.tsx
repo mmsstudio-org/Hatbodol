@@ -12,7 +12,16 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { BookCover, Chip, Icon, Pagination, Price } from "@/components/ui";
+import {
+  BookCover,
+  Chip,
+  Icon,
+  Pagination,
+  Price,
+  SkeletonCardGrid,
+  SkeletonChips,
+  SkeletonInline,
+} from "@/components/ui";
 import NewBooksHero from "./NewBooksHero";
 import NotifyInterest from "./NotifyInterest";
 
@@ -111,6 +120,12 @@ export default function NewBooksClient() {
           <Chip on={section === "all"} onClick={() => { setSection("all"); setPage(1); }}>
             {x("সব", "All")}
           </Chip>
+          {loading && sectionOpts.length === 0 && (
+            <SkeletonChips
+              count={4}
+              label={x("বিভাগ লোড হচ্ছে", "Loading sections")}
+            />
+          )}
           {sectionOpts.map((c) => (
             <Chip
               key={c.key}
@@ -123,9 +138,11 @@ export default function NewBooksClient() {
         </div>
 
         <div className="mt-2 text-[14px] text-muted">
-          {loading
-            ? x("লোড হচ্ছে", "Loading")
-            : `${lang === "bn" ? num(total, lang) : total} ${x("টি বই", "books")}`}
+          {loading ? (
+            <SkeletonInline className="h-4 w-24" />
+          ) : (
+            `${lang === "bn" ? num(total, lang) : total} ${x("টি বই", "books")}`
+          )}
         </div>
 
         {loadError ? (
@@ -135,7 +152,13 @@ export default function NewBooksClient() {
             </div>
             <p className="text-[14px] text-muted">{x("আবার চেষ্টা করুন।", "Please try again.")}</p>
           </div>
-        ) : books.length === 0 && !loading ? (
+        ) : loading && books.length === 0 ? (
+          <SkeletonCardGrid
+            cards={8}
+            label={x("নতুন বই লোড হচ্ছে", "Loading new books")}
+            className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
+          />
+        ) : books.length === 0 ? (
           <div className="mt-6 border border-dashed border-line rounded-lg p-8 text-center bg-surface">
             <div className="font-serif font-bold text-[17px]">
               {x("কোনো নতুন বই নেই", "No new books yet")}

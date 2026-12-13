@@ -106,7 +106,11 @@ export default function NotificationsClient() {
       </div>
 
       {loading ? (
-        <SkeletonList label={x("বিজ্ঞপ্তি লোড হচ্ছে", "Loading notifications")} />
+        <SkeletonList
+          rows={5}
+          avatar
+          label={x("বিজ্ঞপ্তি লোড হচ্ছে", "Loading notifications")}
+        />
       ) : loadError ? (
         <div className="border border-dashed border-line rounded-lg p-10 text-center bg-surface">
           <div className="font-serif font-bold text-[17px]">

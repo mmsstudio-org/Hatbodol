@@ -13,7 +13,14 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useLang, useT2, num } from "@/lib/i18n";
-import { BookCover, Icon, ListingCard, Price } from "@/components/ui";
+import {
+  BookCover,
+  Icon,
+  ListingCard,
+  Price,
+  SkeletonBlock,
+  SkeletonCardGrid,
+} from "@/components/ui";
 import { cardToL, type ApiListingCard } from "@/lib/shop";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 import { SectionHead } from "./LandingParts";
@@ -111,17 +118,43 @@ function EmptyBox({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
-function LoadingBox({ label }: { label: string }) {
+function LoadingBox({
+  label,
+  kind = "listings",
+}: {
+  label: string;
+  kind?: "categories" | "listings";
+}) {
+  if (kind === "categories") {
+    return (
+      <div
+        className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        aria-label={label}
+        aria-busy="true"
+      >
+        {Array.from({ length: 8 }, (_, i) => (
+          <div
+            key={i}
+            className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4"
+            aria-hidden
+          >
+            <SkeletonBlock className="h-11 w-11 rounded-lg" />
+            <div className="grid flex-1 gap-2">
+              <SkeletonBlock className="h-4 w-3/4" />
+              <SkeletonBlock className="h-3.5 w-1/2" />
+            </div>
+            <SkeletonBlock className="h-5 w-5 rounded-full" />
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
-    <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3" aria-label={label} aria-busy="true">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="grid gap-2 rounded-lg border border-line bg-surface p-3" aria-hidden>
-          <div className="aspect-[4/3] animate-pulse rounded bg-line" />
-          <div className="h-4 animate-pulse rounded bg-line" />
-          <div className="h-4 w-2/3 animate-pulse rounded bg-line" />
-        </div>
-      ))}
-    </div>
+    <SkeletonCardGrid
+      cards={6}
+      label={label}
+      className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4"
+    />
   );
 }
 
@@ -148,7 +181,21 @@ function ModuleHomeSection({ meta }: { meta: ModuleSection }) {
           ).then((d) => ({ items: d.items, total: d.total })),
   });
   const items = feed?.items ?? [];
-  if ((loadingFeed && !feed) || feedError || items.length === 0) return null;
+  if (loadingFeed && !feed) {
+    return (
+      <section className="border-t border-line bg-surface" aria-busy="true">
+        <div className="container py-12 md:py-16">
+          <div className="grid gap-2" aria-hidden>
+            <SkeletonBlock className="h-4 w-28" />
+            <SkeletonBlock className="h-8 w-64" />
+            <SkeletonBlock className="h-4 w-80" />
+          </div>
+          <LoadingBox label={x("বিভাগ লোড হচ্ছে", "Loading section")} />
+        </div>
+      </section>
+    );
+  }
+  if (feedError || items.length === 0) return null;
 
   return (
     <section className="border-t border-line bg-surface">
@@ -267,7 +314,7 @@ export default function LandingCatalog() {
           )}
         />
         {loadingCategories && !categoriesData ? (
-          <LoadingBox label={x("লোড হচ্ছে…", "Loading…")} />
+          <LoadingBox kind="categories" label={x("শ্রেণি লোড হচ্ছে", "Loading sections")} />
         ) : categoriesError ? (
           <EmptyBox
             title={x("শ্রেণি লোড হয়নি", "Sections did not load")}
@@ -321,7 +368,7 @@ export default function LandingCatalog() {
             </Link>
           </div>
           {loadingFresh && !fresh ? (
-            <LoadingBox label={x("লোড হচ্ছে…", "Loading…")} />
+            <LoadingBox label={x("বই লোড হচ্ছে", "Loading books")} />
           ) : freshError ? (
             <EmptyBox
               title={x("তালিকা লোড হয়নি", "Listings did not load")}

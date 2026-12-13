@@ -12,7 +12,7 @@ import { toast } from "react-toastify";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Banner } from "@/components/ui";
+import { Banner, SkeletonCardGrid } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
 import ModuleCard, { type Mod } from "./ModuleCard";
 
@@ -132,7 +132,7 @@ export default function AdminModules() {
       />
 
       {loading ? (
-        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+        <SkeletonCardGrid cards={6} image={false} label={x("মডিউল লোড হচ্ছে", "Loading modules")} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {mods.map((m) => (

@@ -15,6 +15,7 @@ import {
   LinkBtn,
   ThemeSwitcher,
   PhoneVerifiedBadge,
+  SkeletonBlock,
 } from "@/components/ui";
 import { ACCOUNT } from "./nav-config";
 import { MenuItem, useHoverMenu } from "./HoverMenu";
@@ -22,7 +23,7 @@ import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 export default function ProfileMenu() {
   const x = useT2();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const { open, setOpen, show, hideSoon } = useHoverMenu();
   const close = () => setOpen(false);
 
@@ -48,6 +49,19 @@ export default function ProfileMenu() {
     close();
     void signOut({ callbackUrl: "/" });
   };
+
+  if (status === "loading") {
+    return (
+      <div
+        className="flex h-11 shrink-0 items-center gap-1 rounded-full border border-line pl-1 pr-2"
+        aria-busy="true"
+        aria-label={x("অ্যাকাউন্ট লোড হচ্ছে", "Loading account")}
+      >
+        <SkeletonBlock className="h-9 w-9 rounded-full" />
+        <SkeletonBlock className="h-4 w-4 rounded" />
+      </div>
+    );
+  }
 
   return (
     <div

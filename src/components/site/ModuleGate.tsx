@@ -1,27 +1,60 @@
 // HatBodol — gate a whole page or section behind a module flag.
 // Client-side: it reads the shared /api/modules flags, so turning a
 // flag ON or OFF in the admin panel changes every gated page at once
-// without a rebuild. While flags load, nothing renders (a gated
-// module must never flash on first paint).
+// without a rebuild. While flags load, a neutral shimmer skeleton
+// renders instead of the gated content, so a module never flashes
+// on first paint and the page never sits blank.
 
 "use client";
 
 import type { ReactNode } from "react";
 import { useT2 } from "@/lib/i18n";
-import { Empty } from "@/components/ui";
+import {
+  Empty,
+  SkeletonBlock,
+  SkeletonCardGrid,
+  SkeletonChips,
+  SkeletonDetail,
+} from "@/components/ui";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 
 export default function ModuleGate({
   moduleKey,
   children,
+  variant = "list",
 }: {
   moduleKey: string;
   children: ReactNode;
+  variant?: "list" | "detail";
 }) {
   const x = useT2();
   const modules = useModules();
 
-  if (modules === null) return null;
+  if (modules === null) {
+    return (
+      <div className="container py-4 md:py-6">
+        {variant === "detail" ? (
+          <SkeletonDetail label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listing")} />
+        ) : (
+          <div className="grid gap-4">
+            <div className="grid gap-2" aria-hidden>
+              <SkeletonBlock className="h-8 w-56" />
+              <SkeletonBlock className="h-4 w-72" />
+            </div>
+            <SkeletonChips
+              count={5}
+              label={x("বিভাগ লোড হচ্ছে", "Loading sections")}
+            />
+            <SkeletonCardGrid
+              cards={6}
+              label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")}
+              className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4"
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
   if (!isModuleOn(modules, moduleKey)) {
     return (
       <div className="container py-10">

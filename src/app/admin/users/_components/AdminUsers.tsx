@@ -23,6 +23,7 @@ import {
   NativeSelect,
   Pagination,
   SkeletonList,
+  SkeletonModalList,
 } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
@@ -269,7 +270,7 @@ export default function AdminUsers() {
       </div>
 
       {loading && !data ? (
-        <SkeletonList label={x("ব্যবহারকারী লোড হচ্ছে", "Loading users")} />
+        <SkeletonList rows={5} avatar label={x("ব্যবহারকারী লোড হচ্ছে", "Loading users")} />
       ) : (
         <div className="grid gap-3">
           {items.map((u) => {
@@ -371,7 +372,7 @@ export default function AdminUsers() {
               {expandedId === u.id && (
                 <div className="grid gap-2 border-t border-dashed border-line pt-3">
                   {postsLoading ? (
-                    <p className="text-[13px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
+                    <SkeletonModalList rows={2} label={x("ব্যবহারকারীর পোস্ট লোড হচ্ছে", "Loading user posts")} />
                   ) : posts.length === 0 ? (
                     <p className="text-[13px] text-muted">{x("কোনো পোস্ট নেই।", "No posts.")}</p>
                   ) : (

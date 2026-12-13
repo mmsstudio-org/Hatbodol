@@ -35,12 +35,17 @@ export default function OptimizedImage({
         alt={alt}
         fill
         sizes={sizes}
-        className={className}
+        className={`skeleton-shimmer ${className ?? ""}`}
       />
     );
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} loading="lazy" className={className} />
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      className={`skeleton-shimmer ${className ?? ""}`}
+    />
   );
 }

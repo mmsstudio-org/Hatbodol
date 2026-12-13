@@ -20,7 +20,8 @@ import {
   Modal,
   Pagination,
   Status,
-  } from "@/components/ui";
+    SkeletonList,
+} from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
   responseNeedsTotp,
@@ -181,7 +182,7 @@ export default function AdminListings() {
       </div>
 
       {loading ? (
-        <p className="text-[14px] text-muted py-6">{x("লোড হচ্ছে…", "Loading…")}</p>
+        <SkeletonList rows={5} avatar label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")} />
       ) : (
         <div className="grid gap-3">
           {items.map((l) => (

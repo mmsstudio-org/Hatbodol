@@ -15,6 +15,7 @@ import {
   Icon,
   ListingCard,
   PhoneVerifiedBadge,
+  SkeletonProfile,
 } from "@/components/ui";
 import { cardToL, type ApiListingCard } from "@/lib/shop";
 
@@ -54,9 +55,7 @@ export default function ProfileClient() {
   if (loading) {
     return (
       <div className="container py-4 md:py-6">
-        <p className="text-[14px] text-muted py-10 text-center">
-          {x("লোড হচ্ছে", "Loading")}
-        </p>
+        <SkeletonProfile label={x("প্রোফাইল লোড হচ্ছে", "Loading profile")} />
       </div>
     );
   }

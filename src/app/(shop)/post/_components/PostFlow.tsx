@@ -12,7 +12,16 @@ import { apiGet, apiSend } from "@/lib/api";
 import { useModules } from "@/lib/modules-client";
 import Link from "next/link";
 import { useT2, type Bi } from "@/lib/i18n";
-import { Btn, Chip, ListingCard, type Listing } from "@/components/ui";
+import {
+  Btn,
+  Chip,
+  ListingCard,
+  SkeletonBlock,
+  SkeletonChips,
+  SkeletonInline,
+  SkeletonText,
+  type Listing,
+} from "@/components/ui";
 import { numBn } from "@/app/(shop)/listings/_components/shared";
 import StepperHeader from "./StepperHeader";
 import PhotoStep, { type PostPhoto } from "./PhotoStep";
@@ -56,7 +65,7 @@ export default function PostFlow() {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [category, setCategory] = useState("");
-  const { data: categoriesData } = useQuery({
+  const { data: categoriesData, isPending: categoriesLoading } = useQuery({
     queryKey: ["categories"],
     queryFn: () =>
       apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
@@ -72,7 +81,7 @@ export default function PostFlow() {
       setCategory(categoriesData[0].key);
     }
   }, [categoriesData]);
-  const { data: profileData } = useQuery({
+  const { data: profileData, isPending: profileLoading } = useQuery({
     queryKey: ["profile"],
     queryFn: () =>
       apiGet<{
@@ -81,7 +90,7 @@ export default function PostFlow() {
       }>("/api/profile").catch(() => null),
   });
   const postsLeft = profileData?.weeklyPosts ?? null;
-  const { data: phoneStatus } = useQuery({
+  const { data: phoneStatus, isPending: phoneLoading } = useQuery({
     queryKey: ["profile", "phone"],
     queryFn: () =>
       apiGet<{
@@ -90,7 +99,7 @@ export default function PostFlow() {
         otpAvailable: boolean;
       }>("/api/profile/phone").catch(() => null),
   });
-  const { data: uploadLimits } = useQuery({
+  const { data: uploadLimits, isPending: uploadLimitsLoading } = useQuery({
     queryKey: ["upload-limits"],
     queryFn: () =>
       apiGet<{ driveEnabled?: boolean }>("/api/uploads/limits").catch(
@@ -254,6 +263,7 @@ export default function PostFlow() {
           uploadError={uploadError}
           setUploadError={setUploadError}
           driveEnabled={uploadLimits?.driveEnabled ?? true}
+          driveLoading={uploadLimitsLoading}
         />
       )}
 
@@ -273,6 +283,7 @@ export default function PostFlow() {
           setDesc={setDesc}
           phoneDetected={phoneDetected}
           categories={categories}
+          categoriesLoading={categoriesLoading}
           moduleKey={moduleKey}
           gender={gender}
           setGender={setGender}
@@ -323,12 +334,31 @@ export default function PostFlow() {
         <h1 className="font-serif font-bold text-[24px] md:text-[28px] mb-4">
           {x("পোস্ট করুন", "Post a book")}
         </h1>
-        {postsLeft !== null && (
+        {profileLoading && session?.user?.id ? (
+          <p
+            className="mb-4"
+            aria-busy="true"
+            aria-label={x("সাপ্তাহিক পোস্টের হিসাব লোড হচ্ছে", "Loading weekly post limit")}
+          >
+            <SkeletonInline className="h-4 w-52" />
+          </p>
+        ) : postsLeft !== null && (
           <p className="text-[13px] text-muted mb-4">
             {x("এই সপ্তাহে", "This week")}{" "}
             {numBn(postsLeft.left)}/{numBn(postsLeft.limit)}{" "}
             {x("টি পোস্ট বাকি", "posts left")}
           </p>
+        )}
+
+        {phoneLoading && session?.user?.id && (
+          <div
+            className="mb-4 grid gap-3 rounded-lg border border-line bg-surface px-4 py-3"
+            aria-busy="true"
+            aria-label={x("ফোন যাচাইয়ের অবস্থা লোড হচ্ছে", "Loading phone verification status")}
+          >
+            <SkeletonText lines={2} />
+            <SkeletonBlock className="h-10 w-36 rounded-md" />
+          </div>
         )}
 
         {phoneGateBlocked && (
@@ -355,7 +385,17 @@ export default function PostFlow() {
 
         <StepperHeader steps={steps} step={step} />
 
-        {modules.length > 1 && (
+        {allModules === null ? (
+          <div className="mt-4 mb-2">
+            <div className="text-[13px] font-medium mb-1">
+              {x("কী পোস্ট করছেন?", "What are you posting?")}
+            </div>
+            <SkeletonChips
+              count={5}
+              label={x("মডিউল লোড হচ্ছে", "Loading modules")}
+            />
+          </div>
+        ) : modules.length > 1 && (
           <div className="mt-4 mb-2">
             <div className="text-[13px] font-medium mb-1">
               {x("কী পোস্ট করছেন?", "What are you posting?")}

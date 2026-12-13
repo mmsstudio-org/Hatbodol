@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = { title: "ব্লগ সম্পাদনা · Edit Blog · Admin · হাতবদল" };
 
 import { Suspense } from "react";
+import { SkeletonForm } from "@/components/ui";
 import BlogEditor from "../_components/BlogEditor";
 
 // Dynamic page: renders on request instead of being prerendered.
@@ -15,7 +16,7 @@ export default async function AdminBlogEditPage(props: {
 }) {
   const { id } = await props.params;
   return (
-    <Suspense fallback={<p className="text-[14px] text-muted">লোড হচ্ছে…</p>}>
+    <Suspense fallback={<SkeletonForm fields={6} label="Loading blog editor" />}>
       <BlogEditor postId={id} />
     </Suspense>
   );

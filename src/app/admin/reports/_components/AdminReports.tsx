@@ -11,7 +11,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Modal, Pagination, Segmented, SkeletonList,
+import { Btn, Modal, Pagination, Segmented,
+  SkeletonCardGrid,
 } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
 import TotpConfirmModal, {
@@ -202,7 +203,7 @@ export default function AdminReports() {
       />
 
       {loading ? (
-        <SkeletonList label={x("লোড হচ্ছে", "Loading")} />
+        <SkeletonCardGrid cards={4} image={false} label={x("রিপোর্ট লোড হচ্ছে", "Loading reports")} className="grid gap-3 lg:grid-cols-2" />
       ) : items.length === 0 ? (
         <p className="text-[14px] text-muted py-6">
           {x("কোনো রিপোর্ট পাওয়া যায়নি।", "No reports found.")}

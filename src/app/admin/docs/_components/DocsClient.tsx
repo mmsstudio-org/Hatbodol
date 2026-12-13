@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Icon } from "@/components/ui";
+import { Icon, SkeletonDocs } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 
 interface DocSection {
@@ -152,9 +152,7 @@ export default function DocsClient() {
       />
 
       {loading ? (
-        <p className="text-[14px] text-muted py-6">
-          {x("লোড হচ্ছে…", "Loading…")}
-        </p>
+<SkeletonDocs label={x("ডকুমেন্টেশন লোড হচ্ছে", "Loading documentation")} />
       ) : sections.length === 0 ? (
         <p className="text-[14px] text-muted py-6">
           {x("কোনো ডকুমেন্ট পাওয়া যায়নি।", "No documentation found.")}

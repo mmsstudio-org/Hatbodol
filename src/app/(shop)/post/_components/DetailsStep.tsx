@@ -1,7 +1,7 @@
 "use client";
 
 import { useT2, type Bi } from "@/lib/i18n";
-import { Chip, Field, NativeSelect, P } from "@/components/ui";
+import { Chip, Field, NativeSelect, P, SkeletonBlock } from "@/components/ui";
 
 export type Cond = "new" | "good" | "fair";
 
@@ -26,6 +26,7 @@ export default function DetailsStep({
   setDesc,
   phoneDetected,
   categories,
+  categoriesLoading = false,
   moduleKey = "books",
   gender = "",
   setGender,
@@ -48,6 +49,7 @@ export default function DetailsStep({
   setDesc: (v: string) => void;
   phoneDetected: boolean;
   categories: { key: string; labelBn: string; labelEn: string }[];
+  categoriesLoading?: boolean;
   /** Phase 4: module flag key; non-book modules hide the
    *  author/category/edition fields and show their own fields. */
   moduleKey?: string;
@@ -89,14 +91,23 @@ export default function DetailsStep({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={x("বিভাগ", "Category")}>
-              <NativeSelect
-                value={category}
-                onChange={setCategory}
-                options={categories.map((c) => ({
-                  value: c.key,
-                  label: x(c.labelBn, c.labelEn),
-                }))}
-              />
+              {categoriesLoading && categories.length === 0 ? (
+                <div
+                  aria-busy="true"
+                  aria-label={x("বিভাগ লোড হচ্ছে", "Loading categories")}
+                >
+                  <SkeletonBlock className="h-11 w-full rounded-lg" />
+                </div>
+              ) : (
+                <NativeSelect
+                  value={category}
+                  onChange={setCategory}
+                  options={categories.map((c) => ({
+                    value: c.key,
+                    label: x(c.labelBn, c.labelEn),
+                  }))}
+                />
+              )}
             </Field>
             <Field label={x("সংস্করণ", "Edition")}>
               <input

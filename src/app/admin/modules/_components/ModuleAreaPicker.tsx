@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Icon, Switch } from "@/components/ui";
+import { Btn, Icon, Switch, SkeletonModalList } from "@/components/ui";
 
 interface AreaOpt {
   id: string;
@@ -28,7 +28,7 @@ export default function ModuleAreaPicker({ moduleKey }: { moduleKey: string }) {
 
   // Only loads when the admin opens the picker, so the Modules
   // page stays light.
-  const { data, isSuccess: loaded } = useQuery({
+  const { data, isSuccess: loaded, isPending: areasLoading, isError: areasError } = useQuery({
     queryKey: ["admin", "modules", moduleKey, "areas"],
     queryFn: () =>
       apiGet<{ areas: AreaOpt[]; selectedAreaIds: string[] }>(
@@ -90,7 +90,13 @@ export default function ModuleAreaPicker({ moduleKey }: { moduleKey: string }) {
       </button>
       {open && (
         <div className="grid gap-2">
-          {areas.length === 0 ? (
+          {areasLoading ? (
+            <SkeletonModalList rows={4} label={x("এলাকা লোড হচ্ছে", "Loading areas")} />
+          ) : areasError ? (
+            <p className="text-[13px] text-bad">
+              {x("এলাকার তালিকা লোড করা যায়নি।", "Could not load the area list.")}
+            </p>
+          ) : areas.length === 0 ? (
             <p className="text-[13px] text-muted">
               {x("কোনো এলাকা চালু নেই।", "No areas are enabled yet.")}
             </p>

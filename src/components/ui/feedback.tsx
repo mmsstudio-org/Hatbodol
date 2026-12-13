@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { cx } from "./base";
+import { SkeletonBlock, SkeletonCard, SkeletonText } from "./skeleton";
 
 export function Banner({
   t = "warn",
@@ -113,17 +114,10 @@ export const Empty = ({
 
 export const Skeleton = ({ card }: { card?: boolean }) =>
   card ? (
-    <div className="bg-surface border border-line rounded-lg overflow-hidden animate-pulse">
-      <div className="aspect-[4/3] bg-surface2" />
-      <div className="p-3 grid gap-2">
-        <div className="h-4 bg-surface2 rounded w-4/5" />
-        <div className="h-3 bg-surface2 rounded w-1/2" />
-        <div className="h-5 bg-surface2 rounded w-1/3" />
-      </div>
-    </div>
+    <SkeletonCard />
   ) : (
-    <div className="grid gap-2 animate-pulse">
-      <div className="h-4 bg-surface2 rounded" />
-      <div className="h-4 bg-surface2 rounded w-3/4" />
+    <div className="grid gap-2" aria-hidden>
+      <SkeletonText lines={2} />
+      <SkeletonBlock className="h-4 w-1/2" />
     </div>
   );

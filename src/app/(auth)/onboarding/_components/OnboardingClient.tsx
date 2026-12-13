@@ -21,6 +21,9 @@ import {
   Icon,
   Segmented,
   ThemeSwitcher,
+  SkeletonBlock,
+  SkeletonForm,
+  SkeletonText,
 } from "@/components/ui";
 
 const STEPS = 3;
@@ -99,8 +102,25 @@ export default function OnboardingClient() {
 
   if (status === "loading" || status === "unauthenticated" || checking) {
     return (
-      <div className="min-h-screen bg-bg grid place-items-center p-4">
-        <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>
+      <div className="min-h-screen bg-bg">
+        <div className="container py-6 md:py-10">
+          <div
+            className="grid gap-6 md:gap-8 lg:grid-cols-[1fr_360px] lg:items-start"
+            aria-busy="true"
+            aria-label={x("অনবোর্ডিং লোড হচ্ছে", "Loading onboarding")}
+          >
+            <div className="hidden content-start gap-5 pt-2 lg:grid" aria-hidden>
+              <SkeletonBlock className="h-14 w-14 rounded-lg" />
+              <SkeletonBlock className="h-10 w-64" />
+              <SkeletonText lines={3} />
+              <SkeletonText lines={3} />
+            </div>
+            <SkeletonForm
+              fields={4}
+              label={x("অনবোর্ডিং লোড হচ্ছে", "Loading onboarding")}
+            />
+          </div>
+        </div>
       </div>
     );
   }

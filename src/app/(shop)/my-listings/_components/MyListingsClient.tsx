@@ -10,7 +10,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Badge, Banner, Icon, Pagination } from "@/components/ui";
+import {
+  Badge,
+  Banner,
+  Icon,
+  Pagination,
+  SkeletonCardGrid,
+} from "@/components/ui";
 import MyListingCard, { type MyListingItem } from "./MyListingCard";
 import MyListingsTabs from "./MyListingsTabs";
 
@@ -114,9 +120,11 @@ export default function MyListingsClient() {
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {loading ? (
-            <div className="md:col-span-2 text-[14px] text-muted py-10 text-center">
-              {x("লোড হচ্ছে", "Loading")}
-            </div>
+            <SkeletonCardGrid
+              cards={4}
+              label={x("আমার বিজ্ঞাপন লোড হচ্ছে", "Loading my listings")}
+              className="grid gap-4 md:col-span-2 md:grid-cols-2"
+            />
           ) : loadError ? (
             <div className="md:col-span-2 border border-dashed border-line rounded-lg p-10 text-center bg-surface">
               <div className="font-serif font-bold text-[17px]">

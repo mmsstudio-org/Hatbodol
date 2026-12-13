@@ -178,7 +178,7 @@ export default function AdminReview() {
       />
 
       {loading ? (
-        <SkeletonList label={x("লোড হচ্ছে", "Loading")} />
+        <SkeletonList rows={4} avatar label={x("পর্যালোচনা সারি লোড হচ্ছে", "Loading review queue")} />
       ) : items.length === 0 ? (
         <Card className="text-center py-12 grid gap-2 justify-items-center">
           <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">

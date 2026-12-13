@@ -177,8 +177,8 @@ export default function LandingHero() {
             {statsLoading
               ? [0, 1, 2, 3].map((i) => (
                   <div key={i} className="grid justify-items-center gap-2" aria-hidden>
-                    <div className="h-9 w-16 animate-pulse rounded bg-line" />
-                    <div className="h-4 w-24 animate-pulse rounded bg-line" />
+                    <div className="h-9 w-16 skeleton-shimmer rounded bg-line" />
+                    <div className="h-4 w-24 skeleton-shimmer rounded bg-line" />
                   </div>
                 ))
               : statRows.map((s) => (

@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { BLOG_LIMITS } from "@/lib/field-limits";
-import { Btn } from "@/components/ui";
+import { Btn, SkeletonBlock, SkeletonForm } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
 import RichTextEditor from "./RichTextEditor";
 import { driveDirectUrl, optimiseImageFile } from "@/lib/media";
@@ -251,7 +251,15 @@ export default function BlogEditor({ postId }: { postId?: string }) {
   };
 
   if (loading) {
-    return <p className="text-[14px] text-muted">{x("লোড হচ্ছে…", "Loading…")}</p>;
+    return (
+      <div className="grid gap-4" aria-busy="true" aria-label={x("ব্লগ এডিটর লোড হচ্ছে", "Loading blog editor")}>
+        <div className="grid gap-2" aria-hidden>
+          <SkeletonBlock className="h-8 w-56" />
+          <SkeletonBlock className="h-4 w-80" />
+        </div>
+        <SkeletonForm fields={6} label={x("ব্লগ এডিটর লোড হচ্ছে", "Loading blog editor")} />
+      </div>
+    );
   }
 
   return (

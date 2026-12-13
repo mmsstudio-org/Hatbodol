@@ -25,6 +25,7 @@ import {
   P,
   Price,
   Status,
+  SkeletonDetail,
 } from "@/components/ui";
 import {
   cardToL,
@@ -203,15 +204,7 @@ export default function ListingDetail({ id }: { id: string }) {
   if (loading) {
     return (
       <div className="container py-4 md:py-6">
-        <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-          <div className="aspect-[4/3] rounded-lg bg-surface2 animate-pulse" />
-          <div className="grid gap-3 content-start">
-            <div className="h-8 bg-surface2 rounded w-4/5 animate-pulse" />
-            <div className="h-4 bg-surface2 rounded w-1/3 animate-pulse" />
-            <div className="h-10 bg-surface2 rounded w-1/2 animate-pulse" />
-            <div className="h-40 bg-surface2 rounded animate-pulse" />
-          </div>
-        </div>
+        <SkeletonDetail label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listing")} />
       </div>
     );
   }

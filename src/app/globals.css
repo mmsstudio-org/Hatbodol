@@ -44,6 +44,26 @@
   --info-soft: #e2ecf5;
 }
 
+[data-theme="gray"] {
+  --bg: #ecece8;
+  --surface: #f7f7f4;
+  --surface-2: #dededb;
+  --border: #c9c9c3;
+  --text: #20241f;
+  --text-muted: #5d645d;
+  --accent: #1f5a44;
+  --accent-hover: #17483a;
+  --accent-contrast: #ffffff;
+  --accent-soft: #d7e5dc;
+  --success: #1f6b45;
+  --warning: #8a5a12;
+  --danger: #b3261e;
+  --info: #2f5d8a;
+  --warning-soft: #f0dfbd;
+  --danger-soft: #f2d5d1;
+  --info-soft: #d5e2ee;
+}
+
 [data-theme="dark"] {
   --bg: #121613;
   --surface: #1a1f1b;
@@ -87,6 +107,40 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * Shared loading shimmer. The highlight travels across the exact shape of
+ * the incoming UI. Theme variables keep it quiet on warm paper, visible on
+ * gray, and soft rather than glowing in dark mode.
+ */
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: var(--surface-2);
+  background-image: linear-gradient(
+    100deg,
+    var(--surface-2) 38%,
+    var(--surface) 50%,
+    var(--border) 56%,
+    var(--surface-2) 68%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.45s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background-image: none;
   }
 }
 
