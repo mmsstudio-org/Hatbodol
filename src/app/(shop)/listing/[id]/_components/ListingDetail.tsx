@@ -22,6 +22,7 @@ import {
   Btn,
   Countdown,
   Icon,
+  Money,
   P,
   Price,
   Status,
@@ -419,7 +420,7 @@ export default function ListingDetail({ id }: { id: string }) {
       <Avatar n={p.buyerFirstName ?? p.buyerName ?? "?"} s={30} img={p.buyerImage} />
       <div className="flex-1 text-[14px] min-w-0">
         <b>{p.buyerFirstName ?? p.buyerName ?? x("ক্রেতা", "Buyer")}</b>
-        {" · "}৳{lang === "bn" ? String(p.offerPrice).replace(/\d/g, (c) => "০১২৩৪৫৬৭৮৯"[+c]) : p.offerPrice}
+        {" · "}<Money v={p.offerPrice} />
         <div className="text-[12px] text-muted truncate">
           {p.note} · {p.meetupPoint} · {p.preferredTime}
         </div>
@@ -728,8 +729,7 @@ export default function ListingDetail({ id }: { id: string }) {
               icon="Send"
               title={x("আপনার প্রস্তাব", "Your proposal")}
             >
-              {x("প্রস্তাব", "Offer")}: ৳
-              <P v={d.myProposal.offerPrice} />
+              {x("প্রস্তাব", "Offer")}: <Money v={d.myProposal.offerPrice} />
               {" · "}
               {d.myProposal.status === "PENDING"
                 ? x("অপেক্ষমাণ", "Pending")

@@ -2,7 +2,9 @@
 // GET /api/admin/donations?q=&page= — Admin / Super Admin. Donor
 // records, newest first, with search (name / TrxID) and
 // pagination. Amount and server-verified time are admin-only. The
-// response carries the TrxID and the
+// The response also carries verified totals for the last 7 and
+// 30 days (count and amount, independent of the search filter).
+// The response carries the TrxID and the
 // donor's account email (via the donor relation) so the admin panel
 // can show who each record belongs to; email never leaves the
 // admin API.
@@ -23,7 +25,12 @@ export async function GET(request: Request) {
       { trxId: { contains: q, mode: "insensitive" } },
     ];
   }
-  const [items, total] = await Promise.all([
+  const now = Date.now();
+  const verifiedSince = (days: number) => ({
+    status: "VERIFIED" as const,
+    createdAt: { gte: new Date(now - days * 24 * 60 * 60 * 1000) },
+  });
+  const [items, total, last7, last30] = await Promise.all([
     db.donation.findMany({
       where,
       include: {
@@ -34,6 +41,16 @@ export async function GET(request: Request) {
       take: perPage,
     }),
     db.donation.count({ where }),
+    db.donation.aggregate({
+      where: verifiedSince(7),
+      _count: { _all: true },
+      _sum: { amount: true },
+    }),
+    db.donation.aggregate({
+      where: verifiedSince(30),
+      _count: { _all: true },
+      _sum: { amount: true },
+    }),
   ]);
   return Response.json({
     items: (
@@ -62,5 +79,9 @@ export async function GET(request: Request) {
     page,
     perPage,
     totalPages: Math.max(1, Math.ceil(total / perPage)),
+    summary: {
+      last7: { count: last7._count._all, amount: last7._sum.amount ?? 0 },
+      last30: { count: last30._count._all, amount: last30._sum.amount ?? 0 },
+    },
   });
 }

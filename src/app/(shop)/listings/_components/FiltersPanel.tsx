@@ -3,9 +3,9 @@
 
 "use client";
 
-import { useT2, useLang, type Bi } from "@/lib/i18n";
-import { Chip, SkeletonChips } from "@/components/ui";
-import { COND_LABEL, numBn, type Cond } from "./shared";
+import { useT2, type Bi } from "@/lib/i18n";
+import { Chip, Money, SkeletonChips } from "@/components/ui";
+import { COND_LABEL, type Cond } from "./shared";
 
 export interface AreaOpt {
   id: string;
@@ -36,7 +36,6 @@ export default function FiltersPanel({
   onClear: () => void;
 }) {
   const x = useT2();
-  const l = useLang();
   const bi = (b: Bi) => x(b[0], b[1]);
   return (
     <div className="grid gap-6">
@@ -72,7 +71,7 @@ export default function FiltersPanel({
         <div className="flex items-center justify-between text-[13px] font-medium mb-2">
           <span>{x("সর্বোচ্চ দাম", "Max price")}</span>
           <span className="font-serif font-bold text-[15px]">
-            ৳{l === "bn" ? numBn(maxPrice) : maxPrice}
+            <Money v={maxPrice} />
           </span>
         </div>
         <div className="px-2">
@@ -87,8 +86,8 @@ export default function FiltersPanel({
             className="block w-full accent-[var(--accent)]"
           />
           <div className="flex justify-between text-[12px] text-muted mt-1">
-            <span>৳{l === "bn" ? numBn(100) : 100}</span>
-            <span>৳{l === "bn" ? numBn(1200) : 1200}</span>
+            <span><Money v={100} /></span>
+            <span><Money v={1200} /></span>
           </div>
         </div>
       </div>

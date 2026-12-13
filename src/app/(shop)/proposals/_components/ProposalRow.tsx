@@ -6,7 +6,7 @@
 "use client";
 
 import Link from "next/link";
-import { useT2, useLang, num } from "@/lib/i18n";
+import { useT2, useLang } from "@/lib/i18n";
 import {
   Avatar,
   Banner,
@@ -14,6 +14,7 @@ import {
   Btn,
   Countdown,
   Icon,
+  Money,
   Stepper,
   PhoneVerifiedBadge,
 } from "@/components/ui";
@@ -73,7 +74,7 @@ export default function ProposalRow({
             <Link href={`/user/${otherId}`} className="hover:text-accent font-medium">
               {otherName}
             </Link>{" "}
-            · ৳{lang === "bn" ? num(p.offerPrice, "bn") : p.offerPrice}
+            · <Money v={p.offerPrice} />
             {" · "}
             {relativeTime(p.createdAt, lang)}
           </div>

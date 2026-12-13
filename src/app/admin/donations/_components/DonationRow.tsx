@@ -4,8 +4,8 @@
 
 "use client";
 
-import { num, useT2, useLang } from "@/lib/i18n";
-import { Badge } from "@/components/ui";
+import { useT2, useLang } from "@/lib/i18n";
+import { Badge, Money } from "@/components/ui";
 import { Card, formatAdminDateTime } from "@/app/admin/_components/AdminUI";
 import type { DonationItem } from "./AdminDonations";
 
@@ -27,9 +27,16 @@ export default function DonationRow({ donation }: { donation: DonationItem }) {
         )}
         <div className="text-[12px] text-muted font-mono">TrxID: {donation.trxId}</div>
         <div className="text-[12px] text-muted">
-          {donation.amount !== null
-            ? `${x("পরিমাণ", "Amount")}: ৳${num(donation.amount, lang)}`
-            : x("পরিমাণ সংরক্ষিত নেই", "No amount recorded")}
+          {donation.amount !== null ? (
+            <>
+              {x("পরিমাণ", "Amount")}:{" "}
+              <b className="text-ink tabular-nums">
+                <Money v={donation.amount} />
+              </b>
+            </>
+          ) : (
+            x("পরিমাণ সংরক্ষিত নেই", "No amount recorded")
+          )}
           {" · "}
           {donation.verifiedAt
             ? x("সার্ভার থেকে যাচাই করা", "Server verified")

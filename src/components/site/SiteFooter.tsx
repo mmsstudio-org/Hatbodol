@@ -129,7 +129,7 @@ export default function SiteFooter() {
               </div>
             </div>
             {socials.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-1">
+              <div className="flex flex-wrap gap-2 mt-1.5">
                 {socials.map((item) => (
                   <a
                     key={item.key}
@@ -138,10 +138,9 @@ export default function SiteFooter() {
                     rel="noopener noreferrer"
                     aria-label={x(item.label[0], item.label[1])}
                     title={x(item.label[0], item.label[1])}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] font-medium text-muted hover:text-accent hover:border-accent transition-colors"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-accent hover:bg-accent-s hover:text-accent"
                   >
                     <SocialIcon name={item.icon} />
-                    {x(item.label[0], item.label[1])}
                   </a>
                 ))}
               </div>
@@ -164,15 +163,9 @@ export default function SiteFooter() {
               </div>
               {col.wide ? (
                 <div className="grid grid-cols-2 gap-x-6">
-                  {[
-                    { head: ["জানুন", "Explore"] as [string, string], links: col.links.slice(0, 4) },
-                    { head: ["আরও", "More"] as [string, string], links: col.links.slice(4) },
-                  ].map((subCol) => (
-                    <div key={subCol.head[1]} className="grid gap-2.5 content-start">
-                      <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">
-                        {x(subCol.head[0], subCol.head[1])}
-                      </div>
-                      {subCol.links.map((l) => (
+                  {[col.links.slice(0, 4), col.links.slice(4)].map((subLinks, subIndex) => (
+                    <div key={subIndex} className="grid gap-2.5 content-start">
+                      {subLinks.map((l) => (
                         <Link
                           key={l.href + l.label[0]}
                           href={l.href}

@@ -1,7 +1,8 @@
 // HatBodol — admin dashboard, real numbers only.
 // Every number comes from GET /api/admin/dashboard: user and listing
 // counts, pending review, open reports, proposals, confirmed sales
-// and this month's verified donations, plus recent AuditLog rows.
+// and verified donations in the selected range (total amount plus
+// count, admin only), plus recent AuditLog rows.
 
 "use client";
 
@@ -14,6 +15,7 @@ import {
   BarChart,
   BarLabels,
   Icon,
+  Money,
   Segmented,
   SkeletonDashboard,
 } from "@/components/ui";
@@ -36,7 +38,7 @@ interface DashboardData {
     proposalsToday: number;
     proposalsRange: number;
     salesRange: number;
-    donationsMonth: number;
+    donationsRange: { count: number; amount: number };
   };
   salesByDay: { label: string; count: number }[];
   topAreas: { areaId: string; nameBn: string; nameEn: string; count: number }[];
@@ -89,7 +91,7 @@ export default function AdminDashboard() {
         <SkeletonDashboard label={x("ড্যাশবোর্ড লোড হচ্ছে", "Loading dashboard")} />
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 items-start">
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
             <AdminStat label={x("ব্যবহারকারী", "Users")} value={t?.users ?? 0} icon="Users" />
             <AdminStat label={x("সক্রিয় বিজ্ঞাপন", "Active")} value={t?.activeListings ?? 0} icon="BookOpen" />
             <AdminStat
@@ -116,8 +118,15 @@ export default function AdminDashboard() {
               warn={(t?.openReports ?? 0) > 0}
             />
             <AdminStat
-              label={x("অনুদান (মাস)", "Donations (month)")}
-              value={t?.donationsMonth ?? 0}
+              label={x(
+                `অনুদান (${num(range, lang)} দিন)`,
+                `Donations (${range}d)`,
+              )}
+              value={<Money v={t?.donationsRange.amount ?? 0} />}
+              sub={x(
+                `${num(t?.donationsRange.count ?? 0, lang)}টি অনুদান`,
+                `${t?.donationsRange.count ?? 0} ${(t?.donationsRange.count ?? 0) === 1 ? "donation" : "donations"}`,
+              )}
               icon="HandCoins"
             />
           </div>

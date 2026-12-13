@@ -142,7 +142,12 @@ export function AdminSwitch({
   );
 }
 
-/** Compact stat card: label and icon on one line, value below. */
+/**
+ * Compact stat card: label and icon on one line, value below.
+ * Equal height in a grid row: the card fills its cell, the label
+ * reserves two lines and the sub line is always rendered (blank
+ * when absent), so neighbouring cards line up exactly.
+ */
 export function AdminStat({
   label,
   value,
@@ -151,26 +156,28 @@ export function AdminStat({
   warn = false,
 }: {
   label: string;
-  value: number;
+  value: ReactNode;
   sub?: string;
   icon: string;
   warn?: boolean;
 }) {
   const lang = useLang();
   return (
-    <div className="bg-surface border border-line rounded-lg px-3 py-2.5 grid gap-0.5 content-start">
-      <div className="flex items-center justify-between gap-2 text-muted text-[12px] leading-tight">
-        <span className="min-w-0">{label}</span>
-        <Icon n={icon} s={15} c="shrink-0" />
+    <div className="h-full bg-surface border border-line rounded-lg px-3 py-2.5 grid gap-0.5 content-start">
+      <div className="flex items-start justify-between gap-2 text-muted text-[12px] leading-tight">
+        <span className="min-w-0 min-h-[30px]">{label}</span>
+        <Icon n={icon} s={15} c="shrink-0 mt-0.5" />
       </div>
       <div
         className={`font-serif font-bold text-[22px] leading-tight tabular-nums ${
           warn ? "text-warn" : ""
         }`}
       >
-        {num(value, lang)}
+        {typeof value === "number" ? num(value, lang) : value}
       </div>
-      {sub && <div className="text-[12px] text-muted leading-tight">{sub}</div>}
+      <div className="min-h-[15px] text-[12px] text-muted leading-tight" aria-hidden={!sub}>
+        {sub ?? "\u00a0"}
+      </div>
     </div>
   );
 }

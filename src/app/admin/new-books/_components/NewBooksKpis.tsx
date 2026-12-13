@@ -17,7 +17,7 @@ export default function NewBooksKpis({
   const x = useT2();
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 items-start">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
       <AdminStat label={x("বইয়ের শিরোনাম", "Titles")} value={titles} icon="BookPlus" />
       <AdminStat label={x("মোট স্টক", "Total stock")} value={totalStock} icon="Package" />
       <AdminStat label={x("স্টক কম / শেষ", "Low / out")} value={lowStock} icon="TriangleAlert" warn={lowStock > 0} />

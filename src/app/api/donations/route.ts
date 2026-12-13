@@ -1,6 +1,6 @@
 // HatBodol — public donor list + TrxID payment-verify record.
-// GET /api/donations?page= — the public donor list, 10 per page,
-// newest first, capped at the latest 50 records. The shareName flag
+// GET /api/donations — the public donor list: the latest 10
+// donors from the last 30 days, newest first, no pagination. The shareName flag
 // is applied HERE, in the public response only: a donor who chose
 // not to share their name shows as null (the page renders
 // "নাম প্রকাশে অনিচ্ছুক"). No amounts, no phone numbers, no
@@ -36,30 +36,22 @@ import {
   type PaymentVerifyReason,
 } from "@/lib/payment-verify";
 
-const PER_PAGE = 10;
-const MAX_TOTAL = 50;
+const MAX_DONORS = 10;
+const WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 function err(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const rawPage = Number(searchParams.get("page") ?? "1");
-  const totalCount = await db.donation.count();
-  const total = Math.min(totalCount, MAX_TOTAL);
-  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const page = Number.isFinite(rawPage)
-    ? Math.min(Math.max(1, Math.floor(rawPage)), totalPages)
-    : 1;
+export async function GET() {
+  const since = new Date(Date.now() - WINDOW_MS);
   const rows = await db.donation.findMany({
+    where: { createdAt: { gte: since } },
     include: {
       donor: { select: { firstName: true, name: true } },
     },
     orderBy: { createdAt: "desc" },
-    skip: (page - 1) * PER_PAGE,
-    // Never read past the latest 50, even on the last page.
-    take: Math.max(0, Math.min(PER_PAGE, MAX_TOTAL - (page - 1) * PER_PAGE)),
+    take: MAX_DONORS,
   });
   return Response.json({
     donors: (
@@ -77,9 +69,6 @@ export async function GET(request: Request) {
         : null,
       createdAt: d.createdAt.toISOString(),
     })),
-    page,
-    totalPages,
-    total,
   });
 }
 

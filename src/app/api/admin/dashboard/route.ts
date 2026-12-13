@@ -2,6 +2,8 @@
 // GET /api/admin/dashboard?range=7|30 — Admin / Super Admin only.
 // Every number comes from a database query; nothing is invented.
 // range picks the window for proposals / sales / donations.
+// Donations report the verified count and total amount in range
+// (admin only; amounts never leave admin APIs).
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
@@ -16,7 +18,6 @@ export async function GET(request: Request) {
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const weekStart = new Date(now.getTime() - range * DAY_MS);
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
   const [
     totalUsers,
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
     proposalsToday,
     proposalsRange,
     salesRange,
-    donationsMonth,
+    donationsRange,
     recent,
     salesRows,
     areaRows,
@@ -40,8 +41,10 @@ export async function GET(request: Request) {
     db.listing.count({
       where: { status: "SOLD", soldAt: { gte: weekStart } },
     }),
-    db.donation.count({
-      where: { status: "VERIFIED", createdAt: { gte: monthStart } },
+    db.donation.aggregate({
+      where: { status: "VERIFIED", createdAt: { gte: weekStart } },
+      _count: { _all: true },
+      _sum: { amount: true },
     }),
     db.auditLog.findMany({
       orderBy: { createdAt: "desc" },
@@ -109,7 +112,10 @@ export async function GET(request: Request) {
       proposalsToday,
       proposalsRange,
       salesRange,
-      donationsMonth,
+      donationsRange: {
+        count: donationsRange._count._all,
+        amount: donationsRange._sum.amount ?? 0,
+      },
     },
     salesByDay,
     topAreas,

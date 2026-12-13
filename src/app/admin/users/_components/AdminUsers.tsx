@@ -20,6 +20,7 @@ import {
   Btn,
   Chip,
   Icon,
+  Money,
   NativeSelect,
   Pagination,
   SkeletonList,
@@ -387,7 +388,7 @@ export default function AdminUsers() {
                           {p.title}
                         </Link>
                         <span className="text-muted text-[12px]">{p.status}</span>
-                        <span className="text-muted text-[12px]">৳{lang === "bn" ? num(p.price, "bn") : p.price}</span>
+                        <span className="text-muted text-[12px] tabular-nums"><Money v={p.price} /></span>
                         {p.status !== "HIDDEN" && (
                           <Btn
                             size="sm"

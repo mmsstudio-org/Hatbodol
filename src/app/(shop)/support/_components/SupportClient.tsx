@@ -12,7 +12,8 @@
 // account name appears on the public list; sharing a name needs a
 // signed-in account, and the saved name is the account name, never
 // free text. The donor's email is never public. The public donor
-// list below is real data from GET /api/donations, 10 per page.
+// list below is real data from GET /api/donations: the latest
+// 10 donors from the last 30 days, no pagination.
 // Nothing here invents statistics or donor names.
 
 "use client";
@@ -33,11 +34,10 @@ import {
   Icon,
   LinkBtn,
   SkeletonBlock,
-  SkeletonList,
+  Taka,
   SkeletonText,
   Switch,
 } from "@/components/ui";
-import { Pagination } from "@/components/ui/pagination";
 
 interface SupportInfo {
   paymentBn: string | null;
@@ -54,11 +54,8 @@ interface Donor {
   createdAt: string;
 }
 
-interface DonorsPage {
+interface DonorsResponse {
   donors: Donor[];
-  page: number;
-  totalPages: number;
-  total: number;
 }
 
 function InfoCard({
@@ -89,7 +86,7 @@ function SectionHead({
 }: {
   icon: string;
   title: string;
-  sub: string;
+  sub?: string;
 }) {
   return (
     <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-line">
@@ -98,7 +95,9 @@ function SectionHead({
       </span>
       <div className="min-w-0">
         <b className="text-[15px] block">{title}</b>
-        <span className="text-[12.5px] text-muted block leading-snug">{sub}</span>
+        {sub ? (
+          <span className="text-[12.5px] text-muted block leading-snug">{sub}</span>
+        ) : null}
       </div>
     </div>
   );
@@ -118,19 +117,16 @@ export default function SupportClient() {
     queryKey: ["support-info"],
     queryFn: () => apiGet<SupportInfo>("/api/support-info"),
   });
-  const [page, setPage] = useState(1);
   const {
     data: donorsData,
     isFetching: loadingDonors,
     isError: donorsError,
     refetch: refetchDonors,
   } = useQuery({
-    queryKey: ["donors", page],
-    queryFn: () => apiGet<DonorsPage>(`/api/donations?page=${page}`),
+    queryKey: ["donors"],
+    queryFn: () => apiGet<DonorsResponse>("/api/donations"),
   });
   const donors = donorsData?.donors ?? [];
-  const totalPages = donorsData?.totalPages ?? 1;
-  const totalDonors = donorsData?.total ?? 0;
 
   const [trxId, setTrxId] = useState("");
   const [amount, setAmount] = useState("");
@@ -182,7 +178,6 @@ export default function SupportClient() {
       setTrxId("");
       setAmount("");
       setShareName(true);
-      setPage(1);
       toast.success(
         x(
           "ধন্যবাদ! আপনার অনুদান তালিকায় যোগ হয়েছে।",
@@ -470,7 +465,7 @@ export default function SupportClient() {
                 </label>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-muted">
-                    ৳
+                    <Taka />
                   </span>
                   <input
                     id="support-amount"
@@ -558,65 +553,6 @@ export default function SupportClient() {
             </div>
           </section>
 
-          {/* Public donor list: real records only, 10 per page,
-              name and date only. */}
-          <section className="bg-surface border border-line rounded-lg overflow-hidden">
-            <SectionHead
-              icon="Heart"
-              title={x("যারা সহায়তা করেছেন", "People who supported us")}
-              sub={x("নাম জানিয়েছেন যারা, তাদের তালিকা", "Everyone who chose to share their name")}
-            />
-            <div className="p-4 grid gap-3">
-              {donorsError ? (
-                <Empty
-                  icon="TriangleAlert"
-                  title={x("তালিকা লোড হয়নি", "List did not load")}
-                  text={x("আবার চেষ্টা করুন।", "Please try again.")}
-                  action={
-                    <Btn size="sm" v="secondary" onClick={() => void refetchDonors()}>
-                      {x("আবার চেষ্টা", "Retry")}
-                    </Btn>
-                  }
-                />
-              ) : loadingDonors && donors.length === 0 ? (
-                <SkeletonList
-                  rows={3}
-                  avatar
-                  label={x("সহায়তাকারীদের তালিকা লোড হচ্ছে", "Loading supporters")}
-                />
-              ) : donors.length === 0 ? (
-                <p className="text-[14px] text-muted">
-                  {x(
-                    "এখনো কেউ নাম জানাননি। প্রথম নামটি আপনার হতে পারে।",
-                    "Nobody has shared their name yet. The first one could be yours.",
-                  )}
-                </p>
-              ) : (
-                <ul className="grid gap-2">
-                  {donors.map((d) => (
-                    <li
-                      key={d.id}
-                      className="flex items-center justify-between gap-2 border-b border-dashed border-line pb-2 last:border-0 last:pb-0"
-                    >
-                      <span className="min-w-0">
-                        <span className="font-medium text-[14px] block truncate">
-                          {d.name ?? x("নাম প্রকাশে অনিচ্ছুক", "Anonymous")}
-                        </span>
-                        <span className="text-[12px] text-muted">{when(d.createdAt)}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <Pagination
-                page={page}
-                totalPages={totalPages}
-                total={totalDonors}
-                perPage={10}
-                onChange={setPage}
-              />
-            </div>
-          </section>
         </div>
 
         {/* Right column on desktop: motivational info, no invented numbers. */}
@@ -655,6 +591,71 @@ export default function SupportClient() {
           />
         </aside>
       </div>
+
+        {/* Public donor list: real records only, name and date
+            only, amount never public. */}
+        <section className="bg-surface border border-line rounded-lg overflow-hidden mt-4">
+          <SectionHead
+            icon="Heart"
+            title={x("সাম্প্রতিক সহায়তাকারী", "Recent supporters")}
+          />
+          <div className="p-4 grid gap-3">
+            {donorsError ? (
+              <Empty
+                icon="TriangleAlert"
+                title={x("তালিকা লোড হয়নি", "List did not load")}
+                text={x("আবার চেষ্টা করুন।", "Please try again.")}
+                action={
+                  <Btn size="sm" v="secondary" onClick={() => void refetchDonors()}>
+                    {x("আবার চেষ্টা", "Retry")}
+                  </Btn>
+                }
+              />
+            ) : loadingDonors && donors.length === 0 ? (
+              <div
+                className="grid gap-x-8 gap-y-1 lg:grid-cols-2"
+                aria-busy="true"
+                aria-label={x("সহায়তাকারীদের তালিকা লোড হচ্ছে", "Loading supporters")}
+              >
+                {Array.from({ length: 6 }, (_, i) => (
+                  <div
+                    key={i}
+                    className="flex min-h-11 items-center justify-between gap-3 border-b border-dashed border-line py-1.5"
+                    aria-hidden
+                  >
+                    <SkeletonBlock className="h-4 w-32" />
+                    <SkeletonBlock className="h-3.5 w-20" />
+                  </div>
+                ))}
+              </div>
+            ) : donors.length === 0 ? (
+              <Empty
+                icon="Heart"
+                title={x("এখনো কেউ সহায়তা জানাননি", "No supporters yet")}
+                text={x(
+                  "প্রথম নামটি আপনার হতে পারে।",
+                  "The first name here could be yours.",
+                )}
+              />
+            ) : (
+              <ul className="grid gap-x-8 gap-y-1 lg:grid-cols-2">
+                {donors.map((d) => (
+                  <li
+                    key={d.id}
+                    className="flex min-h-11 items-center justify-between gap-3 border-b border-dashed border-line py-1.5"
+                  >
+                    <span className="min-w-0 truncate font-medium text-[14px]">
+                      {d.name ?? x("নাম প্রকাশে অনিচ্ছুক", "Anonymous")}
+                    </span>
+                    <span className="shrink-0 text-[12.5px] text-muted tabular-nums">
+                      {when(d.createdAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
     </div>
   );
 }

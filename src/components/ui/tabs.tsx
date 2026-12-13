@@ -47,6 +47,12 @@ export function Tabs({
   );
 }
 
+/**
+ * Segmented control with truly equal-width segments: a grid of
+ * 1fr columns, so a longer label can never widen its own segment
+ * (the old flex row let content min-width push segments apart).
+ * Labels truncate inside their segment instead of stretching it.
+ */
 export function Segmented({
   items,
   active = 0,
@@ -59,17 +65,18 @@ export function Segmented({
   const [internal, setInternal] = useState(active);
   const a = onChange ? active : internal;
   return (
-    <div className="flex w-full p-0.5 rounded-lg bg-surface2 border border-line">
+    <div className="grid w-full grid-flow-col auto-cols-fr p-0.5 rounded-lg bg-surface2 border border-line">
       {items.map((t, i) => (
         <button
           type="button"
           key={t}
+          aria-pressed={a === i}
           onClick={() => {
             setInternal(i);
             onChange?.(i);
           }}
           className={cx(
-            "flex-1 min-h-11 px-3 rounded-[6px] text-[14px] font-medium cursor-pointer whitespace-nowrap border",
+            "min-w-0 min-h-11 px-2 rounded-[6px] text-[14px] font-medium cursor-pointer border truncate",
             a === i
               ? "bg-surface text-ink border-line"
               : "text-muted border-transparent",
@@ -82,12 +89,20 @@ export function Segmented({
   );
 }
 
+/**
+ * Theme segments are equal width in both shapes: `full` stretches
+ * across its card or menu (settings, profile menu), the default
+ * shrink-to-fit shape sizes every segment to the widest label
+ * (admin header, drawer), so Light/Gray/Dark never differ.
+ */
 export function ThemeSwitcher({
   value,
   onChange,
+  full = false,
 }: {
   value?: Theme;
   onChange?: (v: Theme) => void;
+  full?: boolean;
 }) {
   const { theme, setTheme } = useTheme();
   const x = useT2();
@@ -104,47 +119,67 @@ export function ThemeSwitcher({
     ["dark", "Moon", x("ডার্ক", "Dark")],
   ];
   return (
-    <div className="flex w-full p-0.5 rounded-lg bg-surface2 border border-line">
+    <div
+      className={cx(
+        "grid grid-flow-col auto-cols-fr p-0.5 rounded-lg bg-surface2 border border-line",
+        full ? "w-full" : "inline-grid",
+      )}
+    >
       {items.map(([k, ic, l]) => (
         <button
           type="button"
           key={k}
+          aria-pressed={current === k}
           onClick={() => change(k)}
           className={cx(
-            "flex-1 min-h-11 px-3 rounded-[6px] text-[13px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer border",
+            "min-w-0 min-h-11 px-2.5 rounded-[6px] text-[13px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer border",
             current === k
               ? "bg-surface text-ink border-line"
               : "text-muted border-transparent",
           )}
         >
-          <Icon n={ic} s={15} />
-          {l}
+          <Icon n={ic} s={15} c="shrink-0" />
+          <span className="truncate">{l}</span>
         </button>
       ))}
     </div>
   );
 }
 
+/**
+ * BN / EN toggle with two equal columns. `full` stretches across
+ * the profile menu so both halves match the theme row below it;
+ * the default compact shape keeps both halves the same width in
+ * headers. Neither half can grow past the other.
+ */
 export const LangToggle = ({
   lang,
   onChange,
+  full = false,
 }: {
   lang?: "bn" | "en";
   onChange?: (l: "bn" | "en") => void;
+  full?: boolean;
 }) => {
   const active = useLang();
   const setLang = useSetLang();
   const current = lang ?? active;
   const change = onChange ?? setLang;
   return (
-    <div className="inline-flex min-h-11 rounded-[6px] border border-line overflow-hidden text-[13px] font-semibold">
+    <div
+      className={cx(
+        "grid grid-cols-2 min-h-11 rounded-[6px] border border-line overflow-hidden text-[13px] font-semibold",
+        full ? "w-full" : "inline-grid shrink-0",
+      )}
+    >
       {(["bn", "en"] as const).map((k) => (
         <button
           type="button"
           key={k}
+          aria-pressed={current === k}
           onClick={() => change(k)}
           className={cx(
-            "px-3 min-h-11 cursor-pointer",
+            "min-w-11 min-h-11 px-3 cursor-pointer",
             current === k ? "bg-accent text-accent-c" : "bg-surface text-muted",
           )}
         >

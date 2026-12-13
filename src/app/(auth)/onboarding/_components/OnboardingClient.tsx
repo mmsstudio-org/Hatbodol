@@ -283,7 +283,7 @@ export default function OnboardingClient() {
                     />
                   </Field>
                   <Field label={x("থিম", "Theme")}>
-                    <ThemeSwitcher />
+                    <ThemeSwitcher full />
                   </Field>
                 </>
               )}

@@ -308,10 +308,10 @@ export function SkeletonDashboard({ label = "Loading" }: { label?: string }) {
     <div className="grid gap-4" aria-busy="true" aria-label={label}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7" aria-hidden>
         {Array.from({ length: 7 }, (_, i) => (
-          <div key={i} className="grid gap-2 rounded-lg border border-line bg-surface p-3">
-            <SkeletonBlock className="h-8 w-8 rounded-md" />
+          <div key={i} className="grid gap-0.5 rounded-lg border border-line bg-surface px-3 py-2.5">
+            <SkeletonBlock className="h-[30px] w-3/4" />
             <SkeletonBlock className="h-7 w-16" />
-            <SkeletonBlock className="h-3.5 w-20" />
+            <SkeletonBlock className="h-[15px] w-20" />
           </div>
         ))}
       </div>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useLang, useT2, useBi, num } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
-import { cx, P } from "./base";
+import { cx, Money } from "./base";
 import { Badge, Cond, Status } from "./badges";
 import { BookCover } from "./BookCover";
 import { Chip } from "./choice";
@@ -31,14 +31,12 @@ export const Price = ({
           big ? "text-[28px]" : "text-[18px]",
         )}
       >
-        <span className="font-sans">৳</span>
-        <P v={p} />
+        <Money v={p} />
       </span>
       {o && (
         <>
           <s className="text-[14px] text-muted">
-            <span className="font-sans">৳</span>
-            <P v={o} />
+            <Money v={o} />
           </s>
           <Badge t="ok">
             {l === "bn" ? `${num(pct, l)}% কম` : `${pct}% off`}

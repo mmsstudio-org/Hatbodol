@@ -42,7 +42,7 @@ export default function PriceStep({
         {x("দাম", "Price")}
       </h2>
       <div className="grid grid-cols-2 gap-3">
-        <Field label={priceLabel ?? x("আপনার দাম (৳)", "Your price (৳)")}>
+        <Field label={priceLabel ?? x("আপনার দাম (টাকা)", "Your price (BDT)")}>
           <input
             value={price}
             onChange={(e) => setPrice(e.target.value)}
@@ -50,7 +50,7 @@ export default function PriceStep({
             className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
           />
         </Field>
-        <Field label={x("নতুন দাম (৳)", "Original price (৳)")}>
+        <Field label={x("নতুন দাম (টাকা)", "Original price (BDT)")}>
           <input
             value={original}
             onChange={(e) => setOriginal(e.target.value)}

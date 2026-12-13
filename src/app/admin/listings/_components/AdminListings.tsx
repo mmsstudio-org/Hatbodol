@@ -18,6 +18,7 @@ import {
   Chip,
   Icon,
   Modal,
+  Money,
   Pagination,
   Status,
     SkeletonList,
@@ -241,7 +242,7 @@ export default function AdminListings() {
                   )}
                   <span>{x(l.areaBn, l.areaEn)}</span>
                   <span aria-hidden>·</span>
-                  <span className="tabular-nums">৳{num(l.price, lang)}</span>
+                  <span className="tabular-nums"><Money v={l.price} /></span>
                   <span aria-hidden>·</span>
                   <span>{l.sellerName}</span>
                 </div>

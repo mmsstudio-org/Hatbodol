@@ -309,11 +309,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             >
               <Icon n="Menu" />
             </button>
-            <div className="font-serif font-bold text-[16px] lg:text-[18px] flex-1">
+            <div className="font-serif font-bold text-[16px] lg:text-[18px] flex-1 min-w-0 truncate">
               {x("প্রশাসন প্যানেল", "Admin Panel")}
             </div>
             <LangToggle />
-            <div className="hidden sm:block">
+            <div className="hidden sm:block shrink-0">
               <ThemeSwitcher />
             </div>
             <Avatar n={x("প্র", "A")} s={32} />

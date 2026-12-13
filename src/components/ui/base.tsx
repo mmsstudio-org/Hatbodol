@@ -15,6 +15,17 @@ export const P = ({ v }: { v: string | number }) => {
   return <>{num(v, l)}</>;
 };
 
+/** Taka sign in a font that renders U+09F3 correctly (see .taka). */
+export const Taka = () => <span className="taka">৳</span>;
+
+/** Amount with the taka sign and digits in the active language. */
+export const Money = ({ v }: { v: string | number }) => (
+  <>
+    <Taka />
+    <P v={v} />
+  </>
+);
+
 export const Tx = ({ bn, en }: { bn: string; en?: string }) => {
   const l = useLang();
   return <>{fix(l === "bn" || !en ? bn : en, l)}</>;

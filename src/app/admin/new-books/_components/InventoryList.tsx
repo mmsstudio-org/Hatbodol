@@ -2,7 +2,7 @@
 
 import { useLang, useT2, num } from "@/lib/i18n";
 import { NEW_BOOK_SECTIONS, type NewBook } from "@/lib/data";
-import { Badge, Btn, Icon } from "@/components/ui";
+import { Badge, Btn, Icon, Money } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
 
 export default function InventoryList({
@@ -59,12 +59,12 @@ export default function InventoryList({
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="font-serif font-bold">
-                  ৳{n(b.price)}
+                  <Money v={b.price} />
                 </span>
                 {off > 0 && (
                   <>
                     <s className="text-[12px] text-muted">
-                      ৳{n(b.mrp)}
+                      <Money v={b.mrp} />
                     </s>
                     <Badge t="ok">{n(off)}%</Badge>
                   </>

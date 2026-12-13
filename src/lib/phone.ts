@@ -2,9 +2,11 @@
 // One phone binds to exactly one account (User.phone is @unique).
 // Verification is an admin toggle (Site Setting
 // phone_verification_required, default OFF). Toggle OFF: a saved phone
-// just works, no verification needed. Toggle ON: a saved phone stays
-// unverified until an admin marks it verified (SMS OTP comes later,
-// when an SMS provider is configured). Misuse is reported as a Report
+// just works, and SMS verification is optional after saving. Toggle
+// ON with SMS configured: a new number is pending only, it is saved
+// and verified together when the OTP confirms, so a wrong number is
+// never stored. Toggle ON without SMS: the number saves unverified
+// and an admin marks it verified (manual fallback). Misuse is reported as a Report
 // with reason "phone_misuse" and targetUserId; an admin unbinds the
 // number from Admin > Users ("Remove phone number").
 
@@ -44,11 +46,17 @@ export async function getPhoneStatus(userId: string): Promise<PhoneStatus> {
     phone: user?.phone ?? null,
     verified: Boolean(user?.phoneVerifiedAt),
     verificationRequired,
-    otpAvailable: verificationRequired && (await isSmsConfigured()),
+    // OTP is offered whenever SMS works: required when the toggle
+    // is on, optional after saving when it is off.
+    otpAvailable: await isSmsConfigured(),
   };
 }
 
-/** Save the user's own phone. Throws Error("invalid") or Error("taken"). */
+/** Save the user's own phone without OTP. Throws Error("invalid"),
+ * Error("taken") or Error("verification_required"). When verification
+ * is required and SMS works, a direct save is refused: the number
+ * must go through the pending OTP flow so a wrong number is never
+ * stored. The already-verified same number may re-save as a no-op. */
 export async function setUserPhone(
   userId: string,
   rawPhone: string,
@@ -66,6 +74,15 @@ export async function setUserPhone(
   });
   const sameVerifiedNumber =
     current?.phone === phone && Boolean(current.phoneVerifiedAt);
+  if (!sameVerifiedNumber) {
+    const [required, smsConfigured] = await Promise.all([
+      isPhoneVerificationRequired(),
+      isSmsConfigured(),
+    ]);
+    if (required && smsConfigured) {
+      throw new Error("verification_required");
+    }
+  }
   const data: {
     phone: string;
     phoneVerifiedAt: Date | null;
@@ -184,11 +201,9 @@ function hashPhoneOtp(userId: string, phone: string, code: string): string {
 }
 
 async function assertOtpAvailable(): Promise<void> {
-  const [required, smsConfigured] = await Promise.all([
-    isPhoneVerificationRequired(),
-    isSmsConfigured(),
-  ]);
-  if (!required || !smsConfigured) {
+  // SMS is the only gate: verification may be required by the admin
+  // toggle or chosen optionally after a plain save.
+  if (!(await isSmsConfigured())) {
     throw new PhoneOtpError("not_available");
   }
 }

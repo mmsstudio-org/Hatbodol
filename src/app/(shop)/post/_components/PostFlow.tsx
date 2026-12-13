@@ -332,7 +332,7 @@ export default function PostFlow() {
           isFree={moduleKey === "giveaway"}
           priceLabel={
             moduleKey === "mess_seats"
-              ? x("মাসিক ভাড়া (৳)", "Monthly rent (৳)")
+              ? x("মাসিক ভাড়া (টাকা)", "Monthly rent (BDT)")
               : undefined
           }
         />

@@ -1,7 +1,8 @@
 // HatBodol — request a phone OTP.
 // POST /api/profile/phone/otp/request { phone? } — signed-in user.
-// Sends a 6-digit code by Relay SMS when phone verification is
-// required and SMS is configured. Friendly errors only; raw
+// Sends a 6-digit code by Relay SMS when SMS is configured. The
+// number stays pending: nothing is saved on the account until the
+// code confirms. Friendly errors only; raw
 // gateway messages never reach the client.
 
 import { auth } from "@/auth";

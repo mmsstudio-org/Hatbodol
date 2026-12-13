@@ -11,6 +11,7 @@ import {
   BookCover,
   Btn,
   Countdown,
+  Money,
   Status,
 } from "@/components/ui";
 import {
@@ -77,7 +78,7 @@ export default function MyListingCard({
             {item.title}
           </Link>
           <div className="text-[13px] text-muted">
-            ৳{lang === "bn" ? num(item.price, "bn") : item.price} ·{" "}
+            <Money v={item.price} /> ·{" "}
             {x(item.areaBn, item.areaEn)}
           </div>
         </div>
@@ -104,7 +105,7 @@ export default function MyListingCard({
               <Avatar n={p.buyerFirstName ?? p.buyerName ?? "?"} s={30} img={p.buyerImage} />
               <div className="flex-1 text-[14px] min-w-0">
                 <b>{p.buyerFirstName ?? p.buyerName ?? x("ক্রেতা", "Buyer")}</b>
-                {" · "}৳{lang === "bn" ? num(p.offerPrice, "bn") : p.offerPrice}
+                {" · "}<Money v={p.offerPrice} />
                 <div className="text-[12px] text-muted truncate">
                   {p.note} · {p.meetupPoint}
                 </div>

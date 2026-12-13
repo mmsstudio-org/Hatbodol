@@ -137,13 +137,13 @@ export default function ProfileMenu() {
                     <span className="text-[12px] font-semibold text-muted uppercase tracking-wide">
                       {x("ভাষা", "Language")}
                     </span>
-                    <LangToggle />
+                    <LangToggle full />
                   </div>
                   <div className="grid gap-1.5">
                     <span className="text-[12px] font-semibold text-muted uppercase tracking-wide">
                       {x("থিম", "Theme")}
                     </span>
-                    <ThemeSwitcher />
+                    <ThemeSwitcher full />
                   </div>
                 </div>
 
@@ -187,17 +187,17 @@ export default function ProfileMenu() {
                 </div>
 
                 <div className="border-t border-line pt-2 grid gap-2.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="grid gap-1.5">
                     <span className="text-[12px] font-semibold text-muted uppercase tracking-wide">
                       {x("ভাষা", "Language")}
                     </span>
-                    <LangToggle />
+                    <LangToggle full />
                   </div>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="grid gap-1.5">
                     <span className="text-[12px] font-semibold text-muted uppercase tracking-wide">
                       {x("থিম", "Theme")}
                     </span>
-                    <ThemeSwitcher />
+                    <ThemeSwitcher full />
                   </div>
                 </div>
               </div>

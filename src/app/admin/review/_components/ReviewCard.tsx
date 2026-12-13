@@ -4,8 +4,8 @@
 "use client";
 
 import Link from "next/link";
-import { useT2, useLang, num } from "@/lib/i18n";
-import { Badge, Btn, BookCover, Icon, PhoneVerifiedBadge } from "@/components/ui";
+import { useT2, num } from "@/lib/i18n";
+import { Badge, Btn, BookCover, Icon, Money, PhoneVerifiedBadge } from "@/components/ui";
 import { Card } from "@/app/admin/_components/AdminUI";
 import type { QueueItem } from "./AdminReview";
 
@@ -23,7 +23,6 @@ export default function ReviewCard({
   onReject: (id: string) => void;
 }) {
   const x = useT2();
-  const lang = useLang();
 
   return (
     <Card className="grid gap-3">
@@ -47,7 +46,7 @@ export default function ReviewCard({
           <div className="text-[13px] text-muted flex items-center gap-x-1.5 flex-wrap">
             <span>{item.sellerName}</span>
             <span aria-hidden>·</span>
-            <span className="tabular-nums">৳{num(item.price, lang)}</span>
+            <span className="tabular-nums"><Money v={item.price} /></span>
             <span aria-hidden>·</span>
             <span>{x(item.areaBn, item.areaEn)}</span>
           </div>

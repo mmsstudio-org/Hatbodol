@@ -14,6 +14,7 @@ import {
   Chip,
   Field,
   Icon,
+  Money,
   P,
   Switch,
 } from "@/components/ui";
@@ -201,13 +202,13 @@ export default function ProposalModal({
             <div className="text-[13px] min-w-0">
               <div className="truncate font-medium">{title}</div>
               <div className="font-serif font-bold">
-                ৳<P v={price} />
+                <Money v={price} />
               </div>
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
-            <Field label={x("আপনার প্রস্তাব (৳)", "Your offer (৳)")}>
+            <Field label={x("আপনার প্রস্তাব (টাকা)", "Your offer (BDT)")}>
               <input
                 value={offer}
                 onChange={(e) => setOffer(e.target.value)}

@@ -340,8 +340,8 @@ export default function ResubmitClient({ id }: { id: string }) {
               <Field
                 label={
                   moduleKey === "mess_seats"
-                    ? x("মাসিক ভাড়া (৳)", "Monthly rent (৳)")
-                    : x("দাম (৳)", "Price (৳)")
+                    ? x("মাসিক ভাড়া (টাকা)", "Monthly rent (BDT)")
+                    : x("দাম (টাকা)", "Price (BDT)")
                 }
               >
                 <input
