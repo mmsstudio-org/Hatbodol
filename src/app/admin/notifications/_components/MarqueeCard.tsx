@@ -2,12 +2,14 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { Btn, Field, Switch } from "@/components/ui";
-import { useT2 } from "@/lib/i18n";
+import { num, useLang, useT2 } from "@/lib/i18n";
 import { responseNeedsTotp } from "@/components/auth/TotpConfirmModal";
-import { DEFAULT_MARQUEE, type MarqueeConfig } from "@/lib/marquee-shared";
+import { DEFAULT_MARQUEE, MARQUEE_TEXT_LIMIT, type MarqueeConfig } from "@/lib/marquee-shared";
 const inputCls = "w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px]";
 export default function MarqueeCard({ onNeedTwoFactor }: { onNeedTwoFactor: (retry: () => void) => void }) {
   const x = useT2();
+  const lang = useLang();
+  const counter = (v: string) => `${num(v.length, lang)}/${num(MARQUEE_TEXT_LIMIT, lang)}`;
   const [c, setC] = useState<MarqueeConfig | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => { let dead = false;
@@ -35,12 +37,14 @@ export default function MarqueeCard({ onNeedTwoFactor }: { onNeedTwoFactor: (ret
         <Switch on={c.enabled} onChange={(v) => set({ enabled: v })}
           ariaLabel={x("Marquee চালু", "Enable marquee")} />
       </div>
-      <Field label={x("লেখা (বাংলা)", "Text (Bangla)")}>
-        <input className={inputCls} maxLength={300} value={c.textBn}
+      <Field label={`${x("লেখা (বাংলা)", "Text (Bangla)")} · ${counter(c.textBn)}`}
+        hint={x(`সর্বোচ্চ ${num(MARQUEE_TEXT_LIMIT, lang)} অক্ষর`, `Up to ${MARQUEE_TEXT_LIMIT} characters`)}>
+        <input className={inputCls} maxLength={MARQUEE_TEXT_LIMIT} value={c.textBn}
           onChange={(e) => set({ textBn: e.target.value })} />
       </Field>
-      <Field label={x("লেখা (English)", "Text (English)")}>
-        <input className={inputCls} maxLength={300} value={c.textEn}
+      <Field label={`${x("লেখা (English)", "Text (English)")} · ${counter(c.textEn)}`}
+        hint={x(`সর্বোচ্চ ${num(MARQUEE_TEXT_LIMIT, lang)} অক্ষর`, `Up to ${MARQUEE_TEXT_LIMIT} characters`)}>
+        <input className={inputCls} maxLength={MARQUEE_TEXT_LIMIT} value={c.textEn}
           onChange={(e) => set({ textEn: e.target.value })} />
       </Field>
       <Field label={x("Link (ঐচ্ছিক)", "Link (optional)")}

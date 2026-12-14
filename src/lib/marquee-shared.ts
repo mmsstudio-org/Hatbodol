@@ -12,9 +12,12 @@ export const DEFAULT_MARQUEE: MarqueeConfig = {
   enabled: false, textBn: "", textEn: "", link: "",
   speedSeconds: 30, startsAt: "", endsAt: "",
 };
+export const MARQUEE_TEXT_LIMIT = 500;
 export function validateMarquee(body: Record<string, unknown>): { value: MarqueeConfig } | { error: string } {
-  const textBn = String(body.textBn ?? "").trim().slice(0, 300);
-  const textEn = String(body.textEn ?? "").trim().slice(0, 300);
+  const textBn = String(body.textBn ?? "").trim();
+  const textEn = String(body.textEn ?? "").trim();
+  if (textBn.length > MARQUEE_TEXT_LIMIT || textEn.length > MARQUEE_TEXT_LIMIT)
+    return { error: `Text must be at most ${MARQUEE_TEXT_LIMIT} characters` };
   const link = String(body.link ?? "").trim();
   if (link && !link.startsWith("/") && !/^https:\/\//i.test(link))
     return { error: "Link must be a site path or https URL" };
