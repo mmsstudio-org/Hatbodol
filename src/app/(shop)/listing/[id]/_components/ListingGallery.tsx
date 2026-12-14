@@ -1,5 +1,6 @@
 // HatBodol — listing gallery. Uploaded photos win; with no photos
-// the generated cover is shown instead. Every frame here is 16:9
+// a plain "no photo" panel is shown (never a generated product cover,
+// which would look like a real item photo). Every frame here is 16:9
 // and shows the FULL image uncropped (shared FramedImage:
 // object-contain over a blurred backdrop; the lightbox shows the
 // full image with zoom/pan).
@@ -12,17 +13,30 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon, P } from "@/components/ui";
-import { ModuleCover } from "@/components/ui/BookCover";
 import { useT2 } from "@/lib/i18n";
 import FramedImage, { ImageFrame } from "@/components/FramedImage";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
 
+/** Shown when a listing has no photo. Deliberately plain: it says
+ *  there is no photo rather than drawing an item that does not exist. */
+function NoPhoto() {
+  const x = useT2();
+  return (
+    <span className="absolute inset-0 grid place-items-center text-muted">
+      <span className="grid justify-items-center gap-2 text-center">
+        <Icon n="ImageOff" s={36} />
+        <span className="text-[14px] font-medium">
+          {x("ছবি নেই", "No photo yet")}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 export default function ListingGallery({
   title,
-  author,
-  module,
   images,
   slide,
   setSlide,
@@ -151,7 +165,7 @@ export default function ListingGallery({
             />
           ) : (
             <ImageFrame>
-              <ModuleCover module={module} title={title} author={author} />
+              <NoPhoto />
             </ImageFrame>
           )}
         </button>
@@ -290,7 +304,7 @@ export default function ListingGallery({
                 />
               ) : (
                 <div className="relative aspect-video w-full">
-                  <ModuleCover module={module} title={title} author={author} />
+                  <NoPhoto />
                 </div>
               )}
             </div>

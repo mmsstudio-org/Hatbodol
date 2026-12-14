@@ -148,9 +148,9 @@ export default function PhotoStep({
                 e.target.value = "";
               }}
             />
-            <span className="grid justify-items-center">
-              <Icon n="ImagePlus" />
-              <span className="text-[10px]">
+            <span className="grid justify-items-center gap-1 text-accent">
+              <Icon n="ImagePlus" s={28} />
+              <span className="text-[12px] font-medium text-ink">
                 {uploading ? x("আপলোড হচ্ছে", "Uploading") : x("যোগ করুন", "Add")}
               </span>
             </span>
