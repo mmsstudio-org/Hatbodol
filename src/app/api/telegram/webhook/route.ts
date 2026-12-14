@@ -5,15 +5,13 @@
 //   decline:<listingId> -> listing REJECTED, message edited to show it.
 //   Photo review messages are edited by caption; text messages by text.
 // Verification: when telegram_webhook_secret is set in Site Settings,
-//   Telegram must send it as ?secret= or as the
-//   X-Telegram-Bot-Api-Secret-Token header (the setWebhook call in
-//   docs/telegram.md sends it as the header). When the secret is empty
-//   the webhook accepts without verification — set it once the bot
-//   exists. Non-callback updates are ignored with { ok: true }.
+//   Telegram must send it in the X-Telegram-Bot-Api-Secret-Token header.
+//   When the secret is empty every request is rejected (503). Non-callback updates are ignored with { ok: true }.
 
 import { after } from "next/server";
 import db from "@/lib/db";
 import { notifyUser } from "@/lib/push";
+import { safeEqual } from "@/lib/timing-safe";
 import {
   answerTelegramCallback,
   buildTelegramDecisionMessage,
@@ -45,20 +43,24 @@ export async function POST(request: Request) {
     await recordTelegramEvent(false, "webhook_callback", cfg.configError);
     return Response.json({ error: "Telegram configuration error" }, { status: 500 });
   }
-  // Verify the webhook when a secret is configured.
-  if (cfg.webhookSecret) {
-    const url = new URL(request.url);
-    const querySecret = url.searchParams.get("secret") ?? "";
-    const headerSecret =
-      request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
-    if (querySecret !== cfg.webhookSecret && headerSecret !== cfg.webhookSecret) {
-      await recordTelegramEvent(
-        false,
-        "webhook_callback",
-        "Webhook secret mismatch. Save the secret in Site Settings, then press Set webhook again.",
-      );
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  // Fail closed: without a saved secret nothing is accepted.
+  if (!cfg.webhookSecret) {
+    await recordTelegramEvent(
+      false,
+      "webhook_callback",
+      "Webhook secret is not set. Save it in Site Settings, then press Set webhook again.",
+    );
+    return Response.json({ error: "Webhook secret not configured" }, { status: 503 });
+  }
+  const headerSecret =
+    request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
+  if (!safeEqual(headerSecret, cfg.webhookSecret)) {
+    await recordTelegramEvent(
+      false,
+      "webhook_callback",
+      "Webhook secret mismatch. Save the secret in Site Settings, then press Set webhook again.",
+    );
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   let update: TelegramUpdate;
