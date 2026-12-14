@@ -144,6 +144,7 @@ export async function POST(request: Request) {
     userId,
     userLimitKey: "rate_limit_listing_user_per_hour",
     ipLimitKey: "rate_limit_listing_ip_per_hour",
+    failClosed: true,
   });
   if (limited) return limited;
 

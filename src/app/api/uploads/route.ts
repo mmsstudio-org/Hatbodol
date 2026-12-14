@@ -46,6 +46,7 @@ export async function POST(request: Request) {
     userId: session.user.id,
     userLimitKey: "rate_limit_upload_user_per_hour",
     ipLimitKey: "rate_limit_upload_ip_per_hour",
+    failClosed: true,
   });
   if (limited) return limited;
   if (!(await isStorageConfigured())) {

@@ -21,16 +21,21 @@ import { getSetting } from "@/lib/site-settings";
 import { RATE_LIMIT_SETTING_DEFAULTS } from "@/lib/rate-limit-shared";
 
 export function getClientIp(request: Request): string | null {
+  // Platform headers first; they are set by the host and cannot be
+  // spoofed by the browser. X-Forwarded-For is the fallback and its
+  // LAST hop is the one our trusted proxy appended (the leftmost is
+  // client-supplied and spoofable).
+  const cf = request.headers.get("cf-connecting-ip");
+  if (cf) return cf.trim();
+  const real = request.headers.get("x-real-ip");
+  if (real) return real.trim();
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last;
   }
-  return (
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-real-ip") ??
-    null
-  );
+  return null;
 }
 
 export function hashIp(ip: string | null | undefined): string | null {
@@ -64,6 +69,10 @@ export async function checkRateLimit(options: {
   userLimitKey?: string;
   ipLimitKey?: string;
   windowMs?: number;
+  /** When true, a limiter DB error blocks the request (429) instead
+   *  of letting it through. Use for sensitive buckets (auth, upload,
+   *  report, proposal) so an outage cannot disable the limit. */
+  failClosed?: boolean;
 }): Promise<RateLimitResult> {
   const windowMs = options.windowMs ?? 60 * 60 * 1000;
   const since = new Date(Date.now() - windowMs);
@@ -119,8 +128,12 @@ export async function checkRateLimit(options: {
       .catch(() => undefined);
     return { ok: true, retryAfterSeconds: 0 };
   } catch {
-    // Fail open: a limiter DB error must not take the site down.
-    return { ok: true, retryAfterSeconds: 0 };
+    // Fail closed for sensitive buckets: a limiter DB error must not
+    // silently remove the limit. Low-risk buckets still fail open so
+    // a hiccup never takes the whole site down.
+    return options.failClosed
+      ? { ok: false, retryAfterSeconds: 60 }
+      : { ok: true, retryAfterSeconds: 0 };
   }
 }
 

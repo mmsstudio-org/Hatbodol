@@ -32,6 +32,7 @@ export async function POST(request: Request) {
     userId: session.user.id,
     userLimitKey: "rate_limit_report_user_per_hour",
     ipLimitKey: "rate_limit_report_ip_per_hour",
+    failClosed: true,
   });
   if (limited) return limited;
   let body: {

@@ -19,6 +19,7 @@ export async function POST(request: NextRequest) {
       bucket: "auth_signin",
       request,
       ipLimitKey: "rate_limit_auth_ip_per_hour",
+    failClosed: true,
     });
     if (limited) return limited;
   }

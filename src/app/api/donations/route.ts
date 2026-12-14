@@ -85,6 +85,7 @@ export async function POST(request: Request) {
     userId: session?.user?.id ?? null,
     userLimitKey: "rate_limit_donation_user_per_hour",
     ipLimitKey: "rate_limit_donation_ip_per_hour",
+    failClosed: true,
   });
   if (limited) return limited;
   let body: Record<string, unknown>;
