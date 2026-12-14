@@ -7,7 +7,7 @@
 import { adminSession } from "@/lib/admin-guard";
 import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
-import { generateMcpKey } from "@/lib/mcp-keys";
+import { generateMcpKey, mcpKeyExpiresAt } from "@/lib/mcp-keys";
 import {
   DEFAULT_MCP_SCOPES,
   effectiveMcpScopes,
@@ -30,6 +30,7 @@ export async function GET() {
       isEnabled: k.isEnabled,
       permissions: effectiveMcpScopes(k.permissions),
       lastUsedAt: k.lastUsedAt,
+      expiresAt: k.expiresAt,
       createdAt: k.createdAt,
       createdBy: effectiveDisplayName(
         (k.createdBy as {
@@ -45,7 +46,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const gate = await adminSession(true);
   if (!gate.ok) return gate.response;
-  let body: { name?: string; permissions?: unknown };
+  let body: { name?: string; permissions?: unknown; expiresInDays?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -62,6 +63,13 @@ export async function POST(request: Request) {
   if (!permissions) {
     return Response.json({ error: "Unknown permission scope" }, { status: 400 });
   }
+  const expiry = mcpKeyExpiresAt(body.expiresInDays);
+  if (!expiry.ok) {
+    return Response.json(
+      { error: "expiresInDays must be a whole number of days (0 = never expire)" },
+      { status: 400 },
+    );
+  }
   const { plain, hash, cipher, prefix } = generateMcpKey();
   const created = await db.mcpApiKey.create({
     data: {
@@ -71,6 +79,7 @@ export async function POST(request: Request) {
       keyPrefix: prefix,
       permissions: encodeMcpScopes(permissions),
       createdById: gate.session.user.id,
+      expiresAt: expiry.at,
     },
   });
   await db.auditLog.create({

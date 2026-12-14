@@ -56,9 +56,21 @@ interface McpKey {
   keyPrefix: string;
   isEnabled: boolean;
   lastUsedAt: string | null;
+  expiresAt: string | null;
   createdAt: string;
   createdBy: string | null;
 }
+
+/** Expiry choices for the create/edit modal. "keep" only appears in
+ *  edit mode (leave the current expiry untouched). */
+const EXPIRY_OPTIONS: { value: string; bn: string; en: string }[] = [
+  { value: "keep", bn: "অপরিবর্তিত রাখুন", en: "Keep current expiry" },
+  { value: "0", bn: "কখনো মেয়াদ শেষ হবে না", en: "Never expires" },
+  { value: "7", bn: "৭ দিন", en: "7 days" },
+  { value: "30", bn: "৩০ দিন", en: "30 days" },
+  { value: "90", bn: "৯০ দিন", en: "90 days" },
+  { value: "365", bn: "১ বছর", en: "1 year" },
+];
 
 /** Permission groups as masonry cards: natural heights pack
  *  tightly, so an odd number of groups leaves no empty cell. */
@@ -159,22 +171,32 @@ function ScopeSwitches({
  * body scrolls. Name first, permissions after, submit in the
  * footer after everything it submits.
  */
+/** Human label for a key's expiry, with an "expired" flag. */
+function expiryInfo(expiresAt: string | null): { expired: boolean; label: string } {
+  if (!expiresAt) return { expired: false, label: "never" };
+  return { expired: Date.parse(expiresAt) <= Date.now(), label: expiresAt };
+}
+
 function McpKeyModal({
   mode,
   name,
   scopes,
+  expiry,
   saving,
   onName,
   onScopes,
+  onExpiry,
   onCancel,
   onSubmit,
 }: {
   mode: "create" | "edit";
   name: string;
   scopes: McpScope[];
+  expiry: string;
   saving: boolean;
   onName: (v: string) => void;
   onScopes: (v: McpScope[]) => void;
+  onExpiry: (v: string) => void;
   onCancel: () => void;
   onSubmit: () => void;
 }) {
@@ -255,6 +277,31 @@ function McpKeyModal({
             </span>
           </label>
 
+          <label className="grid gap-1.5">
+            <span className="text-[13px] font-semibold">
+              {x("মেয়াদ", "Expiry")}
+            </span>
+            <select
+              value={expiry}
+              onChange={(e) => onExpiry(e.target.value)}
+              className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] w-full sm:w-2/3"
+            >
+              {EXPIRY_OPTIONS.filter(
+                (o) => mode === "edit" || o.value !== "keep",
+              ).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {x(o.bn, o.en)}
+                </option>
+              ))}
+            </select>
+            <span className="text-[12px] text-muted">
+              {x(
+                "মেয়াদ শেষ হলে key আপনি বন্ধ না করলেও নিজে থেকেই কাজ করা বন্ধ করবে। সবচেয়ে নিরাপদ ক্লায়েন্টের জন্য নির্দিষ্ট দিন, নিজের জন্য কখনো নয়।",
+                "After expiry the key stops working on its own, even if you leave it enabled. Use days for shared clients; never for your own.",
+              )}
+            </span>
+          </label>
+
           <div className="grid gap-2">
             <h4 className="text-[13px] font-semibold">
               {x("অনুমতি", "Permissions")}
@@ -290,9 +337,11 @@ export default function McpKeysClient({
   const [name, setName] = useState("");
   const [createScopes, setCreateScopes] =
     useState<McpScope[]>(DEFAULT_MCP_SCOPES);
+  const [createExpiry, setCreateExpiry] = useState("0");
   const [editing, setEditing] = useState<McpKey | null>(null);
   const [editName, setEditName] = useState("");
   const [editScopes, setEditScopes] = useState<McpScope[]>([]);
+  const [editExpiry, setEditExpiry] = useState("keep");
   const [savingEdit, setSavingEdit] = useState(false);
   const [editRetry, setEditRetry] = useState<(() => void) | null>(null);
   const [newKey, setNewKey] = useState<string | null>(null);
@@ -303,6 +352,7 @@ export default function McpKeysClient({
   const [revealRetry, setRevealRetry] = useState<(() => void) | null>(null);
   const [revealed, setRevealed] = useState<{ id: string; key: string } | null>(null);
   const [revealingId, setRevealingId] = useState<string | null>(null);
+  const [rotatingId, setRotatingId] = useState<string | null>(null);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
   const [originEndpoint, setOriginEndpoint] = useState("");
   useEffect(() => {
@@ -345,12 +395,17 @@ export default function McpKeysClient({
       apiSend<{ key: string }>("/api/admin/mcp-keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: keyName, permissions: createScopes }),
+        body: JSON.stringify({
+          name: keyName,
+          permissions: createScopes,
+          expiresInDays: Number(createExpiry),
+        }),
       }),
     onSuccess: (data) => {
       setNewKey(data.key);
       setName("");
       setCreateScopes(DEFAULT_MCP_SCOPES);
+      setCreateExpiry("0");
       setCreating(false);
       void queryClient.invalidateQueries({ queryKey: ["admin", "mcp-keys"] });
     },
@@ -395,6 +450,7 @@ export default function McpKeysClient({
     setEditing(key);
     setEditName(key.name);
     setEditScopes(key.permissions ?? []);
+    setEditExpiry("keep");
   };
 
   const saveEdit = async () => {
@@ -407,6 +463,9 @@ export default function McpKeysClient({
         body: JSON.stringify({
           name: editName.trim(),
           permissions: editScopes,
+          ...(editExpiry !== "keep"
+            ? { expiresInDays: Number(editExpiry) }
+            : {}),
         }),
       });
       if (await responseNeedsTotp(res)) {
@@ -421,6 +480,32 @@ export default function McpKeysClient({
       toast.error(x("সংরক্ষণ হয়নি।", "Could not save."));
     } finally {
       setSavingEdit(false);
+    }
+  };
+
+  const rotate = async (key: McpKey) => {
+    setRotatingId(key.id);
+    try {
+      const res = await fetch(`/api/admin/mcp-keys/${key.id}/rotate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (await responseNeedsTotp(res)) {
+        setTotpRetry(() => () => void rotate(key));
+        return;
+      }
+      if (!res.ok) throw new Error("rotate failed");
+      const data = (await res.json()) as { key: string };
+      setNewKey(data.key);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "mcp-keys"] });
+      toast.success(
+        x("নতুন key তৈরি হয়েছে, পুরোনোটি বন্ধ", "New key created, old one disabled"),
+      );
+    } catch {
+      toast.error(x("Rotate করা যায়নি।", "Could not rotate."));
+    } finally {
+      setRotatingId(null);
     }
   };
 
@@ -659,6 +744,13 @@ export default function McpKeysClient({
                             ? `${x("শেষ ব্যবহার", "Last used")}: ${formatAdminDate(k.lastUsedAt, lang)}`
                             : x("কখনো ব্যবহার হয়নি", "Never used")}
                         </span>
+                        <span className={expiryInfo(k.expiresAt).expired ? "text-bad" : ""}>
+                          {k.expiresAt
+                            ? expiryInfo(k.expiresAt).expired
+                              ? `${x("মেয়াদ শেষ", "Expired")}: ${formatAdminDate(k.expiresAt, lang)}`
+                              : `${x("মেয়াদ", "Expires")}: ${formatAdminDate(k.expiresAt, lang)}`
+                            : x("মেয়াদ নেই", "No expiry")}
+                        </span>
                       </div>
                       <div className="flex gap-1.5 flex-wrap">
                         <Btn size="sm" v="secondary" icon="Pencil" onClick={() => openEdit(k)}>
@@ -674,6 +766,17 @@ export default function McpKeysClient({
                           {revealingId === k.id
                             ? x("যাচাই হচ্ছে…", "Verifying…")
                             : x("Key দেখুন", "Reveal")}
+                        </Btn>
+                        <Btn
+                          size="sm"
+                          v="secondary"
+                          icon="RefreshCw"
+                          st={rotatingId === k.id ? "disabled" : "default"}
+                          onClick={() => void rotate(k)}
+                        >
+                          {rotatingId === k.id
+                            ? x("বদল হচ্ছে…", "Rotating…")
+                            : x("Rotate", "Rotate")}
                         </Btn>
                         <Btn
                           size="sm"
@@ -728,9 +831,11 @@ export default function McpKeysClient({
           mode="create"
           name={name}
           scopes={createScopes}
+          expiry={createExpiry}
           saving={createMutation.isPending}
           onName={setName}
           onScopes={setCreateScopes}
+          onExpiry={setCreateExpiry}
           onCancel={() => setCreating(false)}
           onSubmit={create}
         />
@@ -741,9 +846,11 @@ export default function McpKeysClient({
           mode="edit"
           name={editName}
           scopes={editScopes}
+          expiry={editExpiry}
           saving={savingEdit}
           onName={setEditName}
           onScopes={setEditScopes}
+          onExpiry={setEditExpiry}
           onCancel={() => setEditing(null)}
           onSubmit={() => void saveEdit()}
         />

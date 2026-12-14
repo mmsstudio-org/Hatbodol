@@ -798,6 +798,9 @@ model McpApiKey {
   // shows effective scopes, never the markers.
   permissions String[]  @default(["listings.read", "blog.read", "gallery.read", "locations.read", "users.read", "reports.read", "donations.read", "modules.read", "categories.read", "settings.read", "stats.read", "audit.read"])
   lastUsedAt  DateTime?
+  // Optional expiry. null = never expires. An enabled key past this
+  // instant is rejected by validateMcpKey (see src/lib/mcp-keys.ts).
+  expiresAt   DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

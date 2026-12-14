@@ -9,6 +9,7 @@ import { adminSession } from "@/lib/admin-guard";
 import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 import { requireTotpWindow } from "@/lib/totp";
+import { mcpKeyExpiresAt } from "@/lib/mcp-keys";
 import {
   effectiveMcpScopes,
   encodeMcpScopes,
@@ -22,13 +23,13 @@ export async function PATCH(
   const gate = await adminSession(true);
   if (!gate.ok) return gate.response;
   const { id } = await params;
-  let body: { name?: unknown; permissions?: unknown; isEnabled?: unknown };
+  let body: { name?: unknown; permissions?: unknown; isEnabled?: unknown; expiresInDays?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
-  const data: { name?: string; permissions?: string[]; isEnabled?: boolean } = {};
+  const data: { name?: string; permissions?: string[]; isEnabled?: boolean; expiresAt?: Date | null } = {};
   if (body.name !== undefined) {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 80) {
@@ -60,6 +61,18 @@ export async function PATCH(
     }
     data.isEnabled = body.isEnabled;
   }
+  let expiryChanged = false;
+  if (body.expiresInDays !== undefined) {
+    const expiry = mcpKeyExpiresAt(body.expiresInDays);
+    if (!expiry.ok) {
+      return Response.json(
+        { error: "expiresInDays must be a whole number of days (0 = never expire)" },
+        { status: 400 },
+      );
+    }
+    data.expiresAt = expiry.at;
+    expiryChanged = true;
+  }
   if (Object.keys(data).length === 0) {
     return Response.json({ error: "Nothing to update" }, { status: 400 });
   }
@@ -70,8 +83,8 @@ export async function PATCH(
   if (!existing) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
-  // Permission changes are sensitive: fresh TOTP window required.
-  if (permissions !== undefined) {
+  // Permission and expiry changes are sensitive: fresh TOTP window.
+  if (permissions !== undefined || expiryChanged) {
     const totp = await requireTotpWindow(gate.session.user.id);
     if (!totp.ok) {
       return Response.json(
@@ -114,6 +127,12 @@ export async function PATCH(
   if (body.isEnabled !== undefined) {
     await audit(body.isEnabled ? "mcp_key.enable" : "mcp_key.disable", {
       name: u.name,
+    });
+  }
+  if (expiryChanged) {
+    await audit("mcp_key.expiry", {
+      name: u.name,
+      expiresAt: data.expiresAt ? data.expiresAt.toISOString() : null,
     });
   }
   return Response.json({
