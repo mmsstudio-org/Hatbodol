@@ -396,8 +396,8 @@ export default function BlogEditor({ postId }: { postId?: string }) {
           <span className={labelCls}>{x("কভার ছবি", "Cover image")}</span>
           <p className="text-[12.5px] text-muted leading-relaxed">
             {x(
-              "১৬:৯ অনুপাতের ছবি সবচেয়ে ভালো দেখাবে, যেমন ১২০০×৬৭৫ পিক্সেল। ছবি কাটা হয় না, শুধু দেখানোর সময় ১৬:৯ ফ্রেমে সাজানো হয়।",
-              "A 16:9 image looks best, for example 1200x675 pixels. The upload is never cropped, it is only framed 16:9 when shown.",
+              "লেখার পাতায় কভার ২:১ ফ্রেমে আর কার্ডে ১৬:৯ ফ্রেমে মাঝখান থেকে সাজিয়ে দেখাবে, যেমন ১২০০×৬০০ পিক্সেল ছবি ভালো দেখাবে। আপলোড করা ছবি কাটা হয় না, hover করলে পুরো ছবিটাই দেখা যাবে।",
+              "The cover shows centre-framed at 2:1 on the article page and 16:9 on cards, so an image like 1200x600 pixels looks best. The upload itself is never cropped, and hovering reveals the full image.",
             )}
           </p>
           {coverUrl ? (
@@ -407,6 +407,8 @@ export default function BlogEditor({ postId }: { postId?: string }) {
                   src={coverUrl}
                   alt=""
                   sizes="640px"
+                  mode="crop-reveal"
+                  aspectClass="aspect-[2/1]"
                   className="rounded-lg border border-line"
                 />
               </div>

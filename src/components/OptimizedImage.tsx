@@ -39,6 +39,15 @@ export default function OptimizedImage({
   // thumbnail quality fallback) gets a fresh chance to load.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const failed = failedSrc === src;
+  // Skeleton shimmer only while this src is still loading; once
+  // loaded it is removed so no shimmer shows behind/around the
+  // image (for example in contain letterbox space).
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const shimmer = loadedSrc === src ? "" : "skeleton-shimmer ";
+  const handleLoad = (e: SyntheticEvent<HTMLImageElement>) => {
+    setLoadedSrc(src);
+    onLoad?.(e);
+  };
   const handleError = () => {
     setFailedSrc(src);
     onError?.();
@@ -62,8 +71,8 @@ export default function OptimizedImage({
         fill
         sizes={sizes}
         onError={handleError}
-        onLoad={onLoad}
-        className={`skeleton-shimmer ${className ?? ""}`}
+        onLoad={handleLoad}
+        className={`${shimmer}${className ?? ""}`}
       />
     );
   }
@@ -74,8 +83,8 @@ export default function OptimizedImage({
       alt={alt}
       loading="lazy"
       onError={handleError}
-      onLoad={onLoad}
-      className={`skeleton-shimmer ${className ?? ""}`}
+      onLoad={handleLoad}
+      className={`${shimmer}${className ?? ""}`}
     />
   );
 }

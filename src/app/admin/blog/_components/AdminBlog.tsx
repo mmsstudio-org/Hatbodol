@@ -224,8 +224,8 @@ export default function AdminBlog() {
                       src={p.coverImageUrl}
                       alt=""
                       sizes="200px"
+                      mode="crop-reveal"
                       className="rounded-md border border-line"
-                      hoverZoom
                     />
                   ) : (
                     <ImageFrame className="rounded-md border border-line">

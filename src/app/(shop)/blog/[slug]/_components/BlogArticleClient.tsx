@@ -102,15 +102,18 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
           </div>
         </div>
 
+        {/* Blog exception: article cover is 2:1 at full
+            container width, centre crop at rest, full image
+            revealed on hover/focus/active. */}
         {post.coverImageUrl && (
-          <div className="mx-auto w-[min(100%,853px)]">
-            <FramedImage
-              src={post.coverImageUrl}
-              alt=""
-              sizes="(max-width: 900px) 100vw, 853px"
-              className="rounded-lg border border-line"
-            />
-          </div>
+          <FramedImage
+            src={post.coverImageUrl}
+            alt=""
+            sizes="(max-width: 900px) 100vw, 1200px"
+            mode="crop-reveal"
+            aspectClass="aspect-[2/1]"
+            className="rounded-lg border border-line"
+          />
         )}
 
         <div className="blog-article">

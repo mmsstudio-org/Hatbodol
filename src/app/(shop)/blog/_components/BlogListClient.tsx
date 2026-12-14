@@ -187,12 +187,14 @@ export default function BlogListClient() {
               href={`/blog/${p.slug}`}
               className="bg-surface border border-line rounded-lg overflow-hidden hover:border-accent flex flex-col h-full"
             >
+              {/* Blog exception: 16:9 centre crop at rest,
+                  full image revealed on hover/focus. */}
               {p.coverImageUrl ? (
                 <FramedImage
                   src={p.coverImageUrl}
                   alt=""
                   sizes="(max-width: 640px) 100vw, 600px"
-                  hoverZoom
+                  mode="crop-reveal"
                 />
               ) : (
                 <ImageFrame>
