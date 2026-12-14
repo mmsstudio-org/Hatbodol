@@ -416,3 +416,14 @@ html {
 .taka {
   font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
 }
+
+/* Top marquee notice bar */
+.marquee-bar{display:flex;align-items:stretch;background:var(--accent);color:var(--accent-contrast);font-size:13px;line-height:1.4}
+.marquee-viewport{flex:1;min-width:0;overflow:hidden;display:block;color:inherit;text-decoration:none;padding:7px 0}
+.marquee-track{display:inline-flex;white-space:nowrap;animation:marquee-scroll linear infinite;will-change:transform}
+.marquee-bar:hover .marquee-track{animation-play-state:paused}
+.marquee-item{display:inline-flex;align-items:center;gap:8px;padding:0 48px;font-weight:600}
+.marquee-close{flex:none;width:36px;display:grid;place-items:center;color:inherit;opacity:.85;cursor:pointer}
+.marquee-close:hover{opacity:1}
+@keyframes marquee-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){.marquee-track{animation:none}.marquee-item[aria-hidden="true"]{display:none}}

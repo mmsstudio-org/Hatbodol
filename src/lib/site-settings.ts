@@ -241,6 +241,14 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   // modal used to hardcode; an empty list is a real choice and the
   // modal then offers only the custom place input.
   proposal_meetup_points: meetupPointsJson(DEFAULT_MEETUP_POINTS),
+  // Top marquee notice bar (admin Notifications panel).
+  marquee_enabled: false,
+  marquee_text_bn: "",
+  marquee_text_en: "",
+  marquee_link: "",
+  marquee_speed_seconds: 30,
+  marquee_starts_at: "",
+  marquee_ends_at: "",
 };
 
 export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {

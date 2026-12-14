@@ -16,6 +16,7 @@ import MobileDrawer from "./MobileDrawer";
 import SiteFooter from "./SiteFooter";
 import PushManager from "@/components/push/PushManager";
 import BrandLogo from "./BrandLogo";
+import MarqueeBar from "./MarqueeBar";
 import TotpAccountGate from "@/components/auth/TotpAccountGate";
 import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
@@ -44,6 +45,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <MarqueeBar />
       {/* ---------------------------- Desktop header ---------------------------- */}
       <header className="hidden lg:block sticky top-0 z-40 bg-surface border-b border-line">
         <div className="container h-16 flex items-center gap-3">

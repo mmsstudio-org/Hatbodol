@@ -36,6 +36,7 @@ import {
 import type { SystemNoticeDto } from "@/lib/system-notices";
 import NoticeForm, { EMPTY_NOTICE_FORM } from "./NoticeForm";
 import PushStatusCard from "./PushStatusCard";
+import MarqueeCard from "./MarqueeCard";
 import UserNotificationsTab from "./UserNotificationsTab";
 
 type Tab = "send" | "history" | "users";
@@ -302,10 +303,16 @@ export default function AdminNotifications() {
               onSubmit={publish}
             />
           </Card>
-          <Card className="grid gap-3 content-start">
-            <b>{x("পুশের অবস্থা", "Push status")}</b>
-            <PushStatusCard />
-          </Card>
+          <div className="grid gap-4 content-start">
+            <Card className="grid gap-3 content-start">
+              <b>{x("উপরের Marquee notice", "Top marquee notice")}</b>
+              <MarqueeCard onNeedTwoFactor={(retry) => setTotpRetry(() => retry)} />
+            </Card>
+            <Card className="grid gap-3 content-start">
+              <b>{x("পুশের অবস্থা", "Push status")}</b>
+              <PushStatusCard />
+            </Card>
+          </div>
         </div>
       ) : tab === "users" ? (
         <UserNotificationsTab
