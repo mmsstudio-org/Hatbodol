@@ -234,12 +234,36 @@ export async function registerStoredFile(opts: {
  * the cleanup reference double-check rescues a file whose mark
  * failed, so this never throws into a save path.
  */
+/** Resolve an upload the signed-in user owns. Returns the server's own
+ *  record (url, provider, size) or null. Client-sent URL/provider values
+ *  are never trusted for listing images. */
+export async function ownedStoredFile(
+  key: string,
+  userId: string,
+): Promise<{ url: string; providerId: string; sizeBytes: number } | null> {
+  if (!key || !userId) return null;
+  const row = await db.storedFile.findUnique({
+    where: { key },
+    select: {
+      url: true,
+      providerId: true,
+      sizeBytes: true,
+      uploadedById: true,
+      status: true,
+    },
+  });
+  if (!row || row.uploadedById !== userId) return null;
+  return { url: row.url, providerId: row.providerId, sizeBytes: row.sizeBytes };
+}
+
 export async function markStoredFilesAttached(opts: {
   keys?: (string | null | undefined)[];
   urls?: (string | null | undefined)[];
   content?: unknown;
   attachedType: string;
   attachedId: string;
+  /** When set, only files uploaded by this user are attached. */
+  uploadedById?: string;
 }): Promise<number> {
   const keys = [...new Set((opts.keys ?? []).filter(Boolean))] as string[];
   const urls = [
@@ -255,6 +279,7 @@ export async function markStoredFilesAttached(opts: {
     const result = await db.storedFile.updateMany({
       where: {
         status: "PENDING",
+        ...(opts.uploadedById ? { uploadedById: opts.uploadedById } : {}),
         OR: [
           ...(keys.length > 0 ? [{ key: { in: keys } }] : []),
           ...(urls.length > 0 ? [{ url: { in: urls } }] : []),

@@ -30,6 +30,7 @@ import { favoriteIdSet } from "@/lib/favorites";
 import { notifyListingForReview } from "@/lib/telegram";
 import { isPhoneVerificationRequired } from "@/lib/site-settings";
 import { getUploadLimits } from "@/lib/storage-providers";
+import { ownedStoredFile } from "@/lib/storage";
 import {
   isModuleEnabled,
   moduleMetaByKey,
@@ -307,20 +308,19 @@ export async function POST(request: Request) {
       if (!direct) return err("Invalid Google Drive link", 400);
       images.push({ url: direct, source: "DRIVE" });
     } else {
-      const num = (v: unknown) =>
-        typeof v === "number" && Number.isFinite(v) && v > 0
-          ? Math.round(v)
-          : undefined;
+      const owned =
+        typeof img.storageKey === "string"
+          ? await ownedStoredFile(img.storageKey, userId)
+          : null;
+      if (!owned) {
+        return err("Photo upload not recognised. Please upload the photo again.", 400);
+      }
       images.push({
-        url: img.url,
+        url: owned.url,
         source: "UPLOAD",
-        storageKey:
-          typeof img.storageKey === "string" ? img.storageKey : undefined,
-        providerId:
-          typeof img.providerId === "string" ? img.providerId : undefined,
-        sizeBytes: num(img.sizeBytes),
-        width: num(img.width),
-        height: num(img.height),
+        storageKey: img.storageKey as string,
+        providerId: owned.providerId,
+        sizeBytes: owned.sizeBytes,
       });
     }
   }

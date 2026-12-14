@@ -11,13 +11,14 @@
 
 import { after } from "next/server";
 import { auth } from "@/auth";
+import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { notifyListingForReview } from "@/lib/telegram";
 import { isPhoneVerificationRequired } from "@/lib/site-settings";
 import { getUploadLimits } from "@/lib/storage-providers";
-import { markStoredFilesAttached } from "@/lib/storage";
+import { markStoredFilesAttached, ownedStoredFile } from "@/lib/storage";
 import { isModuleEnabled, moduleMetaByEnum } from "@/lib/modules";
 
 function err(message: string, status: number) {
@@ -214,23 +215,23 @@ export async function POST(
             400,
           );
         }
-        const direct = driveDirectUrl(img.url) ?? img.url;
+        const direct = driveDirectUrl(img.url);
+        if (!direct) return err("Invalid Google Drive link", 400);
         images.push({ url: direct, source: "DRIVE" });
       } else {
-        const num = (v: unknown) =>
-          typeof v === "number" && Number.isFinite(v) && v > 0
-            ? Math.round(v)
-            : undefined;
+        const owned =
+          typeof img.storageKey === "string"
+            ? await ownedStoredFile(img.storageKey, userId)
+            : null;
+        if (!owned) {
+          return err("Photo upload not recognised. Please upload the photo again.", 400);
+        }
         images.push({
-          url: img.url,
+          url: owned.url,
           source: "UPLOAD",
-          storageKey:
-            typeof img.storageKey === "string" ? img.storageKey : undefined,
-          providerId:
-            typeof img.providerId === "string" ? img.providerId : undefined,
-          sizeBytes: num(img.sizeBytes),
-          width: num(img.width),
-          height: num(img.height),
+          storageKey: img.storageKey as string,
+          providerId: owned.providerId,
+          sizeBytes: owned.sizeBytes,
         });
       }
     }
@@ -251,7 +252,7 @@ export async function POST(
       youtubeVideoId: youtubeVideoIdValue,
       gender: (gender ?? null) as never,
       swapWanted: swapWanted || null,
-      bundleItems: bundleItems.length > 0 ? bundleItems : null,
+      bundleItems: bundleItems.length > 0 ? bundleItems : Prisma.JsonNull,
       status: "REVIEW",
       reviewNote: null,
       resubmitCount: { increment: 1 },

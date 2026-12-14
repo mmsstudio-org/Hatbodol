@@ -5,6 +5,7 @@
 // listing becomes ASSUMED_SOLD and never auto-reactivates; the seller
 // can reactivate it within 7 days.
 
+import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 import { listingOrderBy, type ListingSort } from "@/lib/listing-sort";
 import { notifyUser } from "@/lib/push";
@@ -694,7 +695,7 @@ export async function createListing(input: CreateListingInput) {
       module: (input.module ?? "BOOKS") as never,
       gender: (input.gender ?? null) as never,
       swapWanted: input.swapWanted ?? null,
-      bundleItems: input.bundleItems ?? null,
+      bundleItems: input.bundleItems ?? Prisma.JsonNull,
       title: input.title,
       author: input.author ?? null,
       categoryId: (category as { id: string }).id,
@@ -735,6 +736,7 @@ export async function createListing(input: CreateListingInput) {
       .map((img) => img.url),
     attachedType: "Listing",
     attachedId: (created as { id: string }).id,
+    uploadedById: input.sellerId,
   });
   return created;
 }
