@@ -252,6 +252,11 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
+  // Login 2FA (14 Dec 2026): stamped when this login session
+  // passes the TOTP/backup-code challenge. Null on a fresh
+  // Google login, so every new login asks again; an existing
+  // verified session is never re-asked. Enrolled users only.
+  totpVerifiedAt DateTime?
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])

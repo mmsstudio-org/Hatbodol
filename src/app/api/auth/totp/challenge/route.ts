@@ -1,7 +1,8 @@
 // HatBodol — TOTP challenge (login / sensitive-action check).
 // POST /api/auth/totp/challenge { code } — signed-in user only.
-// The user must already have TOTP enabled. On success the 15-minute
-// window is marked and totp.verify is audit-logged.
+// The user must already have TOTP enabled. On success this login
+// session is stamped verified, the 15-minute sensitive window is
+// marked, and the check is audit-logged. Backup codes work too.
 
 import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -9,7 +10,9 @@ import {
   auditTotp,
   decryptTotpSecret,
   getTotpUser,
+  markSessionTotpVerified,
   markTotpVerified,
+  sessionTokenFromCookieHeader,
   verifyBackupCode,
   verifyTotpCode,
 } from "@/lib/totp";
@@ -51,9 +54,19 @@ export async function POST(request: Request) {
   // the account out). A used backup code is refused.
   const okBackup = okTotp ? false : await verifyBackupCode(user.id, code);
   if (!okTotp && !okBackup) {
+    await auditTotp(user.id, "totp.login_verify_failed").catch(
+      () => undefined,
+    );
     return Response.json({ error: "Wrong code" }, { status: 400 });
   }
   await markTotpVerified(user.id);
-  await auditTotp(user.id, okBackup ? "totp.backup_code_used" : "totp.verify");
+  await markSessionTotpVerified(
+    user.id,
+    sessionTokenFromCookieHeader(request.headers.get("cookie")),
+  );
+  await auditTotp(
+    user.id,
+    okBackup ? "totp.backup_code_used" : "totp.login_verify",
+  );
   return Response.json({ ok: true });
 }

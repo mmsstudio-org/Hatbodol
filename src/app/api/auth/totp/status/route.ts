@@ -3,11 +3,10 @@
 // The client uses this to decide redirects and sidebar visibility:
 // admins without TOTP go to setup (mandatory), required users go
 // to setup, optional users get the setup prompt with Skip.
-// Entering the admin panel needs NO code (13 Dec 2026): the
-// 15-minute window gates sensitive actions only (settings save,
-// deletes, MCP key reveal, role changes), so nothing redirects to
-// the challenge any more. needsChallenge/windowValid stay as
-// information for the UI. The secret is NEVER returned here.
+// Login 2FA (14 Dec 2026): an enrolled user must pass the
+// challenge once per login session (needsLoginChallenge) before
+// using the site; the 15-minute window still gates sensitive
+// actions. The secret is NEVER returned here.
 
 import { auth } from "@/auth";
 import type { AppRole } from "@/lib/permissions";
@@ -19,11 +18,13 @@ import {
 import {
   countBackupCodes,
   countUnusedBackupCodes,
+  getLoginTotpState,
   getTotpUser,
   isTotpWindowValid,
+  sessionTokenFromCookieHeader,
 } from "@/lib/totp";
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -50,8 +51,12 @@ export async function GET() {
   // this, login routing uses needsSetup above.
   const panelNeedsSetup = access.canPanel && !user.totpEnabled;
   // Information only: a sensitive action will ask for a code when
-  // the window has expired. Nothing redirects on this any more.
+  // the window has expired.
   const needsChallenge = user.totpEnabled && !windowValid;
+  const login = await getLoginTotpState(
+    user.id,
+    sessionTokenFromCookieHeader(request.headers.get("cookie")),
+  );
   const backupCodesRemaining = user.totpEnabled
     ? await countUnusedBackupCodes(user.id)
     : 0;
@@ -69,6 +74,8 @@ export async function GET() {
     needsSetup,
     panelNeedsSetup,
     needsChallenge,
+    needsLoginChallenge: login.needsLoginChallenge,
+    loginVerified: login.sessionVerified,
     windowValid,
     backupCodesRemaining,
     backupCodesTotal,

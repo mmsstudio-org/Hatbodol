@@ -12,16 +12,23 @@
 //
 // TOTP: setup is mandatory for everyone who can open the panel —
 // until it is done, admin APIs answer 403 needTwoFactor +
-// totpSetupRequired and the shell sends the user to setup. The
-// 15-minute window is NOT checked here: entering the panel needs
-// no code (13 Dec 2026). The window gates sensitive actions only
-// (settings save, deletes, MCP key reveal, role changes) through
+// totpSetupRequired and the shell sends the user to setup.
+// Login 2FA (14 Dec 2026): an enrolled user must also pass the
+// challenge once per login session; until then admin APIs answer
+// 403 needLoginTwoFactor (the proxy gates every other API too).
+// The 15-minute window gates sensitive actions only through
 // sensitiveGate() below / requireTotpWindow in src/lib/totp.ts.
 
+import { cookies } from "next/headers";
 import { currentRole, currentUser } from "@/auth";
 import type { AppRole, PermissionKey } from "@/lib/permissions";
 import { getAdminAccess } from "@/lib/roles";
-import { getTotpUser, requireTotpWindow } from "@/lib/totp";
+import {
+  getLoginTotpState,
+  getTotpUser,
+  requireTotpWindow,
+  sessionTokenFromCookieHeader,
+} from "@/lib/totp";
 
 export type AdminSession = {
   user: { id: string };
@@ -91,6 +98,24 @@ export async function adminSession(
             error: "TOTP setup required",
             needTwoFactor: true,
             totpSetupRequired: true,
+          },
+          { status: 403 },
+        ),
+      };
+    }
+    const cookieHeader = (await cookies()).toString();
+    const login = await getLoginTotpState(
+      user.id,
+      sessionTokenFromCookieHeader(cookieHeader),
+    );
+    if (login.needsLoginChallenge) {
+      return {
+        ok: false,
+        response: Response.json(
+          {
+            error: "Login verification required",
+            needTwoFactor: true,
+            needLoginTwoFactor: true,
           },
           { status: 403 },
         ),

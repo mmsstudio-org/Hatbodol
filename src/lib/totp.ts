@@ -362,3 +362,104 @@ export async function disableTotp(userId: string): Promise<void> {
 export function isAdminRole(role: unknown): boolean {
   return role === "ADMIN" || role === "SUPER_ADMIN";
 }
+
+// ---------------------------------------------------------------------------
+// Login 2FA (14 Dec 2026). An enrolled user must pass a TOTP or
+// backup-code challenge once per login session before using the
+// site. The stamp lives on the Session row, so a new Google login
+// (a new session) asks again and a verified session never does.
+// ---------------------------------------------------------------------------
+
+/** Auth.js database-session cookie names (secure + plain). */
+const SESSION_COOKIE_NAMES = [
+  "__Secure-authjs.session-token",
+  "authjs.session-token",
+  "__Secure-next-auth.session-token",
+  "next-auth.session-token",
+];
+
+/** Pull the Auth.js session token out of a Cookie header. */
+export function sessionTokenFromCookieHeader(
+  header: string | null | undefined,
+): string | null {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq < 0) continue;
+    const name = part.slice(0, eq).trim();
+    if (SESSION_COOKIE_NAMES.includes(name)) {
+      const value = part.slice(eq + 1).trim();
+      try {
+        return decodeURIComponent(value);
+      } catch {
+        return value;
+      }
+    }
+  }
+  return null;
+}
+
+interface SessionDelegate {
+  findUnique: UnknownFn;
+  updateMany: UnknownFn;
+}
+
+function sessionDelegate(): SessionDelegate {
+  return (db as unknown as { session: SessionDelegate }).session;
+}
+
+export interface LoginTotpState {
+  /** TOTP is enrolled, so this login must be challenged. */
+  enrolled: boolean;
+  /** This session already passed the challenge. */
+  sessionVerified: boolean;
+  /** Enrolled and not yet verified in this session. */
+  needsLoginChallenge: boolean;
+}
+
+/** Login-challenge state for one user + session token. A missing
+ *  or unknown token counts as unverified for enrolled users. */
+export async function getLoginTotpState(
+  userId: string,
+  sessionToken: string | null,
+): Promise<LoginTotpState> {
+  const user = await getTotpUser(userId);
+  const enrolled = Boolean(user?.totpEnabled);
+  if (!enrolled) {
+    return { enrolled, sessionVerified: true, needsLoginChallenge: false };
+  }
+  let sessionVerified = false;
+  if (sessionToken) {
+    const row = (await sessionDelegate().findUnique({
+      where: { sessionToken },
+      select: { userId: true, totpVerifiedAt: true, expires: true },
+    })) as {
+      userId: string;
+      totpVerifiedAt: Date | null;
+      expires: Date;
+    } | null;
+    sessionVerified = Boolean(
+      row &&
+        row.userId === userId &&
+        row.totpVerifiedAt &&
+        new Date(row.expires).getTime() > Date.now(),
+    );
+  }
+  return {
+    enrolled,
+    sessionVerified,
+    needsLoginChallenge: !sessionVerified,
+  };
+}
+
+/** Stamp this login session as 2FA-verified. */
+export async function markSessionTotpVerified(
+  userId: string,
+  sessionToken: string | null,
+): Promise<void> {
+  if (!sessionToken) return;
+  await sessionDelegate().updateMany({
+    where: { sessionToken, userId },
+    data: { totpVerifiedAt: new Date() },
+  });
+}

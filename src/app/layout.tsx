@@ -3,6 +3,7 @@ import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
 import { ToastContainer } from "react-toastify";
 import { Providers } from "@/components/providers";
+import LoginTotpGate from "@/components/auth/LoginTotpGate";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -103,6 +104,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
         <Providers>
+          <LoginTotpGate />
           {children}
           <ToastContainer position="top-right" />
         </Providers>

@@ -1,14 +1,15 @@
-// HatBodol — TOTP challenge page (login code entry).
-// An admin with TOTP lands here at each login before /admin. The
-// same TotpChallenge component is reused by Step 3's sensitive
-// action modal. After a correct code the user goes to ?next=
-// (default /admin for admins, /onboarding for everyone else).
+// HatBodol — TOTP challenge page (login code entry, 14 Dec 2026).
+// Every enrolled user lands here after Google login and cannot
+// use the site until a TOTP or backup code passes; there is no
+// skip. Logout is the only way out without a code. After a
+// correct code the user goes to ?next= (default /admin for
+// admins, /onboarding for everyone else).
 
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Icon, SkeletonAuthCard } from "@/components/ui";
 import TotpChallenge from "@/components/auth/TotpChallenge";
@@ -41,10 +42,17 @@ export default function TotpChallengeClient() {
         return res.json() as Promise<{
           totpEnabled?: boolean;
           isAdmin?: boolean;
+          needsLoginChallenge?: boolean;
         }>;
       })
       .then((d) => {
         if (cancelled) return;
+        if (d.totpEnabled && !d.needsLoginChallenge) {
+          router.push(
+            safeNext(rawNext, d.isAdmin ? "/admin" : "/onboarding"),
+          );
+          return;
+        }
         if (!d.totpEnabled) {
           router.push(
             `/totp-setup?next=${encodeURIComponent(
@@ -101,9 +109,10 @@ export default function TotpChallengeClient() {
           <Btn
             v="ghost"
             size="sm"
-            onClick={() => router.push("/listings")}
+            icon="LogOut"
+            onClick={() => void signOut({ callbackUrl: "/login" })}
           >
-            {x("পরে করব, মার্কেটপ্লেসে যান", "Later, go to the marketplace")}
+            {x("লগআউট করুন", "Log out")}
           </Btn>
         </div>
       </div>

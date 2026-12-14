@@ -11,7 +11,9 @@ import {
   decryptTotpSecret,
   enableTotp,
   getTotpUser,
+  markSessionTotpVerified,
   markTotpVerified,
+  sessionTokenFromCookieHeader,
   verifyTotpCode,
 } from "@/lib/totp";
 
@@ -52,6 +54,12 @@ export async function POST(request: Request) {
   }
   await enableTotp(user.id);
   await markTotpVerified(user.id);
+  // Setup right after login counts as this session's login check,
+  // so the user is not challenged again immediately.
+  await markSessionTotpVerified(
+    user.id,
+    sessionTokenFromCookieHeader(request.headers.get("cookie")),
+  );
   await auditTotp(user.id, "totp.enable");
   await auditTotp(user.id, "totp.verify");
   return Response.json({ ok: true });
