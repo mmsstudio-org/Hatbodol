@@ -1,5 +1,31 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Branch flow
+
+All changes follow this promotion path — never commit directly to `main` or `dev`:
+
+```text
+any branch  →  stage  →  dev  →  main
+             (CI/CD runs here)
+```
+
+| Branch | Purpose | Rules |
+|---|---|---|
+| `feature/*`, `fix/*`, `chore/*`, `hotfix/*` | Day-to-day work | Branch from `dev`; open a PR into `stage` |
+| `stage` | Integration + CI/CD | Every PR runs lint, typecheck, tests, and build here. Merge only when green. |
+| `dev` | Pre-production review | Promoted from `stage`; smoke-test the full flow |
+| `main` | Production | Promoted from `dev` only; protected, no direct pushes |
+
+**Promotion rules**
+
+1. Create a working branch from `dev` (e.g. `feature/totp-backup-codes`).
+2. Open a pull request into `stage`. CI/CD runs automatically on `stage`.
+3. After CI/CD passes and the change is reviewed, promote `stage → dev`.
+4. Smoke-test on `dev`, then promote `dev → main` for production.
+5. Hotfixes may branch from `main`, but must be merged back into `stage` and `dev` immediately after release.
+
+> CI/CD is wired to the `stage` branch. A red pipeline blocks promotion to `dev` and `main`.
+
 ## Getting Started
 
 First, run the development server:

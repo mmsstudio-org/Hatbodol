@@ -36,7 +36,7 @@
 
 The codebase is **well-structured and unusually disciplined** for its size: every admin route is guarded through a single `adminSession()` helper, sensitive actions use a TOTP window, the Prisma schema is coherent, caching has a deliberate tag-based design, and comments explain intent. There are **no SQL injection or obvious XSS sinks**, secrets at rest are encrypted with AES-256-GCM, and uploads are re-encoded server-side.
 
-However, the audit found **2 Critical**, **6 High**, **10 Medium**, and **8 Low** issues. The most serious are **not** in the UI — they are trust-boundary gaps where client-supplied data is persisted and later used in destructive operations:
+However, the audit found **2 Critical**, **6 High**, **11 Medium**, and **8 Low** issues. The most serious are **not** in the UI — they are trust-boundary gaps where client-supplied data is persisted and later used in destructive operations:
 
 1. **`SEC-01` — Telegram moderation webhook is unauthenticated when the secret is blank**, and the secret is also accepted as a URL query parameter. Anyone who learns the endpoint can approve or reject listings.
 2. **`SEC-02` — Listing images trust a client-supplied `storageKey`, `providerId`, and `url`.** On listing deletion or sold-image cleanup, the server calls `deleteObject(storageKey, providerId)`, which can delete **another user's stored file** (cross-tenant IDOR / data loss). The same fields also allow arbitrary external image URLs.
@@ -55,7 +55,7 @@ Everything below is fixable without a rewrite. A phased plan is in **§12**.
 |---|---|---|---|
 | SEC-01 | **Critical** | Telegram | Webhook accepts unauthenticated updates when secret is empty; secret also in query string |
 | SEC-02 | **Critical** | Listings / Storage | Client-controlled `storageKey`/`providerId`/`url` enables cross-tenant file deletion and arbitrary image URLs |
-| SEC-03 | High | MCP | API key accepted via `?key=` query parameter (credential leakage) |
+| SEC-03 | High | MCP | API key accepted via `?key=` query parameter — **feature retained by owner; add expiry/rotation/redaction** |
 | SEC-04 | High | Config | No CSP / security headers (`X-Frame-Options`, HSTS, Referrer-Policy, etc.) |
 | SEC-05 | High | Rate limiting | Limiter fails open; trusts first `X-Forwarded-For` (spoofable) |
 | SEC-06 | High | Auth | First-user Super Admin assignment is race-prone (`count === 1`) |
@@ -79,6 +79,7 @@ Everything below is fixable without a rewrite. A phased plan is in **§12**.
 | SEC-24 | Low | Config | `.env.example` intentionally ships `ENCRYPTION_KEY=""`; first-run TOTP/settings throw 500 |
 | SEC-25 | Low | Repo | `src/components/Providers.tsx` and `providers.tsx` are the same inode (case-insensitive FS) |
 | SEC-26 | Info | Architecture | No `middleware.ts`; protection is per-route/per-layout only |
+| SEC-27 | Medium | TOTP | No backup/recovery codes and no self-service 2FA disable (admins must stay enabled) |
 
 ---
 
@@ -331,10 +332,12 @@ Three distinct issues:
 
 ## 5. High findings
 
-### SEC-03 — MCP API key accepted in the URL query string
+### SEC-03 — MCP API key accepted in the URL query string (feature retained)
 
-**Severity:** High
+**Severity:** High — **accepted risk / mitigated by design**
 **Location:** `src/app/api/mcp/route.ts:8-9, 27-31`, `src/lib/mcp-keys.ts` (`extractMcpKey`)
+
+> **Owner decision:** `?key=` is a required integration surface (Claude and other MCP clients use it as an easy "auxiliary wire"). It **must not be removed**. The remediation below keeps it and reduces the risk.
 
 **Evidence**
 
@@ -356,17 +359,22 @@ MCP keys are long-lived, high-privilege credentials (read scopes by default; ser
 
 Anyone with log access can replay the key. Because keys are stateless and valid until revoked, the exposure window equals the key lifetime.
 
-**Fix**
+**Fix (keep the feature, reduce the blast radius)**
 
-- Accept **only** `Authorization: Bearer <key>` (or a dedicated `X-MCP-Key` header).
-- Keep `?key=` temporarily behind a deprecation flag if external clients depend on it; log a warning and remove after a migration window.
-- Never log the `Authorization` header; redact `key` query params in logging middleware.
-- Add key rotation/expiry metadata (`expiresAt`, `lastUsedAt`) and a “revoke all” action.
+1. **Keep both** `?key=` and `Authorization: Bearer`. Do **not** deprecate or remove the query form.
+2. Add `expiresAt` (`null` = never expire) and let the creator choose: 7 / 30 / 90 days / never.
+3. Add `lastUsedAt`, `lastUsedIp` (hashed), and a **Rotate** action that creates a new key and disables the old one atomically.
+4. Redact `key`, `secret`, `token`, and `authorization` in access/error logs (`src/lib/log-redact.ts`), including Next.js/Vercel log drains.
+5. Send `Referrer-Policy: no-referrer` on `/api/mcp` responses so a key in the URL cannot leak through `Referer`.
+6. Optionally add a `Warn` header / UI hint that URL keys are convenient but header keys are safer for shared machines.
+7. Rate-limit MCP auth failures per IP to slow key guessing.
 
 **Verify**
 
-- `GET /api/mcp?key=valid` returns `401`.
+- `GET /api/mcp?key=valid` still works (feature preserved).
 - `Authorization: Bearer valid` still works.
+- Expired key returns `401`; rotated key returns `401` for the old value.
+- Logs show `key=[REDACTED]`.
 
 ---
 
@@ -920,6 +928,52 @@ Optionally add `"lint": "eslint src"` to scope the script to application code, p
 
 ---
 
+### SEC-27 — No TOTP backup codes and no self-service disable in the profile
+
+**Severity:** Medium (account recovery / security UX)
+**Location:** `src/lib/totp.ts` (no backup-code functions), `src/app/api/auth/totp/**` (setup/verify/challenge/status only), `src/app/(shop)/profile/_components/SettingsSections.tsx` (no 2FA management card)
+
+**Evidence**
+
+`/totp-setup` exists and works, but there is:
+
+- **no backup / recovery code** generation, storage, or verification,
+- **no endpoint** to disable TOTP,
+- **no profile UI** to view status, regenerate codes, or turn 2FA off.
+
+A user who loses their authenticator device is locked out of step-up actions (and, when TOTP is required for users, out of account pages) with no recovery path.
+
+**Impact**
+
+- Permanent account lockout after device loss → support burden and data loss risk.
+- No safe way for a user to stop using 2FA.
+- Admins are correctly forced to keep TOTP, but there is no way to regenerate their recovery material.
+
+**Fix**
+
+1. **Backup codes**
+   - On successful setup, generate 10 one-time codes (`crypto.randomBytes`), show once, allow download/copy.
+   - Store only a hash (bcrypt/argon2) in a new `TotpBackupCode` table (or JSON column with per-code hash + `usedAt`).
+   - `POST /api/auth/totp/backup-codes/regenerate` invalidates old codes and issues new ones (requires fresh TOTP window).
+   - `POST /api/auth/totp/challenge` accepts either a TOTP code or an unused backup code; mark it used atomically.
+2. **Disable 2FA**
+   - `POST /api/auth/totp/disable` requires a fresh TOTP **or** an unused backup code.
+   - Clear `totpSecret`, `totpEnabled`, `totpVerifiedAt`, and all backup codes.
+   - Audit-log `totp.disable`.
+   - **Admins/Super Admins:** server returns `403 admin_totp_required`; the profile card shows the Disable button **disabled** with an explanatory message. Backup-code regeneration remains allowed.
+3. **Profile UI**
+   - A “Two-step verification” card in `SettingsSections`: status, “Regenerate backup codes”, “Disable” (hidden/disabled for admins), and last-used info.
+   - Require re-authentication (fresh TOTP) before any change.
+
+**Verify**
+
+- Losing the authenticator still allows login/step-up with an unused backup code.
+- A used backup code cannot be reused.
+- A normal user can disable; an admin gets `403`.
+- Audit log records enable/disable/regenerate.
+
+---
+
 ## 7. Low / informational findings
 
 ### SEC-19 — Buttons without `type` and index keys in mutable lists
@@ -1045,7 +1099,7 @@ Default referential action for an optional relation is `SetNull`; deleting a `Pr
 
 **Fix**
 
-- Remove query-string secrets (see `SEC-01`, `SEC-03`).
+- Remove query-string secrets for Telegram (`SEC-01`); for MCP, **keep `?key=`** but redact it in logs and add expiry/rotation (`SEC-03`).
 - Add log redaction for `key`, `secret`, `token`, `authorization`.
 
 **Verify**
@@ -1237,6 +1291,8 @@ Beyond `SEC-16`/`SEC-17`/`SEC-19`:
 | 2.4 | Add `onError` fallbacks to images; audit touch targets and contrast. |
 | 2.5 | Add skeletons/empty/error states for remaining lists. |
 | 2.6 | Add `prefers-reduced-motion` handling. |
+| 2.7 | **TOTP backup codes** — generate 10 one-time hashed codes, show once, regenerate; accept in challenge/step-up. |
+| 2.8 | **Profile 2FA management** — disable (normal users) with fresh TOTP; admins see a disabled button and explanation; audit-log all changes. |
 
 **Exit criteria:** axe/Lighthouse a11y ≥ 95 on home, listing, profile, admin; keyboard-only walkthrough passes.
 
@@ -1274,7 +1330,8 @@ Mark each item before go-live.
 
 - [ ] `SEC-01` Telegram webhook fails closed; header-only secret.
 - [ ] `SEC-02` Image provenance server-derived; cross-tenant deletion impossible.
-- [ ] `SEC-03` MCP key header-only; rotation/expiry available.
+- [ ] `SEC-03` MCP `?key=` retained; expiry/rotation/`lastUsedAt`/log redaction added.
+- [ ] `SEC-27` Backup codes generated; profile disable for users; admins blocked with clear message.
 - [ ] `SEC-04` CSP + security headers deployed (report-only → enforce).
 - [ ] `SEC-05` Rate limiter uses trusted IP; sensitive buckets fail closed; atomic.
 - [ ] `SEC-06` Super Admin assignment deterministic (seed/unique guard).
