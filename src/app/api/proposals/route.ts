@@ -186,16 +186,27 @@ export async function POST(request: Request) {
   if (!Number.isFinite(offerPrice) || offerPrice < 0) {
     return err("Offer price is required", 400);
   }
+  if (!Number.isInteger(offerPrice)) {
+    return err("Offer must be a whole number of taka", 400);
+  }
+  // Offers are capped at 10x the listing price, and never above 1 crore.
   // A 0 offer is a "request", allowed only on free (giveaway)
   // listings whose price is 0. Every paid listing needs an offer.
-  if (offerPrice === 0) {
-    const listing = await db.listing.findUnique({
-      where: { id: listingId },
-      select: { price: true },
-    });
-    const listingPrice = (listing as { price: number } | null)?.price;
-    if (listingPrice !== 0) {
-      return err("Offer price is required", 400);
+  const listing = await db.listing.findUnique({
+    where: { id: listingId },
+    select: { price: true },
+  });
+  const listingPrice = (listing as { price: number } | null)?.price;
+  if (offerPrice === 0 && listingPrice !== 0) {
+    return err("Offer price is required", 400);
+  }
+  if (listingPrice !== undefined) {
+    const maxOffer = Math.min(listingPrice * 10, 10_000_000);
+    if (offerPrice > maxOffer) {
+      return err(
+        `Offer must be a whole number between 0 and ${maxOffer.toLocaleString("en-US")}.`,
+        400,
+      );
     }
   }
   if (!meetupPoint) return err("Meetup point is required", 400);
