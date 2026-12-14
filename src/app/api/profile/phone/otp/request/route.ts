@@ -6,6 +6,7 @@
 // hourly, 60s cooldown) are checked before any SMS is sent.
 // Friendly errors only; raw gateway messages never reach the client.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import {
   PhoneOtpError,
@@ -15,6 +16,8 @@ import {
 import { getClientIp, hashIp } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

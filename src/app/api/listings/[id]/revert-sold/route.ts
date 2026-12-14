@@ -4,6 +4,7 @@
 // defaults to true and only applies when the buyer was the one who
 // marked it sold; a seller-marked sale never blocks anyone.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import { adminSession } from "@/lib/admin-guard";
 import {
@@ -15,6 +16,8 @@ export async function POST(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

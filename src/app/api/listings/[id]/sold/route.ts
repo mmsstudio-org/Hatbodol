@@ -4,6 +4,7 @@
 // time, enforced here on the server, not just in the UI.
 // POST /api/listings/[id]/sold
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import { markListingSold, SoldMarkTooEarlyError } from "@/lib/listings";
 
@@ -11,6 +12,8 @@ export async function POST(
   _request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
+  const __guard = guardJsonMutation(_request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -4,6 +4,7 @@
 // proposer. block true also blocks the buyer from proposing again
 // on this listing only. An empty body declines with no reason.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import { rejectProposal } from "@/lib/proposals";
 
@@ -11,6 +12,8 @@ export async function POST(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

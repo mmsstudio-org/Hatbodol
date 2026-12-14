@@ -14,6 +14,7 @@
 // giveaway forces price 0, book swap needs
 // the wanted book, a mess-leaving bundle needs its item list.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { after } from "next/server";
 import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -132,6 +133,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) return err("Unauthorized", 401);
   const userId = session.user.id;

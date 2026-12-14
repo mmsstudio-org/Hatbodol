@@ -9,6 +9,7 @@
 // (skip) and the area can be set later in Settings. Every POST sets
 // onboardingCompletedAt, with or without an area.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
@@ -38,6 +39,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -1,6 +1,7 @@
 // HatBodol — unblock a buyer on one listing (seller or admin).
 // POST /api/listings/[id]/unblock { buyerId }
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import { unblockBuyer } from "@/lib/proposals";
 import { adminSession } from "@/lib/admin-guard";
@@ -9,6 +10,8 @@ export async function POST(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

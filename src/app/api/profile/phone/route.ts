@@ -6,6 +6,7 @@
 // (the number must be verified through the pending OTP flow first,
 // so a wrong number is never saved).
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import { getPhoneStatus, setUserPhone } from "@/lib/phone";
 
@@ -18,6 +19,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -2,6 +2,7 @@
 // for 72 hours: the listing becomes RESERVED and disappears from the
 // public feed. POST /api/proposals/[id]/accept (seller only).
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { acceptProposal } from "@/lib/proposals";
@@ -12,6 +13,8 @@ export async function POST(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

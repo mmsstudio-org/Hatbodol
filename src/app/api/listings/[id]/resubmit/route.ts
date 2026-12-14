@@ -9,6 +9,7 @@
 // audit log and cleared, resubmitCount goes up for the admin
 // badge, and the Telegram review message is sent again.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { after } from "next/server";
 import { auth } from "@/auth";
 import { Prisma } from "@prisma/client";
@@ -29,6 +30,8 @@ export async function POST(
   request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) return err("Unauthorized", 401);
   const userId = session.user.id;

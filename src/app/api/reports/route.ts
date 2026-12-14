@@ -5,6 +5,7 @@
 //   as suspicious_price, fake_book, safety_issue or phone_misuse.
 //   Filing a report on a listing bumps its reportCount.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -19,6 +20,8 @@ const REASONS = [
 ] as const;
 
 export async function POST(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -5,6 +5,7 @@
 // this browser's token (logout, toggle off) and unsubscribes it
 // from the all_users topic.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import { registerPushToken, removePushToken } from "@/lib/push";
 import { validatePushToken } from "@/lib/push-shared";
@@ -26,6 +27,8 @@ async function readToken(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -42,6 +45,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

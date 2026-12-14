@@ -1,6 +1,7 @@
 // HatBodol — release a reserved listing back to ACTIVE (seller only).
 // POST /api/listings/[id]/release
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { releaseListing } from "@/lib/listings";
@@ -10,6 +11,8 @@ export async function POST(
   _request: Request,
   props: { params: Promise<{ id: string }> },
 ) {
+  const __guard = guardJsonMutation(_request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

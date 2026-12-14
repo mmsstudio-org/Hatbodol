@@ -27,6 +27,7 @@
 //   is saved VERIFIED with amount (admin-only, never public) and
 //   verifiedAt stamped.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
@@ -75,6 +76,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   const limited = await enforceRateLimit({
     bucket: "donation_verify",

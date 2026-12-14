@@ -20,6 +20,7 @@
 // those reassigned or removed first, so published content is never
 // silently destroyed.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { getMyProfile } from "@/lib/users";
@@ -193,6 +194,8 @@ const NOTIFY_FIELDS = {
 } as const;
 
 export async function PATCH(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -303,6 +306,8 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

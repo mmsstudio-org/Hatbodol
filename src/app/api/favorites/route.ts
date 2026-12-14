@@ -6,6 +6,7 @@
 //   when absent (ACTIVE listings only), removes when present.
 //   Returns { ok, favorited, listingId }.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import { listFavorites, toggleFavorite } from "@/lib/favorites";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -21,6 +22,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

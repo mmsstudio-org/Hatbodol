@@ -3,6 +3,7 @@
 // PATCH /api/notifications { id } — mark one read; { all: true } —
 // mark all read.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import {
   listNotifications,
@@ -32,6 +33,8 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) return err("Unauthorized", 401);
   let body: Record<string, unknown>;

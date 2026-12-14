@@ -4,11 +4,14 @@
 // all_users topic, and stops the permission prompt. Turning it on
 // only flips the toggle; the browser registers from Settings.
 
+import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { removeAllPushTokens } from "@/lib/push";
 
 export async function PATCH(request: Request) {
+  const __guard = guardJsonMutation(request);
+  if (__guard) return __guard;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
