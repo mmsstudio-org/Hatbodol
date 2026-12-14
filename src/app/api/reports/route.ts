@@ -68,9 +68,18 @@ export async function POST(request: Request) {
   if (listingId) {
     const listing = await db.listing.findUnique({
       where: { id: listingId },
-      select: { id: true },
+      select: { id: true, status: true },
     });
-    if (!listing) {
+    // Only publicly visible listings are reportable. A REVIEW /
+    // REJECTED / HIDDEN listing answers the same 404 as a missing
+    // one, so the endpoint is not an existence oracle over hidden
+    // content.
+    const visible = listing
+      ? ["ACTIVE", "RESERVED", "SOLD"].includes(
+          (listing as { status: string }).status,
+        )
+      : false;
+    if (!visible) {
       return Response.json({ error: "listing not found" }, { status: 404 });
     }
   }

@@ -41,6 +41,21 @@ export async function sendProposal(input: SendProposalInput) {
   if ((listing as { sellerId: string }).sellerId === input.buyerId) {
     throw new Error("You cannot propose on your own listing");
   }
+  // The seller may have been suspended or the module turned off after
+  // the listing went live: both must block a new proposal, or the
+  // buyer would negotiate with someone who can no longer sell.
+  const seller = await db.user.findUnique({
+    where: { id: (listing as { sellerId: string }).sellerId },
+    select: { suspended: true },
+  });
+  if ((seller as { suspended?: boolean } | null)?.suspended) {
+    throw new Error("This listing is no longer available");
+  }
+  const { isModuleEnabled, moduleMetaByEnum } = await import("@/lib/modules");
+  const meta = moduleMetaByEnum((listing as { module: string }).module);
+  if (meta && !(await isModuleEnabled(meta.key))) {
+    throw new Error("This module is currently disabled");
+  }
   // Re-proposal rules: a DECLINED or RELEASED proposal never bars a
   // fresh one. What bars sending is a per-listing block by the
   // seller, an already active proposal, or the total cap of
