@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
 import GoogleButton from "./GoogleButton";
 import { PENDING_AUTH_KEY } from "@/components/analytics/AnalyticsTracker";
+import { onboardingHref } from "@/lib/safe-next";
 
 /** NextAuth error codes (?error=...) mapped to plain Bangla / English. */
 function errorMessage(code: string, x: (bn: string, en: string) => string) {
@@ -46,6 +47,12 @@ export default function LoginClient() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  // Guest states on auth-required pages link here with
+  // ?next=<page>. Carry it through sign-in, TOTP and onboarding
+  // so the user lands back on that page. onboardingHref only
+  // accepts a safe same-site destination (no open redirect, no
+  // loop back into the auth screens).
+  const afterLogin = onboardingHref(searchParams.get("next"));
 
   // Already signed in users are routed by TOTP state, then onboarding.
   // Admins without TOTP go straight to setup (mandatory); enrolled
@@ -67,20 +74,22 @@ export default function LoginClient() {
       .then((d) => {
         if (cancelled) return;
         if (d.needsSetup) {
-          router.push("/totp-setup?next=%2Fonboarding");
+          router.push(`/totp-setup?next=${encodeURIComponent(afterLogin)}`);
         } else if (d.needsLoginChallenge) {
-          router.push("/totp-challenge?next=%2Fonboarding");
+          router.push(
+            `/totp-challenge?next=${encodeURIComponent(afterLogin)}`,
+          );
         } else {
-          router.push("/onboarding");
+          router.push(afterLogin);
         }
       })
       .catch(() => {
-        if (!cancelled) router.push("/onboarding");
+        if (!cancelled) router.push(afterLogin);
       });
     return () => {
       cancelled = true;
     };
-  }, [status, router]);
+  }, [status, router, afterLogin]);
 
   // NextAuth redirects back here with ?error=... when sign-in fails.
   // Derived during render, not set in an effect.
@@ -113,7 +122,7 @@ export default function LoginClient() {
     // even though sign-in was proceeding fine. With redirect:false
     // we get a real result: an error to show, or a URL to go to.
     const res = await signIn("google", {
-      callbackUrl: "/onboarding",
+      callbackUrl: afterLogin,
       redirect: false,
     });
     setLoading(false);

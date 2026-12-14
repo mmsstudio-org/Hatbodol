@@ -13,12 +13,10 @@ import { signOut, useSession } from "next-auth/react";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Icon, SkeletonAuthCard } from "@/components/ui";
 import TotpChallenge from "@/components/auth/TotpChallenge";
+import { safeNext as safeNextPath } from "@/lib/safe-next";
 
 /** Only same-site paths are accepted as ?next= (no open redirect). */
-function safeNext(raw: string | null, fallback: string): string {
-  if (raw && raw.startsWith("/") && !raw.startsWith("//")) return raw;
-  return fallback;
-}
+const safeNext = safeNextPath;
 
 export default function TotpChallengeClient() {
   const x = useT2();

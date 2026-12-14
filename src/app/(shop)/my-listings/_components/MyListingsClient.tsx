@@ -7,7 +7,8 @@ import { toast } from "react-toastify";
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGet, apiSend } from "@/lib/api";
+import { apiGet, apiSend, isUnauthorized } from "@/lib/api";
+import SignInRequired from "@/components/auth/SignInRequired";
 import { useT2 } from "@/lib/i18n";
 import {
   Badge,
@@ -79,6 +80,7 @@ export default function MyListingsClient() {
     data,
     isFetching: loading,
     isError: loadError,
+    error: loadErr,
     refetch,
   } = useQuery({
     queryKey: ["my-listings", TABS[tab], page, sort],
@@ -245,6 +247,17 @@ export default function MyListingsClient() {
               label={x("আমার বিজ্ঞাপন লোড হচ্ছে", "Loading my listings")}
               className="grid gap-4 md:col-span-2 md:grid-cols-2"
             />
+          ) : loadError && isUnauthorized(loadErr) ? (
+            <div className="md:col-span-2">
+              <SignInRequired
+                nextPath="/my-listings"
+                icon="BookMarked"
+                text={[
+                  "আমার বিজ্ঞাপন দেখতে সাইন ইন করা থাকতে হবে।",
+                  "You need to be signed in to see your listings.",
+                ]}
+              />
+            </div>
           ) : loadError ? (
             <div className="md:col-span-2">
               <Empty

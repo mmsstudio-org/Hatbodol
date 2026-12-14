@@ -15,6 +15,8 @@ import {
   SkeletonCardGrid,
 } from "@/components/ui";
 import { cardToL, type ApiListingCard } from "@/lib/shop";
+import { apiGet, isUnauthorized } from "@/lib/api";
+import SignInRequired from "@/components/auth/SignInRequired";
 
 interface FavoritesPage {
   items: ApiListingCard[];
@@ -24,19 +26,6 @@ interface FavoritesPage {
   totalPages: number;
 }
 
-class FavoritesError extends Error {
-  status: number;
-  constructor(status: number) {
-    super(`favorites ${status}`);
-    this.status = status;
-  }
-}
-
-async function fetchFavorites(page: number): Promise<FavoritesPage> {
-  const res = await fetch(`/api/favorites?page=${page}`);
-  if (!res.ok) throw new FavoritesError(res.status);
-  return (await res.json()) as FavoritesPage;
-}
 
 export default function FavoritesClient() {
   const x = useT2();
@@ -44,13 +33,12 @@ export default function FavoritesClient() {
   const [page, setPage] = useState(1);
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["favorites", page],
-    queryFn: () => fetchFavorites(page),
+    queryFn: () => apiGet<FavoritesPage>(`/api/favorites?page=${page}`),
   });
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
-  const signedOut =
-    error instanceof FavoritesError && error.status === 401;
+  const signedOut = isUnauthorized(error);
 
   return (
     <div className="container py-4 md:py-6">
@@ -76,36 +64,28 @@ export default function FavoritesClient() {
           label={x("প্রিয় তালিকা লোড হচ্ছে", "Loading favorites")}
           className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
         />
+      ) : isError && signedOut ? (
+        <SignInRequired
+          nextPath="/favorites"
+          icon="Heart"
+          text={[
+            "প্রিয় তালিকা দেখতে সাইন ইন করা থাকতে হবে।",
+            "You need to be signed in to see your favorites.",
+          ]}
+        />
       ) : isError ? (
         <Empty
           icon="Heart"
-          title={
-            signedOut
-              ? x("আগে সাইন ইন করুন", "Sign in first")
-              : x("প্রিয় তালিকা লোড হয়নি", "Favorites did not load")
-          }
-          text={
-            signedOut
-              ? x(
-                  "প্রিয় তালিকা দেখতে সাইন ইন করা থাকতে হবে।",
-                  "You need to be signed in to see your favorites.",
-                )
-              : x("আবার চেষ্টা করুন।", "Please try again.")
-          }
+          title={x("প্রিয় তালিকা লোড হয়নি", "Favorites did not load")}
+          text={x("আবার চেষ্টা করুন।", "Please try again.")}
           action={
-            signedOut ? (
-              <LinkBtn href="/login" icon="LogIn">
-                {x("সাইন ইন", "Sign in")}
-              </LinkBtn>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void refetch()}
-                className="inline-flex items-center h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold cursor-pointer"
-              >
-                {x("আবার চেষ্টা করুন", "Try again")}
-              </button>
-            )
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="inline-flex items-center h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold cursor-pointer"
+            >
+              {x("আবার চেষ্টা করুন", "Try again")}
+            </button>
           }
         />
       ) : items.length === 0 ? (

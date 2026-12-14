@@ -14,7 +14,8 @@ Settings in the database — never add them as env vars.
 | --- | --- |
 | `DATABASE_URL` | Neon Postgres pooled connection URL |
 | `DIRECT_URL` | Neon Postgres direct connection URL (no pooler) |
-| `NEXTAUTH_URL` | The production URL, e.g. `https://hatbodol.app` |
+| `NEXTAUTH_URL` | The production URL, e.g. `https://hatbodol.app` (pins and trusts that origin for Auth.js) |
+| `AUTH_TRUST_HOST` | Optional. Only for self-hosting in production without `NEXTAUTH_URL`/`AUTH_URL`, behind a proxy that sanitises `Host`. Not needed on Vercel. See Host trust below |
 | `NEXTAUTH_SECRET` | Random secret for NextAuth sessions |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
@@ -32,6 +33,36 @@ once and never rotate it without re-encrypting stored secrets.
 Google Cloud Console: add the production URL as an authorised
 redirect URI, `https://<domain>/api/auth/callback/google`, next to
 the local `http://localhost:3000/api/auth/callback/google`.
+
+## Host trust (UntrustedHost)
+
+Auth.js refuses `/api/auth/*` in production unless the request
+host is trusted (`[auth][error] UntrustedHost`). HatBodol decides
+this in `src/lib/auth-trust-host.ts`, in this order:
+
+1. `AUTH_TRUST_HOST` set: parsed as a real boolean
+   (`true`/`1`/`yes`/`on`, `false`/`0`/`no`/`off`) and always
+   wins. (Auth.js itself reads this env by truthiness, so the
+   string `"false"` would trust every host there; the explicit
+   parse fixes that.)
+2. `AUTH_URL` or `NEXTAUTH_URL` set: that origin is pinned by
+   env and trusted. This is the recommended setup for a custom
+   domain, and it also makes a local production run work:
+   `NEXTAUTH_URL=http://localhost:3000` in `.env.local`, then
+   `npm run build && npm start`. (Auth.js inference alone
+   ignores `NEXTAUTH_URL` for trust, which is what caused the
+   localhost UntrustedHost error.)
+3. Vercel (or Cloudflare Pages): the platform host is trusted
+   automatically. No env var needed on Vercel, with or without
+   a custom domain, though setting `NEXTAUTH_URL` to the custom
+   domain is still recommended so callback URLs are pinned.
+4. `next dev`: trusted.
+5. Anything else (production self-host, no pinned URL, no
+   opt-in): not trusted, on purpose. Trusting the `Host`
+   header blindly in production lets a spoofed Host poison auth
+   callback URLs. Either pin `NEXTAUTH_URL`/`AUTH_URL` to the
+   real origin (preferred), or, behind a reverse proxy that
+   sanitises `Host`, set `AUTH_TRUST_HOST=true` knowingly.
 
 ## Deploy steps
 

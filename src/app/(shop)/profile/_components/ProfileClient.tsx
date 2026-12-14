@@ -12,13 +12,14 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { logoutToHome } from "@/lib/logout";
+import { ApiError, apiGet } from "@/lib/api";
+import SignInRequired from "@/components/auth/SignInRequired";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { scrollToId } from "@/lib/scroll";
 import {
   Avatar,
   Badge,
   Icon,
-  LinkBtn,
   PhoneVerifiedBadge,
 } from "@/components/ui";
 import type { ProfileResponse } from "./profile-types";
@@ -36,26 +37,13 @@ import {
   TwoFactorCard,
 } from "./SettingsSections";
 
-class ProfileError extends Error {
-  status: number;
-  constructor(status: number) {
-    super(`profile ${status}`);
-    this.status = status;
-  }
-}
-
-async function fetchProfile(): Promise<ProfileResponse> {
-  const res = await fetch("/api/profile");
-  if (!res.ok) throw new ProfileError(res.status);
-  return (await res.json()) as ProfileResponse;
-}
 
 export default function ProfileClient() {
   const x = useT2();
   const lang = useLang();
   const { data, isPending: loading, isError, error, refetch } = useQuery({
     queryKey: ["profile"],
-    queryFn: fetchProfile,
+    queryFn: () => apiGet<ProfileResponse>("/api/profile"),
   });
 
   // Deep links like /profile#settings or /profile#settings-phone:
@@ -79,32 +67,32 @@ export default function ProfileClient() {
   }
 
   if (isError || !data) {
-    const status = error instanceof ProfileError ? error.status : 0;
+    const status = error instanceof ApiError ? error.status : 0;
+    // 401 is a guest. 404 means the session user row is gone;
+    // signing in again is the fix there too, retry is not.
     const signedOut = status === 401 || status === 404;
     return (
       <div className="container py-4 md:py-6">
-        <div className="grid gap-4 justify-items-center text-center py-16">
-          <h1 className="font-serif font-bold text-[22px]">
-            {signedOut
-              ? x("আগে সাইন ইন করুন", "Sign in first")
-              : x("প্রোফাইল লোড হয়নি", "Profile did not load")}
-          </h1>
-          <p className="text-[14px] text-muted">
-            {signedOut
-              ? x(
-                  "প্রোফাইল ও সেটিংস দেখতে সাইন ইন করা থাকতে হবে।",
-                  "You need to be signed in to see your profile and settings.",
-                )
-              : x(
-                  "কিছু ভুল হয়েছে। আবার চেষ্টা করুন।",
-                  "Something went wrong. Please try again.",
-                )}
-          </p>
-          {signedOut ? (
-            <LinkBtn href="/login" icon="LogIn">
-              {x("সাইন ইন", "Sign in")}
-            </LinkBtn>
-          ) : (
+        {signedOut ? (
+          <SignInRequired
+            nextPath="/profile"
+            icon="User"
+            text={[
+              "প্রোফাইল ও সেটিংস দেখতে সাইন ইন করা থাকতে হবে।",
+              "You need to be signed in to see your profile and settings.",
+            ]}
+          />
+        ) : (
+          <div className="grid gap-4 justify-items-center text-center py-16">
+            <h1 className="font-serif font-bold text-[22px]">
+              {x("প্রোফাইল লোড হয়নি", "Profile did not load")}
+            </h1>
+            <p className="text-[14px] text-muted">
+              {x(
+                "কিছু ভুল হয়েছে। আবার চেষ্টা করুন।",
+                "Something went wrong. Please try again.",
+              )}
+            </p>
             <button
               type="button"
               onClick={() => void refetch()}
@@ -113,8 +101,8 @@ export default function ProfileClient() {
               <Icon n="RotateCcw" s={18} />
               {x("আবার চেষ্টা করুন", "Try again")}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     );
   }

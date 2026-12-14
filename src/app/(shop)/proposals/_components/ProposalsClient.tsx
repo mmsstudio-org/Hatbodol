@@ -8,7 +8,8 @@ import { toast } from "react-toastify";
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGet, apiSend } from "@/lib/api";
+import { apiGet, apiSend, isUnauthorized } from "@/lib/api";
+import SignInRequired from "@/components/auth/SignInRequired";
 import { useT2 } from "@/lib/i18n";
 import {
   Btn,
@@ -58,6 +59,7 @@ export default function ProposalsClient() {
     data,
     isFetching: loading,
     isError: loadError,
+    error: loadErr,
     refetch,
   } = useQuery({
     queryKey: ["proposals", box, TAB_STATUS[tab], page],
@@ -220,6 +222,15 @@ export default function ProposalsClient() {
             rows={4}
             avatar
             label={x("প্রস্তাব লোড হচ্ছে", "Loading proposals")}
+          />
+        ) : loadError && isUnauthorized(loadErr) ? (
+          <SignInRequired
+            nextPath="/proposals"
+            icon="Handshake"
+            text={[
+              "প্রস্তাব দেখতে সাইন ইন করা থাকতে হবে।",
+              "You need to be signed in to see your proposals.",
+            ]}
           />
         ) : loadError ? (
           <Empty

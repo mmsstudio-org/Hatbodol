@@ -10,6 +10,7 @@ import {
 import { SessionProvider } from "next-auth/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LangCtx, SetLangCtx, type Lang } from "@/lib/i18n";
+import { isUnauthorized } from "@/lib/api";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import MaintenanceGate from "@/components/firebase/MaintenanceGate";
 import { trackEvent } from "@/lib/analytics";
@@ -33,7 +34,11 @@ export function Providers({ children }: { children: ReactNode }) {
           queries: {
             staleTime: 60 * 1000,
             gcTime: 5 * 60 * 1000,
-            retry: 1,
+            // One retry for real failures, none for 401: a guest
+            // is not a transient error, and retrying only delays
+            // the sign-in-first state on auth-required pages.
+            retry: (failureCount, error) =>
+              !isUnauthorized(error) && failureCount < 1,
           },
         },
       }),

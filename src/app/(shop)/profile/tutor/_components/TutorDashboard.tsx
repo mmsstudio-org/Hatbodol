@@ -9,7 +9,8 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { num, useLang, useT2 } from "@/lib/i18n";
-import { apiGet, apiSend } from "@/lib/api";
+import { apiGet, apiSend, isUnauthorized } from "@/lib/api";
+import SignInRequired from "@/components/auth/SignInRequired";
 import { fetchUploadLimits, optimiseImageFile, optimiseTutorPhotoFile } from "@/lib/media";
 import FramedImage from "@/components/FramedImage";
 import {
@@ -99,7 +100,7 @@ export default function TutorDashboard() {
   const lang = useLang();
   const n = (v: number) => num(v, lang);
   const queryClient = useQueryClient();
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["tutor-me"],
     queryFn: () => apiGet<Dashboard>("/api/tutors/me"),
   });
@@ -390,12 +391,23 @@ export default function TutorDashboard() {
   if (isError || !data) {
     return (
       <div className="container py-10">
+        {isUnauthorized(error) ? (
+          <SignInRequired
+            nextPath="/profile/tutor"
+            icon="GraduationCap"
+            text={[
+              "টিউটর প্রোফাইল দেখতে সাইন ইন করা থাকতে হবে।",
+              "You need to be signed in to see your tutor profile.",
+            ]}
+          />
+        ) : (
         <Empty
           icon="TriangleAlert"
           title={x("লোড হয়নি", "Did not load")}
           text={x("আবার চেষ্টা করুন।", "Please try again.")}
           action={<Btn size="sm" v="secondary" onClick={() => void refetch()}>{x("আবার চেষ্টা", "Retry")}</Btn>}
         />
+        )}
       </div>
     );
   }

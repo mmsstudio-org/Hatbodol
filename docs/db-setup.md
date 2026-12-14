@@ -23,7 +23,11 @@ Fill in ONLY these secrets in `.env.local`:
 
 - `DATABASE_URL` — pooled Neon connection string
 - `DIRECT_URL` — direct Neon connection string
-- `NEXTAUTH_URL` — `http://localhost:3000`
+- `NEXTAUTH_URL` — `http://localhost:3000` (also pins/trusts the
+  Auth.js host, so a production `npm run build && npm start` on
+  localhost works without UntrustedHost; see docs/deploy.md
+  "Host trust". `AUTH_TRUST_HOST=true` is the alternative only
+  when no URL is pinned)
 - `NEXTAUTH_SECRET` — `openssl rand -base64 32`
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — Google Cloud OAuth,
   redirect URI `http://localhost:3000/api/auth/callback/google`

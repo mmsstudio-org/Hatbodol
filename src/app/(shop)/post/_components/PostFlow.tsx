@@ -17,6 +17,7 @@ import {
   Chip,
   ListingCard,
   SkeletonBlock,
+  SkeletonForm,
   SkeletonChips,
   SkeletonInline,
   SkeletonText,
@@ -259,6 +260,19 @@ export default function PostFlow() {
 
   if (done) {
     return <PostDone />;
+  }
+
+  // While the session check runs, show a skeleton: a guest must
+  // never see the post form flash before the sign-in state.
+  if (status === "loading") {
+    return (
+      <div className="container py-4 md:py-6">
+        <SkeletonForm
+          fields={5}
+          label={x("পোস্ট ফর্ম লোড হচ্ছে", "Loading post form")}
+        />
+      </div>
+    );
   }
 
   if (status === "unauthenticated") {

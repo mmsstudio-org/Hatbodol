@@ -3,8 +3,8 @@
 // anywhere. Three steps: 1 Area, 2 Language & theme, 3 Before you
 // start. Finishing saves area / language / theme to the profile
 // (POST /api/onboarding). Users who already finished onboarding are
-// sent straight to /listings, so a successful login never loops
-// back here.
+// sent straight on (to ?next= when login carried a destination,
+// else /listings), so a successful login never loops back here.
 
 "use client";
 
@@ -14,6 +14,7 @@ import { useSession } from "next-auth/react";
 import { useT2, useSetLang, useLang, num } from "@/lib/i18n";
 import { useTheme } from "@/components/providers";
 import { setAnalyticsUserProperties, trackEvent } from "@/lib/analytics";
+import { finalNext, loginHref } from "@/lib/safe-next";
 import BrandLogo from "@/components/site/BrandLogo";
 import {
   Btn,
@@ -49,8 +50,20 @@ export default function OnboardingClient() {
   // (Skip sends them back here with ?skippedTotp=1 so the prompt
   // does not loop). Only then do finished users go to /listings.
   useEffect(() => {
+    // Final destination after onboarding, when login carried one
+    // (?next= from a guest sign-in state). Safe same-site only.
+    const destination =
+      finalNext(
+        new URLSearchParams(window.location.search).get("next"),
+      ) ?? "/listings";
+    const onboardingPath =
+      destination === "/listings"
+        ? "/onboarding"
+        : `/onboarding?next=${encodeURIComponent(destination)}`;
     if (status === "unauthenticated") {
-      router.push("/login");
+      router.push(
+        destination === "/listings" ? "/login" : loginHref(destination),
+      );
       return;
     }
     if (status === "authenticated") {
@@ -77,7 +90,9 @@ export default function OnboardingClient() {
         .then(([totp, onboard]) => {
           if (cancelled) return;
           if (totp?.needsSetup) {
-            router.push("/totp-setup?next=%2Fonboarding");
+            router.push(
+              `/totp-setup?next=${encodeURIComponent(onboardingPath)}`,
+            );
             return;
           }
           if (
@@ -87,10 +102,12 @@ export default function OnboardingClient() {
             totp.usersEnabled &&
             !totp.totpEnabled
           ) {
-            router.push("/totp-setup?next=%2Fonboarding");
+            router.push(
+              `/totp-setup?next=${encodeURIComponent(onboardingPath)}`,
+            );
             return;
           }
-          if (onboard.done) router.push("/listings");
+          if (onboard.done) router.push(destination);
           else setChecking(false);
         })
         .catch(() => {
@@ -139,7 +156,11 @@ export default function OnboardingClient() {
       if (!res.ok) throw new Error("save failed");
       trackEvent("onboarding_complete", { area_slug: areaSkipped ? "" : areaSlug });
       setAnalyticsUserProperties({ home_area_slug: areaSkipped ? "" : areaSlug });
-      router.push("/listings");
+      router.push(
+        finalNext(
+          new URLSearchParams(window.location.search).get("next"),
+        ) ?? "/listings",
+      );
     } catch {
       setSaving(false);
       setSaveError(true);

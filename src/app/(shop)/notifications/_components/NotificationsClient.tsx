@@ -8,7 +8,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGet, apiSend } from "@/lib/api";
+import { apiGet, apiSend, isUnauthorized } from "@/lib/api";
+import SignInRequired from "@/components/auth/SignInRequired";
 import { useT2, useLang } from "@/lib/i18n";
 import { Badge, Btn, Empty, Icon, LinkBtn, Pagination, SkeletonList } from "@/components/ui";
 import type { SystemNoticeDto } from "@/lib/system-notices";
@@ -64,6 +65,7 @@ export default function NotificationsClient() {
     data,
     isFetching: loading,
     isError: loadError,
+    error: loadErr,
     refetch,
   } = useQuery({
     queryKey: ["notifications", tab, page],
@@ -215,6 +217,15 @@ export default function NotificationsClient() {
           rows={5}
           avatar
           label={x("বিজ্ঞপ্তি লোড হচ্ছে", "Loading notifications")}
+        />
+      ) : loadError && isUnauthorized(loadErr) ? (
+        <SignInRequired
+          nextPath="/notifications"
+          icon="Bell"
+          text={[
+            "বিজ্ঞপ্তি দেখতে সাইন ইন করা থাকতে হবে।",
+            "You need to be signed in to see your notifications.",
+          ]}
         />
       ) : loadError ? (
         <Empty

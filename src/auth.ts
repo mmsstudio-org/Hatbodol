@@ -2,7 +2,10 @@
 // No password, no email magic link, no other provider. Google is the
 // only sign-in method, as the user decided.
 // Requires: NEXTAUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-// DATABASE_URL. The Prisma Adapter stores users / accounts / sessions
+// DATABASE_URL. Host trust (UntrustedHost) is decided in
+// src/lib/auth-trust-host.ts: a pinned AUTH_URL/NEXTAUTH_URL, the
+// Vercel platform, dev mode, or an explicit AUTH_TRUST_HOST.
+// The Prisma Adapter stores users / accounts / sessions
 // in the User / Account / Session tables in prisma/schema.prisma.
 // The env SUPER_ADMIN_EMAIL account becomes SUPER_ADMIN on
 // Google sign-in (see src/lib/super-admin.ts). Every other
@@ -17,6 +20,7 @@ import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import db from "@/lib/db";
 import { ensureEnvSuperAdmin } from "@/lib/super-admin";
+import { resolveTrustHost } from "@/lib/auth-trust-host";
 import {
   effectiveFullName,
   firstTokenOf,
@@ -47,6 +51,13 @@ const adapter = {
 };
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  // Explicit, safe host trust. Without this, Auth.js inference
+  // ignores NEXTAUTH_URL, so a production `npm start` on
+  // localhost (or any self-host without AUTH_URL) fails every
+  // /api/auth/* request with UntrustedHost. See
+  // src/lib/auth-trust-host.ts for the exact rules and why
+  // production does not blindly trust the Host header.
+  trustHost: resolveTrustHost(process.env),
   adapter,
   providers: [
     Google({
