@@ -16,7 +16,7 @@ import {
   isTotpForUsersEnabled,
   isTotpForUsersRequired,
 } from "@/lib/site-settings";
-import { getTotpUser, isTotpWindowValid } from "@/lib/totp";
+import { countUnusedBackupCodes, getTotpUser, isTotpWindowValid } from "@/lib/totp";
 
 export async function GET() {
   const session = await auth();
@@ -47,6 +47,9 @@ export async function GET() {
   // Information only: a sensitive action will ask for a code when
   // the window has expired. Nothing redirects on this any more.
   const needsChallenge = user.totpEnabled && !windowValid;
+  const backupCodesRemaining = user.totpEnabled
+    ? await countUnusedBackupCodes(user.id)
+    : 0;
   return Response.json({
     totpEnabled: user.totpEnabled,
     usersEnabled,
@@ -59,5 +62,6 @@ export async function GET() {
     panelNeedsSetup,
     needsChallenge,
     windowValid,
+    backupCodesRemaining,
   });
 }

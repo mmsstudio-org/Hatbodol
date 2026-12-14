@@ -15,6 +15,7 @@
 // for real and the casts stay harmless.
 
 import { Prisma } from "@prisma/client";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { Secret, TOTP } from "otpauth";
 import db from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/encryption";
@@ -191,4 +192,133 @@ export async function auditTotp(
       details: (details ?? {}) as Prisma.InputJsonValue,
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Backup / recovery codes (SEC-27).
+// 10 one-time codes shown once at setup. Only a salted scrypt hash is
+// stored; a used code is stamped and cannot be reused. Backup codes
+// work anywhere a TOTP code does (login challenge and sensitive
+// actions), so a lost device does not lock the account out.
+// ---------------------------------------------------------------------------
+
+/** Unambiguous alphabet (no I, O, 0, 1) for readable codes. */
+const BACKUP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const BACKUP_CODE_COUNT = 10;
+
+/** Normalise a typed code: uppercase, strip spaces and dashes. */
+export function normalizeBackupCode(code: string): string {
+  return code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function hashBackupCode(code: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const hash = scryptSync(normalizeBackupCode(code), salt, 32).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function verifyBackupHash(code: string, stored: string): boolean {
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) return false;
+  const candidate = scryptSync(normalizeBackupCode(code), salt, 32);
+  const expected = Buffer.from(hash, "hex");
+  return (
+    candidate.length === expected.length && timingSafeEqual(candidate, expected)
+  );
+}
+
+function randomBackupCode(): string {
+  const bytes = randomBytes(8);
+  let out = "";
+  for (let i = 0; i < 8; i += 1) {
+    out += BACKUP_ALPHABET[bytes[i] % BACKUP_ALPHABET.length];
+  }
+  return `${out.slice(0, 4)}-${out.slice(4)}`;
+}
+
+interface BackupCodeDelegate {
+  deleteMany: UnknownFn;
+  create: UnknownFn;
+  findMany: UnknownFn;
+  update: UnknownFn;
+  count: UnknownFn;
+}
+
+function backupCodeDelegate(): BackupCodeDelegate {
+  return (db as unknown as { totpBackupCode: BackupCodeDelegate })
+    .totpBackupCode;
+}
+
+/** Replace all backup codes for a user and return the plain codes
+ *  (shown once). Called right after setup and by "regenerate". */
+export async function regenerateBackupCodes(
+  userId: string,
+): Promise<string[]> {
+  const delegate = backupCodeDelegate();
+  await delegate.deleteMany({ where: { userId } });
+  const plain: string[] = [];
+  for (let i = 0; i < BACKUP_CODE_COUNT; i += 1) {
+    const code = randomBackupCode();
+    plain.push(code);
+    await delegate.create({
+      data: { userId, codeHash: hashBackupCode(code) },
+    });
+  }
+  return plain;
+}
+
+/** Try a backup code. On a match the code is spent and true is
+ *  returned. False for anything else (wrong, used, unknown). */
+export async function verifyBackupCode(
+  userId: string,
+  code: string,
+): Promise<boolean> {
+  const clean = normalizeBackupCode(code);
+  if (clean.length < 6) return false;
+  const delegate = backupCodeDelegate();
+  const rows = (await delegate.findMany({
+    where: { userId, usedAt: null },
+    select: { id: true, codeHash: true },
+  })) as { id: string; codeHash: string }[];
+  for (const row of rows) {
+    if (verifyBackupHash(clean, row.codeHash)) {
+      await delegate.update({
+        where: { id: row.id },
+        data: { usedAt: new Date() },
+      });
+      return true;
+    }
+  }
+  return false;
+}
+
+/** How many unused backup codes remain (0 = the user should regenerate). */
+export async function countUnusedBackupCodes(userId: string): Promise<number> {
+  const delegate = backupCodeDelegate();
+  return (await delegate.count({ where: { userId, usedAt: null } })) as number;
+}
+
+/** Turn TOTP off completely: clear the secret, the enabled flag, the
+ *  verification window, and every backup code. Callers must have
+ *  verified a fresh TOTP (or backup) code and must not be an admin. */
+export async function disableTotp(userId: string): Promise<void> {
+  const update = db.user.update as unknown as UnknownFn;
+  await update({
+    where: { id: userId },
+    data: {
+      totpEnabled: false,
+      totpSecret: null,
+      totpVerifiedAt: null,
+    },
+  });
+  await backupCodeDelegate().deleteMany({ where: { userId } });
+  const del = (db as unknown as {
+    twoFactorCheck: { deleteMany: UnknownFn };
+  }).twoFactorCheck;
+  await del.deleteMany({ where: { userId } });
+}
+
+/** Admins and Super Admins must keep TOTP on (mandatory step-up). */
+export function isAdminRole(role: unknown): boolean {
+  return role === "ADMIN" || role === "SUPER_ADMIN";
 }

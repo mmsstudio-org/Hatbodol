@@ -10,6 +10,7 @@ import {
   decryptTotpSecret,
   getTotpUser,
   markTotpVerified,
+  verifyBackupCode,
   verifyTotpCode,
 } from "@/lib/totp";
 
@@ -44,10 +45,14 @@ export async function POST(request: Request) {
     );
   }
   const secret = decryptTotpSecret(user);
-  if (!secret || !verifyTotpCode(secret, code)) {
+  const okTotp = secret ? verifyTotpCode(secret, code) : false;
+  // A backup code also opens the window (a lost device must not lock
+  // the account out). A used backup code is refused.
+  const okBackup = okTotp ? false : await verifyBackupCode(user.id, code);
+  if (!okTotp && !okBackup) {
     return Response.json({ error: "Wrong code" }, { status: 400 });
   }
   await markTotpVerified(user.id);
-  await auditTotp(user.id, "totp.verify");
+  await auditTotp(user.id, okBackup ? "totp.backup_code_used" : "totp.verify");
   return Response.json({ ok: true });
 }

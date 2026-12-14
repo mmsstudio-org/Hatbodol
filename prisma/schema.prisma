@@ -175,6 +175,7 @@ model User {
   totpSecret String?
   totpEnabled Boolean @default(false)
   totpVerifiedAt DateTime?
+  totpBackupCodes TotpBackupCode[] @relation("TotpBackupCodes")
   twoFactorCheck TwoFactorCheck?
   // Onboarding / preferences. areaId stays nullable: a fresh
   // database has every address node inactive, so the first user
@@ -856,6 +857,20 @@ model TwoFactorCheck {
   userId     String   @unique
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   verifiedAt DateTime
+
+  @@index([userId])
+}
+
+// One-time TOTP recovery codes. Only a salted scrypt hash is stored,
+// never the plain code; usedAt marks a code as spent. Deleting the
+// user cascades. See src/lib/totp.ts.
+model TotpBackupCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation("TotpBackupCodes", fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
 }
