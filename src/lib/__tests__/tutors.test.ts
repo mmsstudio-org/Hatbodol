@@ -4,6 +4,8 @@ import {
   SALARY_MAX_BDT,
   SALARY_OVER_FILTER_BDT,
   SALARY_PRESETS_BDT,
+  canApproveTutorVerification,
+  parseAdminTutorTab,
   parseTutorPackages,
   planDefaultPackageCleanup,
   tutorMatchScore,
@@ -83,4 +85,37 @@ test("salary presets reach 30000 and validation cap is 100000", () => {
   assert.ok(SALARY_PRESETS_BDT.includes(20000));
   assert.equal(SALARY_OVER_FILTER_BDT, 20000);
   assert.equal(SALARY_MAX_BDT, 100000);
+});
+
+test("admin tutor tab param accepts valid values only", () => {
+  for (const tab of ["pending", "all", "guardian", "reports", "packages"])
+    assert.equal(parseAdminTutorTab(tab), tab);
+  assert.equal(parseAdminTutorTab(null), "pending");
+  assert.equal(parseAdminTutorTab(undefined), "pending");
+  assert.equal(parseAdminTutorTab(""), "pending");
+  assert.equal(parseAdminTutorTab("junk"), "pending");
+  assert.equal(parseAdminTutorTab("ALL"), "pending");
+});
+
+test("verification approve only in pending tab with a document", () => {
+  assert.equal(
+    canApproveTutorVerification({ tab: "pending", verified: false, hasDocument: true }),
+    true,
+  );
+  assert.equal(
+    canApproveTutorVerification({ tab: "pending", verified: false, hasDocument: false }),
+    false,
+  );
+  assert.equal(
+    canApproveTutorVerification({ tab: "all", verified: false, hasDocument: true }),
+    false,
+  );
+  assert.equal(
+    canApproveTutorVerification({ tab: "all", verified: false, hasDocument: false }),
+    false,
+  );
+  assert.equal(
+    canApproveTutorVerification({ tab: "pending", verified: true, hasDocument: true }),
+    false,
+  );
 });

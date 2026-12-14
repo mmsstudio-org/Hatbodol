@@ -25,7 +25,7 @@ export default function TutorPackagesCard() {
           "প্যাকেজ সম্পাদনায় টিউটর অ্যাডমিন অনুমতি লাগবে।",
           "Editing packages needs the Tutors admin permission.",
         )}{" "}
-        <Link href="/admin/tutors" className="text-accent font-semibold">
+        <Link href="/admin/tutors?tab=packages" className="text-accent font-semibold">
           {x("টিউটর অ্যাডমিন", "Tutors admin")}
         </Link>
       </p>

@@ -83,7 +83,24 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
     (loading && !forbidden) ||
     (!forbidden && !canOpen && landing)
   ) {
-    return <SkeletonSettings label={x("সাইট সেটিংস লোড হচ্ছে", "Loading site settings")} />;
+    // Header and tabs stay put; only the content area below
+    // them shows the skeleton, so a tab switch never looks
+    // like a full page reload.
+    return (
+      <div>
+        <AdminTitle
+          title={x(
+            `সাইট সেটিংস · ${meta.titleBn}`,
+            `Site Settings · ${meta.titleEn}`,
+          )}
+          sub={x(meta.subBn, meta.subEn)}
+        />
+        <SettingsTabs x={x} page={page} access={access} isDirty={isDirty} />
+        <SkeletonSettings
+          label={x("সাইট সেটিংস লোড হচ্ছে", "Loading site settings")}
+        />
+      </div>
+    );
   }
   if (forbidden) {
     return (

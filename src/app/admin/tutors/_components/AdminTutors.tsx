@@ -5,12 +5,17 @@
 // custom valid-until date, expiry shown).
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { apiGet, apiSend } from "@/lib/api";
-import type { TutorFeePackage } from "@/lib/tutors-shared";
+import {
+  canApproveTutorVerification,
+  parseAdminTutorTab,
+  type AdminTutorTab,
+  type TutorFeePackage,
+} from "@/lib/tutors-shared";
 import {
   Avatar,
   Btn,
@@ -81,14 +86,52 @@ function SearchInput({
 const inputCls =
   "w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent";
 
-type Tab = "pending" | "all" | "guardian" | "reports" | "packages";
+type Tab = AdminTutorTab;
+
+/** Fixed overlay for the shared Modal, same pattern as the other
+ *  admin pages. Without it the modal card renders inline at the
+ *  bottom of the page while the body scroll lock is on, so the
+ *  page cannot scroll to it and the document view looks stuck. */
+function ModalOverlay({
+  onClose,
+  closeLabel,
+  width = "w-full",
+  children,
+}: {
+  onClose: () => void;
+  closeLabel: string;
+  width?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <button
+        type="button"
+        aria-label={closeLabel}
+        onClick={onClose}
+        className="absolute inset-0 bg-black/50"
+      />
+      <div className={`relative ${width}`}>{children}</div>
+    </div>
+  );
+}
 
 export default function AdminTutors() {
   const x = useT2();
   const lang = useLang();
   const n = (v: number) => num(v, lang);
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>("pending");
+  const [tab, setTab] = useState<Tab>(() =>
+    typeof window === "undefined"
+      ? "pending"
+      : parseAdminTutorTab(
+          new URLSearchParams(window.location.search).get("tab"),
+        ),
+  );
+  const [grantAnyOpen, setGrantAnyOpen] = useState(false);
+  const [packageForm, setPackageForm] = useState<{
+    editing: TutorFeePackage | null;
+  } | null>(null);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -102,6 +145,37 @@ export default function AdminTutors() {
   const [grantFor, setGrantFor] = useState<AdminTutor | null>(null);
   const [grantPackage, setGrantPackage] = useState("");
   const [grantUntil, setGrantUntil] = useState("");
+
+  // Tab lives in ?tab= so deep links open the right tab and
+  // browser back/forward moves between tabs. Invalid values
+  // fall back to pending and the URL is normalised to match.
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    setPage(1);
+    setStatus("");
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next);
+    window.history.pushState(null, "", url.toString());
+  };
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const raw = url.searchParams.get("tab");
+    if (raw !== parseAdminTutorTab(raw)) {
+      url.searchParams.set("tab", parseAdminTutorTab(raw));
+      window.history.replaceState(null, "", url.toString());
+    }
+    const onPopState = () => {
+      setTab(
+        parseAdminTutorTab(
+          new URLSearchParams(window.location.search).get("tab"),
+        ),
+      );
+      setPage(1);
+      setStatus("");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const params = new URLSearchParams({ tab, page: String(page) });
   if (q) params.set("q", q);
@@ -258,11 +332,7 @@ export default function AdminTutors() {
           <Chip
             key={t.key}
             on={tab === t.key}
-            onClick={() => {
-              setTab(t.key);
-              setPage(1);
-              setStatus("");
-            }}
+            onClick={() => selectTab(t.key)}
           >
             {t.label}
             {typeof t.count === "number" && t.count > 0
@@ -271,42 +341,82 @@ export default function AdminTutors() {
           </Chip>
         ))}
       </div>
-      {tab !== "packages" && (
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="flex-1 min-w-[200px]">
-            <SearchInput
-              value={q}
-              onChange={(v) => {
-                setQ(v);
-                setPage(1);
-              }}
-              placeholder={x("নাম, ইমেইল বা ফোন খুঁজুন", "Search name, email or phone")}
-            />
-          </span>
-          {(tab === "all" || tab === "guardian" || tab === "reports") && (
-            <NativeSelect
-              value={status}
-              onChange={(v) => {
-                setStatus(v);
-                setPage(1);
-              }}
-              placeholder={x("সব স্ট্যাটাস", "All statuses")}
-              options={[
-                { value: "", label: x("সব স্ট্যাটাস", "All statuses") },
-                ...(tab === "all"
-                  ? ["PENDING", "ACTIVE", "EXPIRED", "REJECTED", "SUSPENDED"]
-                  : tab === "guardian"
-                    ? ["REVIEW", "APPROVED", "REJECTED", "CLOSED"]
-                    : ["OPEN", "ACTION_TAKEN", "DISMISSED", "ESCALATED"]
-                ).map((s) => ({ value: s, label: s })),
-              ]}
-            />
-          )}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2 items-center">
+        <span className="flex-1 min-w-[200px]">
+          <SearchInput
+            value={q}
+            onChange={(v) => {
+              setQ(v);
+              setPage(1);
+            }}
+            placeholder={
+              tab === "packages"
+                ? x("প্যাকেজের নাম খুঁজুন", "Search package name")
+                : x("নাম, ইমেইল বা ফোন খুঁজুন", "Search name, email or phone")
+            }
+          />
+        </span>
+        {(tab === "all" || tab === "guardian" || tab === "reports") && (
+          <NativeSelect
+            value={status}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+            placeholder={x("সব স্ট্যাটাস", "All statuses")}
+            options={[
+              tab === "guardian"
+                ? { value: "", label: x("রিভিউ বাকি (ডিফল্ট)", "In review (default)") }
+                : tab === "reports"
+                  ? { value: "", label: x("খোলা (ডিফল্ট)", "Open (default)") }
+                  : { value: "", label: x("সব স্ট্যাটাস", "All statuses") },
+              ...(tab === "guardian" || tab === "reports"
+                ? [{ value: "ALL", label: x("সব স্ট্যাটাস", "All statuses") }]
+                : []),
+              ...(tab === "all"
+                ? [
+                    { value: "PENDING", label: x("অপেক্ষমাণ", "Pending") },
+                    { value: "ACTIVE", label: x("চালু", "Active") },
+                    { value: "EXPIRED", label: x("মেয়াদ শেষ", "Expired") },
+                    { value: "REJECTED", label: x("প্রত্যাখ্যাত", "Rejected") },
+                    { value: "SUSPENDED", label: x("বন্ধ", "Suspended") },
+                  ]
+                : tab === "guardian"
+                  ? [
+                      { value: "REVIEW", label: x("রিভিউ বাকি", "In review") },
+                      { value: "APPROVED", label: x("অনুমোদিত", "Approved") },
+                      { value: "REJECTED", label: x("প্রত্যাখ্যাত", "Rejected") },
+                      { value: "CLOSED", label: x("বন্ধ", "Closed") },
+                    ]
+                  : [
+                      { value: "OPEN", label: x("খোলা", "Open") },
+                      { value: "ACTION_TAKEN", label: x("ব্যবস্থা নেওয়া হয়েছে", "Action taken") },
+                      { value: "DISMISSED", label: x("খারিজ", "Dismissed") },
+                      { value: "ESCALATED", label: x("উপরে পাঠানো", "Escalated") },
+                    ]),
+            ]}
+          />
+        )}
+        {tab === "packages" && (
+          <Btn icon="Plus" onClick={() => setPackageForm({ editing: null })}>
+            {x("নতুন প্যাকেজ", "New package")}
+          </Btn>
+        )}
+        {(tab === "packages" || tab === "all") && (
+          <Btn v="secondary" icon="Gift" onClick={() => setGrantAnyOpen(true)}>
+            {x("ফ্রি অ্যাক্সেস দিন", "Grant free access")}
+          </Btn>
+        )}
+      </div>
 
       {tab === "packages" ? (
-        <PackagesEditor packages={packages} />
+        <PackagesEditor
+          packages={packages}
+          search={q}
+          form={packageForm}
+          onCloseForm={() => setPackageForm(null)}
+          onEdit={(pkg) => setPackageForm({ editing: pkg })}
+        />
       ) : isPending ? (
         <SkeletonList rows={6} label={x("লোড হচ্ছে", "Loading")} />
       ) : isError || !data ? (
@@ -378,7 +488,11 @@ export default function AdminTutors() {
                           {x(`নথি ${n(slot)} দেখুন`, `View document ${slot}`)}
                         </Btn>
                       ))}
-                    {!t.verified && (
+                    {canApproveTutorVerification({
+                      tab,
+                      verified: t.verified,
+                      hasDocument: t.hasDocument,
+                    }) && (
                       <>
                         <Btn size="sm" onClick={() => tutorAction.mutate({ id: t.id, action: "verify_approve" })}>
                           {x("যাচাই অনুমোদন", "Approve verification")}
@@ -476,11 +590,39 @@ export default function AdminTutors() {
         </>
       )}
 
-      <GrantByUser packages={packages} />
 
+      {grantAnyOpen && (
+        <ModalOverlay
+          onClose={() => setGrantAnyOpen(false)}
+          closeLabel={x("বন্ধ", "Close")}
+          width="w-full sm:w-2/3 lg:w-1/2"
+        >
+          <Modal
+            onClose={() => setGrantAnyOpen(false)}
+            closeLabel={x("বন্ধ", "Close")}
+            title={x("যেকোনো ব্যবহারকারীকে ফ্রি অ্যাক্সেস", "Grant free access to any user")}
+            w="w-full"
+          >
+            <GrantByUser
+              packages={packages}
+              onDone={() => setGrantAnyOpen(false)}
+            />
+          </Modal>
+        </ModalOverlay>
+      )}
       {reasonFor && (
+        <ModalOverlay onClose={() => setReasonFor(null)} closeLabel={x("বন্ধ", "Close")}>
         <Modal
           onClose={() => setReasonFor(null)}
+          closeLabel={x("বন্ধ", "Close")}
+          foot={
+            <>
+              <Btn v="secondary" onClick={() => setReasonFor(null)}>
+                {x("বাতিল", "Cancel")}
+              </Btn>
+              <Btn onClick={submitReason}>{x("নিশ্চিত করুন", "Confirm")}</Btn>
+            </>
+          }
           title={
             reasonFor.kind === "remove"
               ? x("টিউটর প্রোফাইল সরাবেন?", "Remove tutor profile?")
@@ -504,19 +646,33 @@ export default function AdminTutors() {
                 onChange={(e) => setReason(e.target.value)}
               />
             </Field>
-            <span className="flex gap-2">
-              <Btn onClick={submitReason}>{x("নিশ্চিত করুন", "Confirm")}</Btn>
-              <Btn v="secondary" onClick={() => setReasonFor(null)}>
-                {x("বাতিল", "Cancel")}
-              </Btn>
-            </span>
           </div>
         </Modal>
+        </ModalOverlay>
       )}
       {docUrl && (
-        <Modal onClose={() => setDocUrl(null)} title={x("যাচাই নথি", "Verification document")}>
+        <ModalOverlay
+          onClose={() => setDocUrl(null)}
+          closeLabel={x("বন্ধ", "Close")}
+          width="w-full sm:w-2/3 lg:w-1/2"
+        >
+        <Modal
+          onClose={() => setDocUrl(null)}
+          closeLabel={x("বন্ধ", "Close")}
+          title={x("যাচাই নথি", "Verification document")}
+          w="w-full"
+          foot={
+            <Btn v="secondary" onClick={() => setDocUrl(null)}>
+              {x("বন্ধ", "Close")}
+            </Btn>
+          }
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={docUrl} alt={x("যাচাই নথি", "Verification document")} className="w-full rounded-lg" />
+          <img
+            src={docUrl}
+            alt={x("যাচাই নথি", "Verification document")}
+            className="w-full h-auto max-h-[calc(100dvh-14rem)] object-contain rounded-lg"
+          />
           <p className="text-[13px] text-muted mt-2">
             {docIsDrive
               ? x(
@@ -529,10 +685,13 @@ export default function AdminTutors() {
                 )}
           </p>
         </Modal>
+        </ModalOverlay>
       )}
       {grantFor && (
+        <ModalOverlay onClose={() => setGrantFor(null)} closeLabel={x("বন্ধ", "Close")}>
         <Modal
           onClose={() => setGrantFor(null)}
+          closeLabel={x("বন্ধ", "Close")}
           title={x(`ফ্রি অ্যাক্সেস: ${grantFor.name}`, `Free access: ${grantFor.name}`)}
         >
           <div className="grid gap-3">
@@ -554,7 +713,7 @@ export default function AdminTutors() {
                   { value: "", label: x("প্যাকেজ নয়", "No package") },
                   ...packages.map((p) => ({
                     value: p.id ?? "",
-                    label: `${lang === "bn" ? p.nameBn : p.nameEn} (${p.days} ${x("দিন", "days")})`,
+                    label: `${lang === "bn" ? p.nameBn : p.nameEn} (${n(p.days)} ${x("দিন", "days")})`,
                   })),
                 ]}
               />
@@ -583,14 +742,22 @@ export default function AdminTutors() {
             </span>
           </div>
         </Modal>
+        </ModalOverlay>
       )}
     </div>
   );
 }
 
-function GrantByUser({ packages }: { packages: TutorFeePackage[] }) {
+function GrantByUser({
+  packages,
+  onDone,
+}: {
+  packages: TutorFeePackage[];
+  onDone: () => void;
+}) {
   const x = useT2();
   const lang = useLang();
+  const n = (v: number) => num(v, lang);
   const [q, setQ] = useState("");
   const [userId, setUserId] = useState("");
   const [packageId, setPackageId] = useState("");
@@ -630,14 +797,12 @@ function GrantByUser({ packages }: { packages: TutorFeePackage[] }) {
       setUserId("");
       setPackageId("");
       setValidUntil("");
+      onDone();
     },
     onError: (e: Error) => toast.error(e.message),
   });
   return (
-    <section className="bg-surface border border-line rounded-lg p-4 grid gap-3">
-      <h2 className="font-bold">
-        {x("যেকোনো ব্যবহারকারীকে ফ্রি অ্যাক্সেস", "Grant free access to any user")}
-      </h2>
+    <div className="grid gap-3">
       <p className="text-[13px] text-muted">
         {x(
           "প্রোফাইল না থাকলেও দেওয়া যায়; প্রোফাইল বানালেই চালু হবে।",
@@ -671,7 +836,7 @@ function GrantByUser({ packages }: { packages: TutorFeePackage[] }) {
               { value: "", label: x("প্যাকেজ নয়", "No package") },
               ...packages.map((p) => ({
                 value: p.id ?? "",
-                label: `${lang === "bn" ? p.nameBn : p.nameEn} (${p.days} ${x("দিন", "days")})`,
+                label: `${lang === "bn" ? p.nameBn : p.nameEn} (${n(p.days)} ${x("দিন", "days")})`,
               })),
             ]}
           />
@@ -696,28 +861,170 @@ function GrantByUser({ packages }: { packages: TutorFeePackage[] }) {
           {x("ফ্রি অ্যাক্সেস দিন", "Grant free access")}
         </Btn>
       </span>
-    </section>
+    </div>
   );
 }
 
-export function PackagesEditor({ packages }: { packages: TutorFeePackage[] }) {
+export function PackagesEditor({
+  packages,
+  search,
+  form,
+  onCloseForm,
+  onEdit,
+}: {
+  packages: TutorFeePackage[];
+  // Controlled from /admin/tutors (top bar owns search + New
+  // package). Site Settings reuses this editor uncontrolled and
+  // gets its own New package button below.
+  search?: string;
+  form?: { editing: TutorFeePackage | null } | null;
+  onCloseForm?: () => void;
+  onEdit?: (pkg: TutorFeePackage) => void;
+}) {
+  const [ownForm, setOwnForm] = useState<{
+    editing: TutorFeePackage | null;
+  } | null>(null);
+  const controlled = form !== undefined;
+  const activeForm = controlled ? form : ownForm;
+  const closeForm = onCloseForm ?? (() => setOwnForm(null));
+  const editPackage = onEdit ?? ((pkg: TutorFeePackage) => setOwnForm({ editing: pkg }));
   const x = useT2();
   const lang = useLang();
   const n = (v: number) => num(v, lang);
   const queryClient = useQueryClient();
-  const [editing, setEditing] = useState<TutorFeePackage | null>(null);
-  const [form, setForm] = useState({
-    nameBn: "",
-    nameEn: "",
-    days: "30",
-    price: "100",
-    isActive: true,
-    sortOrder: "",
-  });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin-tutor-packages"] });
     void queryClient.invalidateQueries({ queryKey: ["admin-tutors"] });
   };
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      apiSend(`/api/admin/tutors/packages/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      toast.success(x("প্যাকেজ মুছে গেছে", "Package deleted"));
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const toggle = useMutation({
+    mutationFn: (pkg: TutorFeePackage) =>
+      apiSend(`/api/admin/tutors/packages/${pkg.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !pkg.isActive }),
+      }),
+    onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const needle = (search ?? "").trim().toLowerCase();
+  const visible = needle
+    ? packages.filter(
+        (pkg) =>
+          (pkg.nameBn ?? "").toLowerCase().includes(needle) ||
+          (pkg.nameEn ?? "").toLowerCase().includes(needle),
+      )
+    : packages;
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[14px] text-muted flex-1 min-w-[200px]">
+          {x(
+            "দাম ০ হলে ফ্রি প্রোমো প্যাকেজ। টিউটর একবার নিতে পারবে।",
+            "Price 0 makes a free promo package, claimable once per tutor.",
+          )}
+        </p>
+        {!controlled && (
+          <Btn icon="Plus" onClick={() => setOwnForm({ editing: null })}>
+            {x("নতুন প্যাকেজ", "New package")}
+          </Btn>
+        )}
+      </div>
+      {packages.length === 0 ? (
+        <Empty
+          icon="GraduationCap"
+          title={x("কোনো প্যাকেজ নেই", "No packages")}
+          text={x(
+            "উপরে নতুন প্যাকেজ বোতাম থেকে প্রথম প্যাকেজটি বানান।",
+            "Create the first package with the New package button above.",
+          )}
+        />
+      ) : visible.length === 0 ? (
+        <Empty
+          icon="GraduationCap"
+          title={x("মিল পাওয়া যায়নি", "No match")}
+          text={x("এই নামে কোনো প্যাকেজ নেই।", "No package matches this search.")}
+        />
+      ) : (
+        <div className="grid gap-3">
+          {visible.map((pkg) => (
+            <article key={pkg.id} className="bg-surface border border-line rounded-lg p-4 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-0 grid gap-1">
+                <p className="font-bold">
+                  {lang === "bn" ? pkg.nameBn : pkg.nameEn}
+                  <span className="text-muted font-normal">
+                    {" · "}
+                    {x(`${n(pkg.days)} দিন`, `${pkg.days} day(s)`)}
+                    {" · "}
+                    {pkg.price === 0 ? x("ফ্রি", "Free") : <Money v={pkg.price} />}
+                    {" · "}
+                    {x(`ক্রম ${n(pkg.sortOrder ?? 0)}`, `sort ${pkg.sortOrder}`)}
+                  </span>
+                </p>
+                <p className="text-[13px] text-muted">
+                  {lang === "bn" ? pkg.nameEn : pkg.nameBn}
+                </p>
+              </div>
+              <span className="flex items-center gap-2 text-[14px]">
+                {x("চালু", "Active")}
+                <Switch
+                  on={pkg.isActive}
+                  ariaLabel={x("চালু", "Active")}
+                  onChange={() => toggle.mutate(pkg)}
+                />
+              </span>
+              <Btn size="sm" v="secondary" icon="Pencil" onClick={() => editPackage(pkg)}>
+                {x("সম্পাদনা", "Edit")}
+              </Btn>
+              <Btn size="sm" v="ghost" onClick={() => pkg.id && remove.mutate(pkg.id)}>
+                {x("মুছুন", "Delete")}
+              </Btn>
+            </article>
+          ))}
+        </div>
+      )}
+      {activeForm && (
+        <PackageFormModal
+          key={activeForm.editing?.id ?? "new"}
+          editing={activeForm.editing}
+          onClose={closeForm}
+          onSaved={() => {
+            closeForm();
+            refresh();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function PackageFormModal({
+  editing,
+  onClose,
+  onSaved,
+}: {
+  editing: TutorFeePackage | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const x = useT2();
+  const [form, setForm] = useState({
+    nameBn: editing?.nameBn ?? "",
+    nameEn: editing?.nameEn ?? "",
+    days: String(editing?.days ?? 30),
+    price: String(editing?.price ?? 100),
+    isActive: editing?.isActive ?? true,
+    sortOrder: String(editing?.sortOrder ?? ""),
+  });
   const save = useMutation({
     mutationFn: () => {
       const body = {
@@ -742,103 +1049,28 @@ export function PackagesEditor({ packages }: { packages: TutorFeePackage[] }) {
     },
     onSuccess: () => {
       toast.success(x("প্যাকেজ সেভ হয়েছে", "Package saved"));
-      setEditing(null);
-      setForm({ nameBn: "", nameEn: "", days: "30", price: "100", isActive: true, sortOrder: "" });
-      refresh();
+      onSaved();
     },
     onError: (e: Error) => toast.error(e.message),
   });
-  const remove = useMutation({
-    mutationFn: (id: string) =>
-      apiSend(`/api/admin/tutors/packages/${id}`, { method: "DELETE" }),
-    onSuccess: () => {
-      toast.success(x("প্যাকেজ মুছে গেছে", "Package deleted"));
-      refresh();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const toggle = useMutation({
-    mutationFn: (p: TutorFeePackage) =>
-      apiSend(`/api/admin/tutors/packages/${p.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !p.isActive }),
-      }),
-    onSuccess: refresh,
-    onError: (e: Error) => toast.error(e.message),
-  });
-
   return (
-    <div className="grid gap-4">
-      <p className="text-[14px] text-muted">
-        {x(
-          "দাম ০ হলে ফ্রি প্রোমো প্যাকেজ। টিউটর একবার নিতে পারবে।",
-          "Price 0 makes a free promo package, claimable once per tutor.",
-        )}
-      </p>
-      {packages.length === 0 ? (
-        <Empty
-          icon="GraduationCap"
-          title={x("কোনো প্যাকেজ নেই", "No packages")}
-          text={x("নিচে প্রথম প্যাকেজটি বানান।", "Create the first package below.")}
-        />
-      ) : (
-        <div className="grid gap-3">
-          {packages.map((p) => (
-            <article key={p.id} className="bg-surface border border-line rounded-lg p-4 flex flex-wrap items-center gap-3">
-              <div className="flex-1 min-w-0 grid gap-1">
-                <p className="font-bold">
-                  {lang === "bn" ? p.nameBn : p.nameEn}
-                  <span className="text-muted font-normal">
-                    {" · "}
-                    {x(`${n(p.days)} দিন`, `${p.days} day(s)`)}
-                    {" · "}
-                    {p.price === 0 ? x("ফ্রি", "Free") : <Money v={p.price} />}
-                    {" · "}
-                    {x(`ক্রম ${n(p.sortOrder ?? 0)}`, `sort ${p.sortOrder}`)}
-                  </span>
-                </p>
-                <p className="text-[13px] text-muted">
-                  {p.nameBn} / {p.nameEn}
-                </p>
-              </div>
-              <span className="flex items-center gap-2 text-[14px]">
-                {x("চালু", "Active")}
-                <Switch
-                  on={p.isActive}
-                  ariaLabel={x("চালু", "Active")}
-                  onChange={() => toggle.mutate(p)}
-                />
-              </span>
-              <Btn
-                size="sm"
-                v="secondary"
-                icon="Pencil"
-                onClick={() => {
-                  setEditing(p);
-                  setForm({
-                    nameBn: p.nameBn ?? "",
-                    nameEn: p.nameEn ?? "",
-                    days: String(p.days),
-                    price: String(p.price),
-                    isActive: p.isActive ?? true,
-                    sortOrder: String(p.sortOrder ?? ""),
-                  });
-                }}
-              >
-                {x("সম্পাদনা", "Edit")}
-              </Btn>
-              <Btn size="sm" v="ghost" onClick={() => p.id && remove.mutate(p.id)}>
-                {x("মুছুন", "Delete")}
-              </Btn>
-            </article>
-          ))}
-        </div>
-      )}
-      <section className="bg-surface border border-line rounded-lg p-4 grid gap-3">
-        <h3 className="font-bold">
-          {editing ? x("প্যাকেজ সম্পাদনা", "Edit package") : x("নতুন প্যাকেজ", "New package")}
-        </h3>
+    <ModalOverlay onClose={onClose} closeLabel={x("বন্ধ", "Close")} width="w-full sm:w-2/3 lg:w-1/2">
+      <Modal
+        onClose={onClose}
+        closeLabel={x("বন্ধ", "Close")}
+        title={editing ? x("প্যাকেজ সম্পাদনা", "Edit package") : x("নতুন প্যাকেজ", "New package")}
+        w="w-full"
+        foot={
+          <>
+            <Btn v="secondary" onClick={onClose}>
+              {x("বাতিল", "Cancel")}
+            </Btn>
+            <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate()}>
+              {editing ? x("সেভ করুন", "Save") : x("প্যাকেজ বানান", "Create package")}
+            </Btn>
+          </>
+        }
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={x("নাম (বাংলা)", "Name (Bangla)")}>
             <input className={inputCls} value={form.nameBn} onChange={(e) => setForm({ ...form, nameBn: e.target.value })} placeholder="১ মাস" />
@@ -864,23 +1096,7 @@ export function PackagesEditor({ packages }: { packages: TutorFeePackage[] }) {
             />
           </span>
         </div>
-        <span className="flex gap-2">
-          <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate()}>
-            {editing ? x("সেভ করুন", "Save") : x("প্যাকেজ বানান", "Create package")}
-          </Btn>
-          {editing && (
-            <Btn
-              v="secondary"
-              onClick={() => {
-                setEditing(null);
-                setForm({ nameBn: "", nameEn: "", days: "30", price: "100", isActive: true, sortOrder: "" });
-              }}
-            >
-              {x("বাতিল", "Cancel")}
-            </Btn>
-          )}
-        </span>
-      </section>
-    </div>
+      </Modal>
+    </ModalOverlay>
   );
 }

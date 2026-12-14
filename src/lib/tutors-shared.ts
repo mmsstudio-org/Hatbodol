@@ -210,3 +210,36 @@ export const SALARY_PRESETS_BDT = [
 export const SALARY_MAX_BDT = 100000;
 /** Public filter band: tutors expecting more than this. */
 export const SALARY_OVER_FILTER_BDT = 20000;
+
+/** Admin tutors tabs, mirrored in the ?tab= URL param so deep
+ *  links (for example from Telegram) open the right tab and
+ *  browser back/forward moves between tabs. */
+export const ADMIN_TUTOR_TABS = [
+  "pending",
+  "all",
+  "guardian",
+  "reports",
+  "packages",
+] as const;
+export type AdminTutorTab = (typeof ADMIN_TUTOR_TABS)[number];
+
+/** Valid tab values only; anything else falls back to the
+ *  pending verification queue, which is also the default. */
+export function parseAdminTutorTab(
+  value: string | null | undefined,
+): AdminTutorTab {
+  return (ADMIN_TUTOR_TABS as readonly string[]).includes(value ?? "")
+    ? (value as AdminTutorTab)
+    : "pending";
+}
+
+/** Verification can only be approved from the pending queue and
+ *  only when a document was actually submitted, so a tutor row
+ *  in All tutors can never be approved by accident. */
+export function canApproveTutorVerification(input: {
+  tab: AdminTutorTab;
+  verified: boolean;
+  hasDocument: boolean;
+}): boolean {
+  return input.tab === "pending" && !input.verified && input.hasDocument;
+}

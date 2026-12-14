@@ -55,6 +55,16 @@ export async function decideTutorVerification(
   };
   if (t.verified && approved)
     return { ok: false, error: "Already verified" };
+  // Never approve verification without a submitted document,
+  // whichever surface asks (admin pending tab or Telegram).
+  if (
+    approved &&
+    !t.verificationDocCipher &&
+    !t.verificationDocDriveCipher &&
+    !t.verificationDoc2Cipher &&
+    !t.verificationDoc2DriveCipher
+  )
+    return { ok: false, error: "No verification document submitted" };
   const hasPaidTime =
     t.expiresAt !== null && t.expiresAt.getTime() > Date.now();
   await db.tutorProfile.update({

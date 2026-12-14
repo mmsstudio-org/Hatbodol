@@ -21,19 +21,34 @@ import type { TelegramWebhookStatus } from "./settings-helpers";
 import type { SettingsPageId } from "@/lib/settings-pages";
 import { SECTIONS } from "./settings-sections";
 
+interface SettingsCache {
+  basic: SettingRow[];
+  technical: SettingRow[];
+  access: { basic: boolean; technical: boolean };
+}
+// Last loaded settings, kept across the three settings pages so
+// switching Site Info / Texts / Technical is a client-side tab
+// change with the content already there, not a fresh full load.
+// The fetch below still runs and replaces it with fresh rows.
+let settingsCache: SettingsCache | null = null;
+
 export function useAdminSettings(page: SettingsPageId) {
   const x = useT2();
   const lang = useLang();
   const { status } = useSession();
-  const [basic, setBasic] = useState<SettingRow[]>([]);
-  const [technical, setTechnical] = useState<SettingRow[]>([]);
+  const [basic, setBasic] = useState<SettingRow[]>(settingsCache?.basic ?? []);
+  const [technical, setTechnical] = useState<SettingRow[]>(
+    settingsCache?.technical ?? [],
+  );
   // Which segments the caller may see/save (from the API). A plain
   // Admin has neither and gets the forbidden card.
-  const [access, setAccess] = useState({ basic: false, technical: false });
+  const [access, setAccess] = useState(
+    settingsCache?.access ?? { basic: false, technical: false },
+  );
   // Set when a save answers needTwoFactor: the TOTP modal opens,
   // and a correct code retries the exact same action.
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!settingsCache);
   const [forbidden, setForbidden] = useState(false);
   const [edits, setEdits] = useState<Record<string, string | number | boolean>>({});
   const [saving, setSaving] = useState(false);
@@ -75,6 +90,11 @@ export function useAdminSettings(page: SettingsPageId) {
           basic: SettingRow[];
           technical: SettingRow[];
           access?: { basic: boolean; technical: boolean };
+        };
+        settingsCache = {
+          basic: data.basic,
+          technical: data.technical,
+          access: data.access ?? settingsCache?.access ?? { basic: false, technical: false },
         };
         setBasic(data.basic);
         setTechnical(data.technical);

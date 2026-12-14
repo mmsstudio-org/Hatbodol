@@ -33,8 +33,8 @@ export async function GET(request: Request) {
   }
   if (tab === "guardian") {
     const where: Record<string, unknown> = {};
-    if (status) where.status = status;
-    else where.status = "REVIEW";
+    if (status && status !== "ALL") where.status = status;
+    else if (!status) where.status = "REVIEW";
     if (q) where.guardian = { OR: [
       { name: { contains: q, mode: "insensitive" } },
       { email: { contains: q, mode: "insensitive" } },
@@ -62,8 +62,8 @@ export async function GET(request: Request) {
   }
   if (tab === "reports") {
     const where: Record<string, unknown> = { tutorProfileId: { not: null } };
-    if (status) where.status = status;
-    else where.status = "OPEN";
+    if (status && status !== "ALL") where.status = status;
+    else if (!status) where.status = "OPEN";
     const [rows, total] = await Promise.all([
       db.report.findMany({
         where,

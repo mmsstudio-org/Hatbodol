@@ -16,26 +16,48 @@ import {
 } from "@/lib/telegram";
 import { tutorClassLabel, tutorSubjectLabel } from "@/lib/tutors-shared";
 
+type AdminButton = { text: string; callback_data?: string; url?: string };
+
 async function sendAdmin(
   text: string,
-  buttons: { text: string; callback_data?: string; url?: string }[][],
+  buttons: AdminButton[][],
 ): Promise<void> {
   try {
     const cfg = await getTelegramConfig();
     const chat = telegramTargetChat(cfg);
     if (!cfg.token || !chat) return;
-    await sendTelegramMessageDetailed(chat, text, {
+    const first = await sendTelegramMessageDetailed(chat, text, {
       inline_keyboard: buttons,
+    });
+    if (first.ok) return;
+    // Telegram rejects URL buttons it cannot open (localhost or
+    // plain http bases). Retry once without the URL buttons so
+    // the message and its Accept/Deny buttons still arrive.
+    const withoutUrl = buttons
+      .map((row) => row.filter((button) => !button.url))
+      .filter((row) => row.length > 0);
+    const hadUrl = withoutUrl.flat().length !== buttons.flat().length;
+    if (!hadUrl) return;
+    await sendTelegramMessageDetailed(chat, text, {
+      inline_keyboard: withoutUrl,
     });
   } catch {
     // Telegram never breaks the user flow.
   }
 }
 
+/** Direct portal button using the existing public URL logic
+ *  (site_public_url, then site_url, then NEXTAUTH_URL). A
+ *  localhost base is attempted as-is; sendAdmin retries without
+ *  the button when Telegram rejects it, and the message text
+ *  says a public URL is needed in that case. */
 async function viewButton(path: string, label = "View") {
   const site = await getSiteUrl().catch(() => "");
-  if (!site || !isPublicHttpsUrl(site)) return null;
-  return { text: label, url: `${site.replace(/\/$/, "")}${path}` };
+  if (!site) return null;
+  return {
+    button: { text: label, url: `${site.replace(/\/$/, "")}${path}` },
+    isPublic: isPublicHttpsUrl(site),
+  };
 }
 
 export async function notifyTutorPendingTelegram(
@@ -86,15 +108,22 @@ export async function notifyTutorPendingTelegram(
     `Experience: ${t.experienceYears} year(s)`,
     t.salaryMax > 0 ? `Expected salary: ${t.salaryMin}-${t.salaryMax} BDT` : "",
     t.note ? `Note: ${t.note}` : "",
-    "Open Admin > Tutors to view the document before deciding.",
+    "Open Admin > Tutors > Pending verification to view the document before deciding.",
   ].filter(Boolean);
-  const view = await viewButton("/admin/tutors", "View in Admin");
+  const view = await viewButton(
+    "/admin/tutors?tab=pending",
+    "Open pending verification",
+  );
+  if (view && !view.isPublic)
+    lines.push(
+      "Note: the site URL is not public HTTPS, so the portal button may not open from Telegram. Set site_public_url in Site Settings.",
+    );
   await sendAdmin(lines.join("\n"), [
     [
       { text: "Accept", callback_data: `tutor_approve:${t.id}` },
       { text: "Deny", callback_data: `tutor_deny:${t.id}` },
     ],
-    ...(view ? [[view]] : []),
+    ...(view ? [[view.button]] : []),
   ]);
 }
 
@@ -139,13 +168,13 @@ export async function notifyGuardianReviewTelegram(
     `Days per week: ${g.daysPerWeek}`,
     g.note ? `Note: ${g.note}` : "",
   ].filter(Boolean);
-  const view = await viewButton("/admin/tutors", "View in Admin");
+  const view = await viewButton("/admin/tutors?tab=guardian", "View in Admin");
   await sendAdmin(lines.join("\n"), [
     [
       { text: "Accept", callback_data: `guardian_approve:${g.id}` },
       { text: "Deny", callback_data: `guardian_deny:${g.id}` },
     ],
-    ...(view ? [[view]] : []),
+    ...(view ? [[view.button]] : []),
   ]);
 }
 
@@ -186,13 +215,14 @@ export async function notifyTutorReportTelegram(
   const view = r.tutorProfileId
     ? await viewButton(`/tutors/${r.tutorProfileId}`, "View Tutor")
     : null;
-  const admin = await viewButton("/admin/tutors", "View in Admin");
+  const admin = await viewButton("/admin/tutors?tab=reports", "View in Admin");
+  const urlButtons = [view?.button, admin?.button].filter(
+    Boolean,
+  ) as { text: string; url: string }[];
   await sendAdmin(lines.join("\n"), [
     ...(r.tutorProfileId
       ? [[{ text: "Suspend Tutor", callback_data: `tutor_suspend:${r.tutorProfileId}` }]]
       : []),
-    ...([view, admin].filter(Boolean).length > 0
-      ? [[view, admin].filter(Boolean) as { text: string; url: string }[]]
-      : []),
+    ...(urlButtons.length > 0 ? [urlButtons] : []),
   ]);
 }
