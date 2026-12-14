@@ -5,6 +5,7 @@
 // account phone. Buyer contact is shared back to the seller on
 // accept, so both sides can talk by phone. There is no chat.
 
+import { useModalA11y } from "@/components/ui/use-modal-a11y";
 import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Avatar, Btn, Field, Icon, Switch } from "@/components/ui";
@@ -22,12 +23,19 @@ export default function AcceptProposalModal({
   onClose: () => void;
   onConfirm: (sellerNote: string, sellerShareContact: boolean) => void;
 }) {
+  const { ref, onKeyDown } = useModalA11y(onClose);
   const x = useT2();
   const [note, setNote] = useState("");
   const [shareContact, setShareContact] = useState(true);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      onKeyDown={onKeyDown}
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+    >
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}

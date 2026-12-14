@@ -7,6 +7,7 @@
 
 "use client";
 
+import { useModalA11y } from "@/components/ui/use-modal-a11y";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -89,6 +90,7 @@ export default function UserActionsModal({
   onPhoneAction: (method: "PATCH" | "DELETE") => void;
   onViewPosts: () => void;
 }) {
+  const { ref, onKeyDown } = useModalA11y(onClose);
   const x = useT2();
   const lang = useLang();
   const [reason, setReason] = useState("");
@@ -119,7 +121,13 @@ export default function UserActionsModal({
   const reasonOk = reason.trim().length >= 3;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      onKeyDown={onKeyDown}
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+    >
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}

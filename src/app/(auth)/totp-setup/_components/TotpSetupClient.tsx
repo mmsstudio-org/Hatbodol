@@ -163,7 +163,7 @@ export default function TotpSetupClient() {
 
   if (status === "loading" || loading) {
     return (
-      <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
         <div aria-hidden className="absolute inset-0 bg-black/50" />
         <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 w-full sm:w-[440px]">
 <SkeletonAuthCard otp label={x("দুই ধাপের যাচাই সেটআপ লোড হচ্ছে", "Loading two-step setup")} />
@@ -175,7 +175,7 @@ export default function TotpSetupClient() {
   if (loadError || !setup) {
     if (loadError === "encryption_key") {
       return (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
           <div aria-hidden className="absolute inset-0 bg-black/50" />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <h1 className="font-serif font-bold text-[22px]">
@@ -201,7 +201,7 @@ export default function TotpSetupClient() {
       );
     }
     return (
-      <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
         <div aria-hidden className="absolute inset-0 bg-black/50" />
         <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px]">
           <p className="text-[15px] text-bad">
@@ -219,7 +219,7 @@ export default function TotpSetupClient() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
       <div aria-hidden className="absolute inset-0 bg-black/50" />
       <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-5 w-full sm:w-[540px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <div className="grid gap-1.5">
@@ -325,7 +325,7 @@ export default function TotpSetupClient() {
       </div>
 
       {backupCodes && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
           <div aria-hidden className="absolute inset-0 bg-black/50" />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <h1 className="font-serif font-bold text-[20px]">

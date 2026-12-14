@@ -6,6 +6,7 @@
 
 "use client";
 
+import { useModalA11y } from "@/components/ui/use-modal-a11y";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -67,6 +68,7 @@ export default function ProposalModal({
     risk: boolean,
   ) => void;
 }) {
+  const { ref, onKeyDown } = useModalA11y(onClose);
   const x = useT2();
   const lang = useLang();
   const [risk, setRisk] = useState(false);
@@ -169,7 +171,13 @@ export default function ProposalModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      onKeyDown={onKeyDown}
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+    >
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}

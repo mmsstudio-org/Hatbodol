@@ -7,6 +7,7 @@
 
 "use client";
 
+import { useModalA11y } from "@/components/ui/use-modal-a11y";
 import { useState } from "react";
 import { Btn, Field, Icon, Switch } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
@@ -38,12 +39,19 @@ export default function RevertSoldModal({
   onClose: () => void;
   onConfirm: (reason: string, blockBuyer: boolean) => void;
 }) {
+  const { ref, onKeyDown } = useModalA11y(onClose);
   const x = useT2();
   const [reason, setReason] = useState("");
   const [blockBuyer, setBlockBuyer] = useState(true);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      onKeyDown={onKeyDown}
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+    >
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}

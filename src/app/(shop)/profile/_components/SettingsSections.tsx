@@ -1083,7 +1083,7 @@ export function DangerZoneCard() {
       <StatusMsg msg={msg} />
 
       {open && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
@@ -1335,7 +1335,7 @@ export function TwoFactorCard() {
       <StatusMsg msg={msg} />
 
       {codes && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
           <div aria-hidden className="absolute inset-0 bg-black/50" />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <h3 className="font-serif font-bold text-[18px]">

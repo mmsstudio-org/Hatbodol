@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
+import { useModalA11y } from "./use-modal-a11y";
 import { cx } from "./base";
 import { SkeletonBlock, SkeletonCard, SkeletonText } from "./skeleton";
 
@@ -52,41 +53,48 @@ export const Modal = ({
   w?: string;
   onClose: () => void;
   closeLabel?: string;
-}) => (
+}) => {
+  const { ref, titleId, dialogProps } = useModalA11y(onClose);
   // Fixed header + fixed footer, only the body scrolls (fix batch
   // 5 addition): the card never grows past the viewport, so at
   // small heights the title and action buttons stay visible and
   // the middle scrolls internally instead of the whole window.
-  <div
-    className={cx(
-      "w-full bg-surface border border-line rounded-xl shadow-xl",
-      "flex flex-col max-h-[calc(100dvh-2rem)]",
-      w,
-    )}
-  >
-    <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-line shrink-0">
-      <span className="grid gap-0.5 min-w-0">
-        <h3 className="font-serif font-bold text-[17px] leading-tight">{title}</h3>
-        {sub && <span className="text-[12.5px] text-muted leading-snug">{sub}</span>}
-      </span>
-      <button
-        type="button"
-        aria-label={closeLabel}
-        title={closeLabel}
-        onClick={onClose}
-        className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-      >
-        <Icon n="X" c="text-muted" />
-      </button>
-    </div>
-    <div className="p-5 grid gap-4 overflow-y-auto min-h-0">{children}</div>
-    {foot && (
-      <div className="flex justify-end gap-2 px-5 py-3 border-t border-line shrink-0">
-        {foot}
+  return (
+    <div
+      ref={ref}
+      {...dialogProps}
+      className={cx(
+        "w-full bg-surface border border-line rounded-xl shadow-xl",
+        "flex flex-col max-h-[calc(100dvh-2rem)]",
+        w,
+      )}
+    >
+      <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-line shrink-0">
+        <span className="grid gap-0.5 min-w-0">
+          <h3 id={titleId} className="font-serif font-bold text-[17px] leading-tight">
+            {title}
+          </h3>
+          {sub && <span className="text-[12.5px] text-muted leading-snug">{sub}</span>}
+        </span>
+        <button
+          type="button"
+          aria-label={closeLabel}
+          title={closeLabel}
+          onClick={onClose}
+          className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+        >
+          <Icon n="X" c="text-muted" />
+        </button>
       </div>
-    )}
-  </div>
-);
+      <div className="p-5 grid gap-4 overflow-y-auto min-h-0">{children}</div>
+      {foot && (
+        <div className="flex justify-end gap-2 px-5 py-3 border-t border-line shrink-0">
+          {foot}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const Sheet = ({
   title,
@@ -100,25 +108,34 @@ export const Sheet = ({
   foot?: ReactNode;
   onClose: () => void;
   closeLabel?: string;
-}) => (
-  <div className="w-full bg-surface border border-line rounded-t-2xl shadow-xl">
-    <div className="w-10 h-1 rounded-full bg-line mx-auto mt-2" />
-    <div className="flex items-center justify-between px-4 h-12">
-      <h3 className="font-serif font-bold text-[17px]">{title}</h3>
-      <button
-        type="button"
-        aria-label={closeLabel}
-        title={closeLabel}
-        onClick={onClose}
-        className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
-      >
-        <Icon n="X" c="text-muted" />
-      </button>
+}) => {
+  const { ref, titleId, dialogProps } = useModalA11y(onClose);
+  return (
+    <div
+      ref={ref}
+      {...dialogProps}
+      className="w-full bg-surface border border-line rounded-t-2xl shadow-xl"
+    >
+      <div className="w-10 h-1 rounded-full bg-line mx-auto mt-2" />
+      <div className="flex items-center justify-between px-4 h-12">
+        <h3 id={titleId} className="font-serif font-bold text-[17px]">
+          {title}
+        </h3>
+        <button
+          type="button"
+          aria-label={closeLabel}
+          title={closeLabel}
+          onClick={onClose}
+          className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
+        >
+          <Icon n="X" c="text-muted" />
+        </button>
+      </div>
+      <div className="px-4 pb-4 grid gap-3">{children}</div>
+      {foot && <div className="px-4 py-3 border-t border-line">{foot}</div>}
     </div>
-    <div className="px-4 pb-4 grid gap-3">{children}</div>
-    {foot && <div className="px-4 py-3 border-t border-line">{foot}</div>}
-  </div>
-);
+  );
+};
 
 export const Empty = ({
   icon = "BookOpen",
