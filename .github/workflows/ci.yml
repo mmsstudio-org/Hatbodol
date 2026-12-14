@@ -31,7 +31,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Node 22+ is required: the test suite uses the built-in
+          # runner's module mocking (mock.module) and its flag.
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
