@@ -9,6 +9,8 @@
 // action retries after a correct code.
 
 
+"use client";
+
 import { num } from "@/lib/i18n";
 import { Badge, Btn, Icon, Pagination, SkeletonCardGrid } from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";

@@ -11,6 +11,8 @@
 // and retries the same action.
 
 
+"use client";
+
 import { num } from "@/lib/i18n";
 import { Btn, Icon, SkeletonForm } from "@/components/ui";
 import { MAX_PROVIDERS } from "./storage-shared";
