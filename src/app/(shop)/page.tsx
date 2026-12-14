@@ -3,16 +3,28 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import LandingClient from "./_components/LandingClient";
 import Loading from "./loading";
-import { DEFAULT_HOME_COPY } from "@/lib/home-copy";
 import { getHomeCopy } from "@/lib/home-copy-server";
 
 // Browser-tab title from the shipped site name. The visible
 // homepage and footer copy comes from Site Settings at request
 // time (cached, see docs/cache.md); metadata stays static so
 // the build never needs the database.
-const [titleBn, titleEn] = DEFAULT_HOME_COPY.home_about_org_value;
 export const metadata: Metadata = {
-  title: `${titleBn} · ${titleEn} · ${titleBn}`,
+  title: "হাতবদল · HatBodol — Buy & sell used books in Bangladesh",
+  description:
+    "HatBodol (হাতবদল) is a no-commission marketplace for students in Bangladesh to buy and sell used books, find tutors and more, face to face. Browse listings or post your book free.",
+  keywords: [
+    "used books Bangladesh",
+    "buy used books Bangladesh",
+    "sell used books",
+    "second hand books Bangladesh",
+    "পুরনো বই",
+    "হাতবদল",
+    "বই বিক্রি",
+    "বই কেনা",
+    "student marketplace Bangladesh",
+  ],
+  alternates: { canonical: "/" },
 };
 
 async function HomeWithCopy() {

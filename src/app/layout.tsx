@@ -76,13 +76,16 @@ export const metadata: Metadata = {
     alternateLocale: ["en_US"],
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: [{ url: "/api/brand/logo", alt: SITE_NAME }],
   },
+  // Search Console ownership meta tag (optional). Set the value
+  // from Search Console > Settings > Ownership > HTML tag.
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
   twitter: {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ["/api/brand/logo"],
   },
 };
 
