@@ -15,14 +15,17 @@
 // configured the route returns a clear 503 and the post flow falls
 // back to the Google Drive link path, which always works.
 
-import { auth } from "@/auth";
+import { auth, currentRole } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   ImageProcessingUnavailable,
   optimiseImageBuffer,
+  sniffImageFormat,
 } from "@/lib/image-optimise";
 import { isStorageConfigured, uploadObject } from "@/lib/storage";
 import { getUploadLimits } from "@/lib/storage-providers";
+import { getAdminAccess } from "@/lib/roles";
+import { assertSameOrigin } from "@/lib/request-guard";
 
 // Raw uploads may exceed the stored-size limit (the backend
 // re-optimises), but not without bound.
@@ -36,6 +39,8 @@ const KINDS = new Set([
 ]);
 
 export async function POST(request: Request) {
+  const origin = assertSameOrigin(request);
+  if (origin) return origin;
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -78,8 +83,30 @@ export async function POST(request: Request) {
   const kind =
     typeof kindRaw === "string" && KINDS.has(kindRaw) ? kindRaw : "upload";
 
+  // Authorise by kind: blog and gallery uploads are admin surfaces,
+  // so a plain user may only upload listing / generic images.
+  if (kind === "blog-cover" || kind === "blog-inline" || kind === "gallery") {
+    const role = await currentRole();
+    const access = await getAdminAccess(session.user.id, role);
+    const needed = kind === "gallery" ? "admin.gallery" : "admin.blog";
+    if (!access.permissions.includes(needed)) {
+      return Response.json(
+        { error: "You do not have permission to upload this kind of image" },
+        { status: 403 },
+      );
+    }
+  }
+
   const limits = await getUploadLimits();
   const raw = Buffer.from(await file.arrayBuffer());
+  // Magic-byte check first: a spoofed Content-Type or extension over
+  // a non-image (or an SVG) is refused before any processing.
+  if (!sniffImageFormat(raw) || file.type.includes("svg")) {
+    return Response.json(
+      { error: "Only real image files (JPEG, PNG, WebP, GIF, AVIF) are allowed" },
+      { status: 400 },
+    );
+  }
   let optimised;
   try {
     // Original ratio always kept, never cropped; dimension, WebP

@@ -34,6 +34,55 @@ export interface OptimisedImage {
   reoptimised: boolean;
 }
 
+/** Raster formats we accept. SVG and PDF are deliberately excluded:
+ *  they can carry script/markup, and a raster re-encode is the only
+ *  safe output. */
+export const RASTER_IMAGE_FORMATS = new Set([
+  "jpeg",
+  "png",
+  "webp",
+  "gif",
+  "avif",
+  "heif",
+  "tiff",
+  "bmp",
+]);
+
+/** Detect the real format from the file's magic bytes, so a spoofed
+ *  Content-Type or file extension cannot slip a non-image through.
+ *  Returns a format name or null. */
+export function sniffImageFormat(buf: Buffer): string | null {
+  if (buf.length < 12) return null;
+  const b = buf;
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpeg";
+  if (
+    b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
+    b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a
+  ) {
+    return "png";
+  }
+  if (b.toString("ascii", 0, 3) === "GIF") return "gif";
+  if (
+    b.toString("ascii", 0, 4) === "RIFF" &&
+    b.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return "webp";
+  }
+  if (b[0] === 0x42 && b[1] === 0x4d) return "bmp";
+  // ISO-BMFF (AVIF/HEIF): "....ftyp<brand>"
+  if (b.toString("ascii", 4, 8) === "ftyp") {
+    return "avif";
+  }
+  // TIFF: II*\0 or MM\0*
+  if (
+    (b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a && b[3] === 0x00) ||
+    (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0x00 && b[3] === 0x2a)
+  ) {
+    return "tiff";
+  }
+  return null;
+}
+
 type SharpFactory = typeof import("sharp").default;
 
 let sharpPromise: Promise<SharpFactory | null> | null = null;
@@ -55,6 +104,14 @@ export async function optimiseImageBuffer(
   if (!sharp) throw new ImageProcessingUnavailable();
 
   const meta = await sharp(input).metadata();
+  // Defence in depth: sharp reports the real format from the bytes.
+  // Anything outside the raster allowlist (SVG, PDF, a corrupt file)
+  // is refused here even if it reached this far.
+  if (!meta.format || !RASTER_IMAGE_FORMATS.has(meta.format)) {
+    throw new Error(
+      `Unsupported image format: ${meta.format ?? "unknown"}`,
+    );
+  }
   // EXIF orientation 5-8 swaps width/height once rotate() applies.
   const swapped = (meta.orientation ?? 1) >= 5;
   const srcW = (swapped ? meta.height : meta.width) ?? 0;
