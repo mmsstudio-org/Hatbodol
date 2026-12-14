@@ -21,6 +21,7 @@ import {
 } from "@/components/ui";
 import { cardToL, type ApiListingCard } from "@/lib/shop";
 import FiltersPanel from "./FiltersPanel";
+import { useDrawerMount } from "@/components/ui/use-overlay";
 import ListingsResults from "./ListingsResults";
 import { numBn, type Cond, type Sort, type View } from "./shared";
 import { safeSearchParams, trackEvent } from "@/lib/analytics";
@@ -61,6 +62,10 @@ export default function ListingsClient() {
   const [sort, setSort] = useState<Sort>("newest");
   const [view, setView] = useState<View>("grid");
   const [filterOpen, setFilterOpen] = useState(false);
+  const { mounted: filterMounted, visible: filterVisible } = useDrawerMount(
+    filterOpen,
+    () => setFilterOpen(false),
+  );
   const [page, setPage] = useState(1);
 
   const { data: categoriesData, isPending: categoriesLoading } = useQuery({
@@ -418,15 +423,17 @@ export default function ListingsClient() {
         </div>
       </section>
 
-      {filterOpen && (
+      {filterMounted && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setFilterOpen(false)}
-            className="absolute inset-0 bg-black/50"
+            className={`backdrop-fade absolute inset-0 bg-black/50 ${filterVisible ? "opacity-100" : "opacity-0"}`}
           />
-          <div className="absolute bottom-0 inset-x-0 bg-surface rounded-t-2xl max-h-[85vh] overflow-y-auto p-5 pb-6">
+          <div
+            className={`drawer-panel absolute bottom-0 inset-x-0 bg-surface rounded-t-2xl max-h-[85dvh] overflow-y-auto p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${filterVisible ? "translate-y-0" : "translate-y-full"}`}
+          >
             <div className="w-10 h-1 rounded-full bg-line mx-auto mb-4" />
             {filters}
             <div className="sticky bottom-0 bg-surface pt-4 mt-4 border-t border-line flex gap-2">

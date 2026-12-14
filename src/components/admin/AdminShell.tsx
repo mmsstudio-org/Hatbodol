@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Icon, LangToggle, ThemeSwitcher, SkeletonBlock, SkeletonDashboard } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
+import { useDrawerMount } from "@/components/ui/use-overlay";
 import { ADMIN_NAV } from "./admin-nav";
 import AdminSearch from "./AdminSearch";
 import {
@@ -97,14 +98,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open ]);
+  // Slide in AND out with backdrop fade, Escape close and body
+  // scroll lock (shared overlay motion, reduced-motion aware).
+  const { mounted: drawerMounted, visible: drawerVisible } = useDrawerMount(
+    open,
+    () => setOpen(false),
+  );
 
   const onRootTouchStart = (e: TouchEvent) => {
     if (open) return;
@@ -183,7 +182,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   if (!gateOpen) {
     return (
       <div
-        className="min-h-screen flex bg-bg"
+        className="min-h-screen flex bg-bg overflow-x-clip"
         aria-busy="true"
         aria-label={x("অ্যাডমিন প্যানেল লোড হচ্ছে", "Loading admin panel")}
       >
@@ -321,18 +320,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       {/* Mobile drawer: slide-in panel, swipeable. Drag it left to
           close (it follows the finger), tap the backdrop, press
           Escape, or swipe in from the left screen edge to open. */}
-      {open && (
+      {drawerMounted && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-black/50"
+            className={`backdrop-fade absolute inset-0 bg-black/50 ${drawerVisible ? "opacity-100" : "opacity-0"}`}
           />
           <div
             className={`absolute inset-y-0 left-0 w-72 bg-surface border-r border-line shadow-xl flex flex-col ${
-              dragging ? "" : "transition-transform duration-200"
-            }`}
+              dragging ? "" : "drawer-panel"
+            } ${drawerVisible ? "translate-x-0" : "-translate-x-full"}`}
             style={
               dragX !== 0 ? { transform: `translateX(${dragX}px)` } : undefined
             }

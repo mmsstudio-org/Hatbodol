@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { useModalA11y } from "./use-modal-a11y";
+import { useOverlayExit } from "./use-overlay";
 import { cx } from "./base";
 import { SkeletonBlock, SkeletonCard, SkeletonText } from "./skeleton";
 
@@ -54,7 +55,8 @@ export const Modal = ({
   onClose: () => void;
   closeLabel?: string;
 }) => {
-  const { ref, titleId, dialogProps } = useModalA11y(onClose);
+  const { closing, requestClose } = useOverlayExit(onClose);
+  const { ref, titleId, dialogProps } = useModalA11y(requestClose);
   // Fixed header + fixed footer, only the body scrolls (fix batch
   // 5 addition): the card never grows past the viewport, so at
   // small heights the title and action buttons stay visible and
@@ -66,6 +68,7 @@ export const Modal = ({
       className={cx(
         "w-full bg-surface border border-line rounded-xl shadow-xl",
         "flex flex-col max-h-[calc(100dvh-2rem)]",
+        closing ? "panel-exit" : "panel-enter",
         w,
       )}
     >
@@ -80,7 +83,7 @@ export const Modal = ({
           type="button"
           aria-label={closeLabel}
           title={closeLabel}
-          onClick={onClose}
+          onClick={requestClose}
           className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
         >
           <Icon n="X" c="text-muted" />
@@ -109,12 +112,16 @@ export const Sheet = ({
   onClose: () => void;
   closeLabel?: string;
 }) => {
-  const { ref, titleId, dialogProps } = useModalA11y(onClose);
+  const { closing, requestClose } = useOverlayExit(onClose);
+  const { ref, titleId, dialogProps } = useModalA11y(requestClose);
   return (
     <div
       ref={ref}
       {...dialogProps}
-      className="w-full bg-surface border border-line rounded-t-2xl shadow-xl"
+      className={cx(
+        "w-full bg-surface border border-line rounded-t-2xl shadow-xl",
+        closing ? "sheet-exit" : "sheet-enter",
+      )}
     >
       <div className="w-10 h-1 rounded-full bg-line mx-auto mt-2" />
       <div className="flex items-center justify-between px-4 h-12">
@@ -125,7 +132,7 @@ export const Sheet = ({
           type="button"
           aria-label={closeLabel}
           title={closeLabel}
-          onClick={onClose}
+          onClick={requestClose}
           className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
         >
           <Icon n="X" c="text-muted" />

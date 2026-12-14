@@ -15,7 +15,7 @@ export function AreaFormModal({ a }: { a: Areas }) {
     <>
 {/* Create / edit modal */}
 {form && (
-  <div className="fixed inset-0 z-50 grid place-items-center p-4">
+  <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
     <button
       type="button"
       aria-label={x("বন্ধ", "Close")}
@@ -90,7 +90,7 @@ export function AreaDeleteModal({ a }: { a: Areas }) {
     target row and the force checkbox stay as the user set
     them, so the retry deletes exactly what was confirmed) */}
 {del && !totpRetry && (
-  <div className="fixed inset-0 z-50 grid place-items-center p-4">
+  <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
     <button
       type="button"
       aria-label={x("বন্ধ", "Close")}
@@ -147,7 +147,7 @@ export function AreaConfirmModal({ a }: { a: Areas }) {
     <>
 {/* Confirmation modal */}
 {confirm && (
-  <div className="fixed inset-0 z-50 grid place-items-center p-4">
+  <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
     <button
       type="button"
       aria-label={x("বন্ধ", "Close")}

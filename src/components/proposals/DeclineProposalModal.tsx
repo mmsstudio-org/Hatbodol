@@ -6,6 +6,7 @@
 "use client";
 
 import { useModalA11y } from "@/components/ui/use-modal-a11y";
+import { useOverlayExit } from "@/components/ui/use-overlay";
 import { useState } from "react";
 import { Btn, Field, Icon, P, Switch } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
@@ -22,7 +23,8 @@ export default function DeclineProposalModal({
   onClose: () => void;
   onConfirm: (reason: string, block: boolean) => void;
 }) {
-  const { ref, onKeyDown } = useModalA11y(onClose);
+  const { closing, requestClose } = useOverlayExit(onClose);
+  const { ref, onKeyDown } = useModalA11y(requestClose);
   const x = useT2();
   const [reason, setReason] = useState("");
   const [block, setBlock] = useState(false);
@@ -33,15 +35,15 @@ export default function DeclineProposalModal({
       role="dialog"
       aria-modal="true"
       onKeyDown={onKeyDown}
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+      className={`overlay-enter fixed inset-0 z-50 flex items-end md:items-center justify-center ${closing ? "opacity-0 transition-opacity duration-200" : ""}`}
     >
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}
-        onClick={onClose}
+        onClick={requestClose}
         className="absolute inset-0 bg-black/50"
       />
-      <div className="relative w-full md:w-auto md:max-w-md max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl">
+      <div className={`relative w-full md:w-auto md:max-w-md max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl ${closing ? "panel-exit" : "panel-enter"}`}>
         <div className="w-10 h-1 rounded-full bg-line mx-auto mt-2 md:hidden" />
         <div className="flex items-center justify-between px-5 h-14 border-b border-line">
           <h3 className="font-serif font-bold text-[17px]">
@@ -50,7 +52,7 @@ export default function DeclineProposalModal({
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
-            onClick={onClose}
+            onClick={requestClose}
             className="cursor-pointer text-muted"
           >
             <Icon n="X" s={20} />
@@ -100,7 +102,7 @@ export default function DeclineProposalModal({
             </span>
           </div>
           <div className="flex gap-2">
-            <Btn full v="secondary" onClick={onClose}>
+            <Btn full v="secondary" onClick={requestClose}>
               {x("বাতিল", "Cancel")}
             </Btn>
             <Btn

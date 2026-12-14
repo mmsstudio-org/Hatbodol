@@ -17,7 +17,7 @@ export function GalleryFormModal({ g }: { g: Gallery }) {
   } = g;
   return (
 form && (
-  <div className="fixed inset-0 z-50 grid place-items-center p-4">
+  <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
     <button
       type="button"
       aria-label={x("বন্ধ", "Close")}
@@ -229,7 +229,7 @@ export function GalleryDeleteModal({ g }: { g: Gallery }) {
   const { x, deleteTarget, setDeleteTarget, deleting, doDelete } = g;
   return (
 deleteTarget && (
-  <div className="fixed inset-0 z-50 grid place-items-center p-4">
+  <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
     <button
       type="button"
       aria-label={x("বন্ধ", "Close")}

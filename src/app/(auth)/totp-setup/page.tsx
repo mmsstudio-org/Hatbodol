@@ -13,7 +13,7 @@ export default function TotpSetupPage() {
   return (
     <Suspense
       fallback={
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
           <div aria-hidden className="absolute inset-0 bg-black/50" />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 w-full sm:w-[440px]">
             <SkeletonAuthCard otp label="Loading two-step setup" />

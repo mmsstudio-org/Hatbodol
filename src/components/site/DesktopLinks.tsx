@@ -48,7 +48,7 @@ function ModulesDropdown() {
           role="menu"
           onMouseEnter={show}
           onMouseLeave={hideSoon}
-          className="absolute left-0 z-50 mt-1 w-56 bg-surface border border-line rounded-xl shadow-xl p-2 grid gap-0.5"
+          className="panel-enter absolute left-0 z-50 mt-1 w-56 bg-surface border border-line rounded-xl shadow-xl p-2 grid gap-0.5"
         >
           {visible.map((m) => (
             <MenuItem

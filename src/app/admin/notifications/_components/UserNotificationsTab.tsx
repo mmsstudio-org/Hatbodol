@@ -274,14 +274,14 @@ export default function UserNotificationsTab({
       </Card>
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+        <div className="overlay-enter fixed inset-0 z-50 flex items-end md:items-center justify-center">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setConfirmDelete(null)}
             className="absolute inset-0 bg-black/50"
           />
-          <div className="relative w-full md:w-auto md:max-w-md bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl p-5 grid gap-3">
+          <div className="panel-enter relative w-full md:w-auto md:max-w-md bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl p-5 grid gap-3">
             <b className="font-serif text-[17px] flex items-center gap-2">
               <Icon n="Trash2" s={18} />
               {x("নোটিফিকেশন মুছবেন?", "Delete this notification?")}

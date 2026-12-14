@@ -6,6 +6,7 @@
 // accept, so both sides can talk by phone. There is no chat.
 
 import { useModalA11y } from "@/components/ui/use-modal-a11y";
+import { useOverlayExit } from "@/components/ui/use-overlay";
 import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Avatar, Btn, Field, Icon, Switch } from "@/components/ui";
@@ -23,7 +24,8 @@ export default function AcceptProposalModal({
   onClose: () => void;
   onConfirm: (sellerNote: string, sellerShareContact: boolean) => void;
 }) {
-  const { ref, onKeyDown } = useModalA11y(onClose);
+  const { closing, requestClose } = useOverlayExit(onClose);
+  const { ref, onKeyDown } = useModalA11y(requestClose);
   const x = useT2();
   const [note, setNote] = useState("");
   const [shareContact, setShareContact] = useState(true);
@@ -34,15 +36,15 @@ export default function AcceptProposalModal({
       role="dialog"
       aria-modal="true"
       onKeyDown={onKeyDown}
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+      className={`overlay-enter fixed inset-0 z-50 flex items-end md:items-center justify-center ${closing ? "opacity-0 transition-opacity duration-200" : ""}`}
     >
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}
-        onClick={onClose}
+        onClick={requestClose}
         className="absolute inset-0 bg-black/50"
       />
-      <div className="relative w-full md:w-auto md:min-w-[28rem] max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl">
+      <div className={`relative w-full md:w-auto md:min-w-[28rem] max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl ${closing ? "panel-exit" : "panel-enter"}`}>
         <div className="flex items-center justify-between px-5 h-14 border-b border-line">
           <h3 className="font-serif font-bold text-[17px]">
             {x("প্রস্তাব গ্রহণ করুন", "Accept proposal")}
@@ -50,7 +52,7 @@ export default function AcceptProposalModal({
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
-            onClick={onClose}
+            onClick={requestClose}
             className="cursor-pointer text-muted min-w-11 min-h-11 grid place-items-center"
           >
             <Icon n="X" s={20} />
@@ -116,7 +118,7 @@ export default function AcceptProposalModal({
               full
               size="lg"
               st={acting ? "disabled" : "default"}
-              onClick={onClose}
+              onClick={requestClose}
             >
               {x("বাতিল", "Cancel")}
             </Btn>

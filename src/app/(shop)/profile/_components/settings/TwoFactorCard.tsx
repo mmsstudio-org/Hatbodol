@@ -276,7 +276,7 @@ export function TwoFactorCard() {
       <StatusMsg msg={msg} />
 
       {codes && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div role="dialog" aria-modal="true" className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
           <div aria-hidden className="absolute inset-0 bg-black/50" onClick={() => setCodes(null)} />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div className="flex items-start justify-between gap-2">

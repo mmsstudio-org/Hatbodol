@@ -573,7 +573,7 @@ export default function McpKeysClient({
       )}
 
       {confirmDelete && !totpRetry && !revealRetry && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div role="dialog" aria-modal="true" className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}

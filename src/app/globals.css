@@ -423,7 +423,7 @@ html {
 }
 
 /* Top marquee notice bar */
-.marquee-bar{display:flex;align-items:stretch;background:var(--accent);color:var(--accent-contrast);font-size:13px;line-height:1.4}
+.marquee-bar{display:flex;align-items:stretch;max-width:100%;overflow:hidden;background:var(--accent);color:var(--accent-contrast);font-size:13px;line-height:1.4}
 .marquee-viewport{flex:1;min-width:0;overflow:hidden;display:block;color:inherit;text-decoration:none;padding:7px 0}
 .marquee-track{display:inline-flex;white-space:nowrap;animation:marquee-scroll linear infinite;will-change:transform}
 .marquee-bar:hover .marquee-track{animation-play-state:paused}
@@ -432,3 +432,48 @@ html {
 .marquee-close:hover{opacity:1}
 @keyframes marquee-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion: reduce){.marquee-track{animation:none}.marquee-item[aria-hidden="true"]{display:none}}
+
+/*
+ * Shared overlay motion: every drawer, sheet and modal slides /
+ * fades in and out the same way (see use-overlay.ts). Enter uses
+ * keyframes so any conditionally mounted overlay animates;
+ * exit uses the *-exit classes while the panel stays mounted.
+ */
+@keyframes overlay-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes panel-slide-up-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes sheet-slide-up-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.overlay-enter { animation: overlay-fade-in 200ms ease-out; }
+.panel-enter { animation: panel-slide-up-in 220ms ease-out; }
+.sheet-enter { animation: sheet-slide-up-in 240ms ease-out; }
+.panel-exit {
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  transition: opacity 220ms ease-in, transform 220ms ease-in;
+}
+.sheet-exit {
+  transform: translateY(100%);
+  transition: transform 240ms ease-in;
+}
+.backdrop-fade { transition: opacity 240ms ease-out; }
+.drawer-panel {
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay-enter,
+  .panel-enter,
+  .sheet-enter { animation: none; }
+  .panel-exit,
+  .sheet-exit,
+  .backdrop-fade,
+  .drawer-panel { transition: none; }
+}

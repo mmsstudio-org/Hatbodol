@@ -127,7 +127,7 @@ export default function UserActionsModal({
       role="dialog"
       aria-modal="true"
       onKeyDown={onKeyDown}
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+      className="overlay-enter fixed inset-0 z-50 flex items-end md:items-center justify-center"
     >
       <button
         type="button"

@@ -227,7 +227,7 @@ export default function ListingGallery({
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className="fixed inset-0 z-50 bg-black/95 text-white grid grid-rows-[auto_1fr_auto]"
+          className="overlay-enter fixed inset-0 z-50 bg-black/95 text-white grid grid-rows-[auto_1fr_auto]"
         >
           <div className="flex items-center justify-between gap-2 px-3 py-2">
             <span className="text-[13px] text-white/80">

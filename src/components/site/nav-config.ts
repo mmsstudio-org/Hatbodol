@@ -43,11 +43,14 @@ export const ACCOUNT: { href: string; icon: string; label: Bi }[] = [
   { href: "/admin", icon: "LayoutDashboard", label: ["প্রশাসন", "Admin"] },
 ];
 
+// Exactly five items in one row: Home, Books, Post (centre),
+// Proposals, Profile. Favorites lives in the drawer/account
+// menu, not here; a sixth item wrapped Profile onto a second
+// row under the bar.
 export const MOBILE_NAV: { href: string; icon: string; label: Bi }[] = [
   { href: "/", icon: "House", label: ["হোম", "Home"] },
   { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
   { href: "/post", icon: "Plus", label: ["পোস্ট", "Post"] },
   { href: "/proposals", icon: "Handshake", label: ["প্রস্তাব", "Proposals"] },
-  { href: "/favorites", icon: "Heart", label: ["প্রিয় তালিকা", "Favorites"] },
   { href: "/profile", icon: "User", label: ["প্রোফাইল", "Profile"] },
 ];

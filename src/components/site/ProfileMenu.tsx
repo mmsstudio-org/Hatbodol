@@ -104,7 +104,7 @@ export default function ProfileMenu() {
             role="menu"
             onMouseEnter={show}
             onMouseLeave={hideSoon}
-            className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] sm:w-96 max-h-[80vh] overflow-y-auto bg-surface border border-line rounded-xl shadow-xl p-2"
+            className="panel-enter absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] sm:w-96 max-h-[80vh] overflow-y-auto bg-surface border border-line rounded-xl shadow-xl p-2"
           >
             {signedIn ? (
               <>

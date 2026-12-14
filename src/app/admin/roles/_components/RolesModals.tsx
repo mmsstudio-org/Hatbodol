@@ -23,7 +23,7 @@ export default function RolesModals({ state }: { state: RolesState }) {
     <>
       {/* Create / edit role */}
       {editing && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
@@ -205,7 +205,7 @@ export default function RolesModals({ state }: { state: RolesState }) {
 
       {/* Assigned users + picker */}
       {usersRole && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
@@ -332,7 +332,7 @@ export default function RolesModals({ state }: { state: RolesState }) {
 
       {/* Delete confirm */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}

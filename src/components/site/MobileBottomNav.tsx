@@ -7,6 +7,13 @@ import { Icon } from "@/components/ui";
 import { MOBILE_NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
 
+// Exactly five items in one row (Home, Books, Post centre,
+// Proposals, Profile), equal flex columns so nothing wraps or
+// drops below the bar. Width is inset-x-0 (never 100vw, which
+// overflows by the scrollbar width), labels truncate at 13px,
+// targets are at least 44px, and the bar pads for the iOS
+// safe-area inset. Page content keeps matching bottom padding
+// in SiteShell so the bar never covers the footer.
 export default function MobileBottomNav() {
   const x = useT2();
   const isActive = useIsActive();
@@ -16,14 +23,18 @@ export default function MobileBottomNav() {
   // header for guests; the bottom bar keeps its 5-item layout).
   const postHref = session ? "/post" : "/login?next=%2Fpost";
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-surface border-t border-line grid grid-cols-5 items-center">
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 box-border flex h-[calc(4rem+env(safe-area-inset-bottom))] items-stretch border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
       {MOBILE_NAV.map((n) =>
         n.icon === "Plus" ? (
-          <Link key={n.href} href={postHref} className="grid justify-items-center -mt-5">
-            <span className="w-12 h-12 rounded-full bg-accent text-accent-c grid place-items-center border-4 border-surface">
+          <Link
+            key={n.href}
+            href={postHref}
+            className="grid min-h-11 min-w-0 flex-1 content-center justify-items-center"
+          >
+            <span className="-mt-5 grid h-12 w-12 place-items-center rounded-full border-4 border-surface bg-accent text-accent-c">
               <Icon n="Plus" />
             </span>
-            <span className="text-[11px] font-medium text-accent">
+            <span className="w-full truncate px-0.5 text-center text-[13px] font-medium text-accent">
               {x(n.label[0], n.label[1])}
             </span>
           </Link>
@@ -31,12 +42,12 @@ export default function MobileBottomNav() {
           <Link
             key={n.href}
             href={n.href}
-            className={`grid justify-items-center gap-0.5 min-h-[44px] content-center ${
+            className={`grid min-h-11 min-w-0 flex-1 content-center justify-items-center gap-0.5 ${
               isActive(n.href) ? "text-accent" : "text-muted"
             }`}
           >
             <Icon n={n.icon} s={22} />
-            <span className="text-[11px] font-medium">
+            <span className="w-full truncate px-0.5 text-center text-[13px] font-medium">
               {x(n.label[0], n.label[1])}
             </span>
           </Link>

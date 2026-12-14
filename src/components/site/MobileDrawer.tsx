@@ -24,6 +24,7 @@ import { ACCOUNT, MODULES, NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 import BrandLogo from "./BrandLogo";
+import { useDrawerMount } from "@/components/ui/use-overlay";
 import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 export default function MobileDrawer({
@@ -43,11 +44,14 @@ export default function MobileDrawer({
   // OFF module.
   const isAdmin = useAdminAccess();
   const modules = useModules();
+  // Slide in AND out: stays mounted during exit, backdrop
+  // fades, Escape closes, body scroll locks without jump.
+  const { mounted, visible } = useDrawerMount(open, onClose);
   const visibleModules = MODULES.filter(
     (m) => !m.module || isModuleOn(modules, m.module),
   );
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   const user = session?.user as
     | {
@@ -82,9 +86,11 @@ export default function MobileDrawer({
         type="button"
         aria-label={x("বন্ধ", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-black/50"
+        className={`backdrop-fade absolute inset-0 bg-black/50 ${visible ? "opacity-100" : "opacity-0"}`}
       />
-      <div className="absolute inset-y-0 left-0 w-[86%] bg-surface border-r border-line shadow-xl flex flex-col">
+      <div
+        className={`drawer-panel absolute inset-y-0 left-0 flex w-[min(86%,20rem)] flex-col border-r border-line bg-surface shadow-xl ${visible ? "translate-x-0" : "-translate-x-full"}`}
+      >
         <div className="h-14 px-4 flex items-center justify-between border-b border-line shrink-0">
           <BrandLogo size={34} />
           <button

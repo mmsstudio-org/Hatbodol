@@ -44,7 +44,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     ) : null;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col overflow-x-clip">
       <MarqueeBar />
       {/* ---------------------------- Desktop header ---------------------------- */}
       <header className="hidden lg:block sticky top-0 z-40 bg-surface border-b border-line">
@@ -139,7 +139,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
           the fixed mobile bottom nav. Admin pages use AdminShell
           (no public footer); login / onboarding keep their minimal
           layout without it. */}
-      <div className="pb-20 lg:pb-0">
+      <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <SiteFooter />
       </div>
 
@@ -148,7 +148,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <Suspense
         fallback={
           <div
-            className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 items-center border-t border-line bg-surface lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 grid h-[calc(4rem+env(safe-area-inset-bottom))] grid-cols-5 items-center border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
             aria-busy="true"
             aria-label={x("নিচের মেনু লোড হচ্ছে", "Loading bottom menu")}
           >
