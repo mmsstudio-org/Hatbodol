@@ -52,12 +52,35 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   session: { strategy: "database" },
   events: {
-    // First user in the database becomes Super Admin. The adapter
-    // creates the user first, then this runs; if the count is 1,
-    // there was no one before them.
+    // First user becomes Super Admin, without a count race. The
+    // "first_admin_assigned" SYSTEM row is created with a unique
+    // (segment,key) constraint, so among concurrent first sign-ins
+    // exactly one wins the claim; the others stop. A re-check that
+    // no admin exists yet keeps an existing install from promoting
+    // a stray new user.
     async createUser({ user }) {
-      const count = await db.user.count();
-      if (count === 1) {
+      const admins = await db.user.count({
+        where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } },
+      });
+      if (admins > 0) return;
+      let claimed = false;
+      try {
+        await db.siteSetting.create({
+          data: {
+            segment: "SYSTEM",
+            key: "first_admin_assigned",
+            value: true,
+          },
+        });
+        claimed = true;
+      } catch {
+        claimed = false;
+      }
+      if (!claimed) return;
+      const stillNone = await db.user.count({
+        where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } },
+      });
+      if (stillNone === 0) {
         await db.user.update({
           where: { id: user.id },
           data: { role: "SUPER_ADMIN" },
