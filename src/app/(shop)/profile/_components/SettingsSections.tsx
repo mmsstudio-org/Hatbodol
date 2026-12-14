@@ -10,6 +10,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { logoutToHome } from "@/lib/logout";
@@ -28,6 +29,7 @@ import {
   Switch,
   ThemeSwitcher,
 } from "@/components/ui";
+import TotpConfirmModal, { responseNeedsTotp } from "@/components/auth/TotpConfirmModal";
 import type { NotifyPrefs, ProfileResponse } from "./profile-types";
 
 type Status = { ok: boolean; text: string } | null;
@@ -1131,6 +1133,252 @@ export function DangerZoneCard() {
             </div>
           </div>
         </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------- Two-step verification (TOTP) ---------- */
+
+/**
+ * Shows the account's 2FA state on the profile and lets a normal
+ * user regenerate backup codes or turn 2FA off (with a fresh code).
+ * Admins and Super Admins must keep 2FA on; for them the Disable
+ * button is shown disabled with a short explanation.
+ */
+export function TwoFactorCard() {
+  const x = useT2();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Status>(null);
+  const [retry, setRetry] = useState<(() => void) | null>(null);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["auth", "totp-status"],
+    queryFn: () =>
+      apiGet<{
+        totpEnabled: boolean;
+        isAdmin: boolean;
+        usersEnabled: boolean;
+        usersRequired: boolean;
+        backupCodesRemaining: number;
+      }>("/api/auth/totp/status"),
+    staleTime: 30_000,
+  });
+
+  const copyCodes = () => {
+    if (!codes) return;
+    const done = () => setCopied(true);
+    const text = codes.join("\n");
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      done();
+    }
+  };
+
+  const regenerate = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/auth/totp/backup-codes", {
+        method: "POST",
+      });
+      if (await responseNeedsTotp(res)) {
+        setRetry(() => () => void regenerate());
+        return;
+      }
+      if (!res.ok) throw new Error("failed");
+      const d = (await res.json()) as { codes?: string[] };
+      setCodes(d.codes ?? []);
+      setCopied(false);
+      void queryClient.invalidateQueries({ queryKey: ["auth", "totp-status"] });
+    } catch {
+      setMsg({
+        ok: false,
+        text: x("নতুন কোড তৈরি করা যায়নি।", "Could not create new codes."),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disable = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/auth/totp/disable", { method: "POST" });
+      if (await responseNeedsTotp(res)) {
+        setRetry(() => () => void disable());
+        return;
+      }
+      const d = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        setMsg({
+          ok: false,
+          text:
+            d?.error === "admin_totp_required"
+              ? x(
+                  "Admin account থেকে দুই ধাপের যাচাই বন্ধ করা যাবে না।",
+                  "Two-step verification cannot be turned off for an admin account.",
+                )
+              : x("বন্ধ করা যায়নি।", "Could not turn it off."),
+        });
+        return;
+      }
+      setMsg({
+        ok: true,
+        text: x("দুই ধাপের যাচাই বন্ধ হয়েছে।", "Two-step verification is off."),
+      });
+      void queryClient.invalidateQueries({ queryKey: ["auth", "totp-status"] });
+    } catch {
+      setMsg({
+        ok: false,
+        text: x("বন্ধ করা যায়নি।", "Could not turn it off."),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const enabled = data?.totpEnabled === true;
+  const isAdmin = data?.isAdmin === true;
+
+  return (
+    <section className={cardClass} aria-labelledby="settings-2fa">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h2 id="settings-2fa" className="font-semibold">
+          {x("দুই ধাপের যাচাই", "Two-step verification")}
+        </h2>
+        {!isLoading && (
+          <Badge t={enabled ? "ok" : "mute"}>
+            {enabled ? x("চালু", "On") : x("বন্ধ", "Off")}
+          </Badge>
+        )}
+      </div>
+      <p className="text-[13px] text-muted">
+        {x(
+          "Authenticator অ্যাপ দিয়ে লগইন ও গুরুত্বপূর্ণ কাজে একটি অতিরিক্ত কোড লাগবে।",
+          "An extra code from your Authenticator app is required for sign-in and important actions.",
+        )}
+      </p>
+
+      {isLoading ? (
+        <SkeletonInline className="h-9 w-40" />
+      ) : enabled ? (
+        <div className="grid gap-3">
+          <p className="text-[13px] text-muted">
+            {x(
+              `অবশিষ্ট ব্যাকআপ কোড: ${num(data?.backupCodesRemaining ?? 0, "bn")}`,
+              `Backup codes remaining: ${data?.backupCodesRemaining ?? 0}`,
+            )}
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            <Btn
+              v="secondary"
+              icon="KeyRound"
+              st={busy ? "disabled" : "default"}
+              onClick={() => void regenerate()}
+            >
+              {x("নতুন ব্যাকআপ কোড", "New backup codes")}
+            </Btn>
+            {isAdmin ? (
+              <Btn v="secondary" icon="Lock" st="disabled">
+                {x("বন্ধ করা যাবে না (Admin)", "Cannot turn off (admin)")}
+              </Btn>
+            ) : (
+              <Btn
+                v="danger"
+                icon="ShieldOff"
+                st={busy ? "disabled" : "default"}
+                onClick={() => void disable()}
+              >
+                {x("দুই ধাপের যাচাই বন্ধ করুন", "Turn off two-step")}
+              </Btn>
+            )}
+          </div>
+          {isAdmin && (
+            <p className="text-[12px] text-muted">
+              {x(
+                "Admin account-এ দুই ধাপের যাচাই বাধ্যতামূলক, তাই বন্ধ করার অপশন নেই।",
+                "Two-step verification is mandatory for admin accounts, so it cannot be turned off.",
+              )}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-2 justify-items-start">
+          <Btn
+            icon="ShieldCheck"
+            onClick={() => {
+              router.push("/totp-setup?next=/profile");
+            }}
+          >
+            {x("দুই ধাপের যাচাই চালু করুন", "Turn on two-step verification")}
+          </Btn>
+          {data?.usersRequired && (
+            <p className="text-[12px] text-bad">
+              {x(
+                "এই সাইটে দুই ধাপের যাচাই বাধ্যতামূলক।",
+                "Two-step verification is required on this site.",
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
+      <StatusMsg msg={msg} />
+
+      {codes && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <div aria-hidden className="absolute inset-0 bg-black/50" />
+          <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <h3 className="font-serif font-bold text-[18px]">
+              {x("ব্যাকআপ কোড", "Backup codes")}
+            </h3>
+            <p className="text-[13px] text-muted">
+              {x(
+                "এখনই সংরক্ষণ করুন — এটি আর দেখানো হবে না। প্রতিটি কোড একবারই কাজ করে।",
+                "Save them now — they will not be shown again. Each code works once.",
+              )}
+            </p>
+            <ul className="grid grid-cols-2 gap-2 font-mono text-[15px]">
+              {codes.map((c) => (
+                <li
+                  key={c}
+                  className="px-3 py-2 rounded-lg bg-surface2 border border-line text-center tracking-wide"
+                >
+                  {c}
+                </li>
+              ))}
+            </ul>
+            <div className="flex gap-2 flex-wrap">
+              <Btn v="secondary" icon={copied ? "Check" : "Copy"} onClick={copyCodes}>
+                {copied ? x("কপি হয়েছে", "Copied") : x("সব কোড কপি করুন", "Copy all codes")}
+              </Btn>
+              <Btn onClick={() => setCodes(null)}>
+                {x("বন্ধ করুন", "Done")}
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {retry && (
+        <TotpConfirmModal
+          title={x("নিশ্চিত করতে কোড দিন", "Enter your code to continue")}
+          onClose={() => setRetry(null)}
+          onVerified={() => {
+            const run = retry;
+            setRetry(null);
+            run();
+          }}
+        />
       )}
     </section>
   );

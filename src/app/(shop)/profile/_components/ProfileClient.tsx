@@ -32,6 +32,7 @@ import {
   ModulesCard,
   NotificationPrefsCard,
   PhoneCard,
+  TwoFactorCard,
 } from "./SettingsSections";
 
 class ProfileError extends Error {
@@ -358,6 +359,7 @@ export default function ProfileClient() {
             <AreaCard key="area" user={u} />,
             <AppearanceCard key="appearance" />,
             <PhoneCard key="phone" />,
+            <TwoFactorCard key="2fa" />,
             <NotificationPrefsCard key="notify" initial={data.notify} />,
             <ModulesCard key="modules" />,
             <PushSettingsCard key="push" />,

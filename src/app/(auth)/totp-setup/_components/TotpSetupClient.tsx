@@ -49,6 +49,8 @@ export default function TotpSetupClient() {
     "encryption_key" | "generic" | null
   >(null);
   const [copied, setCopied] = useState(false);
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
+  const [codesCopied, setCodesCopied] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -116,6 +118,38 @@ export default function TotpSetupClient() {
       cancelled = true;
     };
   }, [status, router, next]);
+
+  // After a correct 6-digit code the account is enabled; mint the
+  // one-time backup codes and show them before letting the user
+  // continue, so a lost device can never lock the account out.
+  const finishVerify = async () => {
+    try {
+      const res = await fetch("/api/auth/totp/backup-codes", {
+        method: "POST",
+      });
+      const data = (await res.json().catch(() => null)) as {
+        codes?: string[];
+      } | null;
+      if (res.ok && data?.codes?.length) {
+        setBackupCodes(data.codes);
+        return;
+      }
+    } catch {
+      // fall through to continuing without showing codes
+    }
+    router.push(next);
+  };
+
+  const copyCodes = () => {
+    if (!backupCodes) return;
+    const text = backupCodes.join("\n");
+    const done = () => setCodesCopied(true);
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      done();
+    }
+  };
 
   const copySecret = () => {
     if (!setup) return;
@@ -260,7 +294,7 @@ export default function TotpSetupClient() {
           <TotpChallenge
             title={x("কোডটি লিখুন", "Enter the code")}
             endpoint="verify"
-            onSuccess={() => router.push(next)}
+            onSuccess={() => void finishVerify()}
           />
         </div>
 
@@ -289,6 +323,36 @@ export default function TotpSetupClient() {
           </div>
         )}
       </div>
+
+      {backupCodes && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+          <div aria-hidden className="absolute inset-0 bg-black/50" />
+          <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <h1 className="font-serif font-bold text-[20px]">
+              {x("ব্যাকআপ কোড সংরক্ষণ করুন", "Save your backup codes")}
+            </h1>
+            <p className="text-[14px] text-muted">
+              {x(
+                "ফোন হারালে বা Authenticator অ্যাপ মুছে গেলে এই ১০টি কোডের যেকোনো একটি দিয়ে লগইন করতে পারবেন। প্রতিটি কোড একবারই কাজ করে। এখনই নিরাপদ জায়গায় লিখে বা ডাউনলোড করে রাখুন — এটি আর দেখানো হবে না।",
+                "If you lose your phone or delete your Authenticator app, any one of these 10 codes lets you sign in. Each code works once. Save them somewhere safe now — they will not be shown again.",
+              )}
+            </p>
+            <ul className="grid grid-cols-2 gap-2 font-mono text-[15px]">
+              {backupCodes.map((c) => (
+                <li key={c} className="px-3 py-2 rounded-lg bg-surface2 border border-line text-center tracking-wide">
+                  {c}
+                </li>
+              ))}
+            </ul>
+            <Btn v="secondary" icon={codesCopied ? "Check" : "Copy"} onClick={copyCodes}>
+              {codesCopied ? x("কপি হয়েছে", "Copied") : x("সব কোড কপি করুন", "Copy all codes")}
+            </Btn>
+            <Btn size="lg" icon="ShieldCheck" onClick={() => router.push(next)}>
+              {x("সংরক্ষণ করেছি, চালিয়ে যান", "I have saved them, continue")}
+            </Btn>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
