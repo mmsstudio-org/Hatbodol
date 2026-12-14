@@ -225,10 +225,10 @@ export default function ProfileClient() {
                 )}
               </div>
             </div>
-            <div className="flex gap-2 shrink-0 flex-wrap">
+            <div className="grid w-full grid-cols-3 gap-2 lg:w-auto lg:shrink-0">
               <Link
                 href="/favorites"
-                className="inline-flex items-center gap-2 h-11 px-4 rounded-[6px] border border-line font-semibold hover:bg-surface2"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold whitespace-nowrap hover:bg-surface2"
               >
                 <Icon n="Heart" s={18} />
                 {x("প্রিয় তালিকা", "Favorites")}
@@ -236,7 +236,7 @@ export default function ProfileClient() {
               </Link>
               <Link
                 href="#settings"
-                className="inline-flex items-center gap-2 h-11 px-4 rounded-[6px] border border-line font-semibold hover:bg-surface2"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold whitespace-nowrap hover:bg-surface2"
               >
                 <Icon n="Settings" s={18} />
                 {x("সেটিংস", "Settings")}
@@ -244,7 +244,7 @@ export default function ProfileClient() {
               <button
                 type="button"
                 onClick={() => void logoutToHome()}
-                className="inline-flex items-center gap-2 h-11 px-4 rounded-[6px] border border-line text-bad font-semibold hover:bg-surface2 cursor-pointer"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-bad text-[13px] sm:text-[15px] font-semibold whitespace-nowrap hover:bg-surface2 cursor-pointer"
               >
                 <Icon n="LogOut" s={18} />
                 {x("লগআউট", "Log out")}
