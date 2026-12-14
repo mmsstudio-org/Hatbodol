@@ -44,6 +44,7 @@ export function tutorClassLabel(key: string, lang: "bn" | "en"): string {
 
 export interface TutorFeePackage {
   id?: string;
+  key?: string | null;
   nameBn?: string;
   nameEn?: string;
   days: number;
@@ -54,11 +55,69 @@ export interface TutorFeePackage {
 
 /** Shipped defaults; the admin edits the live list in Site
  *  Admin > Tutors (table-backed). A price of 0 is a free promo. */
+export function defaultTutorPackageKey(days: number): string {
+  return `default-${days}`;
+}
+
 export const DEFAULT_TUTOR_PACKAGES: TutorFeePackage[] = [
-  { nameBn: "১ মাস", nameEn: "1 month", days: 30, price: 100, isActive: true, sortOrder: 0 },
-  { nameBn: "২ মাস", nameEn: "2 months", days: 60, price: 200, isActive: true, sortOrder: 1 },
-  { nameBn: "৩ মাস", nameEn: "3 months", days: 90, price: 300, isActive: true, sortOrder: 2 },
+  { key: defaultTutorPackageKey(30), nameBn: "১ মাস", nameEn: "1 month", days: 30, price: 100, isActive: true, sortOrder: 0 },
+  { key: defaultTutorPackageKey(60), nameBn: "২ মাস", nameEn: "2 months", days: 60, price: 200, isActive: true, sortOrder: 1 },
+  { key: defaultTutorPackageKey(90), nameBn: "৩ মাস", nameEn: "3 months", days: 90, price: 300, isActive: true, sortOrder: 2 },
 ];
+
+export interface TutorPackageRowLite {
+  id: string;
+  key: string | null;
+  days: number;
+  nameBn: string;
+  nameEn: string;
+  createdAt: Date | string;
+  grantCount: number;
+}
+
+export interface DefaultPackageCleanup {
+  key: string;
+  keeperId: string;
+  duplicateIds: string[];
+}
+
+/** Plan duplicate-default cleanup (seed). A row counts as a
+ *  shipped default when it carries the stable key, or when it
+ *  is an older unkeyed row with the default days and name.
+ *  Admin-made packages with other names are never touched.
+ *  Keeper preference: already keyed, then most free-grant
+ *  references, then oldest. Pure, unit-tested. */
+export function planDefaultPackageCleanup(
+  rows: TutorPackageRowLite[],
+): DefaultPackageCleanup[] {
+  const plan: DefaultPackageCleanup[] = [];
+  for (const def of DEFAULT_TUTOR_PACKAGES) {
+    const key = def.key ?? defaultTutorPackageKey(def.days);
+    const candidates = rows.filter(
+      (r) =>
+        r.key === key ||
+        (r.key === null &&
+          r.days === def.days &&
+          (r.nameBn === def.nameBn || r.nameEn === def.nameEn)),
+    );
+    if (candidates.length === 0) continue;
+    const sorted = [...candidates].sort((a, b) => {
+      const keyed = Number(b.key === key) - Number(a.key === key);
+      if (keyed !== 0) return keyed;
+      if (b.grantCount !== a.grantCount) return b.grantCount - a.grantCount;
+      const byDate =
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (byDate !== 0) return byDate;
+      return a.id.localeCompare(b.id);
+    });
+    plan.push({
+      key,
+      keeperId: sorted[0].id,
+      duplicateIds: sorted.slice(1).map((r) => r.id),
+    });
+  }
+  return plan;
+}
 
 export function parseTutorPackages(value: unknown): TutorFeePackage[] {
   let raw: unknown = value;
@@ -141,3 +200,13 @@ export function daysLeft(expiresAt: Date | string | null): number {
     Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86400000),
   );
 }
+
+/** Expected-salary presets shown in tutor and guardian forms,
+ *  up to 30,000 BDT/month. A custom amount can still be typed,
+ *  validated to SALARY_MAX_BDT on the server. */
+export const SALARY_PRESETS_BDT = [
+  2000, 3000, 5000, 8000, 10000, 15000, 20000, 25000, 30000,
+] as const;
+export const SALARY_MAX_BDT = 100000;
+/** Public filter band: tutors expecting more than this. */
+export const SALARY_OVER_FILTER_BDT = 20000;

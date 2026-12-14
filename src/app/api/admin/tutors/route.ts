@@ -134,7 +134,18 @@ export async function GET(request: Request) {
       ...dto,
       email: (r.user as { email: string | null }).email,
       userId: r.userId,
-      hasDocument: Boolean(r.verificationDocCipher),
+      hasDocument: Boolean(
+        r.verificationDocCipher ||
+          r.verificationDocDriveCipher ||
+          r.verificationDoc2Cipher ||
+          r.verificationDoc2DriveCipher,
+      ),
+      documentCount: [
+        r.verificationDocCipher,
+        r.verificationDocDriveCipher,
+        r.verificationDoc2Cipher,
+        r.verificationDoc2DriveCipher,
+      ].filter(Boolean).length,
       verificationSubmittedAt: r.verificationSubmittedAt
         ? (r.verificationSubmittedAt as Date).toISOString()
         : null,

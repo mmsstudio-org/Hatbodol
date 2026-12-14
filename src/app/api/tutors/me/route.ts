@@ -118,6 +118,12 @@ export async function GET(request: Request) {
           rejectReason: profile.rejectReason,
           suspendedReason: profile.suspendedReason,
           hasVerificationDoc: Boolean(profile.verificationSubmittedAt && !profile.verified),
+          verificationDocCount: [
+            (row as Record<string, unknown>).verificationDocCipher,
+            (row as Record<string, unknown>).verificationDocDriveCipher,
+            (row as Record<string, unknown>).verificationDoc2Cipher,
+            (row as Record<string, unknown>).verificationDoc2DriveCipher,
+          ].filter(Boolean).length,
         }
       : null,
     packages,

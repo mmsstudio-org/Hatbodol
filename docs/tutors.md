@@ -13,6 +13,12 @@ Tutors and guardian tutor-wanted posts for HatBodol. No reviews.
    name BN/EN, duration days, price (0 = free promo, claimable
    once per tutor), active toggle, sort order. Defaults created
    once when the table is empty: 30 days/100, 60/200, 90/300.
+   Defaults carry stable keys (default-30/60/90) and are
+   upserted by key, so parallel first reads cannot duplicate
+   them. Re-running seed also removes duplicate default rows
+   left by the old race, keeping the grant-referenced (else
+   oldest) row and reassigning its free grants first. Admin
+   edits to a default price/name are never overwritten.
 5. Site Settings: donation payment methods are shown to tutors;
    payment verification config verifies TrxID + amount on the
    server only. The API URL, key and raw messages never reach
@@ -24,17 +30,28 @@ Tutors and guardian tutor-wanted posts for HatBodol. No reviews.
 
 ## Flows
 
-- Tutor: Profile > My tutor profile. Create profile, upload a
-  student ID or academic certificate, wait for admin/Telegram
+- Tutor: Profile > My tutor profile. Create profile, optionally
+  add your own public photo (upload or public Drive link,
+  clearly separate from verification), submit 1-2 verification
+  documents (student ID, academic proof, or optional NID; each
+  an upload or a public Drive link), wait for admin/Telegram
   approval, then activate a free or paid package. Paid time
   bought before approval is banked and activates on approval.
   Expiry countdown and renew are on the dashboard. Availability
   and public-contact are switches; the account phone is the
   contact phone.
-- Verification document: encrypted in the database, viewable
-  only by `admin.tutors` admins (audit-logged, no-store), and
-  deleted on approve or reject. Only the verified mark and the
-  decision audit stay.
+- Verification documents: uploads and Drive links are both
+  stored encrypted in the database, viewable only by
+  `admin.tutors` admins (audit-logged, no-store, per-document
+  View buttons), and deleted on approve or reject. Only the
+  verified mark and the decision audit stay. The original
+  Drive file stays in the tutor Drive; the tutor is told to
+  make it private after the decision.
+- Salary: tutor expected salary and guardian wanted salary
+  offer presets up to 30,000 BDT/month plus a typed custom
+  amount, server-validated to at most 100,000. The public
+  tutor filter offers budgets up to 30,000 and a
+  more-than-20,000 band.
 - Guardian: Profile > My tutor-wanted posts, or /tutors/wanted.
   Posts start in REVIEW and go public only after admin/Telegram
   approval. Reject reason is shown; edit and resubmit returns

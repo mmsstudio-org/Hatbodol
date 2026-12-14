@@ -1035,8 +1035,15 @@ model TutorProfile {
   expiresAt      DateTime?
   verified       Boolean     @default(false)
   verifiedAt     DateTime?
+  // Verification documents: 1-2, each an encrypted upload OR an
+  // encrypted public Drive link. Admin-only, all deleted on the
+  // verify decision. Slot 1 keeps the original field names.
   verificationDocCipher String? @db.Text
   verificationDocType String?
+  verificationDocDriveCipher String? @db.Text
+  verificationDoc2Cipher String? @db.Text
+  verificationDoc2Type String?
+  verificationDoc2DriveCipher String? @db.Text
   verificationSubmittedAt DateTime?
   verificationDecisionAt DateTime?
   verificationDecisionById String?
@@ -1138,6 +1145,12 @@ model TutorPayment {
 
 model TutorFeePackage {
   id        String   @id @default(cuid())
+  // Stable seed key for shipped defaults ("default-30" etc.).
+  // Nullable + unique: admin-created packages stay null (Postgres
+  // allows many nulls), and db push succeeds even while old
+  // duplicate default rows still exist. Seed assigns the key to
+  // the one keeper row, then deletes the duplicates.
+  key       String?  @unique
   nameBn    String
   nameEn    String
   days      Int

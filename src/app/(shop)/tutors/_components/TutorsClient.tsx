@@ -7,7 +7,12 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { apiGet } from "@/lib/api";
-import { TUTOR_CLASSES, TUTOR_SUBJECTS } from "@/lib/tutors-shared";
+import {
+  SALARY_OVER_FILTER_BDT,
+  SALARY_PRESETS_BDT,
+  TUTOR_CLASSES,
+  TUTOR_SUBJECTS,
+} from "@/lib/tutors-shared";
 import {
   Btn,
   Empty,
@@ -42,7 +47,9 @@ export default function TutorsClient() {
   if (area) params.set("area", area);
   if (online) params.set("online", "1");
   if (available) params.set("available", "1");
-  if (salaryMax) params.set("salaryMax", salaryMax);
+  if (salaryMax === "over")
+    params.set("salaryMinAbove", String(SALARY_OVER_FILTER_BDT));
+  else if (salaryMax) params.set("salaryMax", salaryMax);
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["tutors", params.toString()],
     queryFn: () =>
@@ -134,10 +141,20 @@ export default function TutorsClient() {
             placeholder={x("যেকোনো বেতন", "Any salary")}
             options={[
               { value: "", label: x("যেকোনো বেতন", "Any salary") },
-              ...[2000, 3000, 5000, 8000, 10000].map((v) => ({
+              ...SALARY_PRESETS_BDT.map((v) => ({
                 value: String(v),
-                label: x(`সর্বোচ্চ ${num(v, lang)} টাকা`, `Up to ${v} BDT`),
+                label: x(
+                  `সর্বোচ্চ ${num(v.toLocaleString("en-US"), lang)} টাকা`,
+                  `Up to ${v.toLocaleString("en-US")} BDT`,
+                ),
               })),
+              {
+                value: "over",
+                label: x(
+                  `${num(SALARY_OVER_FILTER_BDT.toLocaleString("en-US"), lang)} টাকার বেশি`,
+                  `More than ${SALARY_OVER_FILTER_BDT.toLocaleString("en-US")} BDT`,
+                ),
+              },
             ]}
           />
           <NativeSelect

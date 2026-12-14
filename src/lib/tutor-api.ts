@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { tutorsEnabled } from "@/lib/tutors";
 import {
+  SALARY_MAX_BDT,
   TUTOR_CLASS_KEYS,
   TUTOR_SUBJECT_KEYS,
 } from "@/lib/tutors-shared";
@@ -84,6 +85,36 @@ export function cleanInt(
   return Math.min(max, Math.max(min, n));
 }
 
+/** Salary range shared by tutor and guardian inputs. Presets go
+ *  to 30,000; a typed amount is accepted up to 100,000 and
+ *  anything above is rejected, never silently clamped. */
+export function parseSalaryRange(
+  body: Record<string, unknown>,
+): { ok: true; salaryMin: number; salaryMax: number } | { ok: false; error: string } {
+  const rawMin = Number(body.salaryMin ?? 0);
+  const rawMax = Number(body.salaryMax ?? 0);
+  if (
+    !Number.isFinite(rawMin) ||
+    !Number.isFinite(rawMax) ||
+    rawMin < 0 ||
+    rawMax < 0 ||
+    rawMin > SALARY_MAX_BDT ||
+    rawMax > SALARY_MAX_BDT
+  )
+    return {
+      ok: false,
+      error: "বেতন সর্বোচ্চ ১০০০০০ টাকা হতে পারে / Salary can be at most 100000 BDT",
+    };
+  const salaryMin = Math.floor(rawMin);
+  const salaryMax = Math.floor(rawMax);
+  if (salaryMax > 0 && salaryMin > salaryMax)
+    return {
+      ok: false,
+      error: "বেতনের সর্বনিম্ন সর্বোচ্চের বেশি হতে পারে না / Minimum salary cannot exceed maximum",
+    };
+  return { ok: true, salaryMin, salaryMax };
+}
+
 export interface TutorProfileInput {
   subjects: string[];
   classes: string[];
@@ -120,10 +151,9 @@ export function parseTutorProfileInput(
       ok: false,
       error: "এলাকা বেছে নিন অথবা অনলাইন চালু করুন / Choose an area or turn on online",
     };
-  const salaryMin = cleanInt(body.salaryMin, 0, 1000000, 0);
-  const salaryMax = cleanInt(body.salaryMax, 0, 1000000, 0);
-  if (salaryMax > 0 && salaryMin > salaryMax)
-    return { ok: false, error: "বেতনের সর্বনিম্ন সর্বোচ্চের বেশি হতে পারে না / Minimum salary cannot exceed maximum" };
+  const salary = parseSalaryRange(body);
+  if (!salary.ok) return salary;
+  const { salaryMin, salaryMax } = salary;
   const note = cleanText(body.note, 200);
   if (typeof body.note === "string" && body.note.trim().length > 200)
     return { ok: false, error: "নোট সর্বোচ্চ ২০০ অক্ষর / Note is at most 200 characters" };
@@ -188,10 +218,9 @@ export function parseGuardianInput(
       ok: false,
       error: "এলাকা বেছে নিন অথবা অনলাইন চালু করুন / Choose an area or turn on online",
     };
-  const salaryMin = cleanInt(body.salaryMin, 0, 1000000, 0);
-  const salaryMax = cleanInt(body.salaryMax, 0, 1000000, 0);
-  if (salaryMax > 0 && salaryMin > salaryMax)
-    return { ok: false, error: "বেতনের সর্বনিম্ন সর্বোচ্চের বেশি হতে পারে না / Minimum salary cannot exceed maximum" };
+  const salary = parseSalaryRange(body);
+  if (!salary.ok) return salary;
+  const { salaryMin, salaryMax } = salary;
   if (typeof body.note === "string" && body.note.trim().length > 200)
     return { ok: false, error: "নোট সর্বোচ্চ ২০০ অক্ষর / Note is at most 200 characters" };
   const note = cleanText(body.note, 200);

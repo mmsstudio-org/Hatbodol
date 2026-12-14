@@ -30,6 +30,9 @@ export async function decideTutorVerification(
       verified: true,
       expiresAt: true,
       verificationDocCipher: true,
+      verificationDocDriveCipher: true,
+      verificationDoc2Cipher: true,
+      verificationDoc2DriveCipher: true,
     },
   });
   if (!row) return { ok: false, error: "Tutor not found" };
@@ -38,6 +41,17 @@ export async function decideTutorVerification(
     verified: boolean;
     expiresAt: Date | null;
     verificationDocCipher: string | null;
+    verificationDocDriveCipher: string | null;
+    verificationDoc2Cipher: string | null;
+    verificationDoc2DriveCipher: string | null;
+  };
+  const clearedDocs = {
+    verificationDocCipher: null,
+    verificationDocType: null,
+    verificationDocDriveCipher: null,
+    verificationDoc2Cipher: null,
+    verificationDoc2Type: null,
+    verificationDoc2DriveCipher: null,
   };
   if (t.verified && approved)
     return { ok: false, error: "Already verified" };
@@ -49,8 +63,7 @@ export async function decideTutorVerification(
       ? {
           verified: true,
           verifiedAt: new Date(),
-          verificationDocCipher: null,
-          verificationDocType: null,
+          ...clearedDocs,
           verificationDecisionAt: new Date(),
           verificationDecisionById: actorId,
           verificationRejectReason: null,
@@ -59,8 +72,7 @@ export async function decideTutorVerification(
         }
       : {
           verified: false,
-          verificationDocCipher: null,
-          verificationDocType: null,
+          ...clearedDocs,
           verificationDecisionAt: new Date(),
           verificationDecisionById: actorId,
           verificationRejectReason: reason || "Rejected by admin",
@@ -73,7 +85,12 @@ export async function decideTutorVerification(
     approved ? "tutor.verify_approve" : "tutor.verify_reject",
     "TutorProfile",
     profileId,
-    { via, reason: reason || undefined, docDeleted: Boolean(t.verificationDocCipher) },
+    { via, reason: reason || undefined, docDeleted: Boolean(
+        t.verificationDocCipher ||
+          t.verificationDocDriveCipher ||
+          t.verificationDoc2Cipher ||
+          t.verificationDoc2DriveCipher,
+      ) },
   );
   await notifyUser({
     userId: t.userId,

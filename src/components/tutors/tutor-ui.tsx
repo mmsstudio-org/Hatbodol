@@ -6,10 +6,20 @@
 import Link from "next/link";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import {
+  SALARY_MAX_BDT,
+  SALARY_PRESETS_BDT,
   tutorClassLabel,
   tutorSubjectLabel,
 } from "@/lib/tutors-shared";
-import { Avatar, Badge, Icon, Money } from "@/components/ui";
+import {
+  Avatar,
+  Badge,
+  Field,
+  Icon,
+  Money,
+  NativeSelect,
+  Switch,
+} from "@/components/ui";
 
 export interface TutorCardData {
   id: string;
@@ -275,5 +285,129 @@ export function ContactPhone({ phone }: { phone: string }) {
         {x("কপি", "Copy")}
       </button>
     </span>
+  );
+}
+
+/** Label and switch sit side by side in one tidy row, never at
+ *  opposite ends of a wide card. Switch first, text right after
+ *  it, optional hint under the label. */
+export function ToggleRow({
+  label,
+  hint,
+  on,
+  onChange,
+  ariaLabel,
+  loading,
+}: {
+  label: string;
+  hint?: string;
+  on: boolean;
+  onChange: (v: boolean) => void;
+  ariaLabel: string;
+  loading?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-line bg-surface2 px-2 py-1.5">
+      <Switch on={on} loading={loading} ariaLabel={ariaLabel} onChange={onChange} />
+      <span className="grid min-w-0">
+        <span className="text-[14px] font-medium leading-snug">{label}</span>
+        {hint && <span className="text-[13px] text-muted leading-snug">{hint}</span>}
+      </span>
+    </div>
+  );
+}
+
+/** Real upload button affordance: a styled label with hover and
+ *  keyboard focus ring, hiding the bare file input. */
+export function UploadButton({
+  label,
+  ariaLabel,
+  onFile,
+  disabled,
+}: {
+  label: string;
+  ariaLabel: string;
+  onFile: (file: File | undefined) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={
+        disabled
+          ? "inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-line bg-surface px-4 text-[14px] font-semibold opacity-50"
+          : "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[6px] border border-line bg-surface px-4 text-[14px] font-semibold transition-colors hover:border-accent hover:bg-accent-s focus-within:outline-2 focus-within:outline-accent"
+      }
+    >
+      <Icon n="ImagePlus" s={17} />
+      {label}
+      <input
+        type="file"
+        accept="image/*"
+        aria-label={ariaLabel}
+        disabled={disabled}
+        className="sr-only"
+        onChange={(e) => {
+          onFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
+}
+
+/** Salary input with presets up to 30,000 and a typed custom
+ *  amount up to 100,000 (server-validated). One language at a
+ *  time, Bangla digits in BN mode. */
+export function SalaryField({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  const x = useT2();
+  const lang = useLang();
+  const preset = SALARY_PRESETS_BDT.some((v) => String(v) === value)
+    ? value
+    : "";
+  const fmt = (v: number) => num(v.toLocaleString("en-US"), lang);
+  return (
+    <Field
+      label={label}
+      hint={x(
+        `Preset থেকে বেছে নিন অথবা নিজে লিখুন। নিজে লিখলে সর্বোচ্চ ${fmt(SALARY_MAX_BDT)} টাকা।`,
+        `Pick a preset or type your own. Typed amounts can go up to ${fmt(SALARY_MAX_BDT)} BDT.`,
+      )}
+    >
+      <span className="grid gap-2">
+        <NativeSelect
+          value={preset}
+          onChange={onChange}
+          ariaLabel={label}
+          placeholder={x(
+            `Preset বেছে নিন (${fmt(30000)} টাকা পর্যন্ত)`,
+            `Choose a preset (up to ${fmt(30000)} BDT)`,
+          )}
+          options={SALARY_PRESETS_BDT.map((v) => ({
+            value: String(v),
+            label: x(`${fmt(v)} টাকা`, `${fmt(v)} BDT`),
+          }))}
+        />
+        <input
+          className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-[15px] outline-none focus:border-accent"
+          inputMode="numeric"
+          min={0}
+          max={SALARY_MAX_BDT}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          aria-label={label}
+        />
+      </span>
+    </Field>
   );
 }

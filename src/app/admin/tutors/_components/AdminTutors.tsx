@@ -37,6 +37,7 @@ interface AdminTutor extends TutorCardData {
   daysLeft: number | null;
   reportCount: number;
   hasDocument: boolean;
+  documentCount: number;
   verificationSubmittedAt: string | null;
   suspendedReason: string | null;
   rejectReason: string | null;
@@ -97,6 +98,7 @@ export default function AdminTutors() {
   } | null>(null);
   const [reason, setReason] = useState("");
   const [docUrl, setDocUrl] = useState<string | null>(null);
+  const [docIsDrive, setDocIsDrive] = useState(false);
   const [grantFor, setGrantFor] = useState<AdminTutor | null>(null);
   const [grantPackage, setGrantPackage] = useState("");
   const [grantUntil, setGrantUntil] = useState("");
@@ -200,12 +202,21 @@ export default function AdminTutors() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const viewDocument = async (id: string) => {
+  const viewDocument = async (id: string, slot: number) => {
     try {
-      const res = await fetch(`/api/admin/tutors/${id}/document`);
+      const res = await fetch(`/api/admin/tutors/${id}/document?slot=${slot}`);
       if (!res.ok) throw new Error("Document could not be loaded");
-      const blob = await res.blob();
-      setDocUrl(URL.createObjectURL(blob));
+      const type = res.headers.get("content-type") ?? "";
+      if (type.includes("application/json")) {
+        const d = (await res.json()) as { kind?: string; url?: string };
+        if (!d.url) throw new Error("Document could not be loaded");
+        setDocIsDrive(true);
+        setDocUrl(d.url);
+      } else {
+        const blob = await res.blob();
+        setDocIsDrive(false);
+        setDocUrl(URL.createObjectURL(blob));
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error");
     }
@@ -352,11 +363,21 @@ export default function AdminTutors() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {t.hasDocument && (
-                      <Btn size="sm" v="secondary" icon="Eye" onClick={() => void viewDocument(t.id)}>
-                        {x("নথি দেখুন", "View document")}
-                      </Btn>
-                    )}
+                    {t.hasDocument &&
+                      Array.from(
+                        { length: Math.max(1, t.documentCount || 1) },
+                        (_, i) => i + 1,
+                      ).map((slot) => (
+                        <Btn
+                          key={slot}
+                          size="sm"
+                          v="secondary"
+                          icon="Eye"
+                          onClick={() => void viewDocument(t.id, slot)}
+                        >
+                          {x(`নথি ${n(slot)} দেখুন`, `View document ${slot}`)}
+                        </Btn>
+                      ))}
                     {!t.verified && (
                       <>
                         <Btn size="sm" onClick={() => tutorAction.mutate({ id: t.id, action: "verify_approve" })}>
@@ -497,10 +518,15 @@ export default function AdminTutors() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={docUrl} alt={x("যাচাই নথি", "Verification document")} className="w-full rounded-lg" />
           <p className="text-[13px] text-muted mt-2">
-            {x(
-              "সিদ্ধান্তের পর এই নথি মুছে যাবে।",
-              "This document is deleted after the decision.",
-            )}
+            {docIsDrive
+              ? x(
+                  "এটি টিউটরের দেওয়া public Drive লিংকের ছবি। সিদ্ধান্তের পর লিংকটি আমাদের কাছ থেকে মুছে যাবে।",
+                  "This image comes from the tutor public Drive link. The link is deleted from our side after the decision.",
+                )
+              : x(
+                  "সিদ্ধান্তের পর এই নথি মুছে যাবে।",
+                  "This document is deleted after the decision.",
+                )}
           </p>
         </Modal>
       )}

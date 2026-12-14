@@ -29,12 +29,14 @@ import {
   Money,
   NativeSelect,
   SkeletonList,
-  Switch,
 } from "@/components/ui";
 import {
   ContactPhone,
   GuardianCard,
+  SalaryField,
+  ToggleRow,
   TutorStatusBadge,
+  UploadButton,
   type GuardianCardData,
   type TutorCardData,
 } from "@/components/tutors/tutor-ui";
@@ -47,6 +49,7 @@ interface Dashboard {
         rejectReason: string | null;
         suspendedReason: string | null;
         hasVerificationDoc: boolean;
+        verificationDocCount: number;
       })
     | null;
   packages: TutorFeePackage[];
@@ -213,22 +216,71 @@ export default function TutorDashboard() {
   const applyDrive = () => {
     const url = driveDirectUrl(driveLink);
     if (!url) {
-      toast.error(x("Google Drive লিংক ঠিক নয়", "Google Drive link is not valid"));
+      toast.error(
+        x(
+          "নিজের ছবির Drive লিংক ঠিক নয়। ছবিটি public করে share লিংক দিন।",
+          "Your photo Drive link is not valid. Make the photo public and give the share link.",
+        ),
+      );
       return;
     }
     setPhotoUrl(url);
     setPhotoKey(null);
-    toast.success(x("Drive ছবি যোগ হয়েছে", "Drive photo added"));
+    toast.success(x("নিজের ছবি যোগ হয়েছে", "Your photo added"));
   };
 
-  // Verification document
-  const [docFile, setDocFile] = useState<File | null>(null);
+  const removePhoto = () => {
+    setPhotoUrl("");
+    setPhotoKey(null);
+    setDriveLink("");
+  };
+
+  // Verification documents: 1-2, each upload OR Drive link.
+  const [docFiles, setDocFiles] = useState<(File | null)[]>([null, null]);
+  const [docPreviews, setDocPreviews] = useState<(string | null)[]>([null, null]);
+  const [docDrives, setDocDrives] = useState<string[]>(["", ""]);
+  const setDocFileAt = (i: number, file: File | undefined) => {
+    setDocFiles((prev) => prev.map((f, j) => (j === i ? (file ?? null) : f)));
+    setDocPreviews((prev) => {
+      if (prev[i]) URL.revokeObjectURL(prev[i] as string);
+      return prev.map((u, j) =>
+        j === i ? (file ? URL.createObjectURL(file) : null) : u,
+      );
+    });
+  };
+  const setDocDriveAt = (i: number, value: string) =>
+    setDocDrives((prev) => prev.map((d, j) => (j === i ? value : d)));
+  const hasDocInput = docFiles.some(Boolean) || docDrives.some((d) => d.trim());
   const submitDoc = useMutation({
     mutationFn: async () => {
-      if (!docFile) throw new Error(x("কাগজের ছবি বেছে নিন", "Choose the document photo"));
-      const optimised = await optimiseImageFile(docFile).catch(() => docFile);
       const form = new FormData();
-      form.append("file", optimised);
+      let count = 0;
+      for (let i = 0; i < 2; i++) {
+        const file = docFiles[i];
+        const drive = docDrives[i].trim();
+        if (file && drive)
+          throw new Error(
+            x(
+              `কাগজ ${n(i + 1)}: হয় ছবি আপলোড করুন, নয়তো Drive লিংক দিন। দুটো একসাথে নয়।`,
+              `Document ${i + 1}: give either an upload or a Drive link, not both.`,
+            ),
+          );
+        if (file) {
+          const optimised = await optimiseImageFile(file).catch(() => file);
+          form.append(i === 0 ? "file" : "file2", optimised);
+          count++;
+        } else if (drive) {
+          form.append(i === 0 ? "driveUrl" : "driveUrl2", drive);
+          count++;
+        }
+      }
+      if (count === 0)
+        throw new Error(
+          x(
+            "কমপক্ষে একটি কাগজ দিন: ছবি আপলোড করুন অথবা public Drive লিংক দিন।",
+            "Give at least one document: upload a photo or give a public Drive link.",
+          ),
+        );
       const res = await fetch("/api/tutors/me/verification", {
         method: "POST",
         body: form,
@@ -238,8 +290,10 @@ export default function TutorDashboard() {
       return d;
     },
     onSuccess: () => {
-      toast.success(x("যাচাইয়ের কাগজ জমা হয়েছে", "Verification document submitted"));
-      setDocFile(null);
+      toast.success(x("যাচাইয়ের কাগজ জমা হয়েছে", "Verification documents submitted"));
+      setDocFiles([null, null]);
+      setDocPreviews([null, null]);
+      setDocDrives(["", ""]);
       void queryClient.invalidateQueries({ queryKey: ["tutor-me"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -395,11 +449,13 @@ export default function TutorDashboard() {
               {x("পাবলিক প্রোফাইল", "Public profile")}
             </Link>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
-            <span className="text-[14px] font-medium">
-              {x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
-            </span>
-            <Switch
+          <div className="border-t border-line pt-3">
+            <ToggleRow
+              label={x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
+              hint={x(
+                "বন্ধ থাকলে প্রোফাইলে ব্যস্ত দেখাবে।",
+                "When off, your profile shows as busy.",
+              )}
               on={profile.isAvailable}
               loading={toggleAvailable.isPending}
               ariaLabel={x("উপলব্ধতা", "Availability")}
@@ -452,12 +508,16 @@ export default function TutorDashboard() {
               ))}
             </span>
           </Field>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[14px] font-medium">
-              {x("অনলাইনে পড়াই", "I teach online")}
-            </span>
-            <Switch on={online} ariaLabel={x("অনলাইন", "Online")} onChange={setOnline} />
-          </div>
+          <ToggleRow
+            label={x("অনলাইনে পড়াই", "I teach online")}
+            hint={x(
+              "Zoom বা Facebook Live এ পড়ালে চালু রাখুন।",
+              "Keep on if you teach over Zoom or Facebook Live.",
+            )}
+            on={online}
+            ariaLabel={x("অনলাইন", "Online")}
+            onChange={setOnline}
+          />
           <Field
             label={x("এলাকা", "Areas")}
             hint={
@@ -498,12 +558,18 @@ export default function TutorDashboard() {
                 }))}
               />
             </Field>
-            <Field label={x("প্রত্যাশিত বেতন, সর্বনিম্ন (টাকা/মাস)", "Expected salary, minimum (BDT/month)")}>
-              <input className={inputCls} inputMode="numeric" value={salaryMin} onChange={(e) => setSalaryMin(e.target.value)} placeholder="3000" />
-            </Field>
-            <Field label={x("প্রত্যাশিত বেতন, সর্বোচ্চ (টাকা/মাস)", "Expected salary, maximum (BDT/month)")}>
-              <input className={inputCls} inputMode="numeric" value={salaryMax} onChange={(e) => setSalaryMax(e.target.value)} placeholder="5000" />
-            </Field>
+            <SalaryField
+              label={x("প্রত্যাশিত বেতন, সর্বনিম্ন (টাকা/মাস)", "Expected salary, minimum (BDT/month)")}
+              value={salaryMin}
+              onChange={setSalaryMin}
+              placeholder="3000"
+            />
+            <SalaryField
+              label={x("প্রত্যাশিত বেতন, সর্বোচ্চ (টাকা/মাস)", "Expected salary, maximum (BDT/month)")}
+              value={salaryMax}
+              onChange={setSalaryMax}
+              placeholder="5000"
+            />
           </div>
           <Field
             label={x("ছোট নোট", "Short note")}
@@ -520,57 +586,113 @@ export default function TutorDashboard() {
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
-          <Field label={x("ছবি", "Photo")}>
-            <span className="grid gap-2">
-              {photoUrl && (
+          <section className="grid gap-3 rounded-lg border border-line bg-surface2 p-3">
+            <div className="grid gap-1">
+              <h3 className="font-bold text-[15px]">
+                {x(
+                  "আপনার নিজের ছবি (ঐচ্ছিক, দিলে ভালো)",
+                  "Your own photo (optional, recommended)",
+                )}
+              </h3>
+              <p className="text-[13px] text-muted leading-relaxed">
+                {x(
+                  "এই ছবি আপনার public tutor profile এ সবাই দেখতে পাবে। নিজের পরিষ্কার ছবি থাকলে অভিভাবকের আস্থা বাড়ে। ছবি না দিলে account এর ছবি দেখাতে পারে। এটি যাচাইয়ের কাগজ নয়, যাচাইয়ের কাগজ আলাদা section এ দিতে হবে।",
+                  "Everyone sees this photo on your public tutor profile. A clear photo of yourself builds guardian trust. Without one, your account photo may show. This is not a verification document; documents go in the separate section below.",
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-start gap-3">
+              {photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={photoUrl} alt="" className="w-24 h-24 rounded-lg object-cover border border-line" />
+                <img
+                  src={photoUrl}
+                  alt={x("আপনার নিজের ছবির preview", "Preview of your own photo")}
+                  className="h-24 w-24 rounded-lg border border-line object-cover"
+                />
+              ) : (
+                <span className="grid h-24 w-24 place-items-center rounded-lg border border-dashed border-line bg-surface text-muted">
+                  <Icon n="ImagePlus" s={26} />
+                </span>
               )}
-              <input
-                type="file"
-                accept="image/*"
-                aria-label={x("ছবি আপলোড", "Upload photo")}
-                onChange={(e) => void uploadPhoto(e.target.files?.[0])}
-                className="text-[14px]"
-              />
-              {uploading && <span className="text-[13px] text-muted">{x("আপলোড হচ্ছে…", "Uploading…")}</span>}
-              <span className="flex gap-2 flex-wrap">
+              <span className="grid gap-2">
+                <span className="flex flex-wrap gap-2">
+                  <UploadButton
+                    label={
+                      uploading
+                        ? x("আপলোড হচ্ছে…", "Uploading…")
+                        : photoUrl
+                          ? x("নিজের ছবি বদলান", "Change your photo")
+                          : x("নিজের ছবি আপলোড করুন", "Upload your photo")
+                    }
+                    ariaLabel={x("নিজের ছবি আপলোড", "Upload your own photo")}
+                    disabled={uploading}
+                    onFile={(f) => void uploadPhoto(f)}
+                  />
+                  {photoUrl && (
+                    <Btn size="sm" v="secondary" icon="Trash2" onClick={removePhoto}>
+                      {x("ছবি সরান", "Remove photo")}
+                    </Btn>
+                  )}
+                </span>
+                <span className="text-[13px] text-muted">
+                  {x(
+                    "আপলোডের আগে ছবি নিজে থেকে ছোট করে নেওয়া হবে।",
+                    "The photo is resized automatically before upload.",
+                  )}
+                </span>
+              </span>
+            </div>
+            <Field
+              label={x(
+                "নিজের ছবির Google Drive লিংক (public)",
+                "Google Drive link for your own photo (public)",
+              )}
+              hint={x(
+                "শুধু নিজের ছবির জন্য। Drive এ ছবিটি public করে share লিংক দিন, তারপর পাশের বাটনে চাপ দিন। যাচাইয়ের কাগজের লিংক এখানে নয়।",
+                "Only for your own photo. Make the photo public in Drive, paste the share link, then press the button. Verification document links do not go here.",
+              )}
+            >
+              <span className="flex flex-wrap gap-2">
                 <input
-                  className={`${inputCls} flex-1 min-w-52`}
+                  className={`${inputCls} min-w-52 flex-1`}
                   value={driveLink}
                   onChange={(e) => setDriveLink(e.target.value)}
-                  placeholder={x("অথবা Google Drive ছবির লিংক", "Or a Google Drive photo link")}
+                  placeholder="https://drive.google.com/file/d/..."
                 />
                 <Btn size="sm" v="secondary" onClick={applyDrive}>
-                  {x("Drive লিংক যোগ করুন", "Add Drive link")}
+                  {x("এই লিংকের ছবি ব্যবহার করুন", "Use photo from this link")}
                 </Btn>
               </span>
-            </span>
-          </Field>
-          <div className="flex items-center justify-between gap-3">
-            <span className="grid">
-              <span className="text-[14px] font-medium">
-                {x("যোগাযোগের নম্বর সবার জন্য খোলা", "Contact number public")}
-              </span>
-              <span className="text-[13px] text-muted">
-                {data.accountPhone
+            </Field>
+          </section>
+          <div className="grid gap-2 md:grid-cols-2">
+            <ToggleRow
+              label={x("যোগাযোগের নম্বর সবার জন্য খোলা", "Contact number public")}
+              hint={
+                data.accountPhone
                   ? x(
-                      `আপনার অ্যাকাউন্টের নম্বর ${num(data.accountPhone, lang)} দেখানো হবে। বন্ধ থাকলে অনুরোধ গ্রহণের পরই নম্বর দেখা যাবে।`,
-                      `Your account number ${data.accountPhone} will show. When off, it shows only after you accept a request.`,
+                      `চালু থাকলে আপনার নম্বর ${num(data.accountPhone, lang)} সবাই দেখতে পাবে। বন্ধ থাকলে অনুরোধ গ্রহণের পরই নম্বর দেখা যাবে।`,
+                      `When on, everyone sees your number ${data.accountPhone}. When off, it shows only after you accept a request.`,
                     )
                   : x(
                       "অ্যাকাউন্টে ফোন নম্বর নেই। প্রোফাইল সেটিংস থেকে নম্বর যোগ করুন।",
                       "No phone number on your account. Add one in profile settings.",
-                    )}
-              </span>
-            </span>
-            <Switch on={contactPublic} ariaLabel={x("যোগাযোগ খোলা", "Contact public")} onChange={setContactPublic} />
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[14px] font-medium">
-              {x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
-            </span>
-            <Switch on={available} ariaLabel={x("উপলব্ধতা", "Availability")} onChange={setAvailable} />
+                    )
+              }
+              on={contactPublic}
+              ariaLabel={x("যোগাযোগ খোলা", "Contact public")}
+              onChange={setContactPublic}
+            />
+            <ToggleRow
+              label={x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
+              hint={x(
+                "বন্ধ থাকলে প্রোফাইলে ব্যস্ত দেখাবে।",
+                "When off, your profile shows as busy.",
+              )}
+              on={available}
+              ariaLabel={x("উপলব্ধতা", "Availability")}
+              onChange={setAvailable}
+            />
           </div>
           <div className="flex gap-2 flex-wrap">
             <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate()}>
@@ -587,16 +709,23 @@ export default function TutorDashboard() {
 
       {profile && !profile.verified && (
         <section className="bg-surface border border-line rounded-lg p-4 grid gap-3">
-          <h2 className="font-bold text-[17px]">{x("যাচাইকরণ", "Verification")}</h2>
-          <p className="text-[14px] text-muted leading-relaxed">
-            {x(
-              "ছাত্র আইডি কার্ড বা একাডেমিক সার্টিফিকেটের ছবি দিন। শুধু অ্যাডমিন দেখতে পাবেন, সিদ্ধান্তের পর ছবিটি মুছে ফেলা হবে, শুধু যাচাইকৃত চিহ্ন থাকবে।",
-              "Upload a student ID card or academic certificate photo. Only admins can view it, and the image is deleted after the decision. Only the verified mark stays.",
-            )}
-          </p>
+          <div className="grid gap-1">
+            <h2 className="font-bold text-[17px]">
+              {x("যাচাইয়ের কাগজ (শুধু অ্যাডমিনের জন্য)", "Verification documents (admin only)")}
+            </h2>
+            <p className="text-[14px] text-muted leading-relaxed">
+              {x(
+                "এটি উপরের নিজের ছবি থেকে সম্পূর্ণ আলাদা। ১টি বা ২টি কাগজ দিন: student ID card, academic certificate বা marksheet, অথবা চাইলে NID। NID দেওয়া বাধ্যতামূলক নয়। কাগজ public profile এ কখনো দেখানো হবে না, শুধু অ্যাডমিন দেখতে পাবেন। সিদ্ধান্তের পর আপলোড করা ছবি ও Drive লিংক আমাদের কাছ থেকে মুছে ফেলা হবে, শুধু যাচাইকৃত চিহ্ন থাকবে। Drive এর আসল ফাইল আপনার Drive এই থাকবে, চাইলে সিদ্ধান্তের পর সেটি private করে ফেলুন।",
+                "This is completely separate from your own photo above. Give 1 or 2 documents: a student ID card, an academic certificate or marksheet, or an NID if you choose. An NID is not required. Documents never show on your public profile; only admins can view them. After the decision, uploaded images and Drive links are deleted from our side and only the verified mark stays. The original Drive file stays in your Drive; make it private after the decision if you wish.",
+              )}
+            </p>
+          </div>
           {profile.hasVerificationDoc && (
             <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[14px] text-warn">
-              {x("কাগজ জমা হয়েছে, অ্যাডমিনের সিদ্ধান্তের অপেক্ষায়।", "Document submitted, waiting for the admin decision.")}
+              {x(
+                `${n(profile.verificationDocCount || 1)}টি কাগজ জমা হয়েছে, অ্যাডমিনের সিদ্ধান্তের অপেক্ষায়। নতুন করে জমা দিলে আগের কাগজ বদলে যাবে।`,
+                `${profile.verificationDocCount || 1} document(s) submitted, waiting for the admin decision. Submitting again replaces the previous documents.`,
+              )}
             </p>
           )}
           {profile.verificationRejectReason && (
@@ -605,19 +734,85 @@ export default function TutorDashboard() {
               {profile.verificationRejectReason}
             </p>
           )}
-          <input
-            type="file"
-            accept="image/*"
-            aria-label={x("যাচাইয়ের কাগজ", "Verification document")}
-            onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
-            className="text-[14px]"
-          />
+          <div className="grid gap-3 md:grid-cols-2">
+            {[0, 1].map((i) => (
+              <section
+                key={i}
+                className="grid content-start gap-3 rounded-lg border border-line bg-surface2 p-3"
+              >
+                <h3 className="font-bold text-[15px]">
+                  {i === 0
+                    ? x("কাগজ ১", "Document 1")
+                    : x("কাগজ ২ (ঐচ্ছিক)", "Document 2 (optional)")}
+                </h3>
+                <p className="text-[13px] text-muted leading-relaxed">
+                  {x(
+                    "হয় ছবি আপলোড করুন, নয়তো public Drive লিংক দিন। যেকোনো একটি।",
+                    "Either upload a photo or give a public Drive link. Just one of the two.",
+                  )}
+                </p>
+                {docPreviews[i] && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={docPreviews[i] as string}
+                    alt={x(`কাগজ ${n(i + 1)} এর preview`, `Preview of document ${i + 1}`)}
+                    className="h-28 w-full rounded-lg border border-line object-cover"
+                  />
+                )}
+                <span className="flex flex-wrap items-center gap-2">
+                  <UploadButton
+                    label={
+                      docFiles[i]
+                        ? x(`কাগজ ${n(i + 1)} বদলান`, `Change document ${i + 1}`)
+                        : x(`কাগজ ${n(i + 1)} আপলোড করুন`, `Upload document ${i + 1}`)
+                    }
+                    ariaLabel={x(`যাচাইয়ের কাগজ ${n(i + 1)} আপলোড`, `Upload verification document ${i + 1}`)}
+                    onFile={(f) => setDocFileAt(i, f)}
+                  />
+                  {docFiles[i] && (
+                    <Btn size="sm" v="secondary" icon="Trash2" onClick={() => setDocFileAt(i, undefined)}>
+                      {x("সরান", "Remove")}
+                    </Btn>
+                  )}
+                </span>
+                {docFiles[i] && (
+                  <span className="text-[13px] text-muted break-all">
+                    {docFiles[i]?.name}
+                  </span>
+                )}
+                <span className="flex items-center gap-2 text-[13px] text-muted">
+                  <span className="h-px flex-1 bg-line" />
+                  {x("অথবা", "or")}
+                  <span className="h-px flex-1 bg-line" />
+                </span>
+                <Field
+                  label={x(
+                    `কাগজ ${n(i + 1)} এর Google Drive লিংক (public)`,
+                    `Google Drive link for document ${i + 1} (public)`,
+                  )}
+                  hint={x(
+                    "Drive এ ফাইলটি public করে share লিংক দিন। শুধু অ্যাডমিন এই লিংক দেখতে পাবেন।",
+                    "Make the file public in Drive and give the share link. Only admins see this link.",
+                  )}
+                >
+                  <input
+                    className={inputCls}
+                    value={docDrives[i]}
+                    onChange={(e) => setDocDriveAt(i, e.target.value)}
+                    placeholder="https://drive.google.com/file/d/..."
+                  />
+                </Field>
+              </section>
+            ))}
+          </div>
           <span>
             <Btn
-              st={submitDoc.isPending || !docFile ? "disabled" : "default"}
+              st={submitDoc.isPending || !hasDocInput ? "disabled" : "default"}
               onClick={() => submitDoc.mutate()}
             >
-              {submitDoc.isPending ? x("জমা হচ্ছে…", "Submitting…") : x("কাগজ জমা দিন", "Submit document")}
+              {submitDoc.isPending
+                ? x("জমা হচ্ছে…", "Submitting…")
+                : x("যাচাইয়ের কাগজ জমা দিন", "Submit verification documents")}
             </Btn>
           </span>
         </section>

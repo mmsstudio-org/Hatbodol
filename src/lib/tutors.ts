@@ -41,22 +41,34 @@ export async function ensureTutorModuleFlag(): Promise<void> {
 }
 
 /** Table-backed fee packages (admin CRUD). Defaults are created
- *  once when the table is empty; price 0 is a free promo. */
+ *  once when the table is empty; price 0 is a free promo.
+ *  Each default is upserted by its stable key, never blindly
+ *  created: the old count-then-createMany raced when two
+ *  requests saw an empty table at the same time, and both
+ *  inserted the full 30/60/90 set. The unique key now makes
+ *  the losing upsert a no-op (or a caught conflict). A table
+ *  with any rows is left alone, so an admin-deleted default
+ *  is not resurrected on read; seed handles cleanup. */
 export async function ensureTutorPackages(): Promise<void> {
   const count = await db.tutorFeePackage.count().catch(() => -1);
   if (count !== 0) return;
-  await db.tutorFeePackage
-    .createMany({
-      data: DEFAULT_TUTOR_PACKAGES.map((p) => ({
-        nameBn: p.nameBn ?? `${p.days} days`,
-        nameEn: p.nameEn ?? `${p.days} days`,
-        days: p.days,
-        price: p.price,
-        isActive: true,
-        sortOrder: p.sortOrder ?? 0,
-      })),
-    })
-    .catch(() => undefined);
+  for (const p of DEFAULT_TUTOR_PACKAGES) {
+    await db.tutorFeePackage
+      .upsert({
+        where: { key: p.key as string },
+        update: {},
+        create: {
+          key: p.key,
+          nameBn: p.nameBn ?? `${p.days} days`,
+          nameEn: p.nameEn ?? `${p.days} days`,
+          days: p.days,
+          price: p.price,
+          isActive: true,
+          sortOrder: p.sortOrder ?? 0,
+        },
+      })
+      .catch(() => undefined);
+  }
 }
 
 export async function getTutorPackages(

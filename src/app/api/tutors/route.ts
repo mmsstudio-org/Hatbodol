@@ -1,6 +1,8 @@
 // GET /api/tutors — public tutor list (module-gated).
 // Filters: subject, class, area, online=1, available=1,
-// salaryMax (tutor minimum within budget), q (name/university).
+// salaryMax (tutor minimum within budget), salaryMinAbove
+// (tutor minimum above the amount, the 20,000+ band),
+// q (name/university).
 // Sort: newest | salary_low | salary_high | experience. Paginated.
 import db from "@/lib/db";
 import { tutorModuleGate } from "@/lib/tutor-api";
@@ -25,6 +27,8 @@ export async function GET(request: Request) {
   const online = searchParams.get("online") === "1";
   const available = searchParams.get("available") === "1";
   const salaryMax = Number(searchParams.get("salaryMax") ?? "0") || 0;
+  const salaryMinAbove =
+    Number(searchParams.get("salaryMinAbove") ?? "0") || 0;
   const q = (searchParams.get("q") ?? "").trim().slice(0, 80);
   const sort = searchParams.get("sort") ?? "newest";
   const where: Record<string, unknown> = {
@@ -36,7 +40,8 @@ export async function GET(request: Request) {
   if (area) where.areaIds = { has: area };
   if (online) where.online = true;
   if (available) where.isAvailable = true;
-  if (salaryMax > 0) where.salaryMin = { lte: salaryMax };
+  if (salaryMinAbove > 0) where.salaryMin = { gt: salaryMinAbove };
+  else if (salaryMax > 0) where.salaryMin = { lte: salaryMax };
   if (q) {
     where.OR = [
       { university: { contains: q, mode: "insensitive" } },

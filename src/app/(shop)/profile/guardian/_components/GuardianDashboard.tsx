@@ -17,11 +17,12 @@ import {
   Field,
   NativeSelect,
   SkeletonList,
-  Switch,
 } from "@/components/ui";
 import {
   ContactPhone,
   GuardianCard,
+  SalaryField,
+  ToggleRow,
   TutorCard,
   TutorStatusBadge,
   type GuardianCardData,
@@ -40,9 +41,6 @@ interface MyPost extends GuardianCardData {
 }
 
 interface AreaOpt { id: string; nameBn: string; nameEn: string }
-
-const inputCls =
-  "w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent";
 
 export default function GuardianDashboard() {
   const x = useT2();
@@ -236,10 +234,16 @@ export default function GuardianDashboard() {
             ))}
           </span>
         </Field>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[14px] font-medium">{x("অনলাইন টিউশন", "Online tuition")}</span>
-          <Switch on={online} ariaLabel={x("অনলাইন", "Online")} onChange={setOnline} />
-        </div>
+        <ToggleRow
+          label={x("অনলাইন টিউশন", "Online tuition")}
+          hint={x(
+            "Zoom বা Facebook Live এ পড়ালে চালু রাখুন।",
+            "Keep on for tuition over Zoom or Facebook Live.",
+          )}
+          on={online}
+          ariaLabel={x("অনলাইন", "Online")}
+          onChange={setOnline}
+        />
         <Field
           label={x("এলাকা", "Area")}
           hint={
@@ -262,12 +266,18 @@ export default function GuardianDashboard() {
           />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={x("বেতন, সর্বনিম্ন (টাকা/মাস)", "Salary, minimum (BDT/month)")}>
-            <input className={inputCls} inputMode="numeric" value={salaryMin} onChange={(e) => setSalaryMin(e.target.value)} placeholder="3000" />
-          </Field>
-          <Field label={x("বেতন, সর্বোচ্চ (টাকা/মাস)", "Salary, maximum (BDT/month)")}>
-            <input className={inputCls} inputMode="numeric" value={salaryMax} onChange={(e) => setSalaryMax(e.target.value)} placeholder="5000" />
-          </Field>
+          <SalaryField
+            label={x("বেতন, সর্বনিম্ন (টাকা/মাস)", "Salary, minimum (BDT/month)")}
+            value={salaryMin}
+            onChange={setSalaryMin}
+            placeholder="3000"
+          />
+          <SalaryField
+            label={x("বেতন, সর্বোচ্চ (টাকা/মাস)", "Salary, maximum (BDT/month)")}
+            value={salaryMax}
+            onChange={setSalaryMax}
+            placeholder="5000"
+          />
         </div>
         <Field
           label={x("ছোট নোট", "Short note")}

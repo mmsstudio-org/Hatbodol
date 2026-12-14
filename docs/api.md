@@ -704,10 +704,10 @@ can be prepared before launch. There is no reviews feature.
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| GET | `/api/tutors` | Public | ACTIVE unexpired tutors; subject/class/area/online/available/salaryMax/q filters, sort, pagination. Phone only when the tutor made it public |
+| GET | `/api/tutors` | Public | ACTIVE unexpired tutors; subject/class/area/online/available/salaryMax/salaryMinAbove/q filters, sort, pagination. Phone only when the tutor made it public |
 | GET | `/api/tutors/[id]` | Public/owner | Tutor detail; phone revealed when public, to the owner, or after an accepted contact request/application |
 | GET, PUT | `/api/tutors/me` | User | My tutor dashboard / create or update profile (note max 200 chars, no phone in note) |
-| POST | `/api/tutors/me/verification` | User | Upload student ID / academic certificate image; stored AES-encrypted in DB, admin-only, deleted on decision |
+| POST | `/api/tutors/me/verification` | User | 1-2 verification documents, multipart `file`/`file2` uploads or `driveUrl`/`driveUrl2` public Drive links (one kind per document); stored AES-encrypted in DB, admin-only, deleted on decision |
 | POST | `/api/tutors/me/pay` | User | Claim a free (price 0) package once, or pay a package with TrxID + amount verified server-side only; activates or extends expiry |
 | POST | `/api/tutors/[id]/contact` | User | Guardian contact request; acceptance reveals both phones |
 | PATCH | `/api/tutors/contact-requests/[id]` | Tutor | Accept/decline a contact request |
@@ -718,7 +718,7 @@ can be prepared before launch. There is no reviews feature.
 | GET | `/api/guardian-requests/me` | User | My posts, applications, matching tutors |
 | GET | `/api/admin/tutors?tab=` | `admin.tutors` | Pending verification, all tutors, guardian review, tutor reports, packages, counts |
 | PATCH | `/api/admin/tutors/[id]` | `admin.tutors` | verify_approve / verify_reject (reason) / suspend / reactivate / remove / grant_free (package or valid-until) |
-| GET | `/api/admin/tutors/[id]/document` | `admin.tutors` | Decrypted verification document, no-store, audit-logged |
+| GET | `/api/admin/tutors/[id]/document?slot=1\|2` | `admin.tutors` | Decrypted verification document image, or JSON `{ kind: "drive", url }` for a Drive document; no-store, audit-logged |
 | PATCH | `/api/admin/tutors/guardian/[id]` | `admin.tutors` | Approve/reject guardian post with reason |
 | PATCH | `/api/admin/tutors/reports/[id]` | `admin.tutors` | Resolve / dismiss / suspend tutor from a report |
 | GET, POST | `/api/admin/tutors/packages` | `admin.tutors` | Fee packages list/create (name BN/EN, days, price, active, sort) |

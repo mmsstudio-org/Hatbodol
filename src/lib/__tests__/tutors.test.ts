@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  SALARY_MAX_BDT,
+  SALARY_OVER_FILTER_BDT,
+  SALARY_PRESETS_BDT,
   parseTutorPackages,
+  planDefaultPackageCleanup,
   tutorMatchScore,
 } from "@/lib/tutors-shared";
 
@@ -47,4 +51,36 @@ test("match score rewards subject, class and area", () => {
     ),
     75,
   );
+});
+
+test("duplicate default packages keep the grant-referenced row", () => {
+  const rows = [
+    { id: "a30", key: null, days: 30, nameBn: "১ মাস", nameEn: "1 month", createdAt: "2026-12-01", grantCount: 0 },
+    { id: "b30", key: null, days: 30, nameBn: "১ মাস", nameEn: "1 month", createdAt: "2026-12-02", grantCount: 3 },
+    { id: "a60", key: null, days: 60, nameBn: "২ মাস", nameEn: "2 months", createdAt: "2026-12-01", grantCount: 0 },
+    { id: "b60", key: null, days: 60, nameBn: "২ মাস", nameEn: "2 months", createdAt: "2026-12-02", grantCount: 0 },
+    { id: "custom30", key: null, days: 30, nameBn: "অফার", nameEn: "Offer", createdAt: "2026-12-01", grantCount: 9 },
+  ];
+  const plan = planDefaultPackageCleanup(rows);
+  assert.deepEqual(plan, [
+    { key: "default-30", keeperId: "b30", duplicateIds: ["a30"] },
+    { key: "default-60", keeperId: "a60", duplicateIds: ["b60"] },
+  ]);
+});
+
+test("keyed default wins over unkeyed duplicate", () => {
+  const plan = planDefaultPackageCleanup([
+    { id: "old", key: null, days: 90, nameBn: "৩ মাস", nameEn: "3 months", createdAt: "2026-12-01", grantCount: 5 },
+    { id: "keyed", key: "default-90", days: 90, nameBn: "৩ মাস", nameEn: "3 months", createdAt: "2026-12-03", grantCount: 0 },
+  ]);
+  assert.deepEqual(plan, [
+    { key: "default-90", keeperId: "keyed", duplicateIds: ["old"] },
+  ]);
+});
+
+test("salary presets reach 30000 and validation cap is 100000", () => {
+  assert.equal(Math.max(...SALARY_PRESETS_BDT), 30000);
+  assert.ok(SALARY_PRESETS_BDT.includes(20000));
+  assert.equal(SALARY_OVER_FILTER_BDT, 20000);
+  assert.equal(SALARY_MAX_BDT, 100000);
 });

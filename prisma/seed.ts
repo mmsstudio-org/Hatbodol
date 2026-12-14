@@ -16,6 +16,11 @@ import {
   DEFAULT_BASIC_SETTINGS,
   DEFAULT_TECHNICAL_SETTINGS,
 } from "../src/lib/site-settings";
+import {
+  DEFAULT_TUTOR_PACKAGES,
+  planDefaultPackageCleanup,
+  type TutorPackageRowLite,
+} from "../src/lib/tutors-shared";
 
 async function seedAddresses() {
   // Locations come from prisma/seed-data/bangladeshLocationsData.ts, but ONLY
@@ -133,6 +138,72 @@ async function seedAddresses() {
     });
   }
   return count;
+}
+
+/** Tutor fee packages: remove duplicate shipped defaults, then
+ *  upsert each default by its stable key. Safe to re-run.
+ *  The keeper keeps its admin-edited name/price/active state
+ *  (upsert update is empty); free grants pointing at a
+ *  duplicate are reassigned to the keeper before deletion.
+ *  TutorPayment rows store packageDays only, so no payment
+ *  reference can break. Admin-made packages are untouched. */
+async function seedTutorPackages() {
+  const rows = (await db.tutorFeePackage.findMany({
+    select: {
+      id: true,
+      key: true,
+      days: true,
+      nameBn: true,
+      nameEn: true,
+      createdAt: true,
+      _count: { select: { freeGrants: true } },
+    },
+  })) as unknown as (Omit<TutorPackageRowLite, "grantCount"> & {
+    _count: { freeGrants: number };
+  })[];
+  const lite: TutorPackageRowLite[] = rows.map((r) => ({
+    id: r.id,
+    key: r.key ?? null,
+    days: r.days,
+    nameBn: r.nameBn,
+    nameEn: r.nameEn,
+    createdAt: r.createdAt,
+    grantCount: r._count.freeGrants,
+  }));
+  let removed = 0;
+  for (const step of planDefaultPackageCleanup(lite)) {
+    if (step.duplicateIds.length > 0) {
+      await db.tutorFreeGrant.updateMany({
+        where: { packageId: { in: step.duplicateIds } },
+        data: { packageId: step.keeperId },
+      });
+      const deleted = await db.tutorFeePackage.deleteMany({
+        where: { id: { in: step.duplicateIds } },
+      });
+      removed += deleted.count;
+    }
+    // Assign the stable key to the keeper (older rows have none).
+    await db.tutorFeePackage.updateMany({
+      where: { id: step.keeperId, key: null },
+      data: { key: step.key },
+    });
+  }
+  for (const p of DEFAULT_TUTOR_PACKAGES) {
+    await db.tutorFeePackage.upsert({
+      where: { key: p.key as string },
+      update: {},
+      create: {
+        key: p.key,
+        nameBn: p.nameBn ?? `${p.days} days`,
+        nameEn: p.nameEn ?? `${p.days} days`,
+        days: p.days,
+        price: p.price,
+        isActive: true,
+        sortOrder: p.sortOrder ?? 0,
+      },
+    });
+  }
+  return removed;
 }
 
 async function main() {
@@ -283,7 +354,9 @@ async function main() {
     });
   }
 
-  console.log(`Seed done: categories, ${addressCount} address nodes, limits, modules, site settings, permissions, moderator role.`);
+  const duplicatePackagesRemoved = await seedTutorPackages();
+
+  console.log(`Seed done: categories, ${addressCount} address nodes, limits, modules, site settings, permissions, moderator role, tutor packages (${duplicatePackagesRemoved} duplicate default package(s) removed).`);
 }
 
 main()
