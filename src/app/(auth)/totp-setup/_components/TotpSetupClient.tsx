@@ -49,7 +49,7 @@ export default function TotpSetupClient() {
     "encryption_key" | "generic" | null
   >(null);
   const [copied, setCopied] = useState(false);
-  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
+  const [backupCodes, setBackupCodes] = useState<{ code: string; used: boolean }[] | null>(null);
   const [codesCopied, setCodesCopied] = useState(false);
 
   useEffect(() => {
@@ -128,7 +128,7 @@ export default function TotpSetupClient() {
         method: "POST",
       });
       const data = (await res.json().catch(() => null)) as {
-        codes?: string[];
+        codes?: { code: string; used: boolean }[];
       } | null;
       if (res.ok && data?.codes?.length) {
         setBackupCodes(data.codes);
@@ -142,7 +142,7 @@ export default function TotpSetupClient() {
 
   const copyCodes = () => {
     if (!backupCodes) return;
-    const text = backupCodes.join("\n");
+    const text = backupCodes.map((c) => c.code).join("\n");
     const done = () => setCodesCopied(true);
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(text).then(done, done);
@@ -339,8 +339,8 @@ export default function TotpSetupClient() {
             </p>
             <ul className="grid grid-cols-2 gap-2 font-mono text-[15px]">
               {backupCodes.map((c) => (
-                <li key={c} className="px-3 py-2 rounded-lg bg-surface2 border border-line text-center tracking-wide">
-                  {c}
+                <li key={c.code} className="px-3 py-2 rounded-lg bg-surface2 border border-line text-center tracking-wide">
+                  {c.code}
                 </li>
               ))}
             </ul>
