@@ -310,7 +310,7 @@ export default function AdminListings() {
             <Card key={l.id} className="flex gap-3 items-center flex-wrap" onClick={(e) => openListingFromCard(e, l.slug)}>
               <ListingThumb coverUrl={l.coverUrl} module={l.module} title={l.title} author={l.author} />
               <div className="min-w-0 flex-1">
-                <Link href={`/listing/${l.slug}`} target="_blank" className="font-semibold text-[15px] truncate hover:underline block">
+                <Link href={`/listing/${l.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[15px] truncate hover:underline block">
                   {l.title}
                 </Link>
                 <div className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">

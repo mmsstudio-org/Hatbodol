@@ -182,6 +182,7 @@ export default function UserActionsModal({
             <Link
               href={`/user/${user.id}`}
               target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 h-10 px-3 rounded-[6px] border border-line text-[14px] font-semibold hover:bg-surface2"
             >
               <Icon n="User" s={16} />

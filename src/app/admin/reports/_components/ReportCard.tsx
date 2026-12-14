@@ -62,6 +62,7 @@ export default function ReportCard({
               <Link
                 href={`/listing/${report.listingSlug ?? report.listingId}`}
                 target="_blank"
+                rel="noopener noreferrer"
                 className="hover:underline font-medium text-ink"
               >
                 {report.listingTitle}
@@ -117,6 +118,7 @@ export default function ReportCard({
           <Link
             href={`/listing/${report.listingSlug ?? report.listingId}`}
             target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-semibold text-accent-c"
           >
             <Icon n="ExternalLink" s={15} />

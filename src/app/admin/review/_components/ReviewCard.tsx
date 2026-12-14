@@ -33,6 +33,7 @@ export default function ReviewCard({
           <Link
             href={`/listing/${item.slug}`}
             target="_blank"
+            rel="noopener noreferrer"
             className="font-semibold text-[15px] line-clamp-1 hover:underline"
           >
             {item.title}
