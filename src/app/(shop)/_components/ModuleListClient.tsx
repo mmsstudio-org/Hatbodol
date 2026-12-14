@@ -16,7 +16,6 @@ import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Btn,
-  Chip,
   Icon,
   NativeSelect,
   Segmented,
@@ -207,7 +206,7 @@ export default function ModuleListClient({
         )}
       </div>
 
-      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <NativeSelect
           ariaLabel={x("এলাকা", "Area")}
           value={area}
@@ -244,17 +243,17 @@ export default function ModuleListClient({
           />
         </span>
         {moduleKey === "mess_seats" && (
-          <>
-            <Chip on={gender === "all"} onClick={() => setGender("all")}>
-              {x("সব", "All")}
-            </Chip>
-            <Chip on={gender === "MALE"} onClick={() => setGender("MALE")}>
-              {x("ছেলেদের মেস", "Boys mess")}
-            </Chip>
-            <Chip on={gender === "FEMALE"} onClick={() => setGender("FEMALE")}>
-              {x("মেয়েদের মেস", "Girls mess")}
-            </Chip>
-          </>
+          <NativeSelect
+            ariaLabel={x("মেসের ধরন", "Mess type")}
+            value={gender}
+            onChange={(v) => { setGender(v as typeof gender); setPage(1); }}
+            className="w-44"
+            options={[
+              { value: "all", label: x("সব মেস", "All mess") },
+              { value: "MALE", label: x("ছেলেদের মেস", "Boys mess") },
+              { value: "FEMALE", label: x("মেয়েদের মেস", "Girls mess") },
+            ]}
+          />
         )}
       </div>
 

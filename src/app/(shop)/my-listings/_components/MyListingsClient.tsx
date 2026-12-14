@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend, isUnauthorized } from "@/lib/api";
 import SignInRequired from "@/components/auth/SignInRequired";
+import { useSession } from "next-auth/react";
 import { useT2 } from "@/lib/i18n";
 import {
   Badge,
@@ -65,6 +66,8 @@ interface MyListingsResponse {
 export default function MyListingsClient() {
   const x = useT2();
   const queryClient = useQueryClient();
+  const { status: sessionStatus } = useSession();
+
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<ListingSort>("newest");
@@ -88,6 +91,7 @@ export default function MyListingsClient() {
       apiGet<MyListingsResponse>(
         `/api/my-listings?tab=${TABS[tab]}&page=${page}&perPage=${PER_PAGE}&sort=${sort}`,
       ),
+    enabled: sessionStatus === "authenticated",
   });
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
@@ -212,6 +216,21 @@ export default function MyListingsClient() {
     setTab(i);
     setPage(1);
   };
+
+  if (sessionStatus === "unauthenticated" || (loadError && isUnauthorized(loadErr))) {
+    return (
+      <div className="container py-10">
+        <SignInRequired
+          nextPath="/my-listings"
+          icon="BookMarked"
+          text={[
+            "আমার বিজ্ঞাপন দেখতে সাইন ইন করা থাকতে হবে।",
+            "You need to be signed in to see your listings.",
+          ]}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="container py-4 md:py-6">

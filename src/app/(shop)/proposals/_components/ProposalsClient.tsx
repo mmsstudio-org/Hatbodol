@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
 import { apiGet, apiSend, isUnauthorized } from "@/lib/api";
 import SignInRequired from "@/components/auth/SignInRequired";
 import { useT2 } from "@/lib/i18n";
@@ -49,6 +50,8 @@ interface ProposalsResponse {
 export default function ProposalsClient() {
   const x = useT2();
   const queryClient = useQueryClient();
+  const { status: sessionStatus } = useSession();
+
   const [box, setBox] = useState<"sent" | "received">("received");
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
@@ -67,6 +70,7 @@ export default function ProposalsClient() {
       apiGet<ProposalsResponse>(
         `/api/proposals?box=${box}&status=${TAB_STATUS[tab]}&page=${page}&perPage=${PER_PAGE}`,
       ),
+    enabled: sessionStatus === "authenticated",
   });
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
@@ -168,6 +172,29 @@ export default function ProposalsClient() {
     }
     actMutation.mutate(action);
   };
+
+  // Guest: only the sign-in screen, no tabs or page UI at all.
+  if (sessionStatus === "unauthenticated" || (loadError && isUnauthorized(loadErr))) {
+    return (
+      <div className="container py-10">
+        <SignInRequired
+          nextPath="/proposals"
+          icon="Handshake"
+          text={[
+            "প্রস্তাব দেখতে সাইন ইন করা থাকতে হবে।",
+            "You need to be signed in to see your proposals.",
+          ]}
+        />
+      </div>
+    );
+  }
+  if (sessionStatus === "loading") {
+    return (
+      <div className="container py-6">
+        <SkeletonList rows={4} avatar label={x("প্রস্তাব লোড হচ্ছে", "Loading proposals")} />
+      </div>
+    );
+  }
 
   return (
     <div className="container py-4 md:py-6">

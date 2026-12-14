@@ -235,7 +235,7 @@ export default function AdminReviewBar({
                 {x("অ্যাডমিন বিজ্ঞাপন", "Admin Listings")}
               </Link>
             ) : (
-              <div className="flex shrink-0 flex-wrap justify-end gap-2">
+              <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto sm:shrink-0">
                 {status === "review" && canReview && (
                   <>
                     <Btn
