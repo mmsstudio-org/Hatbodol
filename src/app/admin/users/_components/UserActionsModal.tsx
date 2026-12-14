@@ -35,6 +35,7 @@ export interface AdminUserRow {
   phone: string | null;
   phoneVerified: boolean;
   role: string;
+  isEnvSuperAdmin?: boolean;
   confirmedDeals: number;
   trusted: boolean;
   suspended: boolean;
@@ -272,7 +273,7 @@ export default function UserActionsModal({
                 <Btn
                   size="sm"
                   v="danger"
-                  st={!reasonOk || busy || isSelf ? "disabled" : "default"}
+                  st={!reasonOk || busy || isSelf || user.isEnvSuperAdmin ? "disabled" : "default"}
                   onClick={() =>
                     onPatch(
                       { action: "suspend", reason: reason.trim() },
@@ -280,9 +281,11 @@ export default function UserActionsModal({
                     )
                   }
                 >
-                  {isSelf
-                    ? x("নিজেকে বন্ধ করা যাবে না", "Cannot suspend yourself")
-                    : x("বন্ধ করুন", "Suspend")}
+                  {user.isEnvSuperAdmin
+                    ? x("বন্ধ করা যাবে না", "Cannot be suspended")
+                    : isSelf
+                      ? x("নিজেকে বন্ধ করা যাবে না", "Cannot suspend yourself")
+                      : x("বন্ধ করুন", "Suspend")}
                 </Btn>
               )}
             </div>
@@ -401,7 +404,7 @@ export default function UserActionsModal({
                   ))}
                 <NativeSelect
                   value={user.role}
-                  disabled={isSelf || busy}
+                  disabled={isSelf || busy || user.isEnvSuperAdmin}
                   onChange={(v) =>
                     onPatch(
                       { action: "role", role: v },
@@ -417,12 +420,17 @@ export default function UserActionsModal({
                   )}
                 />
               </div>
-              {isSelf && (
+              {(isSelf || user.isEnvSuperAdmin) && (
                 <p className="text-[12px] text-muted">
-                  {x(
-                    "নিজের ভূমিকা নিজে বদলানো যায় না। শেষ সুপার অ্যাডমিনকে নামানো বা বন্ধ করা যায় না।",
-                    "You cannot change your own role. The last Super Admin cannot be demoted or suspended.",
-                  )}
+                  {user.isEnvSuperAdmin
+                    ? x(
+                        "এই সুপার অ্যাডমিন সার্ভার কনফিগারেশনে ঠিক করা, তাকে নামানো বা বন্ধ করা যাবে না।",
+                        "This Super Admin is fixed in server configuration and cannot be demoted or suspended.",
+                      )
+                    : x(
+                        "নিজের ভূমিকা নিজে বদলানো যায় না। শেষ সুপার অ্যাডমিনকে নামানো বা বন্ধ করা যায় না।",
+                        "You cannot change your own role. The last Super Admin cannot be demoted or suspended.",
+                      )}
                 </p>
               )}
             </section>

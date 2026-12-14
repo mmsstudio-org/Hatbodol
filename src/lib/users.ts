@@ -4,6 +4,7 @@
 // the change, the route handler gates who may call it.
 
 import db from "@/lib/db";
+import { isEnvSuperAdminEmail } from "@/lib/super-admin";
 import type { AppRole } from "@/lib/permissions";
 import {
   effectiveFullName,
@@ -79,6 +80,16 @@ export async function setUserRole(
   role: AppRole,
   actorId: string,
 ) {
+  // The env Super Admin can never be demoted, by anyone.
+  if (role !== "SUPER_ADMIN") {
+    const target = (await db.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    })) as { email: string | null } | null;
+    if (isEnvSuperAdminEmail(target?.email)) {
+      throw new Error("env_super_admin_protected");
+    }
+  }
   const updated = await db.user.update({
     where: { id: userId },
     data: { role },
@@ -151,6 +162,14 @@ export async function suspendUser(
 ) {
   const clean = reason.trim().slice(0, 500);
   if (!clean) throw new Error("reason_required");
+  // The env Super Admin can never be suspended, by anyone.
+  const target = (await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true },
+  })) as { email: string | null } | null;
+  if (isEnvSuperAdminEmail(target?.email)) {
+    throw new Error("env_super_admin_protected");
+  }
   const updated = await db.user.update({
     where: { id: userId },
     data: {

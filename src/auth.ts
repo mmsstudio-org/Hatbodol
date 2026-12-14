@@ -4,15 +4,19 @@
 // Requires: NEXTAUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
 // DATABASE_URL. The Prisma Adapter stores users / accounts / sessions
 // in the User / Account / Session tables in prisma/schema.prisma.
-// First created user becomes SUPER_ADMIN automatically (user rule,
-// 9 Dec 2026). Every later Google login creates a USER. Nobody else
-// becomes ADMIN or SUPER_ADMIN by signing in; roles are granted
-// from the Admin Panel / dynamic roles only.
+// The env SUPER_ADMIN_EMAIL account becomes SUPER_ADMIN on
+// Google sign-in (see src/lib/super-admin.ts). Every other
+// Google login creates a plain USER; nobody else becomes ADMIN
+// or SUPER_ADMIN by signing in, roles are granted from the
+// Admin Panel / dynamic roles only. There is deliberately no
+// first-user promotion: whoever signs in first on a fresh
+// install must not gain control.
 
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import db from "@/lib/db";
+import { ensureEnvSuperAdmin } from "@/lib/super-admin";
 import {
   effectiveFullName,
   firstTokenOf,
@@ -52,40 +56,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   session: { strategy: "database" },
   events: {
-    // First user becomes Super Admin, without a count race. The
-    // "first_admin_assigned" SYSTEM row is created with a unique
-    // (segment,key) constraint, so among concurrent first sign-ins
-    // exactly one wins the claim; the others stop. A re-check that
-    // no admin exists yet keeps an existing install from promoting
-    // a stray new user.
-    async createUser({ user }) {
-      const admins = await db.user.count({
-        where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } },
+    // Env Super Admin: a Google sign-in whose verified email
+    // matches SUPER_ADMIN_EMAIL is (kept) SUPER_ADMIN. Runs for
+    // brand-new and returning accounts alike, so setting the
+    // env value later and signing in again is enough. Everyone
+    // else is untouched; existing Super Admins keep their role.
+    async signIn({ user, profile }) {
+      if (!user.id) return;
+      const p = profile as
+        | { email?: string; email_verified?: boolean }
+        | undefined;
+      await ensureEnvSuperAdmin({
+        userId: user.id,
+        email: p?.email ?? user.email,
+        // Google only issues verified emails for its accounts;
+        // trust the profile claim when present, and the stored
+        // emailVerified stamp for returning users otherwise.
+        emailVerified:
+          p?.email_verified ??
+          Boolean(
+            (user as { emailVerified?: Date | null }).emailVerified,
+          ),
       });
-      if (admins > 0) return;
-      let claimed = false;
-      try {
-        await db.siteSetting.create({
-          data: {
-            segment: "SYSTEM",
-            key: "first_admin_assigned",
-            value: true,
-          },
-        });
-        claimed = true;
-      } catch {
-        claimed = false;
-      }
-      if (!claimed) return;
-      const stillNone = await db.user.count({
-        where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } },
-      });
-      if (stillNone === 0) {
-        await db.user.update({
-          where: { id: user.id },
-          data: { role: "SUPER_ADMIN" },
-        });
-      }
     },
   },
   callbacks: {

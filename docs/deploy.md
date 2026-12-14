@@ -18,6 +18,7 @@ Settings in the database — never add them as env vars.
 | `NEXTAUTH_SECRET` | Random secret for NextAuth sessions |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `SUPER_ADMIN_EMAIL` | Google email that is always Super Admin (server only, cannot be demoted/suspended/deleted) |
 | `CRON_SECRET` | Shared secret for `/api/cron/*` (Bearer token) |
 | `ENCRYPTION_KEY` | 64 hex chars (32 bytes) for secrets stored in Site Settings |
 | `NEXT_PUBLIC_FIREBASE_*` | Public Firebase web config, VAPID key and Analytics measurement ID (optional, see `docs/firebase-push.md` and `docs/firebase-analytics.md`; Remote Config and Performance reuse the web config) |
@@ -39,7 +40,8 @@ the local `http://localhost:3000/api/auth/callback/google`.
 3. Vercel auto-deploys `main`. The `postinstall` script runs
    `prisma generate`, so the Prisma client is built during deploy.
 4. Confirm the deploy in the Vercel dashboard, then open the site
-   and sign in with Google (the first user becomes Super Admin).
+   set `SUPER_ADMIN_EMAIL` to your Google email, and sign in
+   with Google using that email to become Super Admin.
 
 ## Cron
 
@@ -91,7 +93,8 @@ schema change, run `npm run db:seed` only for a fresh database
 
 ## After the first deploy
 
-1. Sign in with Google (first user = Super Admin).
+1. Sign in with Google using the `SUPER_ADMIN_EMAIL` account
+   (that account becomes Super Admin; nobody can demote it).
 2. Admin > Site Settings: fill in the Technical settings — storage
    (Neon Object Storage or Cloudflare R2) and test it with the
    "Test storage connection" button, Telegram bot (see

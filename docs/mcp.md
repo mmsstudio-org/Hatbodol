@@ -246,7 +246,7 @@ npx @modelcontextprotocol/inspector
 
 `blog_post_create` with rich text, end to end. Needs `npx prisma
 db push` + seed done first, and a Super Admin signed in once (the
-first user to sign in becomes Super Admin; MCP posts are authored
+SUPER_ADMIN_EMAIL account signed in once; MCP posts are authored
 by them).
 
 ```bash

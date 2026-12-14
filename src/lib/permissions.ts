@@ -16,8 +16,9 @@
 //     only when a dynamic role grants the permission.
 //   - Role management and MCP Keys stay Super Admin only; they are
 //     not grantable permissions.
-// The first created user becomes SUPER_ADMIN automatically
-// (see src/auth.ts). Nobody else becomes ADMIN / SUPER_ADMIN by
+// The env SUPER_ADMIN_EMAIL account becomes SUPER_ADMIN on
+// sign-in (see src/lib/super-admin.ts). Nobody else becomes
+// ADMIN / SUPER_ADMIN by
 // signing in; roles are granted from the Admin Panel.
 
 // Role is defined in prisma/schema.prisma. We deliberately do NOT import

@@ -7,6 +7,7 @@ import { searchUsers, type UserFilter } from "@/lib/users";
 import { isTrustedSeller } from "@/lib/trust";
 import db from "@/lib/db";
 import { effectiveFullName } from "@/lib/display-name";
+import { isEnvSuperAdminEmail } from "@/lib/super-admin";
 
 const FILTERS: UserFilter[] = [
   "all",
@@ -73,6 +74,8 @@ export async function GET(request: Request) {
       phone: u.phone,
       phoneVerified: Boolean(u.phoneVerifiedAt),
       role: u.role,
+      // Boolean only: the env email itself never leaves the server.
+      isEnvSuperAdmin: isEnvSuperAdminEmail(u.email),
       confirmedDeals: u.confirmedDeals,
       trusted: isTrustedSeller(u),
       suspended: u.suspended,

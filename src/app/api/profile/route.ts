@@ -33,6 +33,7 @@ import {
   validateDisplayName,
 } from "@/lib/display-name";
 import { getProfileChangeCooldownDays } from "@/lib/site-settings";
+import { isEnvSuperAdminEmail } from "@/lib/super-admin";
 
 interface AreaNodeRow {
   id: string;
@@ -327,12 +328,15 @@ export async function DELETE(request: Request) {
   const userId = session.user.id;
   const user = (await db.user.findUnique({
     where: { id: userId },
-    select: { role: true, _count: { select: { blogPosts: true } } },
+    select: { role: true, email: true, _count: { select: { blogPosts: true } } },
   })) as { role: string; _count: { blogPosts: number } } | null;
   if (!user) {
     return Response.json({ error: "User not found" }, { status: 404 });
   }
-  if (user.role === "SUPER_ADMIN") {
+  if (
+    user.role === "SUPER_ADMIN" ||
+    isEnvSuperAdminEmail((user as { email?: string | null }).email)
+  ) {
     return Response.json(
       {
         error: "Super Admin accounts cannot be deleted here",

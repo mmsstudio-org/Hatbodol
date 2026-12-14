@@ -21,6 +21,7 @@ import {
   warnUser,
 } from "@/lib/users";
 import { validateDisplayName } from "@/lib/display-name";
+import { isEnvSuperAdminEmail } from "@/lib/super-admin";
 
 const ROLES = ["USER", "ADMIN", "SUPER_ADMIN"] as const;
 
@@ -46,12 +47,15 @@ export async function PATCH(
   }
   const target = await db.user.findUnique({
     where: { id },
-    select: { id: true, role: true },
+    select: { id: true, role: true, email: true },
   });
   if (!target) {
     return Response.json({ error: "user not found" }, { status: 404 });
   }
   const actorId = gate.session.user.id;
+  const targetIsEnvSuperAdmin = isEnvSuperAdminEmail(
+    (target as { email?: string | null }).email,
+  );
   const isLastSuperAdmin =
     target.role === "SUPER_ADMIN" &&
     (await db.user.count({
@@ -70,6 +74,16 @@ export async function PATCH(
         { status: 400 },
       );
     }
+    if (targetIsEnvSuperAdmin && body.role !== "SUPER_ADMIN") {
+      return Response.json(
+        {
+          error:
+            "এই সুপার অ্যাডমিন সার্ভার কনফিগারেশনে ঠিক করা, তাকে নামানো যাবে না। / This Super Admin is fixed in server configuration and cannot be demoted.",
+          code: "env_super_admin_protected",
+        },
+        { status: 403 },
+      );
+    }
     if (isLastSuperAdmin && body.role !== "SUPER_ADMIN") {
       return Response.json(
         { error: "the last Super Admin cannot be demoted" },
@@ -84,6 +98,16 @@ export async function PATCH(
       return Response.json(
         { error: "you cannot suspend yourself" },
         { status: 400 },
+      );
+    }
+    if (targetIsEnvSuperAdmin) {
+      return Response.json(
+        {
+          error:
+            "এই সুপার অ্যাডমিন সার্ভার কনফিগারেশনে ঠিক করা, তাকে বন্ধ করা যাবে না। / This Super Admin is fixed in server configuration and cannot be suspended.",
+          code: "env_super_admin_protected",
+        },
+        { status: 403 },
       );
     }
     if (isLastSuperAdmin) {

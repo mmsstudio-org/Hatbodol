@@ -196,8 +196,10 @@ export async function auditTotp(
 
 // ---------------------------------------------------------------------------
 // Backup / recovery codes (SEC-27).
-// 10 one-time codes shown once at setup. Only a salted scrypt hash is
-// stored; a used code is stamped and cannot be reused. Backup codes
+// 10 one-time codes. Verification uses a salted scrypt hash; an
+// AES-encrypted copy (ENCRYPTION_KEY) lets the owner view the codes
+// again after a fresh TOTP check. A used code is stamped and
+// cannot be reused. Backup codes
 // work anywhere a TOTP code does (login challenge and sensitive
 // actions), so a lost device does not lock the account out.
 // ---------------------------------------------------------------------------
@@ -261,7 +263,7 @@ export async function regenerateBackupCodes(
     const code = randomBackupCode();
     plain.push(code);
     await delegate.create({
-      data: { userId, codeHash: hashBackupCode(code) },
+      data: { userId, codeHash: hashBackupCode(code), codeCipher: encryptSecret(code) },
     });
   }
   return plain;
@@ -290,6 +292,44 @@ export async function verifyBackupCode(
     }
   }
   return false;
+}
+
+export interface BackupCodeView {
+  /** Plain code, or null for legacy hashed-only rows. */
+  code: string | null;
+  used: boolean;
+}
+
+/** All backup codes for viewing. Caller MUST have verified a fresh
+ *  TOTP window first; this returns plain codes. Legacy rows without
+ *  an encrypted copy come back with code: null (view unavailable
+ *  until the user rotates). */
+export async function listBackupCodes(
+  userId: string,
+): Promise<BackupCodeView[]> {
+  const delegate = backupCodeDelegate();
+  const rows = (await delegate.findMany({
+    where: { userId },
+    select: { codeCipher: true, usedAt: true },
+    orderBy: { createdAt: "asc" },
+  })) as { codeCipher: string | null; usedAt: Date | null }[];
+  return rows.map((row) => {
+    let code: string | null = null;
+    if (row.codeCipher) {
+      try {
+        code = decryptSecret(row.codeCipher);
+      } catch {
+        code = null;
+      }
+    }
+    return { code, used: Boolean(row.usedAt) };
+  });
+}
+
+/** How many backup codes exist in total (used + unused). */
+export async function countBackupCodes(userId: string): Promise<number> {
+  const delegate = backupCodeDelegate();
+  return (await delegate.count({ where: { userId } })) as number;
 }
 
 /** How many unused backup codes remain (0 = the user should regenerate). */

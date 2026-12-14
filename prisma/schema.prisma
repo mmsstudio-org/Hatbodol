@@ -861,14 +861,19 @@ model TwoFactorCheck {
   @@index([userId])
 }
 
-// One-time TOTP recovery codes. Only a salted scrypt hash is stored,
-// never the plain code; usedAt marks a code as spent. Deleting the
-// user cascades. See src/lib/totp.ts.
+// One-time TOTP recovery codes. Verification uses a salted scrypt
+// hash; codeCipher is the same code AES-encrypted with
+// ENCRYPTION_KEY so the owner can view codes again after a fresh
+// TOTP check (never exposed without it). Rows created before
+// codeCipher existed have it null and cannot be viewed until
+// rotated. usedAt marks a code as spent. Deleting the user
+// cascades. See src/lib/totp.ts.
 model TotpBackupCode {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation("TotpBackupCodes", fields: [userId], references: [id], onDelete: Cascade)
   codeHash  String
+  codeCipher String?
   usedAt    DateTime?
   createdAt DateTime  @default(now())
 

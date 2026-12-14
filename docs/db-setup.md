@@ -61,9 +61,13 @@ permissions list and the system Moderator role.
 
 ## 4. First login
 
-The first user to sign in with Google becomes Super Admin
-automatically. Everyone after that is a plain USER until a Super
-Admin changes their role.
+Set `SUPER_ADMIN_EMAIL` in the server environment to your
+Google email, then sign in with Google using that email: the
+account becomes Super Admin and nobody can demote, suspend or
+delete it from the panel. Everyone else is a plain USER until
+a Super Admin changes their role. There is no first-user
+promotion, so signing in first with any other account gives
+no admin access.
 
 ## 5. Vercel
 

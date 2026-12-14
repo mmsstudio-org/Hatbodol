@@ -16,7 +16,12 @@ import {
   isTotpForUsersEnabled,
   isTotpForUsersRequired,
 } from "@/lib/site-settings";
-import { countUnusedBackupCodes, getTotpUser, isTotpWindowValid } from "@/lib/totp";
+import {
+  countBackupCodes,
+  countUnusedBackupCodes,
+  getTotpUser,
+  isTotpWindowValid,
+} from "@/lib/totp";
 
 export async function GET() {
   const session = await auth();
@@ -50,6 +55,9 @@ export async function GET() {
   const backupCodesRemaining = user.totpEnabled
     ? await countUnusedBackupCodes(user.id)
     : 0;
+  const backupCodesTotal = user.totpEnabled
+    ? await countBackupCodes(user.id)
+    : 0;
   return Response.json({
     totpEnabled: user.totpEnabled,
     usersEnabled,
@@ -63,5 +71,6 @@ export async function GET() {
     needsChallenge,
     windowValid,
     backupCodesRemaining,
+    backupCodesTotal,
   });
 }

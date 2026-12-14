@@ -24,7 +24,11 @@ export function TwoFactorCard() {
   const x = useT2();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [codes, setCodes] = useState<string[] | null>(null);
+  const [codes, setCodes] = useState<
+    { code: string | null; used: boolean }[] | null
+  >(null);
+  const [viewable, setViewable] = useState(true);
+  const [confirmRotate, setConfirmRotate] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Status>(null);
@@ -39,6 +43,7 @@ export function TwoFactorCard() {
         usersEnabled: boolean;
         usersRequired: boolean;
         backupCodesRemaining: number;
+        backupCodesTotal: number;
       }>("/api/auth/totp/status"),
     staleTime: 30_000,
   });
@@ -46,7 +51,10 @@ export function TwoFactorCard() {
   const copyCodes = () => {
     if (!codes) return;
     const done = () => setCopied(true);
-    const text = codes.join("\n");
+    const text = codes
+      .filter((c) => !c.used && c.code)
+      .map((c) => c.code)
+      .join("\n");
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(text).then(done, done);
     } else {
@@ -54,30 +62,74 @@ export function TwoFactorCard() {
     }
   };
 
-  const regenerate = async () => {
+  const loadCodes = async (
+    run: () => Promise<Response>,
+    failText: string,
+  ) => {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await fetch("/api/auth/totp/backup-codes", {
-        method: "POST",
-      });
+      const res = await run();
       if (await responseNeedsTotp(res)) {
-        setRetry(() => () => void regenerate());
+        setRetry(() => () => void loadCodes(run, failText));
         return;
       }
       if (!res.ok) throw new Error("failed");
-      const d = (await res.json()) as { codes?: string[] };
+      const d = (await res.json()) as {
+        codes?: { code: string | null; used: boolean }[];
+        viewable?: boolean;
+      };
       setCodes(d.codes ?? []);
+      setViewable(d.viewable !== false);
+      setConfirmRotate(false);
       setCopied(false);
       void queryClient.invalidateQueries({ queryKey: ["auth", "totp-status"] });
     } catch {
-      setMsg({
-        ok: false,
-        text: x("নতুন কোড তৈরি করা যায়নি।", "Could not create new codes."),
-      });
+      setMsg({ ok: false, text: failText });
     } finally {
       setBusy(false);
     }
+  };
+
+  const viewCodes = () =>
+    loadCodes(
+      () => fetch("/api/auth/totp/backup-codes?view=1"),
+      x("কোড দেখানো যায়নি।", "Could not show the codes."),
+    );
+
+  const generateCodes = () =>
+    loadCodes(
+      () => fetch("/api/auth/totp/backup-codes", { method: "POST" }),
+      x("নতুন কোড তৈরি করা যায়নি।", "Could not create new codes."),
+    );
+
+  const rotateCodes = () =>
+    loadCodes(
+      () =>
+        fetch("/api/auth/totp/backup-codes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rotate: true, confirm: true }),
+        }),
+      x("নতুন কোড তৈরি করা যায়নি।", "Could not create new codes."),
+    );
+
+  const downloadCodes = () => {
+    if (!codes) return;
+    const text =
+      "HatBodol backup codes\n" +
+      codes
+        .map((c) => `${c.code ?? "----"}${c.used ? " (used)" : ""}`)
+        .join("\n") +
+      "\n";
+    const url = URL.createObjectURL(
+      new Blob([text], { type: "text/plain" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "hatbodol-backup-codes.txt";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const disable = async () => {
@@ -157,14 +209,25 @@ export function TwoFactorCard() {
             )}
           </p>
           <div className="flex gap-2 flex-wrap">
-            <Btn
-              v="secondary"
-              icon="KeyRound"
-              st={busy ? "disabled" : "default"}
-              onClick={() => void regenerate()}
-            >
-              {x("নতুন ব্যাকআপ কোড", "New backup codes")}
-            </Btn>
+            {(data?.backupCodesTotal ?? 0) === 0 ? (
+              <Btn
+                v="secondary"
+                icon="KeyRound"
+                st={busy ? "disabled" : "default"}
+                onClick={() => void generateCodes()}
+              >
+                {x("ব্যাকআপ কোড তৈরি করুন", "Generate backup codes")}
+              </Btn>
+            ) : (
+              <Btn
+                v="secondary"
+                icon="Eye"
+                st={busy ? "disabled" : "default"}
+                onClick={() => void viewCodes()}
+              >
+                {x("ব্যাকআপ কোড দেখুন", "View backup codes")}
+              </Btn>
+            )}
             {isAdmin ? (
               <Btn v="secondary" icon="Lock" st="disabled">
                 {x("বন্ধ করা যাবে না (Admin)", "Cannot turn off (admin)")}
@@ -214,35 +277,98 @@ export function TwoFactorCard() {
 
       {codes && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4">
-          <div aria-hidden className="absolute inset-0 bg-black/50" />
+          <div aria-hidden className="absolute inset-0 bg-black/50" onClick={() => setCodes(null)} />
           <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
-            <h3 className="font-serif font-bold text-[18px]">
-              {x("ব্যাকআপ কোড", "Backup codes")}
-            </h3>
-            <p className="text-[13px] text-muted">
-              {x(
-                "এখনই সংরক্ষণ করুন — এটি আর দেখানো হবে না। প্রতিটি কোড একবারই কাজ করে।",
-                "Save them now — they will not be shown again. Each code works once.",
-              )}
-            </p>
-            <ul className="grid grid-cols-2 gap-2 font-mono text-[15px]">
-              {codes.map((c) => (
-                <li
-                  key={c}
-                  className="px-3 py-2 rounded-lg bg-surface2 border border-line text-center tracking-wide"
-                >
-                  {c}
-                </li>
-              ))}
-            </ul>
-            <div className="flex gap-2 flex-wrap">
-              <Btn v="secondary" icon={copied ? "Check" : "Copy"} onClick={copyCodes}>
-                {copied ? x("কপি হয়েছে", "Copied") : x("সব কোড কপি করুন", "Copy all codes")}
-              </Btn>
-              <Btn onClick={() => setCodes(null)}>
-                {x("বন্ধ করুন", "Done")}
-              </Btn>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="font-serif font-bold text-[18px]">
+                {x("ব্যাকআপ কোড", "Backup codes")}
+              </h3>
+              <button
+                type="button"
+                aria-label={x("বন্ধ করুন", "Close")}
+                className="w-11 h-11 -m-2 grid place-items-center rounded-md hover:bg-surface2 cursor-pointer text-[18px]"
+                onClick={() => setCodes(null)}
+              >
+                ×
+              </button>
             </div>
+            {viewable ? (
+              <>
+                <p className="text-[13px] text-muted">
+                  {x(
+                    "প্রতিটি কোড একবারই কাজ করে। ব্যবহৃত কোড কাটা দেখাচ্ছে। নিরাপদ জায়গায় সংরক্ষণ করুন।",
+                    "Each code works once. Used codes are crossed out. Keep them somewhere safe.",
+                  )}
+                </p>
+                <ul className="grid grid-cols-2 gap-2 font-mono text-[15px]">
+                  {codes.map((c, i) => (
+                    <li
+                      key={`${c.code}-${i}`}
+                      className={`px-3 py-2 rounded-lg bg-surface2 border border-line text-center tracking-wide ${c.used ? "line-through text-muted" : ""}`}
+                    >
+                      {c.code}
+                      {c.used && (
+                        <span className="block text-[11px] font-sans no-underline">
+                          {x("ব্যবহৃত", "Used")}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex gap-2 flex-wrap">
+                  <Btn v="secondary" icon={copied ? "Check" : "Copy"} onClick={copyCodes}>
+                    {copied ? x("কপি হয়েছে", "Copied") : x("অব্যবহৃত কোড কপি করুন", "Copy unused codes")}
+                  </Btn>
+                  <Btn v="secondary" icon="Download" onClick={downloadCodes}>
+                    {x("ডাউনলোড", "Download")}
+                  </Btn>
+                </div>
+              </>
+            ) : (
+              <p className="text-[13px] text-muted">
+                {x(
+                  "এই কোডগুলো পুরনো পদ্ধতিতে তৈরি, তাই আর দেখানো যাচ্ছে না। নতুন কোড নিলে পুরনোগুলো বাতিল হয়ে যাবে, আর নতুনগুলো পরে আবার দেখতে পারবেন।",
+                  "These codes were created the old way and cannot be shown again. Getting new codes cancels the old ones, and the new ones can be viewed later.",
+                )}
+              </p>
+            )}
+            {confirmRotate ? (
+              <div className="grid gap-2 border-t border-dashed border-line pt-3">
+                <p className="text-[13px]">
+                  {x(
+                    "নিশ্চিত তো? সব পুরনো কোড এখনই বাতিল হয়ে যাবে।",
+                    "Are you sure? All old codes stop working immediately.",
+                  )}
+                </p>
+                <div className="flex gap-2 flex-wrap">
+                  <Btn
+                    v="danger"
+                    icon="RefreshCw"
+                    st={busy ? "disabled" : "default"}
+                    onClick={() => void rotateCodes()}
+                  >
+                    {x("হ্যাঁ, নতুন কোড দিন", "Yes, get new codes")}
+                  </Btn>
+                  <Btn v="secondary" onClick={() => setConfirmRotate(false)}>
+                    {x("বাতিল", "Cancel")}
+                  </Btn>
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-2 flex-wrap border-t border-dashed border-line pt-3">
+                <Btn
+                  v="secondary"
+                  icon="RefreshCw"
+                  st={busy ? "disabled" : "default"}
+                  onClick={() => setConfirmRotate(true)}
+                >
+                  {x("নতুন কোড নিন (পুরনো বাতিল)", "Get new codes (cancels old)")}
+                </Btn>
+                <Btn onClick={() => setCodes(null)}>
+                  {x("বন্ধ করুন", "Done")}
+                </Btn>
+              </div>
+            )}
           </div>
         </div>
       )}
