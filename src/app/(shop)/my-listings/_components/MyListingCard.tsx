@@ -18,7 +18,7 @@ import {
   type ApiListingCard,
   type ApiProposalMini,
 } from "@/lib/shop";
-import OptimizedImage from "@/components/OptimizedImage";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 import { ModuleCover } from "@/components/ui/BookCover";
 import ContactCard from "@/components/proposals/ContactCard";
 import { SoldRevertExpiredNote } from "@/components/listings/RevertSoldModal";
@@ -70,11 +70,13 @@ export default function MyListingCard({
   return (
     <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
       <div className="flex gap-3">
-        <div className="relative w-20 h-16 rounded overflow-hidden shrink-0">
+        <div className="relative w-24 shrink-0">
           {item.coverUrl ? (
-            <OptimizedImage src={item.coverUrl} alt="" sizes="80px" className="absolute inset-0 w-full h-full object-cover" />
+            <FramedImage src={item.coverUrl} alt="" sizes="96px" className="rounded" hoverZoom />
           ) : (
-            <ModuleCover module={item.module} title={item.title} small />
+            <ImageFrame className="rounded">
+              <ModuleCover module={item.module} title={item.title} small />
+            </ImageFrame>
           )}
         </div>
         <div className="flex-1 min-w-0">

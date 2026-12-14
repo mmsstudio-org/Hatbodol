@@ -1,7 +1,8 @@
 // HatBodol — listing gallery. Uploaded photos win; with no photos
-// the generated cover is shown instead. The detail view shows the
-// FULL image uncropped (object-contain on a clean backdrop; cards
-// use object-cover presentation only, the file is never cropped).
+// the generated cover is shown instead. Every frame here is 16:9
+// and shows the FULL image uncropped (shared FramedImage:
+// object-contain over a blurred backdrop; the lightbox shows the
+// full image with zoom/pan).
 // Click or tap opens a lightbox: zoom in/out buttons, mouse wheel,
 // pinch, drag to pan while zoomed, prev/next, thumbnails, Esc and
 // a close button. Module detail pages share this gallery through
@@ -13,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon, P } from "@/components/ui";
 import { ModuleCover } from "@/components/ui/BookCover";
 import { useT2 } from "@/lib/i18n";
-import OptimizedImage from "@/components/OptimizedImage";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -132,7 +133,7 @@ export default function ListingGallery({
 
   return (
     <div className="grid gap-3 lg:sticky lg:top-24">
-      <div className="relative aspect-[4/3] rounded-lg overflow-hidden border border-line bg-surface2">
+      <div className="relative aspect-video rounded-lg overflow-hidden border border-line bg-surface2">
         <button
           type="button"
           aria-label={x("বড় করে দেখুন", "View larger")}
@@ -143,14 +144,15 @@ export default function ListingGallery({
           className="absolute inset-0 w-full h-full cursor-zoom-in"
         >
           {images.length > 0 ? (
-            <OptimizedImage
+            <FramedImage
               src={images[current].url}
               alt={title}
               sizes="(max-width: 1024px) 100vw, 800px"
-              className="absolute inset-0 w-full h-full object-contain"
             />
           ) : (
-            <ModuleCover module={module} title={title} author={author} />
+            <ImageFrame>
+              <ModuleCover module={module} title={title} author={author} />
+            </ImageFrame>
           )}
         </button>
         <span className="absolute bottom-3 left-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/80 text-white px-2.5 text-[12px] pointer-events-none">
@@ -202,16 +204,11 @@ export default function ListingGallery({
               type="button"
               aria-label={x(`ছবি ${i + 1}`, `Photo ${i + 1}`)}
               onClick={() => goTo(i)}
-              className={`relative aspect-[4/3] rounded-lg overflow-hidden border cursor-pointer bg-surface2 ${
+              className={`relative aspect-video rounded-lg overflow-hidden border cursor-pointer bg-surface2 ${
                 current === i ? "border-accent border-2" : "border-line"
               }`}
             >
-              <OptimizedImage
-                src={img.url}
-                alt=""
-                sizes="200px"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
+              <FramedImage src={img.url} alt="" sizes="200px" hoverZoom />
             </button>
           ))}
         </div>
@@ -292,7 +289,7 @@ export default function ListingGallery({
                   style={{ maxWidth: "100%" }}
                 />
               ) : (
-                <div className="relative aspect-[4/3] h-full">
+                <div className="relative aspect-video w-full">
                   <ModuleCover module={module} title={title} author={author} />
                 </div>
               )}
@@ -328,16 +325,11 @@ export default function ListingGallery({
                     type="button"
                     aria-label={x(`ছবি ${i + 1}`, `Photo ${i + 1}`)}
                     onClick={() => goTo(i)}
-                    className={`relative h-14 w-[72px] shrink-0 rounded-md overflow-hidden border-2 cursor-pointer ${
+                    className={`relative aspect-video w-24 shrink-0 rounded-md overflow-hidden border-2 cursor-pointer ${
                       current === i ? "border-white" : "border-white/30"
                     }`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={img.url}
-                      alt=""
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
+                    <FramedImage src={img.url} alt="" sizes="96px" />
                   </button>
                 ))}
               </div>

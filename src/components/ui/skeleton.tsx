@@ -70,7 +70,7 @@ export function SkeletonAvatarRow({ compact = false }: { compact?: boolean }) {
 
 export function SkeletonCard({
   image = true,
-  imageAspect = "aspect-[4/3]",
+  imageAspect = "aspect-video",
 }: {
   image?: boolean;
   imageAspect?: string;
@@ -263,7 +263,7 @@ export function SkeletonArticle({ label = "Loading" }: { label?: string }) {
           </div>
         </div>
       </div>
-      <SkeletonBlock className="aspect-[16/9] w-full rounded-lg" />
+      <SkeletonBlock className="aspect-video w-full rounded-lg" />
       <div className="grid gap-5" aria-hidden>
         <SkeletonText lines={5} />
         <SkeletonBlock className="h-7 w-2/5" />
@@ -282,10 +282,10 @@ export function SkeletonDetail({ label = "Loading" }: { label?: string }) {
       aria-label={label}
     >
       <div className="grid content-start gap-3" aria-hidden>
-        <SkeletonBlock className="aspect-[4/3] w-full rounded-lg" />
+        <SkeletonBlock className="aspect-video w-full rounded-lg" />
         <div className="grid grid-cols-4 gap-2">
           {Array.from({ length: 4 }, (_, i) => (
-            <SkeletonBlock key={i} className="aspect-[4/3] w-full rounded-md" />
+            <SkeletonBlock key={i} className="aspect-video w-full rounded-md" />
           ))}
         </div>
       </div>

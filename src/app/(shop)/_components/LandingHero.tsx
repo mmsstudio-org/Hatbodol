@@ -7,6 +7,7 @@ import { useLang, useT2, num } from "@/lib/i18n";
 import { useHomeCopy, type HomeCopy } from "@/lib/home-copy-client";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 import { Badge, BookCover, Icon, LinkBtn } from "@/components/ui";
+import { ImageFrame } from "@/components/FramedImage";
 
 // The four hot categories shown as floating cards in the hero.
 // Each card links to the listings feed filtered by that category
@@ -116,9 +117,9 @@ export default function LandingHero({ copy }: { copy: HomeCopy }) {
                       href={`/listings?category=${c.key}`}
                       className="block bg-surface border border-line rounded-lg overflow-hidden hover:border-accent transition-colors"
                     >
-                      <div className="h-32 md:h-36">
+                      <ImageFrame>
                         <BookCover title={c.label ?? ""} />
-                      </div>
+                      </ImageFrame>
                       <div className="flex items-center justify-between gap-2 px-3 py-2.5">
                         <span className="flex items-center gap-1.5 font-semibold text-[14px] min-w-0">
                           <Icon n={c.icon} s={16} c="text-accent shrink-0" />
@@ -145,9 +146,9 @@ export default function LandingHero({ copy }: { copy: HomeCopy }) {
                       href={`/listings?category=${c.key}`}
                       className="block bg-surface border border-line rounded-lg overflow-hidden hover:border-accent transition-colors"
                     >
-                      <div className="h-32 md:h-36">
+                      <ImageFrame>
                         <BookCover title={c.label ?? ""} />
-                      </div>
+                      </ImageFrame>
                       <div className="flex items-center justify-between gap-2 px-3 py-2.5">
                         <span className="flex items-center gap-1.5 font-semibold text-[14px] min-w-0">
                           <Icon n={c.icon} s={16} c="text-accent shrink-0" />

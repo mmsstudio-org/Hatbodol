@@ -8,7 +8,7 @@ import { Badge, Cond, Status } from "./badges";
 import { ModuleCover } from "./BookCover";
 import { Chip } from "./choice";
 import type { L } from "./types";
-import OptimizedImage from "@/components/OptimizedImage";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 import { trackEvent } from "@/lib/analytics";
 import FavoriteHeart from "@/components/FavoriteHeart";
 
@@ -89,32 +89,36 @@ export function ListingCard({
     >
       <div
         className={cx(
-          "relative aspect-[4/3] shrink-0",
+          "relative aspect-video shrink-0",
           list ? "w-32" : "w-full",
         )}
       >
         {href ? (
           <Link href={href} onClick={selectItem} className="block w-full h-full">
             {d.coverUrl ? (
-              <OptimizedImage
+              <FramedImage
                 src={d.coverUrl}
                 alt={d.t}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
-                className="absolute inset-0 w-full h-full object-cover"
+                hoverZoom
               />
             ) : (
-              <ModuleCover module={d.module} title={d.t} author={d.a} small={list} />
+              <ImageFrame>
+                <ModuleCover module={d.module} title={d.t} author={d.a} small={list} />
+              </ImageFrame>
             )}
           </Link>
         ) : d.coverUrl ? (
-          <OptimizedImage
+          <FramedImage
             src={d.coverUrl}
             alt={d.t}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
-            className="absolute inset-0 w-full h-full object-cover"
+            hoverZoom
           />
         ) : (
-          <ModuleCover module={d.module} title={d.t} author={d.a} small={list} />
+          <ImageFrame>
+            <ModuleCover module={d.module} title={d.t} author={d.a} small={list} />
+          </ImageFrame>
         )}
         {href && (
           <FavoriteHeart

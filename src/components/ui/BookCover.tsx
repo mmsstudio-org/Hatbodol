@@ -12,6 +12,7 @@
 import { cx } from "./base";
 import { Icon } from "@/components/icons";
 import { useLang } from "@/lib/i18n";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 
 const COVERS: [string, string][] = [
   ["#2E5E4E", "#E8D9A8"],
@@ -214,14 +215,16 @@ export function ModuleCover({
  * uploaded photo always wins, and the generated module cover shows
  * only when the listing has no uploaded photo at all. Admin
  * listings, review, reports and user posts all render through
- * this so the rule cannot drift per page again.
+ * this so the rule cannot drift per page again. The frame is
+ * always 16:9 (aspect-video, object-contain, never cropped);
+ * className sets the width only, never a fixed height.
  */
 export function ListingThumb({
   coverUrl,
   module,
   title,
   author,
-  className = "w-16 h-12",
+  className = "w-16",
 }: {
   coverUrl?: string | null;
   module?: string | null;
@@ -231,12 +234,13 @@ export function ListingThumb({
 }) {
   const src = coverUrl?.trim() ? coverUrl.trim() : null;
   return (
-    <div className={`${className} rounded overflow-hidden shrink-0`}>
+    <div className={`${className} shrink-0`}>
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={title} className="w-full h-full object-cover" />
+        <FramedImage src={src} alt={title} sizes="160px" className="rounded" />
       ) : (
-        <ModuleCover module={module} title={title} author={author ?? undefined} small />
+        <ImageFrame className="rounded">
+          <ModuleCover module={module} title={title} author={author ?? undefined} small />
+        </ImageFrame>
       )}
     </div>
   );

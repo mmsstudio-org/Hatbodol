@@ -11,6 +11,7 @@ import { toast } from "react-toastify";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { apiGet, apiSend } from "@/lib/api";
 import { driveDirectUrl, optimiseImageFile } from "@/lib/media";
+import FramedImage from "@/components/FramedImage";
 import {
   TUTOR_CLASSES,
   TUTOR_SUBJECTS,
@@ -603,14 +604,16 @@ export default function TutorDashboard() {
             </div>
             <div className="flex flex-wrap items-start gap-3">
               {photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={photoUrl}
-                  alt={x("আপনার নিজের ছবির preview", "Preview of your own photo")}
-                  className="h-24 w-24 rounded-lg border border-line object-cover"
-                />
+                <span className="block w-40 shrink-0">
+                  <FramedImage
+                    src={photoUrl}
+                    alt={x("আপনার নিজের ছবির preview", "Preview of your own photo")}
+                    sizes="160px"
+                    className="rounded-lg border border-line"
+                  />
+                </span>
               ) : (
-                <span className="grid h-24 w-24 place-items-center rounded-lg border border-dashed border-line bg-surface text-muted">
+                <span className="grid aspect-video w-40 shrink-0 place-items-center rounded-lg border border-dashed border-line bg-surface text-muted">
                   <Icon n="ImagePlus" s={26} />
                 </span>
               )}
@@ -752,11 +755,11 @@ export default function TutorDashboard() {
                   )}
                 </p>
                 {docPreviews[i] && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <FramedImage
                     src={docPreviews[i] as string}
                     alt={x(`কাগজ ${n(i + 1)} এর preview`, `Preview of document ${i + 1}`)}
-                    className="h-28 w-full rounded-lg border border-line object-cover"
+                    sizes="(max-width: 768px) 100vw, 480px"
+                    className="rounded-lg border border-line"
                   />
                 )}
                 <span className="flex flex-wrap items-center gap-2">

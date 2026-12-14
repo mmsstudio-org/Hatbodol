@@ -25,6 +25,7 @@ import { cardToL, type ApiListingCard } from "@/lib/shop";
 import { isModuleOn, useModules } from "@/lib/modules-client";
 import { useHomeCopy, type HomeCopy } from "@/lib/home-copy-client";
 import { SectionHead } from "./LandingParts";
+import { ImageFrame } from "@/components/FramedImage";
 
 interface CategoryOpt {
   key: string;
@@ -200,9 +201,9 @@ function ModuleHomeSection({ meta, copy }: { meta: ModuleSection; copy: HomeCopy
                 key={b.id}
                 className="rounded-lg bg-surface border border-line overflow-hidden"
               >
-                <div className="aspect-[4/3]">
+                <ImageFrame>
                   <BookCover title={b.title} author={b.author} />
-                </div>
+                </ImageFrame>
                 <div className="p-3 grid gap-1">
                   <h3 className="font-semibold text-[15px] leading-snug line-clamp-2">
                     {b.title}

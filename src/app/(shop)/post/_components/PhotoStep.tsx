@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { BookCover, Icon, SkeletonBlock } from "@/components/ui";
 import { driveDirectUrl } from "@/lib/media";
-import OptimizedImage from "@/components/OptimizedImage";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 
 export interface PostPhoto {
   url: string;
@@ -114,14 +114,9 @@ export default function PhotoStep({
         {photos.map((p, i) => (
           <div
             key={p.url}
-            className="aspect-square rounded-lg overflow-hidden relative border border-line"
+            className="aspect-video rounded-lg overflow-hidden relative border border-line"
           >
-            <OptimizedImage
-              src={p.url}
-              alt=""
-              sizes="160px"
-              className="absolute inset-0 w-full h-full object-cover"
-            />
+            <FramedImage src={p.url} alt="" sizes="160px" hoverZoom />
             {i === 0 && (
               <span className="absolute bottom-0 inset-x-0 text-[10px] bg-accent text-accent-c text-center">
                 {x("কভার", "Cover")}
@@ -139,7 +134,7 @@ export default function PhotoStep({
         ))}
         {photos.length < 4 && (
           <label
-            className={`aspect-square rounded-lg overflow-hidden relative border border-dashed border-muted grid place-items-center text-muted cursor-pointer ${
+            className={`aspect-video rounded-lg overflow-hidden relative border border-dashed border-muted grid place-items-center text-muted cursor-pointer ${
               uploading ? "opacity-50" : ""
             }`}
           >
@@ -213,8 +208,10 @@ export default function PhotoStep({
 
       {photos.length === 0 && (
         <div className="flex gap-3 items-center bg-surface2 rounded-lg p-3">
-          <div className="w-14 h-10 rounded overflow-hidden shrink-0">
-            <BookCover title={x("বইয়ের কভার", "Book cover")} small />
+          <div className="w-16 shrink-0">
+            <ImageFrame className="rounded">
+              <BookCover title={x("বইয়ের কভার", "Book cover")} small />
+            </ImageFrame>
           </div>
           <p className="text-[13px] text-muted">
             {x(

@@ -21,6 +21,7 @@ import {
 import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import { ModuleCover } from "@/components/ui/BookCover";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 import {
   DEFAULT_MEETUP_POINTS,
   type MeetupPoint,
@@ -201,12 +202,13 @@ export default function ProposalModal({
         </div>
         <div className="p-5 grid gap-4">
           <div className="flex gap-3 items-center bg-surface2 rounded-lg p-2">
-            <div className="w-14 h-10 rounded overflow-hidden shrink-0">
+            <div className="w-16 shrink-0">
               {coverUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={coverUrl} alt="" className="w-full h-full object-cover" />
+                <FramedImage src={coverUrl} alt="" sizes="64px" className="rounded" />
               ) : (
-                <ModuleCover module={module} title={title} small />
+                <ImageFrame className="rounded">
+                  <ModuleCover module={module} title={title} small />
+                </ImageFrame>
               )}
             </div>
             <div className="text-[13px] min-w-0">

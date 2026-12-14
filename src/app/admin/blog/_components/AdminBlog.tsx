@@ -19,6 +19,7 @@ import TotpConfirmModal, {
   responseNeedsTotp,
 } from "@/components/auth/TotpConfirmModal";
 import type { ApiBlogCard } from "@/lib/blog";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 
 const PER_PAGE = 10;
 
@@ -215,23 +216,25 @@ export default function AdminBlog() {
               >
                 <Link
                   href={`/admin/blog/${p.id}`}
-                  className="relative block aspect-video w-full overflow-hidden rounded-md border border-line bg-surface2"
+                  className="relative block w-full"
                   aria-label={p.titleBn}
                 >
                   {p.coverImageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <FramedImage
                       src={p.coverImageUrl}
                       alt=""
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover"
+                      sizes="200px"
+                      className="rounded-md border border-line"
+                      hoverZoom
                     />
                   ) : (
-                    <span className="grid h-full w-full place-items-center p-3 text-center">
-                      <span className="font-serif text-[15px] font-bold leading-snug line-clamp-3">
-                        {p.titleBn}
+                    <ImageFrame className="rounded-md border border-line">
+                      <span className="grid h-full w-full place-items-center p-3 text-center">
+                        <span className="font-serif text-[15px] font-bold leading-snug line-clamp-3">
+                          {p.titleBn}
+                        </span>
                       </span>
-                    </span>
+                    </ImageFrame>
                   )}
                 </Link>
                 <div className="flex min-w-0 flex-col">

@@ -28,7 +28,7 @@ export default function ReviewCard({
   return (
     <Card className="grid gap-3" onClick={(e) => openListingFromCard(e, item.slug)}>
       <div className="flex gap-3">
-        <ListingThumb coverUrl={item.coverUrl} module={item.module} title={item.title} author={item.author} className="w-20 h-16" />
+        <ListingThumb coverUrl={item.coverUrl} module={item.module} title={item.title} author={item.author} className="w-20" />
         <div className="flex-1 min-w-0">
           <Link
             href={`/listing/${item.slug}`}

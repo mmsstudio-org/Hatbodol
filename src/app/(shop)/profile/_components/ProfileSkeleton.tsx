@@ -49,7 +49,7 @@ export default function ProfileSkeleton({ label }: { label: string }) {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="grid gap-2">
-                <SkeletonBlock className="aspect-[4/3] w-full rounded-lg" />
+                <SkeletonBlock className="aspect-video w-full rounded-lg" />
                 <SkeletonBlock className="h-4 w-3/4" />
                 <SkeletonBlock className="h-4 w-1/2" />
               </div>

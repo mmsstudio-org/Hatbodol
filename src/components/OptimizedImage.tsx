@@ -9,7 +9,7 @@
 // A broken URL falls back to a neutral block instead of the
 // browser's broken-image icon.
 
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import Image from "next/image";
 
 function isDriveImage(src: string): boolean {
@@ -25,13 +25,24 @@ export default function OptimizedImage({
   alt,
   className,
   sizes = "(max-width: 768px) 100vw, 800px",
+  onError,
+  onLoad,
 }: {
   src: string;
   alt: string;
   className?: string;
   sizes?: string;
+  onError?: () => void;
+  onLoad?: (e: SyntheticEvent<HTMLImageElement>) => void;
 }) {
-  const [failed, setFailed] = useState(false);
+  // Remember which src failed so a changed src (for example a
+  // thumbnail quality fallback) gets a fresh chance to load.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc === src;
+  const handleError = () => {
+    setFailedSrc(src);
+    onError?.();
+  };
 
   if (failed) {
     return (
@@ -50,7 +61,8 @@ export default function OptimizedImage({
         alt={alt}
         fill
         sizes={sizes}
-        onError={() => setFailed(true)}
+        onError={handleError}
+        onLoad={onLoad}
         className={`skeleton-shimmer ${className ?? ""}`}
       />
     );
@@ -61,7 +73,8 @@ export default function OptimizedImage({
       src={src}
       alt={alt}
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={handleError}
+      onLoad={onLoad}
       className={`skeleton-shimmer ${className ?? ""}`}
     />
   );

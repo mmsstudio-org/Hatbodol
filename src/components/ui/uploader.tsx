@@ -13,7 +13,7 @@ export function Uploader({ filled = 2 }: { filled?: number }) {
         <div
           key={i}
           className={cx(
-            "aspect-square rounded-lg overflow-hidden relative border",
+            "aspect-video rounded-lg overflow-hidden relative border",
             i < filled
               ? "border-line"
               : "border-dashed border-muted grid place-items-center text-muted",

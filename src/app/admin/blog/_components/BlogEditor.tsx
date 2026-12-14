@@ -19,6 +19,7 @@ import RichTextEditor from "./RichTextEditor";
 import { driveDirectUrl, optimiseImageFile } from "@/lib/media";
 import { isValidTiptapDoc } from "@/lib/blog";
 import type { ApiBlogCard } from "@/lib/blog";
+import FramedImage from "@/components/FramedImage";
 
 const inputCls =
   "w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent";
@@ -401,12 +402,12 @@ export default function BlogEditor({ postId }: { postId?: string }) {
           </p>
           {coverUrl ? (
             <div className="grid gap-2">
-              <div className="relative aspect-video w-[min(100%,640px)] overflow-hidden rounded-lg border border-line bg-surface2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div className="w-[min(100%,640px)]">
+                <FramedImage
                   src={coverUrl}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
+                  sizes="640px"
+                  className="rounded-lg border border-line"
                 />
               </div>
               <Btn

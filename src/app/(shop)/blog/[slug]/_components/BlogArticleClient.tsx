@@ -13,7 +13,7 @@ import { useT2, useLang } from "@/lib/i18n";
 import { Badge, SkeletonArticle } from "@/components/ui";
 import { BlogContent } from "@/components/blog/BlogContent";
 import type { ApiBlogPost } from "@/lib/blog";
-import OptimizedImage from "@/components/OptimizedImage";
+import FramedImage from "@/components/FramedImage";
 import { trackEvent } from "@/lib/analytics";
 
 export default function BlogArticleClient({ slug }: { slug: string }) {
@@ -103,12 +103,12 @@ export default function BlogArticleClient({ slug }: { slug: string }) {
         </div>
 
         {post.coverImageUrl && (
-          <div className="relative mx-auto aspect-video w-[min(100%,853px)] rounded-lg border border-line overflow-hidden">
-            <OptimizedImage
+          <div className="mx-auto w-[min(100%,853px)]">
+            <FramedImage
               src={post.coverImageUrl}
               alt=""
               sizes="(max-width: 900px) 100vw, 853px"
-              className="absolute inset-0 w-full h-full object-cover"
+              className="rounded-lg border border-line"
             />
           </div>
         )}

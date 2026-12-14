@@ -1,7 +1,8 @@
 // HatBodol — gallery thumbnail, one 16:9 landscape frame
 // everywhere (home section, /gallery, admin cards, editor
-// preview). Presentation only: object-cover inside the frame,
-// the uploaded file itself is never cropped. YouTube items show
+// preview). Presentation only: the shared FramedImage shows the
+// full image object-contain over a blurred backdrop, so nothing
+// is ever cropped. YouTube items show
 // the real video thumbnail: maxresdefault first, falling back to
 // hqdefault when YouTube has no maxres image for that video
 // (a 404, or the tiny 120px placeholder), with a play badge.
@@ -11,6 +12,7 @@
 import { useState } from "react";
 import { useT2 } from "@/lib/i18n";
 import { Badge, Icon } from "@/components/ui";
+import FramedImage from "@/components/FramedImage";
 
 export interface GalleryThumbItem {
   type: "VIDEO" | "PHOTO";
@@ -58,11 +60,11 @@ export default function GalleryThumb({
       className={`relative block aspect-video w-full overflow-hidden bg-surface2 ${className}`}
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <FramedImage
           src={src}
           alt=""
-          loading="lazy"
+          sizes="(max-width: 640px) 100vw, 640px"
+          hoverZoom
           onError={fallbackToHq}
           onLoad={(e) => {
             // No maxres image: YouTube can answer with a tiny
@@ -71,7 +73,6 @@ export default function GalleryThumb({
               fallbackToHq();
             }
           }}
-          className="skeleton-shimmer absolute inset-0 h-full w-full object-cover"
         />
       ) : (
         <span className="absolute inset-0 grid place-items-center text-muted">

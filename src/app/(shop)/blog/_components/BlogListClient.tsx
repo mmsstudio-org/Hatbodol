@@ -18,7 +18,7 @@ import {
   SkeletonCardGrid,
 } from "@/components/ui";
 import type { ApiBlogCard } from "@/lib/blog";
-import OptimizedImage from "@/components/OptimizedImage";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 import { trackEvent } from "@/lib/analytics";
 
 const PER_PAGE = 8;
@@ -187,18 +187,18 @@ export default function BlogListClient() {
               href={`/blog/${p.slug}`}
               className="bg-surface border border-line rounded-lg overflow-hidden hover:border-accent flex flex-col h-full"
             >
-              <div className="relative aspect-[16/9] overflow-hidden">
-                {p.coverImageUrl ? (
-                  <OptimizedImage
-                    src={p.coverImageUrl}
-                    alt=""
-                    sizes="(max-width: 640px) 100vw, 600px"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
+              {p.coverImageUrl ? (
+                <FramedImage
+                  src={p.coverImageUrl}
+                  alt=""
+                  sizes="(max-width: 640px) 100vw, 600px"
+                  hoverZoom
+                />
+              ) : (
+                <ImageFrame>
                   <BlogCover title={lang === "en" && p.titleEn ? p.titleEn : p.titleBn} />
-                )}
-              </div>
+                </ImageFrame>
+              )}
               <div className="p-4 grid gap-1.5">
                 <div className="flex items-center gap-2 text-[12px] text-muted flex-wrap">
                   <span className="font-semibold text-accent">{p.category}</span>

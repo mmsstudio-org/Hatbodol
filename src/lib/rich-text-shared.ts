@@ -35,7 +35,11 @@ export function sanitizeImageAlign(raw: unknown): ImageAlign | null {
 
 /** Inline style for an editor image, identical in the editor and
  *  on the public page. Width is a percent of the article column;
- *  alignment uses auto margins on a block image. */
+ *  alignment uses auto margins on a block image. The box is a
+ *  16:9 frame (aspect-ratio) and the image itself is
+ *  object-contain on the theme surface, so inline images are
+ *  never cropped while the editor width/align controls keep
+ *  working exactly as before. */
 export function imageStyle(
   widthPercent: unknown,
   align: unknown,
@@ -46,6 +50,9 @@ export function imageStyle(
     display: "block",
     maxWidth: "100%",
     height: "auto",
+    aspectRatio: "16 / 9",
+    objectFit: "contain",
+    background: "var(--surface-2)",
   };
   if (width !== null) style.width = `${width}%`;
   if (a === "center") {

@@ -13,7 +13,7 @@ import type { GalleryCard as GalleryCardData } from "@/lib/gallery";
 import { Icon } from "@/components/ui";
 import GalleryThumb from "@/components/gallery/GalleryThumb";
 import { BlogContent } from "@/components/blog/BlogContent";
-import OptimizedImage from "@/components/OptimizedImage";
+import FramedImage from "@/components/FramedImage";
 
 export function galleryTitle(
   item: GalleryCardData,
@@ -114,14 +114,11 @@ export function GalleryViewer({
               />
             </div>
           ) : item.photoUrl ? (
-            <div className="relative w-full h-[70dvh] bg-surface2">
-              <OptimizedImage
-                src={item.photoUrl}
-                alt={galleryTitle(item, lang)}
-                sizes="(max-width: 800px) 100vw, 760px"
-                className="absolute inset-0 w-full h-full object-contain"
-              />
-            </div>
+            <FramedImage
+              src={item.photoUrl}
+              alt={galleryTitle(item, lang)}
+              sizes="(max-width: 800px) 100vw, 760px"
+            />
           ) : null}
           {description != null && (
             <div className="p-5 text-[15px] leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0">

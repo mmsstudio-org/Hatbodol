@@ -20,7 +20,7 @@ import {
 } from "@/components/ui";
 import { hoursLeftUntil, relativeTime, type ApiProposal } from "@/lib/shop";
 import StatusBadge from "./StatusBadge";
-import OptimizedImage from "@/components/OptimizedImage";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
 import ContactCard from "@/components/proposals/ContactCard";
 import { formatSoldWait } from "@/lib/sold-mark";
 import { ModuleCover } from "@/components/ui/BookCover";
@@ -72,11 +72,13 @@ export default function ProposalRow({
   return (
     <div className="bg-surface border border-line rounded-lg p-4 grid gap-3">
       <div className="flex gap-3">
-        <div className="relative w-16 h-12 rounded overflow-hidden shrink-0">
+        <div className="relative w-20 shrink-0">
           {p.listingCoverUrl ? (
-            <OptimizedImage src={p.listingCoverUrl} alt="" sizes="64px" className="absolute inset-0 w-full h-full object-cover" />
+            <FramedImage src={p.listingCoverUrl} alt="" sizes="80px" className="rounded" hoverZoom />
           ) : (
-            <ModuleCover module={p.listingModule} title={p.listingTitle} small />
+            <ImageFrame className="rounded">
+              <ModuleCover module={p.listingModule} title={p.listingTitle} small />
+            </ImageFrame>
           )}
         </div>
         <div className="flex-1 min-w-0">
