@@ -17,6 +17,7 @@ import {
 import { cardToL, type ApiListingCard } from "@/lib/shop";
 import { apiGet, isUnauthorized } from "@/lib/api";
 import SignInRequired from "@/components/auth/SignInRequired";
+import { useSession } from "next-auth/react";
 
 interface FavoritesPage {
   items: ApiListingCard[];
@@ -31,14 +32,32 @@ export default function FavoritesClient() {
   const x = useT2();
   const lang = useLang();
   const [page, setPage] = useState(1);
+  const { status: sessionStatus } = useSession();
+
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["favorites", page],
     queryFn: () => apiGet<FavoritesPage>(`/api/favorites?page=${page}`),
+    enabled: sessionStatus === "authenticated",
   });
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const signedOut = isUnauthorized(error);
+
+  if (sessionStatus === "unauthenticated" || signedOut) {
+    return (
+      <div className="container py-10">
+        <SignInRequired
+          nextPath="/favorites"
+          icon="Heart"
+          text={[
+            "প্রিয় তালিকা দেখতে সাইন ইন করা থাকতে হবে।",
+            "You need to be signed in to see your favorites.",
+          ]}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="container py-4 md:py-6">
@@ -58,7 +77,7 @@ export default function FavoritesClient() {
         )}
       </p>
 
-      {isPending ? (
+      {isPending && sessionStatus === "authenticated" ? (
         <SkeletonCardGrid
           cards={8}
           label={x("প্রিয় তালিকা লোড হচ্ছে", "Loading favorites")}

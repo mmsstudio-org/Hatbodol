@@ -14,12 +14,11 @@ import { apiGet } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
 import {
   BookCover,
-  Chip,
+  NativeSelect,
   Icon,
   Pagination,
   Price,
   SkeletonCardGrid,
-  SkeletonChips,
   SkeletonInline,
 } from "@/components/ui";
 import NewBooksHero from "./NewBooksHero";
@@ -152,25 +151,21 @@ export default function NewBooksClient() {
           )}
         </div>
 
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-          <Chip on={section === "all"} onClick={() => { setSection("all"); setPage(1); }}>
-            {x("সব", "All")}
-          </Chip>
-          {loading && sectionOpts.length === 0 && (
-            <SkeletonChips
-              count={4}
-              label={x("বিভাগ লোড হচ্ছে", "Loading sections")}
-            />
-          )}
-          {sectionOpts.map((c) => (
-            <Chip
-              key={c.key}
-              on={section === c.key}
-              onClick={() => { setSection(c.key); setPage(1); }}
-            >
-              {x(c.labelBn, c.labelEn)}
-            </Chip>
-          ))}
+        <div className="mt-3">
+          <NativeSelect
+            ariaLabel={x("বিভাগ", "Section")}
+            value={section}
+            onChange={(v) => { setSection(v); setPage(1); }}
+            disabled={loading && sectionOpts.length === 0}
+            className="w-full sm:w-64"
+            options={[
+              { value: "all", label: x("সব বিভাগ", "All sections") },
+              ...sectionOpts.map((c) => ({
+                value: c.key,
+                label: x(c.labelBn, c.labelEn),
+              })),
+            ]}
+          />
         </div>
 
         <div className="mt-2 text-[14px] text-muted">

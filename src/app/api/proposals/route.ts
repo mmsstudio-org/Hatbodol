@@ -113,7 +113,17 @@ export async function GET(request: Request) {
   const sp = new URL(request.url).searchParams;
   const box: ProposalBox =
     sp.get("box") === "received" ? "received" : "sent";
-  const status = sp.get("status") ?? undefined;
+  const rawStatus = sp.get("status") ?? undefined;
+  // "past" is a UI tab, not a ProposalStatus: it groups every
+  // finished state. Passing it through raw made Prisma reject
+  // the enum value and the Past tab showed a load error.
+  const status =
+    rawStatus === "past"
+      ? ["DONE", "DECLINED", "RELEASED", "PAST"]
+      : rawStatus &&
+          ["PENDING", "ACCEPTED", "RESERVED", "DECLINED", "RELEASED", "DONE", "PAST"].includes(rawStatus)
+        ? rawStatus
+        : undefined;
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const userId = session.user.id;
   const result = await getProposalsPaged(

@@ -6,17 +6,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
 import {
   Btn,
-  Chip,
   Icon,
   NativeSelect,
   Segmented,
-  SkeletonChips,
   SkeletonInline,
 } from "@/components/ui";
 import { cardToL, type ApiListingCard } from "@/lib/shop";
@@ -49,6 +47,8 @@ export default function ListingsClient() {
   const x = useT2();
   const lang = useLang();
   const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const [typed, setTyped] = useState<string | null>(null);
   const [debouncedQ, setDebouncedQ] = useState("");
@@ -197,6 +197,11 @@ export default function ListingsClient() {
   const changeCategory = (c: string) => {
     setPage(1);
     setCategory(c);
+    const next = new URLSearchParams(params.toString());
+    if (c === "all") next.delete("category");
+    else next.set("category", c);
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   const activeFilterCount =
@@ -320,32 +325,25 @@ export default function ListingsClient() {
             )}
           </div>
 
-          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-            <Chip on={category === "all"} onClick={() => changeCategory("all")}>
-              {x("সব", "All")}
-            </Chip>
-            {categoriesLoading && (
-              <SkeletonChips
-                count={4}
-                label={x("শ্রেণি লোড হচ্ছে", "Loading sections")}
-              />
-            )}
-            {categories.map((c) => (
-              <Chip
-                key={c.key}
-                on={category === c.key}
-                onClick={() => changeCategory(c.key)}
-              >
-                {x(c.labelBn, c.labelEn)}
-              </Chip>
-            ))}
-          </div>
-
-          <div className="mt-3 flex items-center gap-2 flex-wrap">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <NativeSelect
+              ariaLabel={x("শ্রেণি", "Category")}
+              value={category}
+              onChange={changeCategory}
+              disabled={categoriesLoading}
+              className="w-full sm:w-64"
+              options={[
+                { value: "all", label: x("সব শ্রেণি", "All categories") },
+                ...categories.map((c) => ({
+                  value: c.key,
+                  label: x(c.labelBn, c.labelEn),
+                })),
+              ]}
+            />
             <button
               type="button"
               onClick={() => setFilterOpen(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 rounded-full px-3 h-8 text-[13px] border border-line bg-surface cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-lg px-3 h-11 text-[13px] border border-line bg-surface cursor-pointer shrink-0"
             >
               <Icon n="SlidersHorizontal" s={14} />
               {x("ফিল্টার", "Filter")}
@@ -355,7 +353,7 @@ export default function ListingsClient() {
                 </span>
               )}
             </button>
-            <div className="lg:hidden w-48">
+            <div className="lg:hidden w-36 shrink-0 sm:w-48">
               <NativeSelect
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}
@@ -372,7 +370,7 @@ export default function ListingsClient() {
             <button
               type="button"
               onClick={() => setView(view === "grid" ? "list" : "grid")}
-              className="lg:hidden inline-flex items-center gap-1.5 rounded-full px-3 h-8 text-[13px] border border-line bg-surface cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-lg px-3 h-11 text-[13px] border border-line bg-surface cursor-pointer shrink-0"
             >
               <Icon n={view === "grid" ? "List" : "Grid"} s={14} />
               {view === "grid" ? x("লিস্ট", "List") : x("গ্রিড", "Grid")}

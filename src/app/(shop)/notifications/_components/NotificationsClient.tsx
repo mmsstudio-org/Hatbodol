@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend, isUnauthorized } from "@/lib/api";
 import SignInRequired from "@/components/auth/SignInRequired";
+import { useSession } from "next-auth/react";
 import { useT2, useLang } from "@/lib/i18n";
 import { Badge, Btn, Empty, Icon, LinkBtn, Pagination, SkeletonList } from "@/components/ui";
 import type { SystemNoticeDto } from "@/lib/system-notices";
@@ -46,6 +47,8 @@ export default function NotificationsClient() {
   const x = useT2();
   const lang = useLang();
   const queryClient = useQueryClient();
+  const { status: sessionStatus } = useSession();
+
   const [page, setPage] = useState(1);
   const [tab, setTab] = useState<Tab>(() => {
     if (typeof window === "undefined") return "all";
@@ -73,6 +76,7 @@ export default function NotificationsClient() {
       apiGet<NotificationsResponse>(
         `/api/notifications?tab=${tab}&page=${page}`,
       ),
+    enabled: sessionStatus === "authenticated",
   });
   const items = data?.items ?? [];
   const notices = data?.notices ?? [];
@@ -148,6 +152,21 @@ export default function NotificationsClient() {
     { id: "personal", bn: "ব্যক্তিগত", en: "Personal" },
     { id: "system", bn: "সিস্টেম", en: "System" },
   ];
+
+  if (sessionStatus === "unauthenticated" || (loadError && isUnauthorized(loadErr))) {
+    return (
+      <div className="container py-10">
+        <SignInRequired
+          nextPath="/notifications"
+          icon="Bell"
+          text={[
+            "বিজ্ঞপ্তি দেখতে সাইন ইন করা থাকতে হবে।",
+            "You need to be signed in to see your notifications.",
+          ]}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="container py-4 md:py-6">
