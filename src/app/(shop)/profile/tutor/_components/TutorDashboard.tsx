@@ -566,14 +566,14 @@ export default function TutorDashboard() {
             </span>
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={x("বিশ্ববিদ্যালয় / প্রতিষ্ঠান", "University / institution")}>
+            <Field label={`${x("বিশ্ববিদ্যালয় / প্রতিষ্ঠান", "University / institution")} · ${n(university.length)}/${n(120)}`}>
               <input className={inputCls} value={university} onChange={(e) => setUniversity(e.target.value)} maxLength={120} />
             </Field>
-            <Field label={x("বিভাগ", "Department")}>
+            <Field label={`${x("বিভাগ", "Department")} · ${n(department.length)}/${n(120)}`}>
               <input className={inputCls} value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={120} />
             </Field>
-            <Field label={x("অভিজ্ঞতা (বছর)", "Experience (years)")}>
-              <input className={inputCls} inputMode="numeric" value={experience} onChange={(e) => setExperience(e.target.value)} />
+            <Field label={x("অভিজ্ঞতা (বছর)", "Experience (years)")} hint={x(`সর্বোচ্চ ${n(60)} বছর`, "Maximum 60 years")}>
+              <input className={inputCls} inputMode="numeric" value={experience} onChange={(e) => setExperience(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
             </Field>
             <Field label={x("সপ্তাহে কয় দিন", "Days per week")}>
               <NativeSelect
@@ -825,8 +825,8 @@ export default function TutorDashboard() {
                 </span>
                 <Field
                   label={x(
-                    `কাগজ ${n(i + 1)} এর Google Drive লিংক (public)`,
-                    `Google Drive link for document ${i + 1} (public)`,
+                    `কাগজ ${n(i + 1)} এর Google Drive লিংক (public) · ${n(docDrives[i].length)}/${n(500)}`,
+                    `Google Drive link for document ${i + 1} (public) · ${docDrives[i].length}/500`,
                   )}
                   hint={x(
                     "Drive এ ফাইলটি public করে share লিংক দিন। শুধু অ্যাডমিন এই লিংক দেখতে পাবেন।",
@@ -835,6 +835,7 @@ export default function TutorDashboard() {
                 >
                   <input
                     className={inputCls}
+                    maxLength={500}
                     value={docDrives[i]}
                     onChange={(e) => setDocDriveAt(i, e.target.value)}
                     placeholder="https://drive.google.com/file/d/..."
@@ -938,11 +939,12 @@ export default function TutorDashboard() {
                 </p>
               )}
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="TrxID">
+                <Field label={`TrxID · ${n(trxId.length)}/${n(20)}`}>
                   <input
                     className={`${inputCls} font-mono uppercase`}
                     value={trxId}
-                    onChange={(e) => setTrxId(e.target.value.toUpperCase())}
+                    maxLength={20}
+                    onChange={(e) => setTrxId(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
                     placeholder="9H4K2LMQ1A"
                     autoComplete="off"
                   />
@@ -952,7 +954,7 @@ export default function TutorDashboard() {
                     className={inputCls}
                     inputMode="numeric"
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
+                    onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
                   />
                 </Field>
               </div>

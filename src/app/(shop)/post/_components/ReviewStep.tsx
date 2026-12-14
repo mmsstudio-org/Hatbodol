@@ -4,7 +4,8 @@
 
 "use client";
 
-import { useT2 } from "@/lib/i18n";
+import { num, useLang, useT2 } from "@/lib/i18n";
+import { LISTING_URL_LIMIT } from "@/lib/listing-limits";
 import { Banner, Field, ListingCard, Switch, type Listing } from "@/components/ui";
 
 export default function ReviewStep({
@@ -23,6 +24,7 @@ export default function ReviewStep({
   setAgreed: (b: boolean) => void;
 }) {
   const x = useT2();
+  const lang = useLang();
   return (
     <>
       <h2 className="font-serif font-bold text-[20px]">
@@ -30,10 +32,11 @@ export default function ReviewStep({
       </h2>
       <ListingCard d={preview} list />
       <Field
-        label={x("ভিডিও (ঐচ্ছিক YouTube লিংক)", "Video (optional YouTube link)")}
+        label={`${x("ভিডিও (ঐচ্ছিক YouTube লিংক)", "Video (optional YouTube link)")} · ${num(youtubeUrl.length, lang)}/${num(LISTING_URL_LIMIT, lang)}`}
       >
         <input
           value={youtubeUrl}
+          maxLength={LISTING_URL_LIMIT}
           onChange={(e) => setYoutubeUrl(e.target.value)}
           placeholder="https://www.youtube.com/watch?v=..."
           className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"

@@ -29,8 +29,15 @@ import { toListingCard } from "@/lib/shop";
 import { parseSort } from "@/lib/listing-sort";
 import {
   LISTING_AUTHOR_LIMIT,
+  LISTING_BUNDLE_ITEM_LIMIT,
+  LISTING_BUNDLE_MAX_ITEMS,
   LISTING_DESCRIPTION_LIMIT,
+  LISTING_EDITION_LIMIT,
+  LISTING_MAX_PHOTOS,
+  LISTING_PRICE_MAX_BDT,
+  LISTING_SWAP_WANTED_LIMIT,
   LISTING_TITLE_LIMIT,
+  LISTING_URL_LIMIT,
 } from "@/lib/listing-limits";
 import { favoriteIdSet } from "@/lib/favorites";
 import { notifyListingForReview } from "@/lib/telegram";
@@ -210,8 +217,7 @@ export async function POST(request: Request) {
   const bundleItems = bundleItemsRaw
     .filter((v): v is string => typeof v === "string")
     .map((v) => v.trim())
-    .filter(Boolean)
-    .slice(0, 20);
+    .filter(Boolean);
   const edition =
     typeof body.edition === "string" && body.edition.trim()
       ? body.edition.trim()
@@ -244,7 +250,7 @@ export async function POST(request: Request) {
   if (!condition) return err("Invalid condition", 400);
   // Giveaway is always free: any price sent is ignored and forced to 0.
   const effectivePrice = moduleKey === "giveaway" ? 0 : price;
-  if (!Number.isFinite(effectivePrice) || effectivePrice < 0 || effectivePrice > 100000) {
+  if (!Number.isFinite(effectivePrice) || effectivePrice < 0 || effectivePrice > LISTING_PRICE_MAX_BDT) {
     return err("Invalid price", 400);
   }
   if (moduleKey !== "giveaway" && effectivePrice <= 0) {
@@ -278,10 +284,22 @@ export async function POST(request: Request) {
   }
   if (
     originalPrice !== undefined &&
-    (!Number.isFinite(originalPrice) || originalPrice < 0)
+    (!Number.isFinite(originalPrice) ||
+      originalPrice < 0 ||
+      originalPrice > LISTING_PRICE_MAX_BDT)
   ) {
     return err("Invalid original price", 400);
   }
+  if (edition && edition.length > LISTING_EDITION_LIMIT)
+    return err(`Edition must be at most ${LISTING_EDITION_LIMIT} characters`, 400);
+  if (swapWanted.length > LISTING_SWAP_WANTED_LIMIT)
+    return err(`Wanted book must be at most ${LISTING_SWAP_WANTED_LIMIT} characters`, 400);
+  if (bundleItems.length > LISTING_BUNDLE_MAX_ITEMS)
+    return err(`Bundle can have at most ${LISTING_BUNDLE_MAX_ITEMS} items`, 400);
+  if (bundleItems.some((v) => v.length > LISTING_BUNDLE_ITEM_LIMIT))
+    return err(`Each bundle item must be at most ${LISTING_BUNDLE_ITEM_LIMIT} characters`, 400);
+  if (youtubeRaw.trim().length > LISTING_URL_LIMIT)
+    return err(`Video link must be at most ${LISTING_URL_LIMIT} characters`, 400);
   if (!description) return err("Description is required", 400);
   if (description.length > LISTING_DESCRIPTION_LIMIT) {
     return err(
@@ -323,7 +341,9 @@ export async function POST(request: Request) {
     width?: number;
     height?: number;
   }[] = [];
-  for (const raw of imagesRaw.slice(0, 4)) {
+  if (imagesRaw.length > LISTING_MAX_PHOTOS)
+    return err(`At most ${LISTING_MAX_PHOTOS} photos`, 400);
+  for (const raw of imagesRaw) {
     const img = raw as {
       url?: unknown;
       source?: unknown;
@@ -334,6 +354,8 @@ export async function POST(request: Request) {
       height?: unknown;
     };
     if (typeof img.url !== "string" || !img.url) continue;
+    if (img.url.length > LISTING_URL_LIMIT)
+      return err(`Photo link must be at most ${LISTING_URL_LIMIT} characters`, 400);
     if (img.source === "drive") {
       if (!uploadLimits.driveEnabled) {
         return err(

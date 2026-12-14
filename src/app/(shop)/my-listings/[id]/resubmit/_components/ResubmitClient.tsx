@@ -15,8 +15,13 @@ import { apiGet } from "@/lib/api";
 import { num, useT2, useLang } from "@/lib/i18n";
 import {
   LISTING_AUTHOR_LIMIT,
+  LISTING_BUNDLE_TEXT_LIMIT,
   LISTING_DESCRIPTION_LIMIT,
+  LISTING_EDITION_LIMIT,
+  LISTING_PRICE_MAX_BDT,
+  LISTING_SWAP_WANTED_LIMIT,
   LISTING_TITLE_LIMIT,
+  LISTING_URL_LIMIT,
 } from "@/lib/listing-limits";
 import { trackEvent } from "@/lib/analytics";
 import { moduleMetaByEnum } from "@/lib/modules-client-meta";
@@ -265,9 +270,10 @@ export default function ResubmitClient({ id }: { id: string }) {
               uploadError={uploadError}
               setUploadError={setUploadError}
             />
-            <Field label={x("ভিডিও লিংক (ঐচ্ছিক)", "Video link (optional)")}>
+            <Field label={`${x("ভিডিও লিংক (ঐচ্ছিক)", "Video link (optional)")} · ${counter(youtubeUrl, LISTING_URL_LIMIT)}`}>
               <input
                 value={youtubeUrl}
+                maxLength={LISTING_URL_LIMIT}
                 onChange={(e) => setYoutubeUrl(e.target.value)}
                 placeholder="https://www.youtube.com/watch?v=..."
                 className={inputCls}
@@ -319,9 +325,10 @@ export default function ResubmitClient({ id }: { id: string }) {
               />
             </Field>
             {moduleKey === "books" && (
-              <Field label={x("সংস্করণ (ঐচ্ছিক)", "Edition (optional)")}>
+              <Field label={`${x("সংস্করণ (ঐচ্ছিক)", "Edition (optional)")} · ${counter(edition, LISTING_EDITION_LIMIT)}`}>
                 <input
                   value={edition}
+                  maxLength={LISTING_EDITION_LIMIT}
                   onChange={(e) => setEdition(e.target.value)}
                   className={inputCls}
                 />
@@ -342,18 +349,20 @@ export default function ResubmitClient({ id }: { id: string }) {
               </Field>
             )}
             {moduleKey === "book_swap" && (
-              <Field label={x("বদলে কোন বই চান", "Book wanted in exchange")}>
+              <Field label={`${x("বদলে কোন বই চান", "Book wanted in exchange")} · ${counter(swapWanted, LISTING_SWAP_WANTED_LIMIT)}`}>
                 <input
                   value={swapWanted}
+                  maxLength={LISTING_SWAP_WANTED_LIMIT}
                   onChange={(e) => setSwapWanted(e.target.value)}
                   className={inputCls}
                 />
               </Field>
             )}
             {moduleKey === "mess_leaving_bundle" && (
-              <Field label={x("জিনিসের তালিকা (প্রতি লাইনে একটি)", "Items (one per line)")}>
+              <Field label={`${x("জিনিসের তালিকা (প্রতি লাইনে একটি)", "Items (one per line)")} · ${counter(bundleText, LISTING_BUNDLE_TEXT_LIMIT)}`} hint={x(`সর্বোচ্চ ${num(20, lang)}টি জিনিস`, "At most 20 items")}>
                 <textarea
                   value={bundleText}
+                  maxLength={LISTING_BUNDLE_TEXT_LIMIT}
                   onChange={(e) => setBundleText(e.target.value)}
                   rows={4}
                   className="w-full p-3 rounded-lg bg-surface border border-line outline-none text-[15px] resize-none focus:border-accent"
@@ -370,16 +379,16 @@ export default function ResubmitClient({ id }: { id: string }) {
               >
                 <input
                   value={price}
-                  onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                  onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
                   inputMode="numeric"
                   className={inputCls}
                 />
               </Field>
-              <Field label={x("আসল দাম (ঐচ্ছিক)", "Original price (optional)")}>
+              <Field label={x("আসল দাম (ঐচ্ছিক)", "Original price (optional)")} hint={x(`সর্বোচ্চ ${num(LISTING_PRICE_MAX_BDT, lang)} টাকা`, `Maximum ${LISTING_PRICE_MAX_BDT} BDT`)}>
                 <input
                   value={originalPrice}
                   onChange={(e) =>
-                    setOriginalPrice(e.target.value.replace(/[^0-9]/g, ""))
+                    setOriginalPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))
                   }
                   inputMode="numeric"
                   className={inputCls}

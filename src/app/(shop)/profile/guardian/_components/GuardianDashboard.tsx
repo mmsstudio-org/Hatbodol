@@ -293,7 +293,7 @@ export default function GuardianDashboard() {
           />
         </div>
         <Field
-          label={x("ছোট নোট", "Short note")}
+          label={`${x("ছোট নোট", "Short note")} · ${n(note.length)}/${n(200)}`}
           hint={x(
             `সর্বোচ্চ ২০০ অক্ষর, এখন ${n(note.length)}। ফোন নম্বর দেওয়া যাবে না।`,
             `At most 200 characters, now ${note.length}. No phone number.`,

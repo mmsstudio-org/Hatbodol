@@ -3,7 +3,10 @@
 import { num, useLang, useT2, type Bi } from "@/lib/i18n";
 import {
   LISTING_AUTHOR_LIMIT,
+  LISTING_BUNDLE_TEXT_LIMIT,
   LISTING_DESCRIPTION_LIMIT,
+  LISTING_EDITION_LIMIT,
+  LISTING_SWAP_WANTED_LIMIT,
   LISTING_TITLE_LIMIT,
 } from "@/lib/listing-limits";
 import { Btn, Chip, Field, NativeSelect, P, SkeletonBlock } from "@/components/ui";
@@ -149,9 +152,10 @@ export default function DetailsStep({
                 </>
               )}
             </Field>
-            <Field label={x("সংস্করণ", "Edition")}>
+            <Field label={`${x("সংস্করণ", "Edition")} · ${counter(edition, LISTING_EDITION_LIMIT)}`}>
               <input
                 value={edition}
+                maxLength={LISTING_EDITION_LIMIT}
                 onChange={(e) => setEdition(e.target.value)}
                 className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
               />
@@ -184,10 +188,11 @@ export default function DetailsStep({
       )}
       {moduleKey === "book_swap" && (
         <Field
-          label={x("বিনিময়ে কোন বই চান? (আবশ্যক)", "Which book do you want in exchange? (required)")}
+          label={`${x("বিনিময়ে কোন বই চান? (আবশ্যক)", "Which book do you want in exchange? (required)")} · ${counter(swapWanted, LISTING_SWAP_WANTED_LIMIT)}`}
         >
           <input
             value={swapWanted}
+            maxLength={LISTING_SWAP_WANTED_LIMIT}
             onChange={(e) => setSwapWanted?.(e.target.value)}
             className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
           />
@@ -195,11 +200,12 @@ export default function DetailsStep({
       )}
       {moduleKey === "mess_leaving_bundle" && (
         <Field
-          label={x("বান্ডেলে কী কী আছে? (প্রতি লাইনে একটি)", "What is in the bundle? (one item per line)")}
-          hint={x("যেমন: খাট, টেবিল, চেয়ার", "e.g. bed, table, chair")}
+          label={`${x("বান্ডেলে কী কী আছে? (প্রতি লাইনে একটি)", "What is in the bundle? (one item per line)")} · ${counter(bundleText, LISTING_BUNDLE_TEXT_LIMIT)}`}
+          hint={x(`যেমন: খাট, টেবিল, চেয়ার। সর্বোচ্চ ${num(20, lang)}টি জিনিস`, "e.g. bed, table, chair. At most 20 items")}
         >
           <textarea
             value={bundleText}
+            maxLength={LISTING_BUNDLE_TEXT_LIMIT}
             onChange={(e) => setBundleText?.(e.target.value)}
             rows={4}
             className="w-full p-3 rounded-lg bg-surface border border-line outline-none text-[15px] resize-none focus:border-accent"

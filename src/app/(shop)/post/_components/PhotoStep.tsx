@@ -7,7 +7,8 @@
 "use client";
 
 import { useState } from "react";
-import { useT2 } from "@/lib/i18n";
+import { num, useLang, useT2 } from "@/lib/i18n";
+import { LISTING_URL_LIMIT } from "@/lib/listing-limits";
 import { BookCover, Icon, SkeletonBlock } from "@/components/ui";
 import { driveDirectUrl } from "@/lib/media";
 import FramedImage, { ImageFrame } from "@/components/FramedImage";
@@ -42,6 +43,7 @@ export default function PhotoStep({
   driveLoading?: boolean;
 }) {
   const x = useT2();
+  const lang = useLang();
   const [driveLink, setDriveLink] = useState("");
 
   const addFile = (file: File | undefined) => {
@@ -180,11 +182,12 @@ export default function PhotoStep({
       ) : driveEnabled && (
       <div>
         <div className="text-[13px] font-medium mb-1">
-          {x("অথবা Google Drive লিংক", "Or a Google Drive link")}
+          {x("অথবা Google Drive লিংক", "Or a Google Drive link")} · {num(driveLink.length, lang)}/{num(LISTING_URL_LIMIT, lang)}
         </div>
         <div className="flex gap-2">
           <input
             value={driveLink}
+            maxLength={LISTING_URL_LIMIT}
             onChange={(e) => setDriveLink(e.target.value)}
             placeholder="https://drive.google.com/file/d/..."
             className="flex-1 min-w-0 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"

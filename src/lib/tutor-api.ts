@@ -143,8 +143,10 @@ export function parseTutorProfileInput(
   if (classes.length === 0)
     return { ok: false, error: "কমপক্ষে একটি ক্লাস বেছে নিন / Choose at least one class" };
   const areaIds = Array.isArray(body.areaIds)
-    ? [...new Set(body.areaIds.filter((v): v is string => typeof v === "string" && v.length > 0))].slice(0, 10)
+    ? [...new Set(body.areaIds.filter((v): v is string => typeof v === "string" && v.length > 0))]
     : [];
+  if (areaIds.length > 10)
+    return { ok: false, error: "সর্বোচ্চ ১০টি এলাকা / At most 10 areas" };
   const online = body.online === true;
   if (!online && areaIds.length === 0)
     return {
@@ -163,6 +165,15 @@ export function parseTutorProfileInput(
       ok: false,
       error: "নোটে ফোন নম্বর দেওয়া যাবে না / Do not put a phone number in the note",
     };
+  if (typeof body.university === "string" && body.university.trim().length > 120)
+    return { ok: false, error: "বিশ্ববিদ্যালয় সর্বোচ্চ ১২০ অক্ষর / University is at most 120 characters" };
+  if (typeof body.department === "string" && body.department.trim().length > 120)
+    return { ok: false, error: "বিভাগ সর্বোচ্চ ১২০ অক্ষর / Department is at most 120 characters" };
+  const expRaw = Number(body.experienceYears ?? 0);
+  if (!Number.isFinite(expRaw) || expRaw < 0 || expRaw > 60)
+    return { ok: false, error: "অভিজ্ঞতা সর্বোচ্চ ৬০ বছর / Experience is at most 60 years" };
+  if (typeof body.photoUrl === "string" && body.photoUrl.trim().length > 1000)
+    return { ok: false, error: "ছবির লিংক অনেক লম্বা / Photo link is too long" };
   const photoUrl = cleanText(body.photoUrl, 1000) || null;
   if (
     photoUrl &&
