@@ -152,7 +152,9 @@ export default function RichTextEditor({
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      // Link is included by StarterKit in Tiptap v3; disable it there so the
+      // explicit Link.configure() below is not registered twice.
+      StarterKit.configure({ link: false }),
       Link.configure({ openOnClick: false, autolink: true }),
       EditorImage.configure({ inline: false }),
       TextStyle,

@@ -43,11 +43,15 @@ export function SkeletonText({
   );
 }
 
-export function SkeletonInline({ className = "h-4 w-32" }: SkeletonProps) {
+export function SkeletonInline({ className = "h-4 w-32", style }: SkeletonProps) {
+  // Rendered as a single inline-level element so it stays valid HTML when
+  // placed inside a <p> (a nested <div> there triggers a hydration error).
   return (
-    <span className="inline-flex align-middle" aria-hidden>
-      <SkeletonBlock className={className} />
-    </span>
+    <span
+      aria-hidden
+      style={style}
+      className={`skeleton-shimmer inline-block shrink-0 rounded align-middle ${className}`}
+    />
   );
 }
 
