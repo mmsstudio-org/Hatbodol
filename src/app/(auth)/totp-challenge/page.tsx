@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "যাচাই করুন · Verify · হাতবদল" };
+export const metadata: Metadata = pageMetadata({
+  titleBn: "যাচাই করুন",
+  titleEn: "Verify",
+  description:
+    "HatBodol · হাতবদল: ময়মনসিংহ ও বাংলাদেশের শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
+  path: "/totp-challenge",
+  noindex: true,
+});
 
 import { Suspense } from "react";
 import { SkeletonAuthCard } from "@/components/ui";

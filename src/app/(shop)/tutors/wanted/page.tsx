@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-seo";
 import ModuleGate from "@/components/site/ModuleGate";
 import WantedClient from "./_components/WantedClient";
 
-export const metadata: Metadata = {
-  title: "টিউটর চাওয়া পোস্ট · Tutor-Wanted Posts · হাতবদল",
+export const metadata: Metadata = pageMetadata({
+  titleBn: "টিউটর চাওয়া পোস্ট",
+  titleEn: "Tutor-Wanted Posts",
   description:
-    "অভিভাবকদের টিউটর চাওয়া পোস্ট। Guardian tutor-wanted posts across Bangladesh.",
-  alternates: { canonical: "/tutors/wanted" },
-  openGraph: {
-    title: "টিউটর চাওয়া পোস্ট · Tutor-Wanted Posts · হাতবদল",
-    description: "অভিভাবকদের টিউটর চাওয়া পোস্ট। Guardian tutor-wanted posts.",
-    url: "/tutors/wanted",
-    type: "website",
-  },
-};
+    "ময়মনসিংহে অভিভাবকদের টিউটর চাওয়া পোস্ট। বিষয় ও এলাকা অনুযায়ী টিউটরের চাহিদা দেখুন।",
+  path: "/tutors/wanted",
+  moduleKeywords: ["tutor wanted Mymensingh", "টিউটর চাই ময়মনসিংহ"],
+});
 
 export default function WantedPage() {
   return (

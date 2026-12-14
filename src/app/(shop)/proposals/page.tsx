@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "প্রস্তাব · Proposals · হাতবদল" };
+export const metadata: Metadata = pageMetadata({
+  titleBn: "প্রস্তাব",
+  titleEn: "Proposals",
+  description:
+    "HatBodol · হাতবদল: ময়মনসিংহ ও বাংলাদেশের শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
+  path: "/proposals",
+  noindex: true,
+});
 
 import ProposalsClient from "./_components/ProposalsClient";
 

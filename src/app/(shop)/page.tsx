@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import LandingClient from "./_components/LandingClient";
@@ -9,23 +10,20 @@ import { getHomeCopy } from "@/lib/home-copy-server";
 // homepage and footer copy comes from Site Settings at request
 // time (cached, see docs/cache.md); metadata stays static so
 // the build never needs the database.
-export const metadata: Metadata = {
-  title: "হাতবদল · HatBodol — Buy & sell used books in Bangladesh",
+export const metadata: Metadata = pageMetadata({
+  titleBn: "হাতবদল — ময়মনসিংহে পুরনো বই কেনা-বেচা",
+  titleEn: "HatBodol — Used Books Mymensingh",
   description:
-    "HatBodol (হাতবদল) is a no-commission marketplace for students in Bangladesh to buy and sell used books, find tutors and more, face to face. Browse listings or post your book free.",
-  keywords: [
-    "used books Bangladesh",
-    "buy used books Bangladesh",
-    "sell used books",
-    "second hand books Bangladesh",
-    "পুরনো বই",
-    "হাতবদল",
-    "বই বিক্রি",
-    "বই কেনা",
-    "student marketplace Bangladesh",
+    "HatBodol (হাতবদল) ময়মনসিংহ ও বাংলাদেশের শিক্ষার্থীদের পুরনো বই কেনা-বেচার বোর্ড। পুরনো বই, মেস সিট, টিউটর ও বই অদলবদল, কমিশন ছাড়া, সরাসরি সাক্ষাতে।",
+  path: "/",
+  moduleKeywords: [
+    "used books Mymensingh",
+    "buy used books Mymensingh",
+    "sell used books Mymensingh",
+    "HSC SSC books Mymensingh",
+    "ময়মনসিংহ পুরনো বই বাজার",
   ],
-  alternates: { canonical: "/" },
-};
+});
 
 async function HomeWithCopy() {
   // Dynamic hole: the shell prerenders, the copy streams in at

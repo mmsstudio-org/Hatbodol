@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "ফ্রি দিচ্ছি · Giveaway · হাতবদল" };
+export const metadata: Metadata = pageMetadata({
+  titleBn: "ফ্রি দিচ্ছি",
+  titleEn: "Giveaway",
+  description:
+    "ময়মনসিংহে বিনামূল্যে বই ও জিনিস দেওয়ার বোর্ড। দরকারি শিক্ষার্থীর কাছে বিনা মূল্যে পৌঁছান।",
+  path: "/giveaway",
+  moduleKeywords: ["free books Mymensingh", "ফ্রি বই ময়মনসিংহ"],
+});
 
 import ModuleGate from "@/components/site/ModuleGate";
 import ModuleListClient from "@/app/(shop)/_components/ModuleListClient";

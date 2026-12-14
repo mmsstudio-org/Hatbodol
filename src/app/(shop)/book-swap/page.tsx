@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata: Metadata = { title: "বই অদলবদল · Book Swap · হাতবদল" };
+export const metadata: Metadata = pageMetadata({
+  titleBn: "বই অদলবদল",
+  titleEn: "Book Swap",
+  description:
+    "ময়মনসিংহ ও বাংলাদেশে বই অদলবদল: নিজের বই দিয়ে অন্যের বই নিন, টাকা ছাড়া।",
+  path: "/book-swap",
+  moduleKeywords: ["book swap Bangladesh", "বই অদলবদল ময়মনসিংহ"],
+});
 
 import ModuleGate from "@/components/site/ModuleGate";
 import ModuleListClient from "@/app/(shop)/_components/ModuleListClient";
