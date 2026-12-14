@@ -2,6 +2,7 @@
 // and number ranges. Split out of AdminSettings.tsx; pure data.
 
 import { HOME_COPY_FIELDS, homeCopySettingKey } from "@/lib/home-copy";
+import type { SettingsPageId } from "@/lib/settings-pages";
 import { RATE_LIMIT_FIELDS } from "@/lib/rate-limit-shared";
 
 export interface SettingRow {
@@ -13,6 +14,8 @@ export interface SettingRow {
 
 export interface SettingsSection {
   id: string;
+  /** Which of the three settings pages this card lives on. */
+  page: SettingsPageId;
   titleBn: string;
   titleEn: string;
   descBn: string;

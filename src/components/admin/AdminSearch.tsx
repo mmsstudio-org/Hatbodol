@@ -12,6 +12,7 @@ import { useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/ui";
 import { ADMIN_NAV } from "./admin-nav";
 import { SETTINGS_SEARCH_ENTRIES } from "./admin-search-index";
+import { settingsPage } from "@/lib/settings-pages";
 
 type Entry = {
   id: string;
@@ -51,15 +52,27 @@ export default function AdminSearch({
       icon: n.icon,
       keywords: `${n.label[0]} ${n.label[1]} ${n.href}`,
     }));
-    const settings: Entry[] = SETTINGS_SEARCH_ENTRIES.filter((s) =>
-      permissions.includes(
-        s.segment === "BASIC" ? "site_settings.basic" : "site_settings.technical",
-      ),
+    const settings: Entry[] = SETTINGS_SEARCH_ENTRIES.filter(
+      (s) =>
+        permissions.includes(
+          s.segment === "BASIC"
+            ? "site_settings.basic"
+            : "site_settings.technical",
+        ) &&
+        // The Technical payment-methods card renders only without
+        // basic access; with it, methods live in Donations.
+        !(
+          s.id === "donation-methods" &&
+          permissions.includes("site_settings.basic")
+        ),
     ).map((s) => ({
       id: `settings:${s.id}`,
       title: [s.titleBn, s.titleEn],
-      hint: ["সাইট সেটিংস", "Site Settings"],
-      href: `/admin/settings#settings-${s.id}`,
+      hint: [
+        `সাইট সেটিংস · ${settingsPage(s.page).titleBn}`,
+        `Site Settings · ${settingsPage(s.page).titleEn}`,
+      ],
+      href: `${settingsPage(s.page).href}#settings-${s.id}`,
       icon: "Settings",
       keywords: `${s.titleBn} ${s.titleEn} ${s.keywords}`,
     }));

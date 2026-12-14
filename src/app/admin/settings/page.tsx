@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "সাইট সেটিংস · Site Settings · Admin · হাতবদল" };
 
-import AdminSettings from "./_components/AdminSettings";
+import SettingsRedirect from "./_components/SettingsRedirect";
 
-// This page is a client component behind AdminShell's client-side
-// role gate, so it cannot take part in instant navigation: without
-// this opt-out Next.js reports the segment as dropped from
-// instant-navigation validation at runtime (same as /admin).
+// /admin/settings now redirects to Site Info (or Technical for a
+// technical-only grant), mapping old #settings-<id> anchors to
+// the page that card lives on. Client component behind
+// AdminShell's role gate, so no instant navigation (same as
+// /admin).
 export const instant = false;
 
 export default function AdminSettingsPage() {
-  return <AdminSettings />;
+  return <SettingsRedirect />;
 }

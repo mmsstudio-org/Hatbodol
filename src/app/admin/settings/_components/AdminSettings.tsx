@@ -1,6 +1,8 @@
-// HatBodol — site settings page. Super Admin, or a dynamic role
-// granting site_settings.basic / .technical (the API enforces it;
-// sections without access simply do not render). Entering the
+// HatBodol — one of the three site settings pages (Site Info /
+// Texts / Technical, see src/lib/settings-pages.ts). Super Admin,
+// or a dynamic role granting site_settings.basic / .technical
+// (the API enforces it; a direct visit to a page the caller
+// cannot open redirects to the page they can). Entering the
 // page needs no 2FA code; SAVING is a sensitive action and asks
 // through the TOTP modal when the 15-minute window has expired,
 // then retries the same save. Section cards pack in two masonry
@@ -23,12 +25,26 @@ import CleanupCard from "./CleanupCard";
 import StorageProvidersEditor from "./StorageProvidersEditor";
 import RemoteConfigInfoCard from "./RemoteConfigInfoCard";
 import TutorPackagesCard from "./TutorPackagesCard";
-import { SECTIONS, SECTION_ORDER } from "./settings-sections";
+import {
+  SECTIONS,
+  SECTION_ORDER,
+  settingsAnchorHref,
+} from "./settings-sections";
+import {
+  settingsLandingPage,
+  settingsPage,
+  type SettingsPageId,
+} from "@/lib/settings-pages";
+import SettingsTabs from "./SettingsTabs";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useAdminSettings } from "./useAdminSettings";
 import SettingsField from "./SettingsField";
 import SettingsNav from "./SettingsNav";
 
-export default function AdminSettings() {
+export default function AdminSettings({ page }: { page: SettingsPageId }) {
+  const router = useRouter();
+  const meta = settingsPage(page);
   const {
     x, lang, status, basic, technical, access, totpRetry, setTotpRetry,
     loading, forbidden, setEdits, saving, purging, purge,
@@ -38,9 +54,36 @@ export default function AdminSettings() {
     webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
     activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
     maxLengthOf, saveSection, soldTimeConflict, webhookUrlValue,
-  } = useAdminSettings();
+    isDirty, dirtySectionIds,
+  } = useAdminSettings(page);
 
-  if (status === "loading" || (loading && !forbidden)) {
+  // Direct-URL guard: basic opens Site Info + Texts, technical
+  // opens Technical. A caller on the wrong page is sent to the
+  // page their permission opens, keeping a #settings-<id> anchor
+  // when it belongs there (old Proposals/Donations anchors map to
+  // the Technical cards holding their TECHNICAL fields).
+  const canOpen =
+    meta.permission === "site_settings.basic" ? access.basic : access.technical;
+  const landing = settingsLandingPage(access);
+  useEffect(() => {
+    if (loading || forbidden || canOpen || !landing) return;
+    const hash = window.location.hash.replace("#", "");
+    const sectionId = hash.startsWith("settings-")
+      ? hash.slice("settings-".length)
+      : null;
+    const target = sectionId
+      ? settingsAnchorHref(sectionId, access)
+      : landing.href;
+    router.replace(
+      target.startsWith(meta.href) ? landing.href : target,
+    );
+  }, [loading, forbidden, canOpen, landing, access, meta.href, router]);
+
+  if (
+    status === "loading" ||
+    (loading && !forbidden) ||
+    (!forbidden && !canOpen && landing)
+  ) {
     return <SkeletonSettings label={x("সাইট সেটিংস লোড হচ্ছে", "Loading site settings")} />;
   }
   if (forbidden) {
@@ -68,8 +111,13 @@ export default function AdminSettings() {
   // from the API). A basic-only grant hides every technical card.
   const visibleSections = SECTIONS.filter(
     (section) =>
-      section.keys.some((key) => rowsByKey.has(key)) ||
-      ((section.id === "push" || section.id === "tutors") && access.technical),
+      section.page === page &&
+      // Payment methods already sit in the Site Info Donations
+      // card; the Technical copy renders only without basic access.
+      (section.id !== "donation-methods" || !access.basic) &&
+      (section.keys.some((key) => rowsByKey.has(key)) ||
+        ((section.id === "push" || section.id === "tutors") &&
+          access.technical)),
   ).sort(
     (a, b) => SECTION_ORDER.indexOf(a.id) - SECTION_ORDER.indexOf(b.id),
   );
@@ -78,8 +126,11 @@ export default function AdminSettings() {
   return (
     <div>
       <AdminTitle
-        title={x("সাইট সেটিংস", "Site Settings")}
-        sub={x("সাইটের সব লেখা, রং ও টেকনিক্যাল সেটিংস", "All site copy, colours and technical settings")}
+        title={x(
+          `সাইট সেটিংস · ${meta.titleBn}`,
+          `Site Settings · ${meta.titleEn}`,
+        )}
+        sub={x(meta.subBn, meta.subEn)}
         actions={
           <Btn
             v="secondary"
@@ -93,20 +144,34 @@ export default function AdminSettings() {
         }
       />
 
+      <SettingsTabs x={x} page={page} access={access} isDirty={isDirty} />
+
       <SettingsNav
         x={x}
+        page={page}
         visibleById={visibleById}
         access={access}
         activeSection={activeSection}
         scrollToSection={scrollToSection}
       />
 
-      <Banner t="info" icon="Info">
+      {page === "technical" && (
+        <Banner t="info" icon="Info">
         {x(
           "গোপন তথ্য (টোকেন, কী, পাসওয়ার্ড) এনক্রিপ্ট করে সংরক্ষণ করা হয়। খালি রাখলে আগের মানটাই থাকবে।",
           "Secrets (tokens, keys, passwords) are stored encrypted. Leave empty to keep the stored value.",
         )}
-      </Banner>
+        </Banner>
+      )}
+
+      {visibleSections.length === 0 && (
+        <Card className="mt-4 py-10 text-center text-[14px] text-muted">
+          {x(
+            "এই পাতায় দেখানোর মতো কোনো সেটিংস নেই।",
+            "No settings to show on this page.",
+          )}
+        </Card>
+      )}
 
       {/* Masonry columns: each card keeps its natural height and
           packs tightly, so a short card never stretches to match a
@@ -128,6 +193,12 @@ export default function AdminSettings() {
                 </span>
                 {section.keys.length > 0 && (
                   <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection(section)}>
+                    {dirtySectionIds.has(section.id) && (
+                      <span
+                        aria-label={x("সংরক্ষণ হয়নি", "Unsaved changes")}
+                        className="h-2 w-2 rounded-full bg-current opacity-80"
+                      />
+                    )}
                     {x("সংরক্ষণ", "Save")}
                   </Btn>
                 )}
@@ -372,7 +443,7 @@ export default function AdminSettings() {
         ))}
       </div>
 
-      {access.technical && <RemoteConfigInfoCard />}
+      {page === "technical" && access.technical && <RemoteConfigInfoCard />}
 
       {totpRetry && (
         <TotpConfirmModal

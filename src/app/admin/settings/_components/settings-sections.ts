@@ -8,6 +8,10 @@ import {
 } from "@/lib/home-copy";
 import { RATE_LIMIT_FIELDS } from "@/lib/rate-limit-shared";
 import type { SettingsSection } from "./settings-labels";
+import {
+  settingsPage,
+  type SettingsPageId,
+} from "@/lib/settings-pages";
 
 // Every setting key lives in exactly one card. The Donations card
 // holds the dynamic payment methods list and the rich-text payment
@@ -16,6 +20,7 @@ import type { SettingsSection } from "./settings-labels";
 export const SECTIONS: SettingsSection[] = [
   {
     id: "identity",
+    page: "site-info",
     titleBn: "সাইট পরিচয়",
     titleEn: "Site identity",
     descBn: "সাইটের নাম: ব্রাউজার ট্যাব, ফুটার ও হোমপেজের তথ্যের কার্ডে দেখায়",
@@ -24,6 +29,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "social",
+    page: "site-info",
     titleBn: "সোশ্যাল ও যোগাযোগ",
     titleEn: "Social & contact",
     descBn: "ফুটারে দেখানো সোশ্যাল লিংক ও যোগাযোগের ইমেইল। খালি রাখলে সেটি দেখাবে না",
@@ -44,6 +50,7 @@ export const SECTIONS: SettingsSection[] = [
   // default text, so a section can never go empty by accident.
   ...HOME_COPY_SECTIONS.map((section) => ({
     id: `copy-${section.id}`,
+    page: "texts" as const,
     titleBn: section.titleBn,
     titleEn: section.titleEn,
     descBn: `${section.descBn}। খালি রাখলে আগের লেখাই দেখাবে।`,
@@ -58,6 +65,7 @@ export const SECTIONS: SettingsSection[] = [
   })),
   {
     id: "colours",
+    page: "site-info",
     titleBn: "রং",
     titleEn: "Colours",
     descBn: "সাইটের মূল রং",
@@ -66,6 +74,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "logo",
+    page: "site-info",
     titleBn: "লোগো / ফেভিকন",
     titleEn: "Logo / Favicon",
     descBn: "লোগো ও ফেভিকন: আপলোড করলে পুরনো ফাইল মুছে যাবে",
@@ -74,14 +83,29 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "proposals",
+    page: "site-info",
     titleBn: "প্রস্তাব",
     titleEn: "Proposals",
     descBn: "প্রস্তাবের ফর্মে সাক্ষাতের স্থানের পরামর্শ, ক্রেতা নিজে লিখেও জায়গা দিতে পারবেন",
     descEn: "Meetup place suggestions in the proposal form; buyers can also type any place",
-    keys: ["proposal_meetup_points", "buyer_sold_delay_hours", "sold_revert_window_days"],
+    keys: ["proposal_meetup_points"],
+  },
+  {
+    // Split from the old Proposals card: these two keys are
+    // TECHNICAL, so they live on the Technical page while the
+    // BASIC meetup suggestions stay on Site Info. Each permission
+    // keeps exactly the fields it could edit before the split.
+    id: "sold-rules",
+    page: "technical",
+    titleBn: "বিক্রির নিয়ম",
+    titleEn: "Sold rules",
+    descBn: "ক্রেতা কতক্ষণ পর বিক্রি সম্পন্ন করতে পারবেন এবং বিক্রি ফেরত আনার সময়সীমা",
+    descEn: "How long a buyer waits before marking a deal sold, and the window to revert a sale",
+    keys: ["buyer_sold_delay_hours", "sold_revert_window_days"],
   },
   {
     id: "donations",
+    page: "site-info",
     titleBn: "ডোনেশন",
     titleEn: "Donations",
     descBn: "অনুদানের মাধ্যম ও নির্দেশনা: সাপোর্ট পাতায় যা দেখাবে",
@@ -95,7 +119,23 @@ export const SECTIONS: SettingsSection[] = [
     ],
   },
   {
+    // The payment methods list is stored as a TECHNICAL setting,
+    // but the Donations card above lives on Site Info. This card
+    // renders ONLY for a technical-only grant (no basic access),
+    // so that permission keeps editing the methods it could edit
+    // before the split. With basic access the methods stay in the
+    // Donations card and this card never renders.
+    id: "donation-methods",
+    page: "technical",
+    titleBn: "অনুদানের মাধ্যম",
+    titleEn: "Donation payment methods",
+    descBn: "অনুদানের মাধ্যম: সাপোর্ট পাতায় যা দেখাবে",
+    descEn: "Payment methods, as shown on the support page",
+    keys: ["donation_payment_methods"],
+  },
+  {
     id: "tutors",
+    page: "technical",
     titleBn: "টিউটর ফি প্যাকেজ",
     titleEn: "Tutor fee packages",
     descBn: "টিউটর মডিউলের ফি প্যাকেজ: নাম, মেয়াদ, দাম (০ = ফ্রি প্রোমো), চালু/বন্ধ ও ক্রম",
@@ -104,6 +144,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "payment-verification",
+    page: "technical",
     titleBn: "পেমেন্ট ভেরিফিকেশন",
     titleEn: "Payment Verification",
     descBn: "MMS payment verification: অনুদানের TrxID সার্ভার থেকে যাচাই করা হবে",
@@ -119,6 +160,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "sms-gateway",
+    page: "technical",
     titleBn: "SMS গেটওয়ে",
     titleEn: "SMS Gateway",
     descBn: "Relay compatible: relay.sabbirmms.com গেটওয়ের জন্য তৈরি",
@@ -127,6 +169,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "telegram",
+    page: "technical",
     titleBn: "টেলিগ্রাম",
     titleEn: "Telegram",
     descBn: "Telegram বট: অনুমোদনের মেসেজ ও বাটন",
@@ -143,6 +186,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "seo",
+    page: "technical",
     titleBn: "SEO ও বিজ্ঞাপন",
     titleEn: "SEO & ads",
     descBn: "ads.txt-এর জন্য AdSense Publisher ID। পাবলিক সাইট URL টেলিগ্রাম অংশে আছে, সেটাই sitemap ও robots-এর ঠিকানা ঠিক করে",
@@ -151,6 +195,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "push",
+    page: "technical",
     titleBn: "পুশ নোটিফিকেশন",
     titleEn: "Push notifications",
     descBn: "Firebase পুশের অবস্থা ও সবাইকে ব্রডকাস্ট বার্তা",
@@ -159,6 +204,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "analytics",
+    page: "technical",
     titleBn: "অ্যানালিটিক্স",
     titleEn: "Analytics",
     descBn: "Firebase Analytics-এ ভিজিট, পোস্ট, প্রস্তাব ও বিক্রির হিসাব এবং Performance Monitoring",
@@ -167,6 +213,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "cleanup",
+    page: "technical",
     titleBn: "পরিষ্কার",
     titleEn: "Cleanup",
     descBn: "পুরনো পুশ টোকেন, বিক্রি হওয়া বিজ্ঞাপনের ছবি ও সেভ না করা আপলোড মোছার নিয়ম",
@@ -179,6 +226,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "smtp",
+    page: "technical",
     titleBn: "SMTP",
     titleEn: "SMTP",
     descBn: "ইমেইল পাঠানোর সার্ভার সেটিংস",
@@ -187,6 +235,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "storage",
+    page: "technical",
     titleBn: "স্টোরেজ",
     titleEn: "Storage",
     descBn: "ছবি আপলোডের স্টোরেজ প্রোভাইডার ও আপলোড সীমা",
@@ -201,6 +250,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "phone",
+    page: "technical",
     titleBn: "ফোন",
     titleEn: "Phone",
     descBn: "ফোন নম্বর যাচাইয়ের নিয়ম",
@@ -212,6 +262,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "twofa",
+    page: "technical",
     titleBn: "দুই ধাপের যাচাইকরণ",
     titleEn: "Two-step verification",
     descBn: "দুই ধাপের যাচাইকরণ: ব্যবহারকারীদের জন্য",
@@ -220,6 +271,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "profile-rules",
+    page: "technical",
     titleBn: "প্রোফাইলের নিয়ম",
     titleEn: "Profile rules",
     descBn: "নাম ও এলাকা কত ঘন ঘন বদলানো যাবে",
@@ -228,6 +280,7 @@ export const SECTIONS: SettingsSection[] = [
   },
   {
     id: "rate-limits",
+    page: "technical",
     titleBn: "রেট লিমিট ও নিরাপত্তা",
     titleEn: "Rate limits & security",
     descBn: "সংবেদনশীল কাজের প্রতি ঘণ্টার সীমা: লগইন যাচাই, প্রস্তাব, পোস্ট, রিপোর্ট, অনুদান যাচাই, পছন্দ ও আপলোড। ০ দিলে সেই সীমা বন্ধ থাকবে",
@@ -237,49 +290,64 @@ export const SECTIONS: SettingsSection[] = [
 ];
 
 // Logical grouping + display order for the cards and the sticky
-// section navigation. Identity and content first, then contact,
-// homepage copy, marketplace rules, storage, integrations,
-// security, and maintenance last. Remote Config documentation is
-// a nav-only entry at the end, linking to the docs card at the
-// bottom of the page.
+// section navigation, per settings page. Site Info: identity,
+// contact, then proposals & donations. Texts: homepage copy only.
+// Technical: marketplace rules, storage, integrations, security,
+// and maintenance last. Remote Config documentation is a
+// nav-only entry at the end of Technical, linking to the docs
+// card at the bottom of that page.
 export const SECTION_GROUPS: {
   id: string;
+  page: SettingsPageId;
   titleBn: string;
   titleEn: string;
   sectionIds: string[];
 }[] = [
   {
     id: "identity",
+    page: "site-info",
     titleBn: "পরিচয় ও রং",
     titleEn: "Identity & colours",
     sectionIds: ["identity", "colours", "logo"],
   },
   {
     id: "contact",
+    page: "site-info",
     titleBn: "যোগাযোগ",
     titleEn: "Contact & social",
     sectionIds: ["social"],
   },
   {
+    id: "marketplace",
+    page: "site-info",
+    titleBn: "প্রস্তাব ও অনুদান",
+    titleEn: "Proposals & donations",
+    sectionIds: ["proposals", "donations"],
+  },
+  {
     id: "homepage",
+    page: "texts" as const,
     titleBn: "হোমপেজের লেখা",
     titleEn: "Homepage copy",
     sectionIds: HOME_COPY_SECTIONS.map((section) => `copy-${section.id}`),
   },
   {
-    id: "marketplace",
-    titleBn: "প্রস্তাব ও অনুদান",
-    titleEn: "Proposals & donations",
-    sectionIds: ["proposals", "donations", "tutors"],
+    id: "marketplace-technical",
+    page: "technical",
+    titleBn: "বিক্রি, টিউটর ও অনুদান",
+    titleEn: "Sales, tutors & donations",
+    sectionIds: ["sold-rules", "tutors", "donation-methods"],
   },
   {
     id: "storage",
+    page: "technical",
     titleBn: "স্টোরেজ ও আপলোড",
     titleEn: "Storage & uploads",
     sectionIds: ["storage"],
   },
   {
     id: "integrations",
+    page: "technical",
     titleBn: "ইন্টিগ্রেশন",
     titleEn: "Integrations",
     sectionIds: [
@@ -294,12 +362,14 @@ export const SECTION_GROUPS: {
   },
   {
     id: "security",
+    page: "technical",
     titleBn: "নিরাপত্তা ও সীমা",
     titleEn: "Security & limits",
     sectionIds: ["phone", "twofa", "profile-rules", "rate-limits"],
   },
   {
     id: "maintenance",
+    page: "technical",
     titleBn: "রক্ষণাবেক্ষণ ও ডকুমেন্টেশন",
     titleEn: "Maintenance & docs",
     sectionIds: ["cleanup"],
@@ -307,6 +377,36 @@ export const SECTION_GROUPS: {
 ];
 
 export const SECTION_ORDER = SECTION_GROUPS.flatMap((g) => g.sectionIds);
+
+/** Section id -> settings page, for old #settings-<id> anchors and
+ *  deep links. Remote Config docs is not a SECTIONS card but its
+ *  anchor lives at the bottom of Technical. */
+export const SECTION_PAGE: Record<string, SettingsPageId> = {
+  ...Object.fromEntries(SECTIONS.map((section) => [section.id, section.page])),
+  "remote-config": "technical",
+};
+
+/** Where an old /admin/settings#settings-<id> link should land
+ *  now. Unknown ids fall back to Site Info with no anchor. A
+ *  technical-only caller following the old Proposals/Donations
+ *  anchors lands on the Technical card holding the TECHNICAL
+ *  fields of that old card. */
+export function settingsAnchorHref(
+  sectionId: string | null,
+  access: { basic: boolean; technical: boolean },
+): string {
+  if (sectionId && !access.basic && access.technical) {
+    if (sectionId === "proposals") {
+      return `${settingsPage("technical").href}#settings-sold-rules`;
+    }
+    if (sectionId === "donations") {
+      return `${settingsPage("technical").href}#settings-donation-methods`;
+    }
+  }
+  const page = sectionId ? SECTION_PAGE[sectionId] : undefined;
+  if (!page) return settingsPage("site-info").href;
+  return `${settingsPage(page).href}#settings-${sectionId}`;
+}
 
 export const TEXTAREA_KEYS = new Set([
   "donation_verify_note_bn",

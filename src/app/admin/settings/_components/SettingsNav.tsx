@@ -7,9 +7,11 @@
 import { Icon } from "@/components/ui";
 import type { SettingsSection } from "./settings-labels";
 import { SECTION_GROUPS } from "./settings-sections";
+import type { SettingsPageId } from "@/lib/settings-pages";
 
 export interface SettingsNavProps {
   x: (bn: string, en: string) => string;
+  page: SettingsPageId;
   visibleById: Map<string, SettingsSection>;
   access: { basic: boolean; technical: boolean };
   activeSection: string | null;
@@ -18,6 +20,7 @@ export interface SettingsNavProps {
 
 export default function SettingsNav({
   x,
+  page,
   visibleById,
   access,
   activeSection,
@@ -29,9 +32,9 @@ export default function SettingsNav({
   return (
       <nav
         aria-label={x("সেটিংস অংশ", "Settings sections")}
-        className="sticky top-14 lg:top-16 z-20 mb-3 rounded-lg bg-surface border border-line px-2 py-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1"
+        className="sticky top-14 lg:top-16 z-20 mb-3 max-h-32 overflow-y-auto rounded-lg bg-surface border border-line px-2 py-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1"
       >
-        {SECTION_GROUPS.map((group) => {
+        {SECTION_GROUPS.filter((group) => group.page === page).map((group) => {
           const sections = group.sectionIds
             .map((id) => visibleById.get(id))
             .filter((section) => section !== undefined);

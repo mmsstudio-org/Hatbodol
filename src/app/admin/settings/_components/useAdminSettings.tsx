@@ -18,8 +18,10 @@ import {
   type SettingsSection,
 } from "./settings-labels";
 import type { TelegramWebhookStatus } from "./settings-helpers";
+import type { SettingsPageId } from "@/lib/settings-pages";
+import { SECTIONS } from "./settings-sections";
 
-export function useAdminSettings() {
+export function useAdminSettings(page: SettingsPageId) {
   const x = useT2();
   const lang = useLang();
   const { status } = useSession();
@@ -105,7 +107,8 @@ export function useAdminSettings() {
   };
 
   useEffect(() => {
-    if (status !== "authenticated" || !access.technical) return;
+    if (status !== "authenticated" || !access.technical || page !== "technical")
+      return;
     let cancelled = false;
     fetch("/api/admin/settings/telegram-webhook-status")
       .then((res) => {
@@ -120,7 +123,7 @@ export function useAdminSettings() {
     return () => {
       cancelled = true;
     };
-  }, [status, access.technical, refreshKey]);
+  }, [status, access.technical, page, refreshKey]);
 
   /** The webhook URL the "Set webhook" button sends: an unsaved
    *  edit first, then the stored setting, then the server default
@@ -457,8 +460,41 @@ export function useAdminSettings() {
     return () => observer.disconnect();
   }, [loading, basic, technical]);
 
+  // Unsaved edits scoped to THIS page's cards: an edit counts
+  // only when it differs from the stored value (an emptied secret
+  // means "keep stored", never dirty). Drives the tab-switch
+  // warning, the beforeunload guard and the per-card dot.
+  const rowsByKey = new Map(
+    [...basic, ...technical].map((row) => [row.key, row]),
+  );
+  const dirtySectionIds = new Set(
+    SECTIONS.filter((section) => section.page === page)
+      .filter((section) =>
+        section.keys.some((key) => {
+          const row = rowsByKey.get(key);
+          if (!row) return false;
+          const edit = edits[`${row.segment}:${row.key}`];
+          if (edit === undefined) return false;
+          if (row.isSecret && (edit === "" || edit === null)) return false;
+          return edit !== row.value;
+        }),
+      )
+      .map((section) => section.id),
+  );
+  const isDirty = dirtySectionIds.size > 0;
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
+
   return {
     x, lang, status, basic, technical, access, totpRetry, setTotpRetry,
+    isDirty, dirtySectionIds,
     loading, forbidden, setEdits, saving, purging, purge,
     testingTelegram, testTelegram, testingPayment, testPayment,
     paymentTest, smsTestPhone, setSmsTestPhone, testingSms, testSms,
