@@ -76,35 +76,33 @@ export function ListingCard({
     });
   };
   const title = (
-    <h3 className="text-[15px] font-semibold leading-snug line-clamp-2">
+    <h3
+      className={cx(
+        "font-semibold leading-snug line-clamp-2",
+        list ? "text-[17px]" : "text-[15px]",
+      )}
+    >
       {d.t}
     </h3>
   );
   return (
-    <article
-      className={cx(
-        "bg-surface border border-line rounded-lg overflow-hidden flex transition-shadow hover:shadow-sm",
-        list ? "flex-row" : "flex-col",
-      )}
-    >
-      <div
-        className={cx(
-          "relative aspect-video shrink-0",
-          list ? "w-32" : "w-full",
-        )}
-      >
+    <article className="bg-surface border border-line rounded-lg overflow-hidden flex flex-col h-full transition-shadow hover:shadow-sm">
+      {/* List view: image full width on top (16:9, no crop via
+          FramedImage), details below. The old side thumbnail left
+          an empty block under the image. */}
+      <div className="relative aspect-video shrink-0 w-full">
         {href ? (
           <Link href={href} onClick={selectItem} className="block w-full h-full">
             {d.coverUrl ? (
               <FramedImage
                 src={d.coverUrl}
                 alt={d.t}
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
+                sizes={list ? "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 420px" : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"}
                 hoverZoom
               />
             ) : (
               <ImageFrame>
-                <ModuleCover module={d.module} title={d.t} author={d.a} small={list} />
+                <ModuleCover module={d.module} title={d.t} author={d.a} />
               </ImageFrame>
             )}
           </Link>
@@ -112,12 +110,12 @@ export function ListingCard({
           <FramedImage
             src={d.coverUrl}
             alt={d.t}
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
+            sizes={list ? "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 420px" : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"}
             hoverZoom
           />
         ) : (
           <ImageFrame>
-            <ModuleCover module={d.module} title={d.t} author={d.a} small={list} />
+            <ModuleCover module={d.module} title={d.t} author={d.a} />
           </ImageFrame>
         )}
         {href && (
@@ -138,7 +136,12 @@ export function ListingCard({
           </span>
         )}
       </div>
-      <div className="p-3 flex flex-col gap-1.5 min-w-0 flex-1">
+      <div
+        className={cx(
+          "flex flex-col min-w-0 flex-1",
+          list ? "p-4 gap-2" : "p-3 gap-1.5",
+        )}
+      >
         {href ? (
           <Link href={href} onClick={selectItem} className="hover:text-accent transition-colors">
             {title}

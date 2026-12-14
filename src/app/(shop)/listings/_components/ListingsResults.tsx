@@ -8,7 +8,6 @@ import {
   ListingCard,
   Pagination,
   SkeletonCardGrid,
-  SkeletonList,
   type L,
 } from "@/components/ui";
 import { type View } from "./shared";
@@ -53,13 +52,11 @@ export default function ListingsResults({
             className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
           />
         ) : (
-          <div className="mt-4">
-            <SkeletonList
-              rows={5}
-              avatar
-              label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")}
-            />
-          </div>
+          <SkeletonCardGrid
+            cards={6}
+            label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")}
+            className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          />
         )
       ) : visible.length === 0 ? (
         <div className="mt-6 border border-dashed border-line rounded-lg p-8 text-center grid gap-2 justify-items-center bg-surface">
@@ -84,7 +81,7 @@ export default function ListingsResults({
           className={
             view === "grid"
               ? "mt-4 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4"
-              : "mt-4 grid gap-3"
+              : "mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
           }
         >
           {visible.map((l) => (
