@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { connection } from "next/server";
+import LegalSkeleton from "@/components/site/LegalSkeleton";
 import LegalDocument from "@/components/site/LegalDocument";
 import { getSetting } from "@/lib/site-settings";
 
@@ -66,11 +68,22 @@ export async function generateMetadata({
   };
 }
 
-// Reads searchParams and Site Settings at request time, so the
-// route blocks on the server instead of prerendering a shell.
-export const instant = false;
+// The page shell prerenders; the language and the contact email are
+// read inside <Suspense> by a child component, so a navigation into
+// this route stays instant and shows the legal skeleton meanwhile.
+export default function PrivacyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string | string[] }>;
+}) {
+  return (
+    <Suspense fallback={<LegalSkeleton />}>
+      <PrivacyContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
 
-export default async function PrivacyPage({
+async function PrivacyContent({
   searchParams,
 }: {
   searchParams: Promise<{ lang?: string | string[] }>;
