@@ -27,6 +27,11 @@ import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { toListingCard } from "@/lib/shop";
 import { parseSort } from "@/lib/listing-sort";
+import {
+  LISTING_AUTHOR_LIMIT,
+  LISTING_DESCRIPTION_LIMIT,
+  LISTING_TITLE_LIMIT,
+} from "@/lib/listing-limits";
 import { favoriteIdSet } from "@/lib/favorites";
 import { notifyListingForReview } from "@/lib/telegram";
 import { isPhoneVerificationRequired } from "@/lib/site-settings";
@@ -53,7 +58,15 @@ export async function GET(request: Request) {
   const moduleKey = sp.get("module") ?? "books";
   const meta = moduleMetaByKey(moduleKey);
   if (!meta) {
-    return Response.json({ error: "Unknown module" }, { status: 400 });
+    return Response.json(
+      {
+        error:
+          moduleKey === "tutors"
+            ? "Tutors is not a listing module"
+            : "Unknown listing module",
+      },
+      { status: 400 },
+    );
   }
   // A module whose flag is OFF shows nothing, anywhere.
   if (!(await isModuleEnabled(moduleKey))) {
@@ -173,7 +186,14 @@ export async function POST(request: Request) {
       ? body.module.trim()
       : "books";
   const meta = moduleMetaByKey(moduleKey);
-  if (!meta) return err("Unknown module", 400);
+  if (!meta) {
+    return err(
+      moduleKey === "tutors"
+        ? "Tutors is not a listing module. Create a tutor profile instead."
+        : "Unknown listing module",
+      400,
+    );
+  }
   if (!(await isModuleEnabled(moduleKey))) {
     return err("This section is not live yet", 403);
   }
@@ -206,9 +226,18 @@ export async function POST(request: Request) {
     typeof body.youtubeUrl === "string" ? body.youtubeUrl : "";
   const imagesRaw = Array.isArray(body.images) ? body.images : [];
 
-  if (!title || title.length > 120) return err("Title is required", 400);
+  if (!title) return err("Title is required", 400);
+  if (title.length > LISTING_TITLE_LIMIT) {
+    return err(`Title must be at most ${LISTING_TITLE_LIMIT} characters`, 400);
+  }
   if (moduleKey === "books" && !author) {
     return err("Author is required", 400);
+  }
+  if (author.length > LISTING_AUTHOR_LIMIT) {
+    return err(
+      `Author must be at most ${LISTING_AUTHOR_LIMIT} characters`,
+      400,
+    );
   }
   // Non-book modules use the "general" category unless one is given.
   const effectiveCategoryKey = categoryKey || "general";
@@ -253,8 +282,12 @@ export async function POST(request: Request) {
   ) {
     return err("Invalid original price", 400);
   }
-  if (!description || description.length > 1000) {
-    return err("Description is required", 400);
+  if (!description) return err("Description is required", 400);
+  if (description.length > LISTING_DESCRIPTION_LIMIT) {
+    return err(
+      `Description must be at most ${LISTING_DESCRIPTION_LIMIT} characters`,
+      400,
+    );
   }
   // No phone number or address in the description.
   if (/\d{5,}/.test(description.replace(/[০-৯]+/g, ""))) {

@@ -10,6 +10,11 @@
 // badge, and the Telegram review message is sent again.
 
 import { guardJsonMutation } from "@/lib/request-guard";
+import {
+  LISTING_AUTHOR_LIMIT,
+  LISTING_DESCRIPTION_LIMIT,
+  LISTING_TITLE_LIMIT,
+} from "@/lib/listing-limits";
 import { after } from "next/server";
 import { auth } from "@/auth";
 import { Prisma } from "@prisma/client";
@@ -132,7 +137,11 @@ export async function POST(
     typeof body.youtubeUrl === "string" ? body.youtubeUrl : "";
   const imagesRaw = Array.isArray(body.images) ? body.images : null;
 
-  if (!title || title.length > 120) return err("Title is required", 400);
+  if (!title) return err("Title is required", 400);
+  if (title.length > LISTING_TITLE_LIMIT)
+    return err(`Title must be at most ${LISTING_TITLE_LIMIT} characters`, 400);
+  if (author.length > LISTING_AUTHOR_LIMIT)
+    return err(`Author must be at most ${LISTING_AUTHOR_LIMIT} characters`, 400);
   if (moduleKey === "books" && !author) return err("Author is required", 400);
   if (!condition) return err("Invalid condition", 400);
   const effectivePrice = moduleKey === "giveaway" ? 0 : price;
@@ -173,9 +182,12 @@ export async function POST(
   ) {
     return err("Invalid original price", 400);
   }
-  if (!description || description.length > 1000) {
-    return err("Description is required", 400);
-  }
+  if (!description) return err("Description is required", 400);
+  if (description.length > LISTING_DESCRIPTION_LIMIT)
+    return err(
+      `Description must be at most ${LISTING_DESCRIPTION_LIMIT} characters`,
+      400,
+    );
   if (/\d{5,}/.test(description.replace(/[০-৯]+/g, ""))) {
     return err("Description must not contain a phone number", 400);
   }

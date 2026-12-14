@@ -21,6 +21,12 @@ export const MODULE_META: ModuleMeta[] = [
   { key: "book_swap", enumValue: "BOOK_SWAP", route: "/book-swap", labelBn: "বই অদলবদল", labelEn: "Book Swap" },
 ];
 
+/** Listing modules only. Tutors has its own profile/guardian flow
+ *  and must never appear in listing module selectors. */
+export const LISTING_MODULE_KEYS: ReadonlySet<string> = new Set(
+  MODULE_META.map((m) => m.key),
+);
+
 export function moduleMetaByKey(key: string): ModuleMeta | undefined {
   return MODULE_META.find((m) => m.key === key);
 }

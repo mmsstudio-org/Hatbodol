@@ -12,7 +12,12 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { apiGet } from "@/lib/api";
-import { useT2, useLang } from "@/lib/i18n";
+import { num, useT2, useLang } from "@/lib/i18n";
+import {
+  LISTING_AUTHOR_LIMIT,
+  LISTING_DESCRIPTION_LIMIT,
+  LISTING_TITLE_LIMIT,
+} from "@/lib/listing-limits";
 import { trackEvent } from "@/lib/analytics";
 import { moduleMetaByEnum } from "@/lib/modules-client-meta";
 import type { ApiListingDetail } from "@/lib/shop";
@@ -42,6 +47,8 @@ const inputCls =
 export default function ResubmitClient({ id }: { id: string }) {
   const x = useT2();
   const lang = useLang();
+  const counter = (v: string, limit: number) =>
+    `${num(v.length, lang)}/${num(limit, lang)}`;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
@@ -269,18 +276,19 @@ export default function ResubmitClient({ id }: { id: string }) {
           </div>
 
           <div className="bg-surface border border-line rounded-lg p-4 grid gap-4">
-            <Field label={x("শিরোনাম", "Title")}>
+            <Field label={`${x("শিরোনাম", "Title")} · ${counter(title, LISTING_TITLE_LIMIT)}`}>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                maxLength={120}
+                maxLength={LISTING_TITLE_LIMIT}
                 className={inputCls}
               />
             </Field>
             {moduleKey === "books" && (
-              <Field label={x("লেখক", "Author")}>
+              <Field label={`${x("লেখক", "Author")} · ${counter(author, LISTING_AUTHOR_LIMIT)}`}>
                 <input
                   value={author}
+                  maxLength={LISTING_AUTHOR_LIMIT}
                   onChange={(e) => setAuthor(e.target.value)}
                   className={inputCls}
                 />
@@ -379,7 +387,7 @@ export default function ResubmitClient({ id }: { id: string }) {
               </Field>
             </div>
             <Field
-              label={x("বিবরণ", "Description")}
+              label={`${x("বিবরণ", "Description")} · ${counter(description, LISTING_DESCRIPTION_LIMIT)}`}
               hint={x(
                 "বিবরণে ফোন নম্বর বা ঠিকানা দেওয়া যাবে না।",
                 "No phone number or address in the description.",
@@ -387,7 +395,7 @@ export default function ResubmitClient({ id }: { id: string }) {
             >
               <textarea
                 value={description}
-                onChange={(e) => setDescription(e.target.value.slice(0, 1000))}
+                onChange={(e) => setDescription(e.target.value.slice(0, LISTING_DESCRIPTION_LIMIT))}
                 rows={5}
                 className="w-full p-3 rounded-lg bg-surface border border-line outline-none text-[15px] resize-none focus:border-accent"
               />

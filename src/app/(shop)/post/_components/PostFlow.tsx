@@ -31,7 +31,10 @@ import PriceStep from "./PriceStep";
 import LocationStep from "./LocationStep";
 import ReviewStep from "./ReviewStep";
 import PostDone from "./PostDone";
-import { MODULE_META } from "@/lib/modules-client-meta";
+import {
+  LISTING_MODULE_KEYS,
+  MODULE_META,
+} from "@/lib/modules-client-meta";
 import { trackEvent } from "@/lib/analytics";
 import { withPerformanceTrace } from "@/lib/performance";
 
@@ -58,10 +61,14 @@ export default function PostFlow() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   // Phase 4: which module this post belongs to (flag key, "books"
-  // by default). Only modules whose flag is ON are offered.
+  // by default). Only LISTING modules whose flag is ON are offered.
+  // Tutors is not a listing module (own profile/guardian flow), so
+  // its flag must never appear here even when switched on.
   const [moduleKey, setModuleKey] = useState("books");
   const allModules = useModules();
-  const modules: ModuleOpt[] = (allModules ?? []).filter((m) => m.isEnabled);
+  const modules: ModuleOpt[] = (allModules ?? []).filter(
+    (m) => m.isEnabled && LISTING_MODULE_KEYS.has(m.key),
+  );
   const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
   const [swapWanted, setSwapWanted] = useState("");
   const [bundleText, setBundleText] = useState("");
@@ -149,8 +156,13 @@ export default function PostFlow() {
 
   const preview: Listing = {
     id: "preview",
-    t: title || x("বইয়ের নাম", "Book title"),
-    a: author || x("লেখক", "Author"),
+    module: moduleKey,
+    t:
+      title ||
+      (moduleKey === "books"
+        ? x("বইয়ের নাম", "Book title")
+        : x("শিরোনাম", "Title")),
+    a: moduleKey === "books" ? author || x("লেখক", "Author") : "",
     cat: cat ? [cat.labelBn, cat.labelEn] : ["", ""],
     c: cond,
     p: priceN,

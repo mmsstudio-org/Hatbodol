@@ -1,6 +1,11 @@
 "use client";
 
-import { useT2, type Bi } from "@/lib/i18n";
+import { num, useLang, useT2, type Bi } from "@/lib/i18n";
+import {
+  LISTING_AUTHOR_LIMIT,
+  LISTING_DESCRIPTION_LIMIT,
+  LISTING_TITLE_LIMIT,
+} from "@/lib/listing-limits";
 import { Btn, Chip, Field, NativeSelect, P, SkeletonBlock } from "@/components/ui";
 
 export type Cond = "new" | "good" | "fair";
@@ -65,6 +70,9 @@ export default function DetailsStep({
   setBundleText?: (v: string) => void;
 }) {
   const x = useT2();
+  const lang = useLang();
+  const counter = (v: string, limit: number) =>
+    `${num(v.length, lang)}/${num(limit, lang)}`;
   const isBook = moduleKey === "books";
   return (
     <>
@@ -72,23 +80,33 @@ export default function DetailsStep({
         {x("বিবরণ", "Details")}
       </h2>
       <Field
-        label={
-          isBook
-            ? x("বইয়ের নাম", "Title")
-            : x("শিরোনাম", "Title")
-        }
+        label={`${
+          isBook ? x("বইয়ের নাম", "Title") : x("শিরোনাম", "Title")
+        } · ${counter(title, LISTING_TITLE_LIMIT)}`}
+        hint={x(
+          `সর্বোচ্চ ${num(LISTING_TITLE_LIMIT, lang)} অক্ষর`,
+          `Maximum ${LISTING_TITLE_LIMIT} characters`,
+        )}
       >
         <input
           value={title}
+          maxLength={LISTING_TITLE_LIMIT}
           onChange={(e) => setTitle(e.target.value)}
           className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
         />
       </Field>
       {isBook && (
         <>
-          <Field label={x("লেখক", "Author")}>
+          <Field
+            label={`${x("লেখক", "Author")} · ${counter(author, LISTING_AUTHOR_LIMIT)}`}
+            hint={x(
+              `সর্বোচ্চ ${num(LISTING_AUTHOR_LIMIT, lang)} অক্ষর`,
+              `Maximum ${LISTING_AUTHOR_LIMIT} characters`,
+            )}
+          >
             <input
               value={author}
+              maxLength={LISTING_AUTHOR_LIMIT}
               onChange={(e) => setAuthor(e.target.value)}
               className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
             />
@@ -201,10 +219,10 @@ export default function DetailsStep({
         </div>
       </div>
       <Field
-        label={x("বর্ণনা", "Description")}
+        label={`${x("বর্ণনা", "Description")} · ${counter(desc, LISTING_DESCRIPTION_LIMIT)}`}
         hint={x(
-          "বর্ণনায় ফোন নম্বর বা ঠিকানা দেওয়া যাবে না",
-          "No phone number or address in description",
+          `বর্ণনায় ফোন নম্বর বা ঠিকানা দেওয়া যাবে না। সর্বোচ্চ ${num(LISTING_DESCRIPTION_LIMIT, lang)} অক্ষর`,
+          `No phone number or address in description. Maximum ${LISTING_DESCRIPTION_LIMIT} characters`,
         )}
         err={
           phoneDetected
@@ -217,7 +235,7 @@ export default function DetailsStep({
       >
         <textarea
           value={desc}
-          maxLength={300}
+          maxLength={LISTING_DESCRIPTION_LIMIT}
           onChange={(e) => setDesc(e.target.value)}
           rows={4}
           className={`w-full p-3 rounded-lg bg-surface border outline-none text-[15px] resize-none ${
@@ -225,7 +243,7 @@ export default function DetailsStep({
           }`}
         />
         <div className="text-right text-[12px] text-muted">
-          <P v={desc.length} />/<P v={300} />
+          <P v={desc.length} />/<P v={LISTING_DESCRIPTION_LIMIT} />
         </div>
       </Field>
     </>
