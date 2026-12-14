@@ -6,6 +6,7 @@ import { after } from "next/server";
 import db from "@/lib/db";
 import { guardJsonMutation } from "@/lib/request-guard";
 import { getDonationMethods } from "@/lib/donation-methods";
+import { getSetting, toBool } from "@/lib/site-settings";
 import { isPaymentVerificationAvailable } from "@/lib/payment-verify";
 import { markStoredFilesAttached, ownedStoredFile } from "@/lib/storage";
 import {
@@ -15,6 +16,7 @@ import {
   tutorRateLimit,
   tutorSessionUser,
 } from "@/lib/tutor-api";
+import { notifyTutorPendingTelegram } from "@/lib/tutor-telegram";
 import {
   GUARDIAN_INCLUDE,
   TUTOR_USER_SELECT,
@@ -189,8 +191,47 @@ export async function PUT(request: Request) {
   }
   const existing = await db.tutorProfile.findUnique({
     where: { userId: user.id },
-    select: { id: true, status: true },
+    select: {
+      id: true, status: true, verified: true, subjects: true,
+      classes: true, university: true, department: true,
+      experienceYears: true, photoUrl: true, photoStorageKey: true,
+    },
   });
+  // Sensitive changes on a verified profile go back to pending
+  // review: subjects, classes, university, department, experience,
+  // photo. Salary, areas, note, availability, contact stay live.
+  const ex = existing as unknown as {
+    subjects: string[]; classes: string[]; university: string | null;
+    department: string | null; experienceYears: number;
+    photoUrl: string | null; photoStorageKey: string | null;
+    verified: boolean; status: string;
+  } | null;
+  const sameList = (a: string[], b: string[]) =>
+    [...a].sort().join(",") === [...b].sort().join(",");
+  const changed: string[] = [];
+  if (ex?.verified) {
+    if (!sameList(ex.subjects, data.subjects)) changed.push("subjects");
+    if (!sameList(ex.classes, data.classes)) changed.push("classes");
+    if ((ex.university ?? "") !== (data.university ?? "")) changed.push("university");
+    if ((ex.department ?? "") !== (data.department ?? "")) changed.push("department");
+    if (ex.experienceYears !== data.experienceYears) changed.push("experience");
+    if ((ex.photoUrl ?? null) !== (photoUrl ?? null)) changed.push("photo");
+  }
+  const sensitiveReview = toBool(
+    await getSetting<unknown>("TECHNICAL", "tutor_sensitive_change_requires_review", true),
+  );
+  const reviewChanged = sensitiveReview ? changed : [];
+  if (reviewChanged.length > 0 && body.confirmSensitiveChange !== true) {
+    return Response.json(
+      {
+        error:
+          "এই পরিবর্তনে প্রোফাইল আবার যাচাইয়ে যাবে / This change sends your profile back for review",
+        code: "sensitive_change_confirm",
+        changed,
+      },
+      { status: 409 },
+    );
+  }
   const fields = {
     subjects: data.subjects,
     classes: data.classes,
@@ -209,12 +250,31 @@ export async function PUT(request: Request) {
     photoSizeBytes,
     contactPublic: data.contactPublic,
     isAvailable: data.isAvailable,
+    ...(reviewChanged.length > 0
+      ? {
+          status: "PENDING" as never,
+          verified: false,
+          verificationSubmittedAt: new Date(),
+          verificationRejectReason: null,
+          rejectReason: null,
+        }
+      : {}),
   };
   let profileId: string;
   if (existing) {
     profileId = (existing as { id: string }).id;
     await db.tutorProfile.update({ where: { id: profileId }, data: fields });
     await auditTutor(user.id, "tutor.update", "TutorProfile", profileId);
+    if (reviewChanged.length > 0) {
+      await auditTutor(user.id, "tutor.sensitive_change", "TutorProfile", profileId, { changed });
+      // Old photo becomes an orphan; cleanup cron deletes it.
+      if (changed.includes("photo") && ex?.photoStorageKey && ex.photoStorageKey !== data.photoStorageKey) {
+        await db.storedFile.updateMany({
+          where: { key: ex.photoStorageKey },
+          data: { status: "PENDING", attachedType: null, attachedId: null, attachedAt: null },
+        }).catch(() => null);
+      }
+    }
   } else {
     const created = await db.tutorProfile.create({
       data: { userId: user.id, ...fields },
@@ -233,8 +293,15 @@ export async function PUT(request: Request) {
       uploadedById: user.id,
     });
   }
+  if (!sensitiveReview && changed.includes("photo") && ex?.photoStorageKey && ex.photoStorageKey !== data.photoStorageKey) {
+    await db.storedFile.updateMany({
+      where: { key: ex.photoStorageKey },
+      data: { status: "PENDING", attachedType: null, attachedId: null, attachedAt: null },
+    }).catch(() => null);
+  }
   after(async () => {
-    await notifyMatchesForTutor(profileId);
+    if (reviewChanged.length > 0) await notifyTutorPendingTelegram(profileId);
+    else await notifyMatchesForTutor(profileId);
   });
-  return Response.json({ ok: true, id: profileId });
+  return Response.json({ ok: true, id: profileId, pendingReview: reviewChanged.length > 0, changed });
 }

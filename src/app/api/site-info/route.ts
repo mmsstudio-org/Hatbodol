@@ -10,11 +10,13 @@ import {
 
 export async function GET() {
   await connection();
-  const [contactEmail, analyticsEnabled, performanceEnabled, footerCopy, marquee, ...socialValues] =
+  const [contactEmail, analyticsEnabled, performanceEnabled, listingEditReview, tutorSensitiveReview, footerCopy, marquee, ...socialValues] =
     await Promise.all([
       getSetting<string>("BASIC", "contact_email", ""),
       getSetting<unknown>("TECHNICAL", "analytics_enabled", true),
       getSetting<unknown>("TECHNICAL", "performance_enabled", true),
+      getSetting<unknown>("TECHNICAL", "listing_edit_requires_review", true),
+      getSetting<unknown>("TECHNICAL", "tutor_sensitive_change_requires_review", true),
       getFooterCopy(),
       getPublicMarquee(),
       ...SOCIAL_KEYS.map((key) => getSetting<string>("BASIC", key, "")),
@@ -27,6 +29,8 @@ export async function GET() {
     contactEmail: contactEmail.trim() || null,
     analyticsEnabled: toBool(analyticsEnabled),
     performanceEnabled: toBool(performanceEnabled),
+    listingEditRequiresReview: toBool(listingEditReview),
+    tutorSensitiveChangeRequiresReview: toBool(tutorSensitiveReview),
     socials: publicSocialLinks(socialRaw),
     // Footer copy from Site Settings (defaults merged server-side).
     copy: footerCopy,

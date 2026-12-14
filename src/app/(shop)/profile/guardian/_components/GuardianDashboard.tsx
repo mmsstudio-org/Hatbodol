@@ -11,6 +11,7 @@ import { num, useLang, useT2 } from "@/lib/i18n";
 import { apiGet, apiSend } from "@/lib/api";
 import { TUTOR_CLASSES, TUTOR_SUBJECTS } from "@/lib/tutors-shared";
 import {
+  Banner,
   Btn,
   Chip,
   Empty,
@@ -294,6 +295,14 @@ export default function GuardianDashboard() {
             onChange={(e) => setNote(e.target.value)}
           />
         </Field>
+        {editingId && (
+          <Banner t="warn" icon="TriangleAlert" title={x("সম্পাদনায় আবার পর্যালোচনা হবে", "Editing goes back under review")}>
+            {x(
+              "সেভ করলে পোস্টটি public থেকে লুকিয়ে আবার পর্যালোচনায় যাবে। অনুমোদনের পর তবেই আবার দেখা যাবে।",
+              "Saving hides the post from the public and sends it back under review. It shows again only after approval.",
+            )}
+          </Banner>
+        )}
         <span className="flex gap-2 flex-wrap">
           <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate()}>
             {save.isPending

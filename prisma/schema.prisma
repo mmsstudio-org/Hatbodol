@@ -1075,7 +1075,7 @@ model TutorProfile {
   salaryMin      Int         @default(0)
   salaryMax      Int         @default(0)
   daysPerWeek    Int         @default(3)
-  note           String      @default("") @db.VarChar(200)
+  note           String      @default("") @db.VarChar(500)
   photoUrl       String?
   photoStorageKey String?
   photoProviderId String?

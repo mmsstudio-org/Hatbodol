@@ -21,6 +21,7 @@ import {
   Btn,
   CascadeLocation,
   Field,
+  Modal,
   NativeSelect,
   SkeletonForm,
   Switch,
@@ -58,6 +59,9 @@ export default function ResubmitClient({ id }: { id: string }) {
   const [photos, setPhotos] = useState<PostPhoto[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [confirmEdit, setConfirmEdit] = useState(false);
+  const [editReview, setEditReview] = useState(true);
+  useEffect(() => { let c=false; fetch("/api/site-info").then((r)=>r.json()).then((d)=>{if(!c) setEditReview(d.listingEditRequiresReview !== false);}).catch(()=>null); return ()=>{c=true;}; }, []);
   const [changeArea, setChangeArea] = useState(false);
   const [newAreaSlug, setNewAreaSlug] = useState("");
   const [error, setError] = useState("");
@@ -140,6 +144,7 @@ export default function ResubmitClient({ id }: { id: string }) {
               .map((v) => v.trim())
               .filter(Boolean),
             images: photos,
+            confirmEditReview: true,
           }),
         },
       );
@@ -179,7 +184,7 @@ export default function ResubmitClient({ id }: { id: string }) {
     );
   }
 
-  if (!detail || !detail.isOwn || detail.status !== "rejected") {
+  if (!detail || !detail.isOwn || (detail.status !== "rejected" && detail.status !== "active")) {
     return (
       <div className="container py-16 grid place-items-center min-h-[50vh]">
         <div className="grid gap-3 justify-items-center text-center">
@@ -188,8 +193,8 @@ export default function ResubmitClient({ id }: { id: string }) {
           </h1>
           <p className="text-[14px] text-muted">
             {x(
-              "শুধু নিজের প্রত্যাখ্যাত বিজ্ঞাপন ঠিক করে আবার পাঠানো যায়।",
-              "Only your own rejected listing can be fixed and resubmitted.",
+              "শুধু নিজের প্রত্যাখ্যাত বা সক্রিয় বিজ্ঞাপন সম্পাদনা করা যায়।",
+              "Only your own rejected or active listing can be edited.",
             )}
           </p>
           <Btn onClick={() => router.push("/my-listings")}>
@@ -211,20 +216,31 @@ export default function ResubmitClient({ id }: { id: string }) {
     <div className="container py-4 md:py-6">
       <div className="grid gap-4">
         <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
-          {x("ঠিক করে আবার পাঠান", "Fix and resubmit")}
+          {detail.status === "active"
+            ? x("বিজ্ঞাপন সম্পাদনা করুন", "Edit listing")
+            : x("ঠিক করে আবার পাঠান", "Fix and resubmit")}
         </h1>
-        <Banner
-          t="bad"
-          icon="CircleAlert"
-          title={x("বিজ্ঞাপনটি অনুমোদিত হয়নি", "Listing was not approved")}
-        >
-          {detail.reviewNote
-            ? x(`কারণ: ${detail.reviewNote}`, `Reason: ${detail.reviewNote}`)
-            : x(
-                "কারণ জানানো হয়নি। তথ্য ঠিক করে আবার পাঠান।",
-                "No reason was given. Fix the details and resubmit.",
-              )}
-        </Banner>
+        {detail.status === "active" && editReview ? (
+          <Banner t="warn" icon="TriangleAlert" title={x("সম্পাদনায় আবার পর্যালোচনা হবে", "Editing goes back under review")}>
+            {x(
+              "সেভ করলে বিজ্ঞাপনটি public থেকে লুকিয়ে আবার পর্যালোচনায় যাবে। অ্যাডমিন অনুমোদন করলে তবেই আবার দেখা যাবে।",
+              "Saving hides the listing from the public and sends it back under review. It shows again only after admin approval.",
+            )}
+          </Banner>
+        ) : detail.status === "active" ? null : (
+          <Banner
+            t="bad"
+            icon="CircleAlert"
+            title={x("বিজ্ঞাপনটি অনুমোদিত হয়নি", "Listing was not approved")}
+          >
+            {detail.reviewNote
+              ? x(`কারণ: ${detail.reviewNote}`, `Reason: ${detail.reviewNote}`)
+              : x(
+                  "কারণ জানানো হয়নি। তথ্য ঠিক করে আবার পাঠান।",
+                  "No reason was given. Fix the details and resubmit.",
+                )}
+          </Banner>
+        )}
         <p className="text-[13px] text-muted">
           {x(
             "একই বিজ্ঞাপন আবার পর্যালোচনায় যাবে। নতুন পোস্টের সাপ্তাহিক সীমা থেকে কাটা হবে না।",
@@ -414,12 +430,17 @@ export default function ResubmitClient({ id }: { id: string }) {
             onClick={() => {
               if (!valid || uploading || submitMutation.isPending) return;
               setError("");
-              submitMutation.mutate();
+              if (detail.status === "active" && editReview) setConfirmEdit(true);
+              else submitMutation.mutate();
             }}
           >
             {submitMutation.isPending
-              ? x("পাঠানো হচ্ছে…", "Resubmitting…")
-              : x("ঠিক করে আবার পাঠান", "Fix and resubmit")}
+              ? x("পাঠানো হচ্ছে…", "Sending…")
+              : detail.status === "active" && editReview
+                ? x("সেভ করে পর্যালোচনায় পাঠান", "Save and send for review")
+                : detail.status === "active"
+                  ? x("সেভ করুন", "Save")
+                : x("ঠিক করে আবার পাঠান", "Fix and resubmit")}
           </Btn>
           <Btn
             size="lg"
@@ -429,6 +450,32 @@ export default function ResubmitClient({ id }: { id: string }) {
             {x("ফিরে যান", "Back")}
           </Btn>
         </div>
+        {confirmEdit && (
+          <Modal
+            title={x("বিজ্ঞাপন আবার পর্যালোচনায় যাবে", "Listing goes back under review")}
+            onClose={() => setConfirmEdit(false)}
+            foot={
+              <span className="flex gap-2 flex-wrap">
+                <Btn v="secondary" onClick={() => setConfirmEdit(false)}>
+                  {x("বাতিল", "Cancel")}
+                </Btn>
+                <Btn
+                  st={submitMutation.isPending ? "disabled" : "default"}
+                  onClick={() => { setConfirmEdit(false); submitMutation.mutate(); }}
+                >
+                  {x("বুঝেছি, সেভ করুন", "I understand, save")}
+                </Btn>
+              </span>
+            }
+          >
+            <p className="text-[14.5px] leading-relaxed">
+              {x(
+                "সেভ করার পর বিজ্ঞাপনটি public এ আর দেখা যাবে না, অ্যাডমিন আবার অনুমোদন করলে তবেই ফিরবে। চলমান প্রস্তাবগুলো থেকে যাবে।",
+                "After saving, the listing will not show publicly until an admin approves it again. Existing proposals stay.",
+              )}
+            </p>
+          </Modal>
+        )}
       </div>
     </div>
   );

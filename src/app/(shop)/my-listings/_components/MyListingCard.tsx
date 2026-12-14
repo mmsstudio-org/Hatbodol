@@ -96,6 +96,12 @@ export default function MyListingCard({
 
       {tab === "active" && (
         <>
+          <Link
+            href={`/my-listings/${item.id}/resubmit`}
+            className="inline-flex w-fit items-center gap-2 h-11 px-4 rounded-[6px] border border-line bg-surface font-semibold hover:border-accent"
+          >
+            {x("সম্পাদনা করুন", "Edit listing")}
+          </Link>
           <div className="text-[13px] text-muted">
             {lang === "bn"
               ? `${num(item.proposals.length, "bn")}টি প্রস্তাব`

@@ -101,7 +101,7 @@ export const SECTIONS: SettingsSection[] = [
     titleEn: "Sold rules",
     descBn: "ক্রেতা কতক্ষণ পর বিক্রি সম্পন্ন করতে পারবেন এবং বিক্রি ফেরত আনার সময়সীমা",
     descEn: "How long a buyer waits before marking a deal sold, and the window to revert a sale",
-    keys: ["buyer_sold_delay_hours", "sold_revert_window_days"],
+    keys: ["buyer_sold_delay_hours", "sold_revert_window_days", "listing_edit_requires_review"],
   },
   {
     id: "donations",
@@ -140,7 +140,7 @@ export const SECTIONS: SettingsSection[] = [
     titleEn: "Tutor fee packages",
     descBn: "টিউটর মডিউলের ফি প্যাকেজ: নাম, মেয়াদ, দাম (০ = ফ্রি প্রোমো), চালু/বন্ধ ও ক্রম",
     descEn: "Tutor module fee packages: name, duration, price (0 = free promo), active toggle and sort order",
-    keys: [],
+    keys: ["tutor_sensitive_change_requires_review"],
   },
   {
     id: "payment-verification",

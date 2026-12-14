@@ -316,6 +316,8 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // the exact square side in px; size cap in KB.
   tutor_photo_dimension: 300,
   tutor_photo_max_size_kb: 15,
+  listing_edit_requires_review: true,
+  tutor_sensitive_change_requires_review: true,
   // MMS payment verification. Everything is configured by the
   // Super Admin; no endpoint or credential is prefilled. The
   // optional bearer key is stored encrypted (the key name marks it

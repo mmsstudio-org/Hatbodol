@@ -27,6 +27,7 @@ import {
   Empty,
   Field,
   Icon,
+  Modal,
   Money,
   NativeSelect,
   SkeletonList,
@@ -127,11 +128,13 @@ export default function TutorDashboard() {
   const [photoUrl, setPhotoUrl] = useState("");
   const [photoKey, setPhotoKey] = useState<string | null>(null);
   const [photoLimits, setPhotoLimits] = useState({ dimension: 300, maxKb: 15 });
+  const [sensitiveReview, setSensitiveReview] = useState(true);
   const [contactPublic, setContactPublic] = useState(false);
   const [available, setAvailable] = useState(true);
   const [uploading, setUploading] = useState(false);
   useEffect(() => {
     let cancelled = false;
+    fetch("/api/site-info").then((r) => r.json()).then((d) => { if (!cancelled) setSensitiveReview(d.tutorSensitiveChangeRequiresReview !== false); }).catch(() => null);
     fetchUploadLimits().then((l) => {
       if (!cancelled)
         setPhotoLimits({ dimension: l.tutorPhotoDimension, maxKb: l.tutorPhotoMaxSizeKb });
@@ -166,9 +169,23 @@ export default function TutorDashboard() {
     key: string,
   ) => setList(list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
 
+  const [confirmSensitive, setConfirmSensitive] = useState(false);
+  const sensitiveChanged = (() => {
+    if (!profile?.verified || !sensitiveReview) return [] as string[];
+    const same = (a: string[], b: string[]) =>
+      [...a].sort().join(",") === [...b].sort().join(",");
+    const out: string[] = [];
+    if (!same(profile.subjects, subjects)) out.push(x("বিষয়", "subjects"));
+    if (!same(profile.classes, classes)) out.push(x("ক্লাস", "classes"));
+    if ((profile.university ?? "") !== university.trim()) out.push(x("বিশ্ববিদ্যালয়", "university"));
+    if ((profile.department ?? "") !== department.trim()) out.push(x("বিভাগ", "department"));
+    if (profile.experienceYears !== (Number(experience) || 0)) out.push(x("অভিজ্ঞতা", "experience"));
+    if ((profile.image ?? "") !== photoUrl) out.push(x("ছবি", "photo"));
+    return out;
+  })();
   const save = useMutation({
-    mutationFn: () =>
-      apiSend("/api/tutors/me", {
+    mutationFn: (confirmSensitiveChange: boolean) =>
+      apiSend<{ pendingReview?: boolean }>("/api/tutors/me", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -187,10 +204,16 @@ export default function TutorDashboard() {
           photoStorageKey: photoKey,
           contactPublic,
           isAvailable: available,
+          confirmSensitiveChange,
         }),
       }),
-    onSuccess: () => {
-      toast.success(x("টিউটর প্রোফাইল সেভ হয়েছে", "Tutor profile saved"));
+    onSuccess: (d: { pendingReview?: boolean }) => {
+      setConfirmSensitive(false);
+      toast.success(
+        d?.pendingReview
+          ? x("সেভ হয়েছে, প্রোফাইল আবার যাচাইয়ে গেছে", "Saved; your profile is back in review")
+          : x("টিউটর প্রোফাইল সেভ হয়েছে", "Tutor profile saved"),
+      );
       setEditing(false);
       void queryClient.invalidateQueries({ queryKey: ["tutor-me"] });
     },
@@ -675,7 +698,7 @@ export default function TutorDashboard() {
             />
           </div>
           <div className="flex gap-2 flex-wrap">
-            <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate()}>
+            <Btn st={save.isPending ? "disabled" : "default"} onClick={() => (sensitiveChanged.length > 0 ? setConfirmSensitive(true) : save.mutate(false))}>
               {save.isPending ? x("সেভ হচ্ছে…", "Saving…") : x("প্রোফাইল সেভ করুন", "Save profile")}
             </Btn>
             {profile && (
@@ -684,6 +707,29 @@ export default function TutorDashboard() {
               </Btn>
             )}
           </div>
+          {confirmSensitive && (
+            <Modal
+              title={x("প্রোফাইল আবার যাচাইয়ে যাবে", "Profile goes back to review")}
+              onClose={() => setConfirmSensitive(false)}
+              foot={
+                <span className="flex gap-2 flex-wrap">
+                  <Btn v="secondary" onClick={() => setConfirmSensitive(false)}>
+                    {x("বাতিল", "Cancel")}
+                  </Btn>
+                  <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate(true)}>
+                    {x("বুঝেছি, সেভ করুন", "I understand, save")}
+                  </Btn>
+                </span>
+              }
+            >
+              <p className="text-[14.5px] leading-relaxed">
+                {x(
+                  `আপনি ${sensitiveChanged.join(", ")} বদলেছেন। সেভ করলে যাচাইকৃত চিহ্ন উঠে যাবে এবং অ্যাডমিন আবার অনুমোদন না করা পর্যন্ত প্রোফাইল public এ দেখা যাবে না।`,
+                  `You changed ${sensitiveChanged.join(", ")}. Saving removes the verified mark and hides your profile from the public until an admin approves it again.`,
+                )}
+              </p>
+            </Modal>
+          )}
         </section>
       )}
 

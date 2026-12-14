@@ -108,6 +108,8 @@ export const LABELS: Record<string, [string, string]> = {
   upload_drive_enabled: ["Google Drive ছবির অপশন", "Google Drive image option"],
   tutor_photo_dimension: ["টিউটর ছবির মাপ (বর্গ, পিক্সেল)", "Tutor photo size (square, px)"],
   tutor_photo_max_size_kb: ["টিউটর ছবির সর্বোচ্চ সাইজ (KB)", "Tutor photo max size (KB)"],
+  listing_edit_requires_review: ["বিজ্ঞাপন সম্পাদনায় আবার পর্যালোচনা", "Listing edit requires review"],
+  tutor_sensitive_change_requires_review: ["টিউটরের গুরুত্বপূর্ণ পরিবর্তনে আবার যাচাই", "Tutor sensitive change requires review"],
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
   two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
   two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
@@ -261,6 +263,14 @@ export const HELP: Record<string, [string, string]> = {
   tutor_photo_max_size_kb: [
     "টিউটর ছবির ফাইল সর্বোচ্চ এত KB হবে। বড় হলে কোয়ালিটি কমিয়ে এই সীমার মধ্যে আনা হবে। ছোট রাখলে পাতা দ্রুত খুলবে, খুব ছোট রাখলে ছবি ঝাপসা হতে পারে।",
     "Each tutor photo file will be at most this many KB. Quality steps down until it fits. Smaller loads faster; too small can look blurry.",
+  ],
+  listing_edit_requires_review: [
+    "চালু থাকলে অনুমোদিত বিজ্ঞাপন সম্পাদনা করলে তা public থেকে লুকিয়ে আবার পর্যালোচনায় যাবে, অনুমোদনের পর ফিরবে। বন্ধ থাকলে সম্পাদনা সরাসরি live থাকবে।",
+    "When on, editing an approved listing hides it from the public and sends it back under review until approved again. When off, edits stay live immediately.",
+  ],
+  tutor_sensitive_change_requires_review: [
+    "চালু থাকলে যাচাইকৃত টিউটর বিষয়, ক্লাস, বিশ্ববিদ্যালয়, বিভাগ, অভিজ্ঞতা বা ছবি বদলালে যাচাইকৃত চিহ্ন উঠে প্রোফাইল আবার যাচাইয়ে যাবে। বন্ধ থাকলে পরিবর্তন সরাসরি live থাকবে।",
+    "When on, a verified tutor changing subjects, classes, university, department, experience or photo loses the verified mark and goes back to review. When off, changes stay live immediately.",
   ],
   upload_drive_enabled: [
     "চালু থাকলে পোস্টের ছবির ধাপে Google Drive লিংকের অপশন দেখাবে। বন্ধ থাকলে শুধু আপলোড করা যাবে, পুরনো Drive ছবি আগের মতোই দেখাবে।",

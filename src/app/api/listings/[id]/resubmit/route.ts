@@ -17,7 +17,7 @@ import db from "@/lib/db";
 import { isEffectivelyEnabled, listAddressNodes } from "@/lib/addresses";
 import { driveDirectUrl, youtubeVideoId } from "@/lib/media";
 import { notifyListingForReview } from "@/lib/telegram";
-import { isPhoneVerificationRequired } from "@/lib/site-settings";
+import { getSetting, isPhoneVerificationRequired, toBool } from "@/lib/site-settings";
 import { getUploadLimits } from "@/lib/storage-providers";
 import { markStoredFilesAttached, ownedStoredFile } from "@/lib/storage";
 import { isModuleEnabled, moduleMetaByEnum } from "@/lib/modules";
@@ -59,8 +59,8 @@ export async function POST(
   } | null;
   if (!existing) return err("Listing not found", 404);
   if (existing.sellerId !== userId) return err("Forbidden", 403);
-  if (existing.status !== "REJECTED") {
-    return err("Only a rejected listing can be fixed and resubmitted", 409);
+  if (existing.status !== "REJECTED" && existing.status !== "ACTIVE") {
+    return err("Only a rejected or active listing can be edited", 409);
   }
   const meta = moduleMetaByEnum(existing.module);
   const moduleKey = meta?.key ?? "books";
@@ -73,6 +73,26 @@ export async function POST(
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return err("Invalid JSON", 400);
+  }
+  const editReview = toBool(
+    await getSetting<unknown>("TECHNICAL", "listing_edit_requires_review", true),
+  );
+  const goesToReview = existing.status === "REJECTED" || editReview;
+  if (existing.status === "ACTIVE" && editReview && body.confirmEditReview !== true) {
+    return Response.json(
+      {
+        error: "সম্পাদনায় বিজ্ঞাপন আবার পর্যালোচনায় যাবে / Editing sends the listing back under review",
+        code: "edit_review_confirm",
+      },
+      { status: 409 },
+    );
+  }
+  if (existing.status === "ACTIVE") {
+    const reserved = await db.proposal.count({
+      where: { listingId: id, status: { in: ["ACCEPTED", "RESERVED"] as never } },
+    });
+    if (reserved > 0)
+      return err("Reserved listing cannot be edited until the deal is released or completed", 409);
   }
   const title = typeof body.title === "string" ? body.title.trim() : "";
   const author = typeof body.author === "string" ? body.author.trim() : "";
@@ -256,10 +276,10 @@ export async function POST(
       gender: (gender ?? null) as never,
       swapWanted: swapWanted || null,
       bundleItems: bundleItems.length > 0 ? bundleItems : Prisma.JsonNull,
-      status: "REVIEW",
+      status: goesToReview ? "REVIEW" : "ACTIVE",
       reviewNote: null,
-      resubmitCount: { increment: 1 },
-      publishedAt: null,
+      resubmitCount: goesToReview ? { increment: 1 } : existing.resubmitCount,
+      publishedAt: goesToReview ? null : undefined,
     },
   });
   if (images) {
@@ -310,14 +330,16 @@ export async function POST(
       },
     },
   });
-  after(async () => {
-    await notifyListingForReview(existing.id);
-  });
+  if (goesToReview) {
+    after(async () => {
+      await notifyListingForReview(existing.id);
+    });
+  }
   return Response.json({
     ok: true,
     id: existing.id,
     slug: existing.slug,
-    status: "REVIEW",
-    resubmitCount: existing.resubmitCount + 1,
+    status: goesToReview ? "REVIEW" : "ACTIVE",
+    resubmitCount: goesToReview ? existing.resubmitCount + 1 : existing.resubmitCount,
   });
 }

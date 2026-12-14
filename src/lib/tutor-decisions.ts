@@ -28,6 +28,8 @@ export async function decideTutorVerification(
       id: true,
       userId: true,
       verified: true,
+      verifiedAt: true,
+      verificationSubmittedAt: true,
       expiresAt: true,
       verificationDocCipher: true,
       verificationDocDriveCipher: true,
@@ -39,6 +41,8 @@ export async function decideTutorVerification(
   const t = row as unknown as {
     userId: string;
     verified: boolean;
+    verifiedAt: Date | null;
+    verificationSubmittedAt: Date | null;
     expiresAt: Date | null;
     verificationDocCipher: string | null;
     verificationDocDriveCipher: string | null;
@@ -57,8 +61,12 @@ export async function decideTutorVerification(
     return { ok: false, error: "Already verified" };
   // Never approve verification without a submitted document,
   // whichever surface asks (admin pending tab or Telegram).
+  // Re-review after a sensitive change: previously verified, no
+  // new document; admin re-approves the changed profile itself.
+  const reReview = Boolean(t.verifiedAt && t.verificationSubmittedAt);
   if (
     approved &&
+    !reReview &&
     !t.verificationDocCipher &&
     !t.verificationDocDriveCipher &&
     !t.verificationDoc2Cipher &&
