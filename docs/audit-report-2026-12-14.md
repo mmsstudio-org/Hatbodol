@@ -1537,3 +1537,22 @@ All work below is committed (21 commits, none pushed). `npm run typecheck`,
 `npm test` (46/46), `npm run typecheck`, `npm run lint`, and `npm run build` all pass.
 
 **End of round-2 addendum.**
+
+---
+
+## 17. Remediation round 3 (14 December 2026)
+
+| Finding | Status | Change |
+|---|---|---|
+| SEC-21 | ✅ Done | `src/lib/__tests__/cache-revalidation.test.ts` mocks `next/cache` and asserts every mutation helper expires the exact public tags with `{ expire: 0 }`, plus that a throwing `revalidateTag` is swallowed. Runs in `npm test`, so it runs in CI. |
+| SEC-26 | ✅ Done | `src/proxy.ts` (Next 16's renamed middleware, `ƒ Proxy (Middleware)` in the build) enforces the same-origin rule for API mutations as one choke point and sets `X-Content-Type-Options: nosniff`. Edge-safe; non-browser callers pass through. |
+
+### Database
+
+`npx prisma db push` has been run against the development database: the
+`TotpBackupCode` table and the `McpApiKey.expiresAt` column are present
+(verified with a live Prisma count/select). **Production still needs the
+same push** (`npx prisma db push`, or a checked-in migration) before the
+TOTP backup-code and MCP-expiry features work there.
+
+**End of round-3 addendum.**
