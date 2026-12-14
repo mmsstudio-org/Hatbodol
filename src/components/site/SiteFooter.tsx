@@ -115,7 +115,7 @@ export default function SiteFooter() {
       <div className="container py-12 grid gap-10">
         <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.7fr_1.4fr_0.8fr]">
           <div className="order-0 grid gap-3 content-start sm:col-span-2 lg:order-1 lg:col-span-1">
-            <div className="font-semibold text-[14px]">{c("home_about_org_value")}</div>
+            <div className="font-semibold text-3xl">{c("home_about_org_value")}</div>
             <BrandLogo size={56} className="mb-1" />
             <p className="text-[14px] text-muted">
               {c("footer_tagline")}
@@ -136,7 +136,7 @@ export default function SiteFooter() {
               </div>
             </div>
             {socials.length > 0 && (
-              <div className="flex flex-wrap justify-start gap-2 mt-1.5">
+              <div className="flex flex-wrap justify-start gap-1 mt-1.5">
                 {socials.map((item) => (
                   <a
                     key={item.key}
@@ -145,7 +145,7 @@ export default function SiteFooter() {
                     rel="noopener noreferrer"
                     aria-label={x(item.label[0], item.label[1])}
                     title={x(item.label[0], item.label[1])}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-accent hover:bg-accent-s hover:text-accent"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-accent hover:bg-accent-s hover:text-accent"
                   >
                     <SocialIcon name={item.icon} />
                   </a>
@@ -271,8 +271,8 @@ function SocialIcon({ name }: { name: string }) {
   };
   return (
     <svg
-      width="18"
-      height="18"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
