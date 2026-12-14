@@ -15,6 +15,13 @@ export async function PATCH(
   const gate = await adminSession(true);
   if (!gate.ok) return gate.response;
   const admin = gate.session.user;
+  const totp = await requireTotpWindow(admin.id);
+  if (!totp.ok) {
+    return Response.json(
+      { error: "TOTP verification required", needTwoFactor: true },
+      { status: 403 },
+    );
+  }
   const { id } = await params;
   let body: { verified?: unknown };
   try {
