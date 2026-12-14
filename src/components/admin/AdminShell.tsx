@@ -270,7 +270,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-30 bg-surface border-b border-line">
-          <div className="container h-14 lg:h-16 flex items-center gap-2">
+          <div className="container h-14 lg:h-16 flex items-center gap-3">
             <button
               type="button"
               aria-label={x("মেনু", "Menu")}
@@ -282,11 +282,15 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <div className="font-serif font-bold text-[16px] lg:text-[18px] shrink-0 hidden md:block">
               {x("প্রশাসন প্যানেল", "Admin Panel")}
             </div>
+            {/* Right-aligned group: search, language, theme, avatar */}
+            <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3 md:flex-none">
             <AdminSearch
               permissions={visiblePermissions}
               isSuperAdmin={isSuperAdmin}
             />
-            <LangToggle />
+            <div className="shrink-0">
+              <LangToggle />
+            </div>
             <div className="hidden sm:block shrink-0">
               <ThemeSwitcher />
             </div>
@@ -302,6 +306,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 s={36}
               />
             </Link>
+            </div>
           </div>
         </header>
         {/* overflow-x-clip, not hidden: hidden creates a scroll

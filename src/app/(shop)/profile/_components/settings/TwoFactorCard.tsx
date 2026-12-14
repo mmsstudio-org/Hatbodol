@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { num, useT2 } from "@/lib/i18n";
-import { Badge, Btn, SkeletonInline } from "@/components/ui";
+import { Badge, Btn } from "@/components/ui";
 import TotpConfirmModal, { responseNeedsTotp } from "@/components/auth/TotpConfirmModal";
 import { StatusMsg, cardClass, type Status } from "./settings-shared";
 
@@ -123,17 +123,23 @@ export function TwoFactorCard() {
   const enabled = data?.totpEnabled === true;
   const isAdmin = data?.isAdmin === true;
 
+  // Visibility (14 Dec 2026): admins always see the card. Normal
+  // users see it only when 2FA is available or required for users,
+  // or when they already enrolled. Render nothing while loading so
+  // the card never flashes for users who should not see it.
+  const visible =
+    isAdmin || enabled || data?.usersEnabled === true || data?.usersRequired === true;
+  if (isLoading || (data && !visible)) return null;
+
   return (
     <section className={cardClass} aria-labelledby="settings-2fa">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h2 id="settings-2fa" className="font-semibold">
           {x("দুই ধাপের যাচাই", "Two-step verification")}
         </h2>
-        {!isLoading && (
-          <Badge t={enabled ? "ok" : "mute"}>
-            {enabled ? x("চালু", "On") : x("বন্ধ", "Off")}
-          </Badge>
-        )}
+        <Badge t={enabled ? "ok" : "mute"}>
+          {enabled ? x("চালু", "On") : x("বন্ধ", "Off")}
+        </Badge>
       </div>
       <p className="text-[13px] text-muted">
         {x(
@@ -142,9 +148,7 @@ export function TwoFactorCard() {
         )}
       </p>
 
-      {isLoading ? (
-        <SkeletonInline className="h-9 w-40" />
-      ) : enabled ? (
+      {enabled ? (
         <div className="grid gap-3">
           <p className="text-[13px] text-muted">
             {x(

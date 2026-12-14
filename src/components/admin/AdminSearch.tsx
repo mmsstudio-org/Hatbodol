@@ -113,7 +113,7 @@ export default function AdminSearch({
   };
 
   return (
-    <div ref={boxRef} className="relative min-w-0 flex-1 max-w-md">
+    <div ref={boxRef} className="relative min-w-0 flex-1 md:w-64 md:flex-none lg:w-80 xl:w-96">
       <label className="sr-only" htmlFor="admin-global-search">
         {x("অ্যাডমিনে খুঁজুন", "Search admin")}
       </label>

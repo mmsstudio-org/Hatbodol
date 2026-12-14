@@ -365,7 +365,7 @@ export default function ProfileClient() {
             <PushSettingsCard key="push" />,
             <DangerZoneCard key="danger" />,
           ].map((card) => (
-            <div key={card.key} className="mb-5 break-inside-avoid">
+            <div key={card.key} className="mb-5 break-inside-avoid empty:hidden">
               {card}
             </div>
           ))}
