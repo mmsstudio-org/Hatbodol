@@ -1,5 +1,7 @@
 // HatBodol — notifications, wired to the real database.
-// GET /api/notifications, PATCH to mark one or all as read.
+// Tabs: All / Personal / System (?tab=). System notices from the
+// admin panel show pinned first in All and System; opening one
+// marks it read for this user. PATCH marks one or all as read.
 
 "use client";
 
@@ -8,7 +10,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
-import { Btn, Empty, Icon, LinkBtn, Pagination, SkeletonList } from "@/components/ui";
+import { Badge, Btn, Empty, Icon, LinkBtn, Pagination, SkeletonList } from "@/components/ui";
+import type { SystemNoticeDto } from "@/lib/system-notices";
 import { num } from "@/lib/i18n";
 import { relativeTime, type ApiNotification } from "@/lib/shop";
 
@@ -24,10 +27,17 @@ const ICONS: Record<string, string> = {
   LISTING_REJECTED: "X",
 };
 
+type Tab = "all" | "personal" | "system";
+
 interface NotificationsResponse {
+  tab: Tab;
   items: ApiNotification[];
   total: number;
   unread: number;
+  personalUnread: number;
+  notices: SystemNoticeDto[];
+  noticeTotal: number;
+  noticeUnread: number;
   totalPages: number;
 }
 
@@ -36,6 +46,19 @@ export default function NotificationsClient() {
   const lang = useLang();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  const [tab, setTab] = useState<Tab>(() => {
+    if (typeof window === "undefined") return "all";
+    const param = new URLSearchParams(window.location.search).get("tab");
+    return param === "personal" || param === "system" ? param : "all";
+  });
+
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    setPage(1);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url.toString());
+  };
 
   const {
     data,
@@ -43,10 +66,14 @@ export default function NotificationsClient() {
     isError: loadError,
     refetch,
   } = useQuery({
-    queryKey: ["notifications", page],
-    queryFn: () => apiGet<NotificationsResponse>(`/api/notifications?page=${page}`),
+    queryKey: ["notifications", tab, page],
+    queryFn: () =>
+      apiGet<NotificationsResponse>(
+        `/api/notifications?tab=${tab}&page=${page}`,
+      ),
   });
   const items = data?.items ?? [];
+  const notices = data?.notices ?? [];
   const unread = data?.unread ?? 0;
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
@@ -55,7 +82,7 @@ export default function NotificationsClient() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["notifications", "unread"] });
     },
-    mutationFn: (body: { id?: string; all?: boolean }) =>
+    mutationFn: (body: { id?: string; noticeId?: string; all?: boolean }) =>
       apiSend("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -66,7 +93,7 @@ export default function NotificationsClient() {
   const markRead = (id: string) => {
     // Optimistic local update, same as before; the PATCH is fire-and-forget.
     queryClient.setQueryData<NotificationsResponse>(
-      ["notifications", page],
+      ["notifications", tab, page],
       (old) =>
         old
           ? {
@@ -83,14 +110,42 @@ export default function NotificationsClient() {
 
   const markAllRead = () => {
     queryClient.setQueryData<NotificationsResponse>(
-      ["notifications", page],
+      ["notifications", tab, page],
       (old) =>
         old
-          ? { ...old, items: old.items.map((n) => ({ ...n, isRead: true })), unread: 0 }
+          ? {
+              ...old,
+              items: old.items.map((n) => ({ ...n, isRead: true })),
+              notices: old.notices.map((n) => ({ ...n, isRead: true })),
+              unread: 0,
+            }
           : old,
     );
     markReadMutation.mutate({ all: true });
   };
+
+  const markNoticeRead = (id: string) => {
+    queryClient.setQueryData<NotificationsResponse>(
+      ["notifications", tab, page],
+      (old) =>
+        old
+          ? {
+              ...old,
+              notices: old.notices.map((n) =>
+                n.id === id ? { ...n, isRead: true } : n,
+              ),
+              unread: Math.max(0, old.unread - 1),
+            }
+          : old,
+    );
+    markReadMutation.mutate({ noticeId: id });
+  };
+
+  const tabs: { id: Tab; bn: string; en: string }[] = [
+    { id: "all", bn: "সব", en: "All" },
+    { id: "personal", bn: "ব্যক্তিগত", en: "Personal" },
+    { id: "system", bn: "সিস্টেম", en: "System" },
+  ];
 
   return (
     <div className="container py-4 md:py-6">
@@ -120,6 +175,41 @@ export default function NotificationsClient() {
         </span>
       </div>
 
+      <nav
+        aria-label={x("বিজ্ঞপ্তির ধরন", "Notification type")}
+        className="mb-3 flex flex-wrap gap-1.5"
+      >
+        {tabs.map((entry) => {
+          const active = tab === entry.id;
+          const count =
+            entry.id === "system"
+              ? (data?.noticeUnread ?? 0)
+              : entry.id === "personal"
+                ? (data?.personalUnread ?? 0)
+                : unread;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              aria-current={active ? "page" : undefined}
+              onClick={() => selectTab(entry.id)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13.5px] cursor-pointer ${
+                active
+                  ? "border-accent bg-accent font-semibold text-accent-c"
+                  : "border-line bg-surface font-medium hover:border-accent"
+              }`}
+            >
+              {x(entry.bn, entry.en)}
+              {count > 0 && (
+                <span className="text-[11.5px] opacity-80">
+                  {num(count, lang)}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
       {loading ? (
         <SkeletonList
           rows={5}
@@ -137,7 +227,7 @@ export default function NotificationsClient() {
             </Btn>
           }
         />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && notices.length === 0 ? (
         <Empty
           icon="Bell"
           title={x("কোনো বিজ্ঞপ্তি নেই", "No notifications")}
@@ -158,6 +248,70 @@ export default function NotificationsClient() {
         />
       ) : (
         <div className="bg-surface border-y md:border border-line md:rounded-lg overflow-hidden">
+          {notices.map((notice) => {
+            const inner = (
+              <>
+                <span className="w-9 h-9 rounded-full bg-accent-s grid place-items-center shrink-0 text-accent">
+                  <Icon n="BellRing" s={18} />
+                </span>
+                <span className="flex-1 text-[14px] min-w-0">
+                  <span className="flex items-center gap-2 flex-wrap">
+                    <b>{x(notice.titleBn, notice.titleEn)}</b>
+                    {notice.pinned && (
+                      <Badge t="acc" icon="Bookmark">
+                        {x("পিন করা", "Pinned")}
+                      </Badge>
+                    )}
+                    <Badge t="info">{x("সিস্টেম", "System")}</Badge>
+                  </span>
+                  <span className="block text-[13px] text-muted whitespace-pre-wrap">
+                    {x(notice.bodyBn, notice.bodyEn)}
+                  </span>
+                  <span className="block text-[12px] text-muted">
+                    {relativeTime(notice.createdAt, lang)}
+                  </span>
+                </span>
+                {!notice.isRead && (
+                  <span className="w-2.5 h-2.5 rounded-full bg-accent mt-2 shrink-0" />
+                )}
+              </>
+            );
+            const cls =
+              "w-full flex gap-3 px-4 py-3 border-b border-line last:border-0 items-start text-left hover:bg-surface2 cursor-pointer";
+            if (!notice.link) {
+              return (
+                <button
+                  key={notice.id}
+                  type="button"
+                  onClick={() => markNoticeRead(notice.id)}
+                  className={cls}
+                >
+                  {inner}
+                </button>
+              );
+            }
+            return notice.link.startsWith("/") ? (
+              <Link
+                key={notice.id}
+                href={notice.link}
+                onClick={() => markNoticeRead(notice.id)}
+                className={cls}
+              >
+                {inner}
+              </Link>
+            ) : (
+              <a
+                key={notice.id}
+                href={notice.link}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => markNoticeRead(notice.id)}
+                className={cls}
+              >
+                {inner}
+              </a>
+            );
+          })}
           {items.map((n) => {
             const inner = (
               <>

@@ -114,6 +114,7 @@ export const LABELS: Record<string, [string, string]> = {
   cleanup_push_token_stale_days: ["পুরনো পুশ টোকেন মোছা (দিন)", "Delete stale push tokens after (days)"],
   cleanup_sold_image_days: ["বিক্রির পর ছবি মোছা (দিন)", "Delete sold listing images after (days)"],
   cleanup_orphan_upload_hours: ["সেভ না করা আপলোড মোছা (ঘণ্টা)", "Delete unsaved uploads after (hours)"],
+  cleanup_notification_read_days: ["পড়া নোটিফিকেশন মোছা (দিন)", "Delete read notifications after (days)"],
 };
 
 // Short help line under a field, for settings whose meaning is not
@@ -223,6 +224,10 @@ export const HELP: Record<string, [string, string]> = {
     "ছবি আপলোড করার পর বিজ্ঞাপন, ব্লগ, গ্যালারি বা লোগোতে সেভ না করলে সেই ছবি এত ঘণ্টা পর স্টোরেজ থেকে মুছে যাবে। সেভ করা ছবি কখনো মোছা হয় না, মোছার আগে আবার যাচাই করা হয় ছবিটি কোথাও ব্যবহার হচ্ছে কিনা। ০ দিলে এই পরিষ্কার বন্ধ থাকবে। ফর্ম অনেকক্ষণ খোলা রেখে পরে সেভ করলে ছবি আবার আপলোড করতে হতে পারে, তাই ২৪ ঘণ্টার কম না রাখাই ভালো।",
     "A photo that was uploaded but never saved into a listing, blog post, gallery item or the logo/favicon is deleted from storage after this many hours. Saved photos are never deleted, and before deleting the system double-checks that the file is not used anywhere. Set 0 to turn this cleanup off. A form left open longer than this may need its photos uploaded again, so keeping at least 24 hours is safer.",
   ],
+  cleanup_notification_read_days: [
+    "পড়া ব্যক্তিগত নোটিফিকেশন এত দিন পর মুছে যাবে। অপঠিত নোটিফিকেশন আর সিস্টেম নোটিশ কখনো এভাবে মোছা হয় না। ০ দিলে এই পরিষ্কার বন্ধ থাকবে।",
+    "Read personal notifications are deleted after this many days. Unread notifications and system notices are never deleted this way. Set 0 to turn this cleanup off.",
+  ],
   upload_max_dimension: [
     "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। ছবি কখনো কাটা হয় না, আসল অনুপাত ঠিক রেখে শুধু ছোট করা হয়।",
     "The longer side (width or height, whichever is bigger) will not exceed this many pixels. Images are never cropped, only shrunk with their original ratio kept.",
@@ -287,6 +292,7 @@ export const NUMBER_RANGES: Record<string, [number, number]> = {
   cleanup_push_token_stale_days: [7, 365],
   cleanup_sold_image_days: [1, 365],
   cleanup_orphan_upload_hours: [0, 720],
+  cleanup_notification_read_days: [0, 365],
   upload_max_dimension: [200, 4000],
   upload_max_size_kb: [20, 5000],
   upload_max_photos: [1, 20],

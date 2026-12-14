@@ -5,6 +5,7 @@ import { unsubscribeTokensFromTopic } from "@/lib/push";
 import { soldImageDue, staleCutoff } from "@/lib/cleanup-shared";
 import {
   CLEANUP_LISTING_BATCH,
+  CLEANUP_NOTIFICATION_BATCH,
   CLEANUP_TOKEN_BATCH,
   getCleanupRetention,
 } from "./retention";
@@ -15,6 +16,8 @@ export interface CleanupResult {
   pushTokenStaleDays: number;
   soldImageDays: number;
   orphanUploadHours: number;
+  notificationReadDays: number;
+  readNotificationsDeleted: number;
   staleTokensDeleted: number;
   soldListingsCleaned: number;
   soldImagesDeleted: number;
@@ -121,6 +124,29 @@ export async function runCleanup(
     }
   }
 
+  // Read personal notifications past retention. Unread rows and
+  // system notices are never touched. Batch limited per run.
+  let readNotificationsDeleted = 0;
+  if (retention.notificationReadDays > 0) {
+    const staleNotifications = (await db.notification.findMany({
+      where: {
+        isRead: true,
+        createdAt: {
+          lt: staleCutoff(now, retention.notificationReadDays),
+        },
+      },
+      select: { id: true },
+      orderBy: { createdAt: "asc" },
+      take: CLEANUP_NOTIFICATION_BATCH,
+    })) as { id: string }[];
+    if (staleNotifications.length > 0) {
+      const deleted = await db.notification.deleteMany({
+        where: { id: { in: staleNotifications.map((n) => n.id) } },
+      });
+      readNotificationsDeleted = deleted.count;
+    }
+  }
+
   const orphans = await cleanupOrphanUploads(
     now,
     retention.orphanUploadHours,
@@ -130,6 +156,8 @@ export async function runCleanup(
     pushTokenStaleDays: retention.pushTokenStaleDays,
     soldImageDays: retention.soldImageDays,
     orphanUploadHours: retention.orphanUploadHours,
+    notificationReadDays: retention.notificationReadDays,
+    readNotificationsDeleted,
     staleTokensDeleted: stale.length,
     soldListingsCleaned,
     soldImagesDeleted,

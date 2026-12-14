@@ -125,22 +125,21 @@ export default function SettingsField({
             className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
           />
           {shown && isLocalOrPrivateUrl(shown) && (
-            <span className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
+            <span className="block rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
               {x(
                 "সতর্কতা: এটি localhost/private URL। Telegram সার্ভার এখানে পৌঁছাতে পারবে না, তাই Approve/Decline বাটন কাজ করবে না। Public https tunnel বা deployed domain দিয়ে তারপর Set webhook চাপুন।",
                 "Warning: this is a localhost/private URL. Telegram servers cannot reach it, so Approve/Decline buttons will not work. Use a public HTTPS tunnel or deployed domain, then press Set webhook.",
               )}
-
+            </span>
+          )}
           {(() => {
             const msg = validateTelegramSetting("telegram_webhook_url", shown);
             return msg ? (
-              <span className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad">
-                {msg}
+              <span className="block rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad">
+                {x(msg.bn, msg.en)}
               </span>
             ) : null;
           })()}
-            </span>
-          )}
         </label>
       );
     }
@@ -301,15 +300,15 @@ export default function SettingsField({
         {(() => {
           const msg = validateTelegramSetting(row.key, secretValue);
           return msg ? (
-            <span className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad">
-              {msg}
+            <span className="block rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad">
+              {x(msg.bn, msg.en)}
             </span>
           ) : null;
         })()}
         {(row.key === "sold_revert_window_days" ||
           row.key === "cleanup_sold_image_days") &&
           soldTimeConflict() && (
-            <span className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
+            <span className="block rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
               {x(
                 "সতর্কতা: বিক্রি ফিরিয়ে Active করার সময়সীমা ছবি মোছার দিনের চেয়ে কম রাখুন। সমান বা বেশি হলে, বা ০ দিয়ে সময়সীমা বন্ধ রাখলে, ফেরানো বিজ্ঞাপনে ছবি নাও থাকতে পারে, কারণ ছবি আগেই মুছে যেতে পারে।",
                 "Warning: keep the sold revert window below the sold image cleanup days. If it is equal or longer, or 0 for no limit, a reverted listing may have no photos because they were already deleted.",

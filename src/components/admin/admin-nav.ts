@@ -33,6 +33,7 @@ export const ADMIN_NAV: {
     label: ["সাইট সেটিংস", "Site Settings"],
     permission: ["site_settings.basic", "site_settings.technical"],
   },
+  { href: "/admin/notifications", icon: "BellRing", label: ["নোটিফিকেশন", "Notifications"], permission: "admin.notifications" },
   { href: "/admin/audit", icon: "ScrollText", label: ["অডিট লগ", "Audit Log"], permission: "admin.audit" },
   { href: "/admin/docs", icon: "FileText", label: ["ডকুমেন্টেশন", "Docs"], permission: "documentation.view" },
 ];

@@ -27,7 +27,6 @@ export const SETTINGS_SEARCH_ENTRIES: {
   { id: "sms-gateway", page: "technical", titleBn: "SMS গেটওয়ে", titleEn: "SMS Gateway", segment: "TECHNICAL", keywords: "sms relay otp gateway" },
   { id: "telegram", page: "technical", titleBn: "টেলিগ্রাম", titleEn: "Telegram", segment: "TECHNICAL", keywords: "telegram bot webhook chat channel public url" },
   { id: "seo", page: "technical", titleBn: "SEO ও বিজ্ঞাপন", titleEn: "SEO & ads", segment: "TECHNICAL", keywords: "seo adsense ads.txt publisher" },
-  { id: "push", page: "technical", titleBn: "পুশ নোটিফিকেশন", titleEn: "Push notifications", segment: "TECHNICAL", keywords: "push firebase broadcast notification" },
   { id: "analytics", page: "technical", titleBn: "অ্যানালিটিক্স", titleEn: "Analytics", segment: "TECHNICAL", keywords: "analytics performance firebase" },
   { id: "cleanup", page: "technical", titleBn: "পরিষ্কার", titleEn: "Cleanup", segment: "TECHNICAL", keywords: "cleanup retention delete orphan token image" },
   { id: "smtp", page: "technical", titleBn: "SMTP", titleEn: "SMTP", segment: "TECHNICAL", keywords: "smtp email mail server" },

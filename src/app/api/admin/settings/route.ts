@@ -55,6 +55,7 @@ const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
   cleanup_push_token_stale_days: { min: 7, max: 365 },
   cleanup_sold_image_days: { min: 1, max: 365 },
   cleanup_orphan_upload_hours: { min: 0, max: 720 },
+  cleanup_notification_read_days: { min: 0, max: 365 },
   upload_max_dimension: UPLOAD_DIMENSION_RANGE,
   upload_max_size_kb: UPLOAD_SIZE_KB_RANGE,
 };
@@ -194,7 +195,7 @@ export async function PATCH(request: Request) {
   if (key.startsWith("telegram_")) {
     const telegramError = validateTelegramSetting(key, value);
     if (telegramError) {
-      return Response.json({ error: telegramError }, { status: 400 });
+      return Response.json({ error: telegramError.en }, { status: 400 });
     }
   }
   const range = NUMBER_RANGES[key];

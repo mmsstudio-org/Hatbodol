@@ -1,12 +1,14 @@
 // HatBodol — Telegram setting validation (shared, pure).
 // Used by the admin settings form for inline errors and by the save
-// route as a server-side backstop. Returns a bilingual message or
-// null. Empty is always allowed: it clears / keeps the stored value.
+// route as a server-side backstop. Returns the message in both
+// languages as a pair, so the UI shows ONE language following
+// the site language, never BN and EN stacked together. Empty is
+// always allowed: it clears / keeps the stored value.
 
-export type TelegramCheck = string | null;
+export type TelegramCheck = { bn: string; en: string } | null;
 
 function bad(bn: string, en: string): TelegramCheck {
-  return `${bn} / ${en}`;
+  return { bn, en };
 }
 
 export function validateTelegramSetting(

@@ -214,6 +214,8 @@ model User {
   listingBlocksAgainst ListingBlock[] @relation("ListingBlockBuyer")
   favorites     Favorite[]
   notifications Notification[]
+  systemNoticesCreated SystemNotice[] @relation("SystemNoticeCreator")
+  systemNoticeReads SystemNoticeRead[]
   pushTokens    PushToken[]
   reportsMade   Report[]    @relation("ReporterReports")
   reportsAgainst Report[]   @relation("ReportedUserReports")
@@ -574,6 +576,55 @@ model Notification {
   createdAt  DateTime         @default(now())
 
   @@index([userId, isRead, createdAt])
+}
+
+// Admin system notices (14 Dec 2026): one stored announcement
+// shown in the System tab of every matching user's notifications
+// page (audience ALL / TUTORS / SELLERS / ADMINS), pinned first
+// while pinned and not expired. Read state is per user in
+// SystemNoticeRead, so the admin panel can show read counts.
+// Push fields record the broadcast sent from the panel, if any.
+enum NoticeAudience {
+  ALL
+  TUTORS
+  SELLERS
+  ADMINS
+}
+
+model SystemNotice {
+  id              String         @id @default(cuid())
+  titleBn         String
+  titleEn         String
+  bodyBn          String
+  bodyEn          String
+  link            String?
+  audience        NoticeAudience @default(ALL)
+  pinned          Boolean        @default(false)
+  expiresAt       DateTime?
+  pushSentAt      DateTime?
+  pushDeviceCount Int?
+  pushError       String?
+  createdById     String?
+  createdBy       User?          @relation("SystemNoticeCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  reads           SystemNoticeRead[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([pinned, createdAt])
+  @@index([expiresAt])
+  @@index([audience, createdAt])
+}
+
+model SystemNoticeRead {
+  id       String       @id @default(cuid())
+  noticeId String
+  notice   SystemNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt   DateTime     @default(now())
+
+  @@unique([noticeId, userId])
+  @@index([userId])
 }
 
 // One row per browser/device FCM registration token. A user can

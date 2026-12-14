@@ -46,6 +46,7 @@ export const PERMISSIONS = [
   "admin.modules",
   "admin.areas",
   "admin.audit",
+  "admin.notifications",
   "documentation.view",
   "site_settings.basic",
   "site_settings.technical",
@@ -69,6 +70,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, [string, string]> = {
   "admin.modules": ["মডিউল", "Modules"],
   "admin.areas": ["এলাকা", "Areas"],
   "admin.audit": ["অডিট লগ", "Audit Log"],
+  "admin.notifications": ["নোটিফিকেশন প্যানেল", "Notifications panel"],
   "documentation.view": ["ডকুমেন্টেশন (API)", "Documentation (API)"],
   "site_settings.basic": ["সাইট সেটিংস (সাধারণ)", "Site Settings (Basic)"],
   "site_settings.technical": [
@@ -97,6 +99,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, PermissionKey[]> = {
     "admin.modules",
     "admin.areas",
     "admin.audit",
+    "admin.notifications",
   ],
   SUPER_ADMIN: [...PERMISSIONS],
 };

@@ -323,6 +323,7 @@ async function main() {
     "admin.modules",
     "admin.areas",
     "admin.audit",
+    "admin.notifications",
     "documentation.view",
     "site_settings.basic",
     "site_settings.technical",

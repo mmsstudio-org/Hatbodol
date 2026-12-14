@@ -226,8 +226,8 @@ export function useAdminSettings(page: SettingsPageId) {
         msg: validateTelegramSetting(row.key, edits[`${row.segment}:${row.key}`]),
       }))
       .find((entry) => entry.msg !== null);
-    if (invalid) {
-      toast.error(invalid.msg as string);
+    if (invalid && invalid.msg) {
+      toast.error(x(invalid.msg.bn, invalid.msg.en));
       const el = document.getElementById(`field-${invalid.row.segment}:${invalid.row.key}`);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;

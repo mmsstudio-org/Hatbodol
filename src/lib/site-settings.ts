@@ -366,6 +366,10 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // listing, blog post, gallery item or logo/favicon is deleted
   // after this many hours (0 turns orphan cleanup off).
   cleanup_orphan_upload_hours: 24,
+  // Read personal notifications older than this many days are
+  // deleted by the cleanup cron (0 turns it off). Unread
+  // notifications and system notices are never deleted here.
+  cleanup_notification_read_days: 90,
 };
 
 /** Buyer sold-mark delay in whole hours (TECHNICAL, default 2,

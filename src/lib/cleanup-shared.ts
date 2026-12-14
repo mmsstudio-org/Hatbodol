@@ -3,6 +3,16 @@
 
 export const DEFAULT_PUSH_TOKEN_STALE_DAYS = 90;
 export const DEFAULT_SOLD_IMAGE_DAYS = 30;
+export const DEFAULT_NOTIFICATION_READ_DAYS = 90;
+
+/** Read-notification retention: 0 turns it off, otherwise the
+ *  value clamps into 7..365 days so a typo cannot wipe recent
+ *  history. */
+export function clampNotificationReadDays(raw: unknown): number {
+  const n = typeof raw === "string" ? Number(raw) : (raw as number);
+  if (n === 0) return 0;
+  return clampRetentionDays(n, DEFAULT_NOTIFICATION_READ_DAYS, 7, 365);
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

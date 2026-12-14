@@ -1,6 +1,6 @@
 // HatBodol — admin broadcast to the all_users topic.
 // POST /api/admin/push/broadcast { title, body, link? }
-// Permission: site_settings.technical, plus the 15-minute TOTP
+// Permission: admin.notifications or site_settings.technical, plus the 15-minute TOTP
 // sensitive window like a settings save. Audit-logged.
 
 import { adminSession, sensitiveGate } from "@/lib/admin-guard";
@@ -9,7 +9,9 @@ import { pushConfiguredStatus, sendBroadcast } from "@/lib/push";
 import { validateBroadcast } from "@/lib/push-shared";
 
 export async function POST(request: Request) {
-  const gate = await adminSession({ permission: "site_settings.technical" });
+  const gate = await adminSession({
+    permission: ["admin.notifications", "site_settings.technical"],
+  });
   if (!gate.ok) return gate.response;
   let body: { title?: unknown; body?: unknown; link?: unknown };
   try {
