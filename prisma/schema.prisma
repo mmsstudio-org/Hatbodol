@@ -87,6 +87,13 @@ enum ImageSource {
 }
 
 enum NotificationType {
+  TUTOR_CONTACT_REQUEST
+  TUTOR_CONTACT_ACCEPTED
+  TUTOR_APPLICATION
+  TUTOR_APPLICATION_ACCEPTED
+  TUTOR_MATCH
+  TUTOR_VERIFIED
+  TUTOR_REJECTED
   NEW_PROPOSAL
   ACCEPTED
   RESERVED
@@ -219,6 +226,12 @@ model User {
   settingsUpdated SiteSetting[] @relation("SettingsUpdatedBy")
   blogPosts     BlogPost[]  @relation("AuthorBlogPosts")
   uploadedFiles StoredFile[] @relation("StoredFileUploader")
+  tutorProfile  TutorProfile?
+  guardianRequests GuardianRequest[] @relation("GuardianRequests")
+  tutorContactRequests TutorContactRequest[] @relation("GuardianContactRequests")
+  tutorPayments TutorPayment[]
+  tutorFreeGrants TutorFreeGrant[] @relation("TutorFreeGrantUser")
+  tutorGrantsGiven TutorFreeGrant[] @relation("TutorFreeGrantAdmin")
   penaltyHistory UserPenaltyHistory[] @relation("PenaltyUser")
   penaltiesGiven UserPenaltyHistory[] @relation("PenaltyActor")
 
@@ -292,6 +305,7 @@ model AddressNode {
   updatedAt DateTime     @updatedAt
 
   users     User[]       @relation("UserArea")
+  guardianRequests GuardianRequest[]
   listings  Listing[]
   moduleAreas ModuleArea[]
 
@@ -589,6 +603,8 @@ model Report {
   listing      Listing?       @relation(fields: [listingId], references: [id])
   targetUserId String?
   targetUser   User?          @relation("ReportedUserReports", fields: [targetUserId], references: [id])
+  tutorProfileId String?
+  tutorProfile TutorProfile?  @relation(fields: [tutorProfileId], references: [id])
   reason       String
   details      String?        @db.Text
   priority     ReportPriority @default(NORMAL)
@@ -602,6 +618,7 @@ model Report {
 
   @@index([status, priority, createdAt])
   @@index([listingId])
+  @@index([tutorProfileId])
 }
 
 model Donation {
@@ -953,6 +970,204 @@ model GalleryItem {
 // serverless instances where in-memory counters would not. Rows
 // older than the window are cleaned up opportunistically.
 // ---------------------------------------------------------------------------
+
+
+// ---------------------------------------------------------------------------
+// Tutor module (flag "tutors", OFF by default). A tutor profile is
+// public only while ACTIVE and unexpired. Verification documents
+// are stored ENCRYPTED (AES-256-GCM, ENCRYPTION_KEY) in
+// verificationDocCipher, served only to admin.tutors holders, and
+// the cipher is deleted as soon as the verify decision is made;
+// only the verified mark + decision audit stay. Contact phone is
+// the account phone: public only when contactPublic, otherwise
+// revealed to the other party after a request/application accept.
+// ---------------------------------------------------------------------------
+
+enum TutorStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  REJECTED
+  SUSPENDED
+}
+
+enum GuardianRequestStatus {
+  REVIEW
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum TutorRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum TutorPaymentKind {
+  PAID
+  FREE_PROMO
+  FREE_GRANT
+}
+
+model TutorProfile {
+  id             String      @id @default(cuid())
+  userId         String      @unique
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects       String[]    @default([])
+  classes        String[]    @default([])
+  areaIds        String[]    @default([])
+  online         Boolean     @default(false)
+  university     String?
+  department     String?
+  experienceYears Int        @default(0)
+  salaryMin      Int         @default(0)
+  salaryMax      Int         @default(0)
+  daysPerWeek    Int         @default(3)
+  note           String      @default("") @db.VarChar(200)
+  photoUrl       String?
+  photoStorageKey String?
+  photoProviderId String?
+  photoSizeBytes Int?
+  contactPublic  Boolean     @default(false)
+  isAvailable    Boolean     @default(true)
+  status         TutorStatus @default(PENDING)
+  expiresAt      DateTime?
+  verified       Boolean     @default(false)
+  verifiedAt     DateTime?
+  verificationDocCipher String? @db.Text
+  verificationDocType String?
+  verificationSubmittedAt DateTime?
+  verificationDecisionAt DateTime?
+  verificationDecisionById String?
+  verificationRejectReason String?
+  rejectReason   String?
+  suspendedReason String?
+  reportCount    Int         @default(0)
+  viewCount      Int         @default(0)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  contactRequests TutorContactRequest[]
+  applications    TutorApplication[]
+  payments        TutorPayment[]
+  reports         Report[]
+
+  @@index([status, isAvailable, createdAt])
+  @@index([status, expiresAt])
+  @@index([verified, status])
+}
+
+model GuardianRequest {
+  id           String                @id @default(cuid())
+  guardianId   String
+  guardian     User                  @relation("GuardianRequests", fields: [guardianId], references: [id], onDelete: Cascade)
+  classLevel   String
+  subjects     String[]              @default([])
+  areaId       String?
+  area         AddressNode?          @relation(fields: [areaId], references: [id])
+  online       Boolean               @default(false)
+  salaryMin    Int                   @default(0)
+  salaryMax    Int                   @default(0)
+  daysPerWeek  Int                   @default(3)
+  note         String                @default("") @db.VarChar(200)
+  status       GuardianRequestStatus @default(REVIEW)
+  reviewNote   String?
+  resubmitCount Int                  @default(0)
+  expiresAt    DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  applications TutorApplication[]
+
+  @@index([status, createdAt])
+  @@index([guardianId, status])
+  @@index([areaId, status])
+}
+
+model TutorContactRequest {
+  id             String             @id @default(cuid())
+  guardianId     String
+  guardian       User               @relation("GuardianContactRequests", fields: [guardianId], references: [id], onDelete: Cascade)
+  tutorProfileId String
+  tutorProfile   TutorProfile       @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  note           String             @default("") @db.VarChar(300)
+  status         TutorRequestStatus @default(PENDING)
+  decidedAt      DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([tutorProfileId, status])
+  @@index([guardianId, status])
+}
+
+model TutorApplication {
+  id                String             @id @default(cuid())
+  tutorProfileId    String
+  tutorProfile      TutorProfile       @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  guardianRequestId String
+  guardianRequest   GuardianRequest    @relation(fields: [guardianRequestId], references: [id], onDelete: Cascade)
+  note              String             @default("") @db.VarChar(300)
+  status            TutorRequestStatus @default(PENDING)
+  decidedAt         DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([tutorProfileId, guardianRequestId])
+  @@index([guardianRequestId, status])
+  @@index([tutorProfileId, status])
+}
+
+model TutorPayment {
+  id            String           @id @default(cuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tutorProfileId String?
+  tutorProfile  TutorProfile?    @relation(fields: [tutorProfileId], references: [id], onDelete: SetNull)
+  trxId         String?          @unique
+  amount        Int              @default(0)
+  packageDays   Int
+  packagePrice  Int              @default(0)
+  kind          TutorPaymentKind @default(PAID)
+  verifiedAt    DateTime?
+  createdAt     DateTime         @default(now())
+
+  @@index([userId, createdAt])
+  @@index([tutorProfileId, createdAt])
+}
+
+model TutorFeePackage {
+  id        String   @id @default(cuid())
+  nameBn    String
+  nameEn    String
+  days      Int
+  price     Int      @default(0)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  freeGrants TutorFreeGrant[]
+
+  @@index([isActive, sortOrder])
+}
+
+model TutorFreeGrant {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation("TutorFreeGrantUser", fields: [userId], references: [id], onDelete: Cascade)
+  days        Int
+  packageId   String?
+  package     TutorFeePackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  validUntil  DateTime?
+  grantedById String?
+  grantedBy   User?     @relation("TutorFreeGrantAdmin", fields: [grantedById], references: [id], onDelete: SetNull)
+  reason      String?
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, consumedAt])
+}
 
 model RateLimitHit {
   id          String   @id @default(cuid())

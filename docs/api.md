@@ -694,3 +694,41 @@ There are no other scheduled jobs. Two related cleanups are not cron: expired st
 `GET /api/site-info` returns `{ contactEmail, analyticsEnabled, performanceEnabled }`. `contactEmail` comes from the BASIC `contact_email` Site Setting, or `null` when unset. The two booleans come from the TECHNICAL `analytics_enabled` and `performance_enabled` settings and default to `true`. The footer and about section hide the email row when it is null.
 
 `GET /api/analytics/context` is signed-in only and returns non-personal Analytics user-property context: `role`, `language`, `theme`, `homeAreaSlug`, `phoneVerified`, `accountCreatedAt` and `onboardingDone`. It never returns name, email, phone or address.
+
+## Tutor module
+
+Module flag `tutors` (default OFF; Books stays locked ON). When
+OFF, every tutor page is gated and every tutor API below returns
+404. Admin endpoints stay available so packages and verification
+can be prepared before launch. There is no reviews feature.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/tutors` | Public | ACTIVE unexpired tutors; subject/class/area/online/available/salaryMax/q filters, sort, pagination. Phone only when the tutor made it public |
+| GET | `/api/tutors/[id]` | Public/owner | Tutor detail; phone revealed when public, to the owner, or after an accepted contact request/application |
+| GET, PUT | `/api/tutors/me` | User | My tutor dashboard / create or update profile (note max 200 chars, no phone in note) |
+| POST | `/api/tutors/me/verification` | User | Upload student ID / academic certificate image; stored AES-encrypted in DB, admin-only, deleted on decision |
+| POST | `/api/tutors/me/pay` | User | Claim a free (price 0) package once, or pay a package with TrxID + amount verified server-side only; activates or extends expiry |
+| POST | `/api/tutors/[id]/contact` | User | Guardian contact request; acceptance reveals both phones |
+| PATCH | `/api/tutors/contact-requests/[id]` | Tutor | Accept/decline a contact request |
+| PATCH | `/api/tutors/applications/[id]` | Guardian | Accept/reject a tutor application |
+| GET, POST | `/api/guardian-requests` | Public / User | Approved tutor-wanted posts / create a post (status REVIEW, 30-day expiry) |
+| GET, PATCH | `/api/guardian-requests/[id]` | Public/owner | Post detail with matching tutors for the owner; owner edit/resubmit/close/reopen (edit returns to REVIEW) |
+| POST | `/api/guardian-requests/[id]/apply` | Active tutor | Apply to a post; acceptance reveals both phones |
+| GET | `/api/guardian-requests/me` | User | My posts, applications, matching tutors |
+| GET | `/api/admin/tutors?tab=` | `admin.tutors` | Pending verification, all tutors, guardian review, tutor reports, packages, counts |
+| PATCH | `/api/admin/tutors/[id]` | `admin.tutors` | verify_approve / verify_reject (reason) / suspend / reactivate / remove / grant_free (package or valid-until) |
+| GET | `/api/admin/tutors/[id]/document` | `admin.tutors` | Decrypted verification document, no-store, audit-logged |
+| PATCH | `/api/admin/tutors/guardian/[id]` | `admin.tutors` | Approve/reject guardian post with reason |
+| PATCH | `/api/admin/tutors/reports/[id]` | `admin.tutors` | Resolve / dismiss / suspend tutor from a report |
+| GET, POST | `/api/admin/tutors/packages` | `admin.tutors` | Fee packages list/create (name BN/EN, days, price, active, sort) |
+| PATCH, DELETE | `/api/admin/tutors/packages/[id]` | `admin.tutors` | Fee package update/delete |
+| POST | `/api/admin/tutors/grant` | `admin.tutors` | Free access for any user by package or custom valid-until date; applies on profile creation if needed |
+
+Matching scores subject (50), class (30) and area/online (20).
+New matches notify both sides in-app and by push through
+`notifyUser`, respecting preferences. Telegram admin buttons:
+`tutor_approve:<id>`, `tutor_deny:<id>`, `guardian_approve:<id>`,
+`guardian_deny:<id>`, `tutor_suspend:<id>` on the same webhook.
+Rate limits: `rate_limit_tutor_user_per_hour` (30) and
+`rate_limit_tutor_ip_per_hour` (90). See docs/tutors.md.

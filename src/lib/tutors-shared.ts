@@ -1,0 +1,143 @@
+// HatBodol — tutor module shared constants + pure helpers.
+// Client-safe: no database imports. Subjects/classes are stored
+// as keys; labels render in one language at a time.
+
+export const TUTOR_SUBJECTS: { key: string; bn: string; en: string }[] = [
+  { key: "bangla", bn: "বাংলা", en: "Bangla" },
+  { key: "english", bn: "ইংরেজি", en: "English" },
+  { key: "math", bn: "গণিত", en: "Mathematics" },
+  { key: "physics", bn: "পদার্থবিজ্ঞান", en: "Physics" },
+  { key: "chemistry", bn: "রসায়ন", en: "Chemistry" },
+  { key: "biology", bn: "জীববিজ্ঞান", en: "Biology" },
+  { key: "ict", bn: "ICT", en: "ICT" },
+  { key: "general_science", bn: "সাধারণ বিজ্ঞান", en: "General Science" },
+  { key: "accounting", bn: "হিসাববিজ্ঞান", en: "Accounting" },
+  { key: "finance", bn: "ফাইন্যান্স", en: "Finance" },
+  { key: "economics", bn: "অর্থনীতি", en: "Economics" },
+  { key: "social_science", bn: "সমাজবিজ্ঞান", en: "Social Science" },
+  { key: "arabic_quran", bn: "আরবি / কুরআন", en: "Arabic / Quran" },
+  { key: "other", bn: "অন্যান্য", en: "Other" },
+];
+
+export const TUTOR_CLASSES: { key: string; bn: string; en: string }[] = [
+  { key: "class_1_5", bn: "ক্লাস ১-৫", en: "Class 1-5" },
+  { key: "class_6_8", bn: "ক্লাস ৬-৮", en: "Class 6-8" },
+  { key: "class_9_10", bn: "ক্লাস ৯-১০ / SSC", en: "Class 9-10 / SSC" },
+  { key: "hsc", bn: "HSC", en: "HSC" },
+  { key: "admission", bn: "ভর্তি পরীক্ষা", en: "Admission" },
+  { key: "university", bn: "বিশ্ববিদ্যালয়", en: "University" },
+  { key: "job_prep", bn: "চাকরির প্রস্তুতি", en: "Job preparation" },
+];
+
+export const TUTOR_SUBJECT_KEYS = TUTOR_SUBJECTS.map((s) => s.key);
+export const TUTOR_CLASS_KEYS = TUTOR_CLASSES.map((c) => c.key);
+
+export function tutorSubjectLabel(key: string, lang: "bn" | "en"): string {
+  const row = TUTOR_SUBJECTS.find((s) => s.key === key);
+  return row ? (lang === "bn" ? row.bn : row.en) : key;
+}
+
+export function tutorClassLabel(key: string, lang: "bn" | "en"): string {
+  const row = TUTOR_CLASSES.find((c) => c.key === key);
+  return row ? (lang === "bn" ? row.bn : row.en) : key;
+}
+
+export interface TutorFeePackage {
+  id?: string;
+  nameBn?: string;
+  nameEn?: string;
+  days: number;
+  price: number;
+  isActive?: boolean;
+  sortOrder?: number;
+}
+
+/** Shipped defaults; the admin edits the live list in Site
+ *  Admin > Tutors (table-backed). A price of 0 is a free promo. */
+export const DEFAULT_TUTOR_PACKAGES: TutorFeePackage[] = [
+  { nameBn: "১ মাস", nameEn: "1 month", days: 30, price: 100, isActive: true, sortOrder: 0 },
+  { nameBn: "২ মাস", nameEn: "2 months", days: 60, price: 200, isActive: true, sortOrder: 1 },
+  { nameBn: "৩ মাস", nameEn: "3 months", days: 90, price: 300, isActive: true, sortOrder: 2 },
+];
+
+export function parseTutorPackages(value: unknown): TutorFeePackage[] {
+  let raw: unknown = value;
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return [...DEFAULT_TUTOR_PACKAGES];
+    }
+  }
+  if (!Array.isArray(raw)) return [...DEFAULT_TUTOR_PACKAGES];
+  const out: TutorFeePackage[] = [];
+  const seen = new Set<number>();
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const days = Math.floor(Number((item as { days?: unknown }).days));
+    const price = Math.floor(Number((item as { price?: unknown }).price));
+    if (!Number.isFinite(days) || days < 1 || days > 730) continue;
+    if (!Number.isFinite(price) || price < 0 || price > 100000) continue;
+    if (seen.has(days)) continue;
+    seen.add(days);
+    out.push({ days, price });
+    if (out.length >= 10) break;
+  }
+  return out.length > 0
+    ? out.sort((a, b) => a.days - b.days)
+    : [...DEFAULT_TUTOR_PACKAGES];
+}
+
+export function tutorPackagesJson(packages: TutorFeePackage[]): string {
+  return JSON.stringify(parseTutorPackages(packages));
+}
+
+export interface MatchInput {
+  subjects: string[];
+  classes: string[];
+  areaIds: string[];
+  online: boolean;
+}
+
+export interface GuardianMatchInput {
+  subjects: string[];
+  classLevel: string;
+  areaId: string | null;
+  online: boolean;
+}
+
+/** Match score 0-100: subject overlap is the strongest signal,
+ *  then class, then area/online fit. Pure, unit-tested. */
+export function tutorMatchScore(
+  tutor: MatchInput,
+  guardian: GuardianMatchInput,
+): number {
+  const subjectHits = guardian.subjects.filter((s) =>
+    tutor.subjects.includes(s),
+  ).length;
+  const subjectScore =
+    guardian.subjects.length === 0
+      ? 20
+      : Math.round((subjectHits / guardian.subjects.length) * 50);
+  const classScore = tutor.classes.includes(guardian.classLevel) ? 30 : 0;
+  let areaScore = 0;
+  if (guardian.online && tutor.online) areaScore = 20;
+  else if (guardian.areaId && tutor.areaIds.includes(guardian.areaId))
+    areaScore = 20;
+  else if (guardian.online || tutor.online) areaScore = 8;
+  return Math.min(100, subjectScore + classScore + areaScore);
+}
+
+export function isTutorLive(status: string, expiresAt: Date | string | null): boolean {
+  if (status !== "ACTIVE") return false;
+  if (!expiresAt) return false;
+  return new Date(expiresAt).getTime() > Date.now();
+}
+
+export function daysLeft(expiresAt: Date | string | null): number {
+  if (!expiresAt) return 0;
+  return Math.max(
+    0,
+    Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86400000),
+  );
+}

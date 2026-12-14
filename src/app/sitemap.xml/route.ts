@@ -62,6 +62,40 @@ async function moduleAndListingEntries(): Promise<SitemapEntry[]> {
       priority: "0.8",
     });
   }
+  if (enabledKeys.has("tutors")) {
+    entries.push(
+      { path: "/tutors", changeFrequency: "daily", priority: "0.8" },
+      { path: "/tutors/wanted", changeFrequency: "daily", priority: "0.7" },
+    );
+    const tutors = await db.tutorProfile.findMany({
+      where: { status: "ACTIVE", expiresAt: { gt: new Date() } },
+      select: { id: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+      take: 1000,
+    });
+    for (const tutor of tutors as { id: string; updatedAt: Date }[]) {
+      entries.push({
+        path: `/tutors/${tutor.id}`,
+        lastModified: tutor.updatedAt,
+        changeFrequency: "weekly",
+        priority: "0.6",
+      });
+    }
+    const wanted = await db.guardianRequest.findMany({
+      where: { status: "APPROVED" },
+      select: { id: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+      take: 1000,
+    });
+    for (const post of wanted as { id: string; updatedAt: Date }[]) {
+      entries.push({
+        path: `/tutors/wanted/${post.id}`,
+        lastModified: post.updatedAt,
+        changeFrequency: "weekly",
+        priority: "0.5",
+      });
+    }
+  }
   const enabledEnums = MODULE_META.filter((m) =>
     enabledKeys.has(m.key),
   ).map((m) => m.enumValue);

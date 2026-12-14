@@ -24,6 +24,7 @@ import {
 import type { ProfileResponse } from "./profile-types";
 import ProfileSkeleton from "./ProfileSkeleton";
 import PushSettingsCard from "./PushSettingsCard";
+import TutorProfileCard from "./TutorProfileCard";
 import {
   AppearanceCard,
   DisplayNameCard,
@@ -343,6 +344,8 @@ export default function ProfileClient() {
             ))}
           </nav>
         </div>
+
+        <TutorProfileCard />
 
         {/* Settings, merged into the profile */}
         <h2

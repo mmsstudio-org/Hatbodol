@@ -95,6 +95,14 @@ export const SECTIONS: SettingsSection[] = [
     ],
   },
   {
+    id: "tutors",
+    titleBn: "টিউটর ফি প্যাকেজ",
+    titleEn: "Tutor fee packages",
+    descBn: "টিউটর মডিউলের ফি প্যাকেজ: নাম, মেয়াদ, দাম (০ = ফ্রি প্রোমো), চালু/বন্ধ ও ক্রম",
+    descEn: "Tutor module fee packages: name, duration, price (0 = free promo), active toggle and sort order",
+    keys: [],
+  },
+  {
     id: "payment-verification",
     titleBn: "পেমেন্ট ভেরিফিকেশন",
     titleEn: "Payment Verification",
@@ -262,7 +270,7 @@ export const SECTION_GROUPS: {
     id: "marketplace",
     titleBn: "প্রস্তাব ও অনুদান",
     titleEn: "Proposals & donations",
-    sectionIds: ["proposals", "donations"],
+    sectionIds: ["proposals", "donations", "tutors"],
   },
   {
     id: "storage",

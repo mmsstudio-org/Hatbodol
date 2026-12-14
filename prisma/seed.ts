@@ -197,6 +197,7 @@ async function main() {
     ["giveaway", "ফ্রি দিচ্ছি", "Giveaway", false, false],
     ["book_swap", "বই অদলবদল", "Book Swap", false, false],
     ["mess_leaving_bundle", "মেস ছাড়ছি", "Mess Leaving Bundle", false, false],
+    ["tutors", "টিউটর", "Tutors", false, false],
   ] as const;
   for (const [key, bn, en, enabled, locked] of modules) {
     await db.moduleFlag.upsert({
@@ -244,6 +245,7 @@ async function main() {
     "admin.listings",
     "admin.blog",
     "admin.gallery",
+    "admin.tutors",
     "admin.new_books",
     "admin.donations",
     "admin.limits",

@@ -49,7 +49,7 @@ export function CascadeLocation({
   onAreaChange?: (areaSlug: string) => void;
   /**
    * When true (post and onboarding flows) each level preselects its
-   * first option, preferring Mymensingh division. When false
+   * first option, preferring the first division. When false
    * (profile settings) nothing is auto-selected, so opening the
    * picker can never silently overwrite a saved area: every level
    * starts on its placeholder until the user chooses, or on the
@@ -104,8 +104,7 @@ export function CascadeLocation({
     setErrors((prev) => prev.map((v, i) => (i === level ? failed : v)));
   }, []);
 
-  // Divisions on mount (and on retry); prefer Mymensingh, the launch
-  // city, when auto-selecting. A saved initialPath wins over both.
+  // Divisions on mount (and on retry); prefer the first division when auto-selecting. A saved initialPath wins over both.
   // Inline cancelled-guard subscription pattern: setState only inside
   // promise callbacks, never synchronously in an effect body.
   useEffect(() => {
@@ -117,7 +116,7 @@ export function CascadeLocation({
         const preferred =
           initialFor(0, rows) ??
           (autoSelect
-            ? (rows.find((r) => r.slug === "mymensingh") ?? rows[0])?.id
+            ? rows[0]?.id
             : undefined);
         if (preferred) setDivision(preferred);
         markError(0, false);

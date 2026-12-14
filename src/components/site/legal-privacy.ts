@@ -7,9 +7,9 @@ export const PRIVACY: LegalDoc = {
   bnTitle: "গোপনীয়তা নীতি",
   enTitle: "Privacy Policy",
   bnIntro:
-    "হাতবদল (HatBodol) ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি স্থানীয় পিয়ার-টু-পিয়ার বই ও জিনিসপত্র কেনাবেচার বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কার সঙ্গে শেয়ার করি, কতদিন রাখি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
+    "হাতবদল (HatBodol) সারাদেশের ছাত্রছাত্রীদের জন্য একটি পিয়ার-টু-পিয়ার বই, টিউটর ও জিনিসপত্রের বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কার সঙ্গে শেয়ার করি, কতদিন রাখি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
   enIntro:
-    "HatBodol (হাতবদল) is a local peer-to-peer board where students in Mymensingh list used books and other items and arrange deals directly with each other. This policy explains what information we collect, why we collect it, who we share it with, how long we keep it, and how you can control it. This page is public and does not require sign-in.",
+    "HatBodol (হাতবদল) is a local peer-to-peer board where students across Bangladesh list used books, tutor profiles and other items and arrange deals directly with each other. This policy explains what information we collect, why we collect it, who we share it with, how long we keep it, and how you can control it. This page is public and does not require sign-in.",
   bnSummary: [
     "লগইন শুধু Google দিয়ে। আমরা আপনার Google নাম, ইমেইল ও প্রোফাইল ছবি পাই, পাসওয়ার্ড কখনো দেখি না।",
     "ফোন নম্বর সার্বজনীন বিজ্ঞাপনে দেখানো হয় না। প্রস্তাব গৃহীত বা রিজার্ভ হলেই কেবল লেনদেনের অপর পক্ষ যোগাযোগের তথ্য দেখতে পারেন।",

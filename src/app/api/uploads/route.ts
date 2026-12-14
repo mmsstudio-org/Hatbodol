@@ -35,6 +35,7 @@ const KINDS = new Set([
   "blog-cover",
   "blog-inline",
   "gallery",
+  "tutor-photo",
   "upload",
 ]);
 
@@ -133,7 +134,9 @@ export async function POST(request: Request) {
   const key =
     kind === "gallery"
       ? `gallery/uploads/${session.user.id}/${crypto.randomUUID()}.webp`
-      : `listings/uploads/${session.user.id}/${crypto.randomUUID()}.webp`;
+      : kind === "tutor-photo"
+        ? `tutors/uploads/${session.user.id}/${crypto.randomUUID()}.webp`
+        : `listings/uploads/${session.user.id}/${crypto.randomUUID()}.webp`;
   try {
     const uploaded = await uploadObject({
       key,

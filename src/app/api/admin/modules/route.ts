@@ -4,10 +4,12 @@
 
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
+import { ensureTutorModuleFlag } from "@/lib/tutors";
 
 export async function GET() {
   const gate = await adminSession({ permission: "admin.modules" });
   if (!gate.ok) return gate.response;
+  await ensureTutorModuleFlag();
   const rows = await db.moduleFlag.findMany({
     orderBy: { key: "asc" },
     include: { _count: { select: { areas: true } } },

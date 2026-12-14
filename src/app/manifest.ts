@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "হাতবদল · HatBodol",
     short_name: "HatBodol",
     description:
-      "HatBodol (হাতবদল), a local marketplace for students of Mymensingh to buy and sell used books and more, face to face, with no commission.",
+      "HatBodol (হাতবদল), a marketplace for students across Bangladesh to buy and sell used books, find tutors and more, face to face, with no commission.",
     lang: "bn",
     dir: "ltr",
     id: "/",

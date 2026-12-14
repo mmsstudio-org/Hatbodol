@@ -384,7 +384,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
               <input
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
-                placeholder={x("যেমন: বই, ময়মনসিংহ", "e.g. books, Mymensingh")}
+                placeholder={x("যেমন: বই, টিউটর", "e.g. books, tutors")}
                 className={inputCls}
               />
             </label>

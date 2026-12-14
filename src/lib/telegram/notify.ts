@@ -305,7 +305,7 @@ export async function sendTelegramTest(): Promise<TelegramSendResult> {
       "",
       "Title: (Test) Example Book",
       "Price: Free (৳০)",
-      "Area: কাচিঝুলি (Kachijhuli), ময়মনসিংহ সদর (Mymensingh Sadar), ময়মনসিংহ (Mymensingh), ময়মনসিংহ বিভাগ (Mymensingh Division)",
+      "Area: মিরপুর (Mirpur), ঢাকা (Dhaka), ঢাকা বিভাগ (Dhaka Division)",
       "Category: HSC",
       "Module: Used Books",
       "Condition: Good",

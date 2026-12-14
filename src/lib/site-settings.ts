@@ -314,6 +314,8 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   payment_verify_bearer_key: "",
   payment_verify_pkg: "",
   payment_verify_note: "",
+  // Tutor fee packages are table-backed (TutorFeePackage) and
+  // edited in Admin > Tutors / Site Settings > Tutors.
   // Relay-compatible SMS gateway. Everything is configured by the
   // Super Admin; no endpoint or credential is prefilled. The
   // bearer key is stored encrypted (the key name marks it secret).

@@ -185,6 +185,16 @@ export function notificationUrl(
     case "LISTING_REJECTED":
     case "EXPIRED":
       return "/my-listings";
+    case "TUTOR_CONTACT_REQUEST":
+    case "TUTOR_APPLICATION_ACCEPTED":
+    case "TUTOR_VERIFIED":
+    case "TUTOR_REJECTED":
+      return "/profile/tutor";
+    case "TUTOR_CONTACT_ACCEPTED":
+    case "TUTOR_APPLICATION":
+      return "/profile/guardian";
+    case "TUTOR_MATCH":
+      return "/tutors";
     default:
       return "/notifications";
   }

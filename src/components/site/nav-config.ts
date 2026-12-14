@@ -28,6 +28,8 @@ export const MODULES: {
   { href: "/household", icon: "Armchair", label: ["গৃহস্থালি", "Household"], module: "household_items" },
   { href: "/mess-leaving", icon: "Package", label: ["মেস ছাড়ছি", "Mess Leaving"], module: "mess_leaving_bundle" },
   { href: "/book-swap", icon: "ArrowLeftRight", label: ["বই অদলবদল", "Book Swap"], module: "book_swap" },
+  { href: "/tutors", icon: "GraduationCap", label: ["টিউটর", "Tutors"], module: "tutors" },
+  { href: "/tutors/wanted", icon: "Users", label: ["টিউটর চাই", "Tutor Wanted"], module: "tutors" },
 ];
 
 export const ACCOUNT: { href: string; icon: string; label: Bi }[] = [

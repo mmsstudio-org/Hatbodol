@@ -173,6 +173,22 @@ export const RATE_LIMIT_FIELDS: RateLimitField[] = [
     60, 1000,
   ),
   field(
+    "rate_limit_tutor_user_per_hour", "api",
+    "টিউটর কাজ: প্রতি ব্যবহারকারী / ঘণ্টা",
+    "Tutor actions: per user per hour",
+    "টিউটর প্রোফাইল, যোগাযোগের অনুরোধ, আবেদন ও ফি যাচাই, প্রতি ব্যবহারকারী প্রতি ঘণ্টা।",
+    "Tutor profile saves, contact requests, applications and fee verification, per user per hour.",
+    30, 500,
+  ),
+  field(
+    "rate_limit_tutor_ip_per_hour", "api",
+    "টিউটর কাজ: প্রতি IP / ঘণ্টা",
+    "Tutor actions: per IP per hour",
+    "একই IP থেকে এক ঘণ্টায় সর্বোচ্চ এতটি টিউটর-সংক্রান্ত কাজ করা যাবে।",
+    "Maximum tutor actions from the same IP in one hour.",
+    90, 1000,
+  ),
+  field(
     "rate_limit_upload_ip_per_hour", "api",
     "ছবি আপলোড: প্রতি IP / ঘণ্টা",
     "Image upload: per IP per hour",

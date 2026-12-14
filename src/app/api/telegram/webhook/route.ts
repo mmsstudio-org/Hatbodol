@@ -23,6 +23,11 @@ import {
   telegramTargetChat,
   testDecisionText,
 } from "@/lib/telegram";
+import {
+  decideGuardianPost,
+  decideTutorVerification,
+  suspendTutor,
+} from "@/lib/tutor-decisions";
 
 interface TelegramUpdate {
   callback_query?: {
@@ -74,6 +79,64 @@ export async function POST(request: Request) {
   if (!query?.data) return Response.json({ ok: true });
 
   const data = query.data;
+
+  // Tutor module buttons: tutor verification, guardian post
+  // review, tutor suspend from a report message.
+  const tutorActions: Record<
+    string,
+    (id: string) => Promise<{ ok: boolean; error?: string }>
+  > = {
+    "tutor_approve:": (id) =>
+      decideTutorVerification(id, true, "", null, "telegram"),
+    "tutor_deny:": (id) =>
+      decideTutorVerification(id, false, "Denied from Telegram", null, "telegram"),
+    "guardian_approve:": (id) =>
+      decideGuardianPost(id, true, "", null, "telegram"),
+    "guardian_deny:": (id) =>
+      decideGuardianPost(id, false, "Denied from Telegram", null, "telegram"),
+    "tutor_suspend:": (id) =>
+      suspendTutor(id, "Suspended from Telegram", null, "telegram"),
+  };
+  const tutorPrefix = Object.keys(tutorActions).find((prefix) =>
+    data.startsWith(prefix),
+  );
+  if (tutorPrefix) {
+    const targetId = data.slice(tutorPrefix.length);
+    const result = targetId
+      ? await tutorActions[tutorPrefix](targetId)
+      : { ok: false, error: "Not found" };
+    const label = tutorPrefix.includes("approve")
+      ? "Accepted"
+      : tutorPrefix.includes("suspend")
+        ? "Tutor suspended"
+        : "Denied";
+    const target = String(query.message?.chat?.id ?? telegramTargetChat(cfg));
+    const messageId = query.message?.message_id;
+    if (result.ok && target && messageId) {
+      const edited = await editTelegramMessageDetailed(
+        target,
+        messageId,
+        `✅ ${label} from Telegram.`,
+        { isPhoto: false },
+      );
+      if (!edited.ok) {
+        await recordTelegramEvent(false, "message_edit", edited.description);
+      }
+    }
+    await answerTelegramCallback(
+      query.id,
+      result.ok ? label : result.error || "Could not complete",
+    );
+    await recordTelegramEvent(
+      result.ok,
+      "webhook_callback",
+      result.ok
+        ? `${label} from Telegram (${tutorPrefix}${targetId}).`
+        : `Telegram tutor action failed: ${result.error || "unknown"}`,
+    );
+    return Response.json({ ok: result.ok });
+  }
+
   const approved = data.startsWith("approve:");
   const declined = data.startsWith("decline:");
   if (!approved && !declined) {

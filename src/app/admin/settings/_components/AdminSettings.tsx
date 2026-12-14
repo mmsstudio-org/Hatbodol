@@ -22,6 +22,7 @@ import PushBroadcastCard from "./PushBroadcastCard";
 import CleanupCard from "./CleanupCard";
 import StorageProvidersEditor from "./StorageProvidersEditor";
 import RemoteConfigInfoCard from "./RemoteConfigInfoCard";
+import TutorPackagesCard from "./TutorPackagesCard";
 import { SECTIONS, SECTION_ORDER } from "./settings-sections";
 import { useAdminSettings } from "./useAdminSettings";
 import SettingsField from "./SettingsField";
@@ -68,7 +69,7 @@ export default function AdminSettings() {
   const visibleSections = SECTIONS.filter(
     (section) =>
       section.keys.some((key) => rowsByKey.has(key)) ||
-      (section.id === "push" && access.technical),
+      ((section.id === "push" || section.id === "tutors") && access.technical),
   ).sort(
     (a, b) => SECTION_ORDER.indexOf(a.id) - SECTION_ORDER.indexOf(b.id),
   );
@@ -203,6 +204,7 @@ export default function AdminSettings() {
                   </p>
                 </div>
               )}
+              {section.id === "tutors" && <TutorPackagesCard />}
               {section.id === "push" && (
                 <PushBroadcastCard
                   onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}

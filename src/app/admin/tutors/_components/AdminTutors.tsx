@@ -1,0 +1,860 @@
+// Admin tutors: pending verification queue (view document,
+// approve/reject with reason), all tutors search/filter,
+// suspend/reactivate/remove, guardian review queue, tutor
+// reports, fee packages CRUD, grant free access (package or
+// custom valid-until date, expiry shown).
+"use client";
+
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { num, useLang, useT2 } from "@/lib/i18n";
+import { apiGet, apiSend } from "@/lib/api";
+import type { TutorFeePackage } from "@/lib/tutors-shared";
+import {
+  Avatar,
+  Btn,
+  Chip,
+  Empty,
+  Field,
+  Modal,
+  Money,
+  NativeSelect,
+  Pagination,
+  SkeletonList,
+  Switch,
+} from "@/components/ui";
+import {
+  SalaryLine,
+  SubjectChips,
+  TutorStatusBadge,
+  type GuardianCardData,
+  type TutorCardData,
+} from "@/components/tutors/tutor-ui";
+
+interface AdminTutor extends TutorCardData {
+  email: string | null;
+  daysLeft: number | null;
+  reportCount: number;
+  hasDocument: boolean;
+  verificationSubmittedAt: string | null;
+  suspendedReason: string | null;
+  rejectReason: string | null;
+}
+interface AdminGuardian extends GuardianCardData {
+  guardianEmail: string | null;
+}
+interface AdminReport {
+  id: string;
+  reason: string;
+  details: string;
+  status: string;
+  createdAt: string;
+  reporterName: string;
+  tutorProfileId: string;
+  tutorStatus: string;
+  tutorReportCount: number;
+  tutorName: string;
+  tutorPhone: string | null;
+}
+
+function SearchInput({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <input
+      className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+    />
+  );
+}
+
+const inputCls =
+  "w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent";
+
+type Tab = "pending" | "all" | "guardian" | "reports" | "packages";
+
+export default function AdminTutors() {
+  const x = useT2();
+  const lang = useLang();
+  const n = (v: number) => num(v, lang);
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<Tab>("pending");
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [reasonFor, setReasonFor] = useState<{
+    kind: "verify_reject" | "suspend" | "guardian_reject" | "remove";
+    id: string;
+  } | null>(null);
+  const [reason, setReason] = useState("");
+  const [docUrl, setDocUrl] = useState<string | null>(null);
+  const [grantFor, setGrantFor] = useState<AdminTutor | null>(null);
+  const [grantPackage, setGrantPackage] = useState("");
+  const [grantUntil, setGrantUntil] = useState("");
+
+  const params = new URLSearchParams({ tab, page: String(page) });
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["admin-tutors", params.toString()],
+    queryFn: () =>
+      apiGet<{
+        items: unknown[];
+        total: number;
+        totalPages: number;
+        counts: { pending: number; guardian: number; reports: number };
+      }>(`/api/admin/tutors?${params.toString()}`),
+  });
+  const { data: packagesData } = useQuery({
+    queryKey: ["admin-tutor-packages"],
+    queryFn: () =>
+      apiGet<{ items: TutorFeePackage[] }>("/api/admin/tutors/packages"),
+  });
+  const packages = packagesData?.items ?? [];
+
+  useEffect(() => {
+    return () => {
+      if (docUrl) URL.revokeObjectURL(docUrl);
+    };
+  }, [docUrl]);
+
+  const refresh = () =>
+    void queryClient.invalidateQueries({ queryKey: ["admin-tutors"] });
+
+  const tutorAction = useMutation({
+    mutationFn: (input: { id: string; action: string; reason?: string }) =>
+      apiSend(`/api/admin/tutors/${input.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: input.action, reason: input.reason }),
+      }),
+    onSuccess: () => {
+      toast.success(x("সেভ হয়েছে", "Saved"));
+      setReasonFor(null);
+      setReason("");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const guardianAction = useMutation({
+    mutationFn: (input: { id: string; action: string; reason?: string }) =>
+      apiSend(`/api/admin/tutors/guardian/${input.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: input.action, reason: input.reason }),
+      }),
+    onSuccess: () => {
+      toast.success(x("সেভ হয়েছে", "Saved"));
+      setReasonFor(null);
+      setReason("");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const reportAction = useMutation({
+    mutationFn: (input: { id: string; action: string }) =>
+      apiSend(`/api/admin/tutors/reports/${input.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: input.action }),
+      }),
+    onSuccess: () => {
+      toast.success(x("সেভ হয়েছে", "Saved"));
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const grant = useMutation({
+    mutationFn: () =>
+      apiSend(`/api/admin/tutors/${grantFor?.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "grant_free",
+          packageId: grantPackage || undefined,
+          validUntil: grantUntil || undefined,
+        }),
+      }),
+    onSuccess: (res: unknown) => {
+      const expiresAt = (res as { expiresAt?: string })?.expiresAt;
+      toast.success(
+        x(
+          `ফ্রি অ্যাক্সেস দেওয়া হয়েছে${expiresAt ? `, মেয়াদ ${new Date(expiresAt).toLocaleDateString("bn-BD")}` : ""}`,
+          `Free access granted${expiresAt ? `, valid until ${new Date(expiresAt).toLocaleDateString("en-GB")}` : ""}`,
+        ),
+      );
+      setGrantFor(null);
+      setGrantPackage("");
+      setGrantUntil("");
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const viewDocument = async (id: string) => {
+    try {
+      const res = await fetch(`/api/admin/tutors/${id}/document`);
+      if (!res.ok) throw new Error("Document could not be loaded");
+      const blob = await res.blob();
+      setDocUrl(URL.createObjectURL(blob));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Error");
+    }
+  };
+
+  const tabs: { key: Tab; label: string; count?: number }[] = [
+    { key: "pending", label: x("যাচাই বাকি", "Pending verification"), count: data?.counts.pending },
+    { key: "all", label: x("সব টিউটর", "All tutors") },
+    { key: "guardian", label: x("অভিভাবক পোস্ট", "Guardian posts"), count: data?.counts.guardian },
+    { key: "reports", label: x("রিপোর্ট", "Reports"), count: data?.counts.reports },
+    { key: "packages", label: x("ফি প্যাকেজ", "Fee packages") },
+  ];
+
+  const submitReason = () => {
+    if (!reasonFor) return;
+    if (reasonFor.kind === "guardian_reject")
+      guardianAction.mutate({ id: reasonFor.id, action: "reject", reason });
+    else if (reasonFor.kind === "remove")
+      tutorAction.mutate({ id: reasonFor.id, action: "remove", reason });
+    else
+      tutorAction.mutate({ id: reasonFor.id, action: reasonFor.kind, reason });
+  };
+
+  return (
+    <div className="grid gap-5">
+      <header className="grid gap-1">
+        <h1 className="font-serif font-bold text-[26px]">
+          {x("টিউটর", "Tutors")}
+        </h1>
+        <p className="text-muted text-[14px]">
+          {x(
+            "যাচাই নথি শুধু অ্যাডমিন দেখতে পারে, সিদ্ধান্তের পর নথি মুছে যায়।",
+            "Verification documents are admin-only and deleted after the decision.",
+          )}
+        </p>
+      </header>
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <Chip
+            key={t.key}
+            on={tab === t.key}
+            onClick={() => {
+              setTab(t.key);
+              setPage(1);
+              setStatus("");
+            }}
+          >
+            {t.label}
+            {typeof t.count === "number" && t.count > 0
+              ? ` (${n(t.count)})`
+              : ""}
+          </Chip>
+        ))}
+      </div>
+      {tab !== "packages" && (
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="flex-1 min-w-[200px]">
+            <SearchInput
+              value={q}
+              onChange={(v) => {
+                setQ(v);
+                setPage(1);
+              }}
+              placeholder={x("নাম, ইমেইল বা ফোন খুঁজুন", "Search name, email or phone")}
+            />
+          </span>
+          {(tab === "all" || tab === "guardian" || tab === "reports") && (
+            <NativeSelect
+              value={status}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+              placeholder={x("সব স্ট্যাটাস", "All statuses")}
+              options={[
+                { value: "", label: x("সব স্ট্যাটাস", "All statuses") },
+                ...(tab === "all"
+                  ? ["PENDING", "ACTIVE", "EXPIRED", "REJECTED", "SUSPENDED"]
+                  : tab === "guardian"
+                    ? ["REVIEW", "APPROVED", "REJECTED", "CLOSED"]
+                    : ["OPEN", "ACTION_TAKEN", "DISMISSED", "ESCALATED"]
+                ).map((s) => ({ value: s, label: s })),
+              ]}
+            />
+          )}
+        </div>
+      )}
+
+      {tab === "packages" ? (
+        <PackagesEditor packages={packages} />
+      ) : isPending ? (
+        <SkeletonList rows={6} label={x("লোড হচ্ছে", "Loading")} />
+      ) : isError || !data ? (
+        <Empty
+          icon="TriangleAlert"
+          title={x("লোড হয়নি", "Did not load")}
+          text={x("আবার চেষ্টা করুন।", "Please try again.")}
+          action={<Btn size="sm" v="secondary" onClick={() => void refetch()}>{x("আবার চেষ্টা", "Retry")}</Btn>}
+        />
+      ) : data.items.length === 0 ? (
+        <Empty
+          icon="GraduationCap"
+          title={x("কিছু নেই", "Nothing here")}
+          text={x("এই তালিকায় এখন কিছু নেই।", "This list is empty right now.")}
+        />
+      ) : (
+        <>
+          <div className="grid gap-3">
+            {(tab === "pending" || tab === "all") &&
+              (data.items as AdminTutor[]).map((t) => (
+                <article key={t.id} className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+                  <div className="flex flex-wrap items-start gap-3">
+                    <Avatar n={t.name} s={52} img={t.image} />
+                    <div className="flex-1 min-w-0 grid gap-1">
+                      <p className="font-bold flex flex-wrap items-center gap-2">
+                        {t.name}
+                        {t.verified && (
+                          <span className="text-accent text-[13px]">
+                            {x("যাচাইকৃত", "Verified")}
+                          </span>
+                        )}
+                        <TutorStatusBadge status={t.status} />
+                      </p>
+                      <p className="text-[13px] text-muted">
+                        {[t.university, t.department].filter(Boolean).join(" · ")}
+                        {t.email ? ` · ${t.email}` : ""}
+                        {t.contactPhone ? ` · ${t.contactPhone}` : ""}
+                      </p>
+                      <p className="text-[13px] text-muted">
+                        {x("মেয়াদ: ", "Expiry: ")}
+                        {t.expiresAt
+                          ? new Date(t.expiresAt).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB")
+                          : x("নেই", "none")}
+                        {t.daysLeft !== null
+                          ? x(` (${n(t.daysLeft)} দিন বাকি)`, ` (${t.daysLeft} day(s) left)`)
+                          : ""}
+                        {" · "}
+                        {x(`রিপোর্ট ${n(t.reportCount)}`, `${t.reportCount} report(s)`)}
+                        {" · "}
+                        <SalaryLine min={t.salaryMin} max={t.salaryMax} />
+                      </p>
+                      {t.note && <p className="text-[14px]">{t.note}</p>}
+                      <SubjectChips subjects={t.subjects} />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {t.hasDocument && (
+                      <Btn size="sm" v="secondary" icon="Eye" onClick={() => void viewDocument(t.id)}>
+                        {x("নথি দেখুন", "View document")}
+                      </Btn>
+                    )}
+                    {!t.verified && (
+                      <>
+                        <Btn size="sm" onClick={() => tutorAction.mutate({ id: t.id, action: "verify_approve" })}>
+                          {x("যাচাই অনুমোদন", "Approve verification")}
+                        </Btn>
+                        <Btn size="sm" v="secondary" onClick={() => setReasonFor({ kind: "verify_reject", id: t.id })}>
+                          {x("প্রত্যাখ্যান", "Reject")}
+                        </Btn>
+                      </>
+                    )}
+                    <Btn size="sm" v="secondary" onClick={() => setGrantFor(t)}>
+                      {x("ফ্রি অ্যাক্সেস দিন", "Grant free access")}
+                    </Btn>
+                    {t.status !== "SUSPENDED" ? (
+                      <Btn size="sm" v="ghost" onClick={() => setReasonFor({ kind: "suspend", id: t.id })}>
+                        {x("বন্ধ করুন", "Suspend")}
+                      </Btn>
+                    ) : (
+                      <Btn size="sm" v="secondary" onClick={() => tutorAction.mutate({ id: t.id, action: "reactivate" })}>
+                        {x("আবার চালু", "Reactivate")}
+                      </Btn>
+                    )}
+                    <Btn size="sm" v="ghost" onClick={() => setReasonFor({ kind: "remove", id: t.id })}>
+                      {x("সরিয়ে ফেলুন", "Remove")}
+                    </Btn>
+                  </div>
+                </article>
+              ))}
+            {tab === "guardian" &&
+              (data.items as AdminGuardian[]).map((g) => (
+                <article key={g.id} className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+                  <div className="flex flex-wrap items-start gap-3">
+                    <Avatar n={g.guardianName} s={48} img={g.guardianImage} />
+                    <div className="flex-1 min-w-0 grid gap-1">
+                      <p className="font-bold flex flex-wrap items-center gap-2">
+                        {g.guardianName}
+                        <TutorStatusBadge status={g.status} />
+                      </p>
+                      <p className="text-[13px] text-muted">
+                        {g.guardianEmail ?? ""}
+                        {g.guardianPhone ? ` · ${g.guardianPhone}` : ""}
+                        {" · "}
+                        {x(`সপ্তাহে ${n(g.daysPerWeek)} দিন`, `${g.daysPerWeek} day(s)/week`)}
+                        {" · "}
+                        <SalaryLine min={g.salaryMin} max={g.salaryMax} />
+                      </p>
+                      {g.note && <p className="text-[14px]">{g.note}</p>}
+                      <SubjectChips subjects={g.subjects} />
+                    </div>
+                  </div>
+                  {g.status === "REVIEW" && (
+                    <div className="flex flex-wrap gap-2">
+                      <Btn size="sm" onClick={() => guardianAction.mutate({ id: g.id, action: "approve" })}>
+                        {x("অনুমোদন", "Approve")}
+                      </Btn>
+                      <Btn size="sm" v="secondary" onClick={() => setReasonFor({ kind: "guardian_reject", id: g.id })}>
+                        {x("প্রত্যাখ্যান", "Reject")}
+                      </Btn>
+                    </div>
+                  )}
+                </article>
+              ))}
+            {tab === "reports" &&
+              (data.items as AdminReport[]).map((r) => (
+                <article key={r.id} className="bg-surface border border-line rounded-lg p-4 grid gap-2">
+                  <p className="font-bold flex flex-wrap items-center gap-2">
+                    {r.tutorName}
+                    <TutorStatusBadge status={r.tutorStatus} />
+                    <span className="text-[13px] text-muted font-normal">
+                      {r.reason} · {x(`মোট রিপোর্ট ${n(r.tutorReportCount)}`, `${r.tutorReportCount} total report(s)`)}
+                    </span>
+                  </p>
+                  <p className="text-[14px]">{r.details || x("বিস্তারিত নেই", "No details")}</p>
+                  <p className="text-[13px] text-muted">
+                    {x("রিপোর্টকারী: ", "Reporter: ")}
+                    {r.reporterName}
+                    {r.tutorPhone ? ` · ${r.tutorPhone}` : ""}
+                  </p>
+                  {r.status === "OPEN" && (
+                    <div className="flex flex-wrap gap-2">
+                      <Btn size="sm" onClick={() => reportAction.mutate({ id: r.id, action: "resolve" })}>
+                        {x("সমাধান হয়েছে", "Resolve")}
+                      </Btn>
+                      <Btn size="sm" v="secondary" onClick={() => reportAction.mutate({ id: r.id, action: "dismiss" })}>
+                        {x("খারিজ", "Dismiss")}
+                      </Btn>
+                      <Btn size="sm" v="ghost" onClick={() => reportAction.mutate({ id: r.id, action: "suspend" })}>
+                        {x("টিউটর বন্ধ করুন", "Suspend tutor")}
+                      </Btn>
+                    </div>
+                  )}
+                </article>
+              ))}
+          </div>
+          <Pagination page={page} totalPages={data.totalPages} total={data.total} perPage={20} onChange={setPage} />
+        </>
+      )}
+
+      <GrantByUser packages={packages} />
+
+      {reasonFor && (
+        <Modal
+          onClose={() => setReasonFor(null)}
+          title={
+            reasonFor.kind === "remove"
+              ? x("টিউটর প্রোফাইল সরাবেন?", "Remove tutor profile?")
+              : x("কারণ লিখুন", "Write the reason")
+          }
+        >
+          <div className="grid gap-3">
+            {reasonFor.kind === "remove" && (
+              <p className="text-[14px] text-muted">
+                {x(
+                  "প্রোফাইল মুছে যাবে। পেমেন্ট রেকর্ড থাকবে।",
+                  "The profile is deleted. Payment records stay.",
+                )}
+              </p>
+            )}
+            <Field label={x("কারণ", "Reason")}>
+              <textarea
+                className="w-full p-3 rounded-lg bg-surface border border-line outline-none text-[15px] resize-none focus:border-accent"
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </Field>
+            <span className="flex gap-2">
+              <Btn onClick={submitReason}>{x("নিশ্চিত করুন", "Confirm")}</Btn>
+              <Btn v="secondary" onClick={() => setReasonFor(null)}>
+                {x("বাতিল", "Cancel")}
+              </Btn>
+            </span>
+          </div>
+        </Modal>
+      )}
+      {docUrl && (
+        <Modal onClose={() => setDocUrl(null)} title={x("যাচাই নথি", "Verification document")}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={docUrl} alt={x("যাচাই নথি", "Verification document")} className="w-full rounded-lg" />
+          <p className="text-[13px] text-muted mt-2">
+            {x(
+              "সিদ্ধান্তের পর এই নথি মুছে যাবে।",
+              "This document is deleted after the decision.",
+            )}
+          </p>
+        </Modal>
+      )}
+      {grantFor && (
+        <Modal
+          onClose={() => setGrantFor(null)}
+          title={x(`ফ্রি অ্যাক্সেস: ${grantFor.name}`, `Free access: ${grantFor.name}`)}
+        >
+          <div className="grid gap-3">
+            <p className="text-[14px] text-muted">
+              {x("বর্তমান মেয়াদ: ", "Current expiry: ")}
+              {grantFor.expiresAt
+                ? new Date(grantFor.expiresAt).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB")
+                : x("নেই", "none")}
+            </p>
+            <Field label={x("প্যাকেজ বেছে নিন", "Choose a package")}>
+              <NativeSelect
+                value={grantPackage}
+                onChange={(v) => {
+                  setGrantPackage(v);
+                  if (v) setGrantUntil("");
+                }}
+                placeholder={x("প্যাকেজ নয়", "No package")}
+                options={[
+                  { value: "", label: x("প্যাকেজ নয়", "No package") },
+                  ...packages.map((p) => ({
+                    value: p.id ?? "",
+                    label: `${lang === "bn" ? p.nameBn : p.nameEn} (${p.days} ${x("দিন", "days")})`,
+                  })),
+                ]}
+              />
+            </Field>
+            <Field label={x("অথবা কাস্টম মেয়াদ শেষের তারিখ", "Or a custom valid-until date")}>
+              <input
+                type="date"
+                className={inputCls}
+                value={grantUntil}
+                onChange={(e) => {
+                  setGrantUntil(e.target.value);
+                  if (e.target.value) setGrantPackage("");
+                }}
+              />
+            </Field>
+            <span className="flex gap-2">
+              <Btn
+                st={grant.isPending || (!grantPackage && !grantUntil) ? "disabled" : "default"}
+                onClick={() => grant.mutate()}
+              >
+                {x("ফ্রি অ্যাক্সেস দিন", "Grant free access")}
+              </Btn>
+              <Btn v="secondary" onClick={() => setGrantFor(null)}>
+                {x("বাতিল", "Cancel")}
+              </Btn>
+            </span>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function GrantByUser({ packages }: { packages: TutorFeePackage[] }) {
+  const x = useT2();
+  const lang = useLang();
+  const [q, setQ] = useState("");
+  const [userId, setUserId] = useState("");
+  const [packageId, setPackageId] = useState("");
+  const [validUntil, setValidUntil] = useState("");
+  const { data } = useQuery({
+    queryKey: ["grant-user-search", q],
+    queryFn: () =>
+      apiGet<{ items: { id: string; name: string; email: string }[] }>(
+        `/api/admin/users?q=${encodeURIComponent(q)}&page=1&perPage=8`,
+      ),
+    enabled: q.trim().length >= 2,
+    retry: false,
+  });
+  const grant = useMutation({
+    mutationFn: () =>
+      apiSend("/api/admin/tutors/grant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId,
+          packageId: packageId || undefined,
+          validUntil: validUntil || undefined,
+        }),
+      }),
+    onSuccess: (res: unknown) => {
+      const r = res as { expiresAt?: string; appliedNow?: boolean };
+      toast.success(
+        x(
+          r.appliedNow
+            ? `ফ্রি অ্যাক্সেস চালু হয়েছে, মেয়াদ ${r.expiresAt ? new Date(r.expiresAt).toLocaleDateString("bn-BD") : ""}`
+            : "ফ্রি অ্যাক্সেস সেভ হয়েছে, টিউটর প্রোফাইল বানালেই চালু হবে",
+          r.appliedNow
+            ? `Free access is live, valid until ${r.expiresAt ? new Date(r.expiresAt).toLocaleDateString("en-GB") : ""}`
+            : "Free access saved; it activates when the tutor profile is created",
+        ),
+      );
+      setUserId("");
+      setPackageId("");
+      setValidUntil("");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <section className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+      <h2 className="font-bold">
+        {x("যেকোনো ব্যবহারকারীকে ফ্রি অ্যাক্সেস", "Grant free access to any user")}
+      </h2>
+      <p className="text-[13px] text-muted">
+        {x(
+          "প্রোফাইল না থাকলেও দেওয়া যায়; প্রোফাইল বানালেই চালু হবে।",
+          "Works before a profile exists; it activates on profile creation.",
+        )}
+      </p>
+      <SearchInput
+        value={q}
+        onChange={setQ}
+        placeholder={x("নাম, ইমেইল বা ফোন দিয়ে খুঁজুন", "Search by name, email or phone")}
+      />
+      {(data?.items ?? []).length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {data?.items.map((u) => (
+            <Chip key={u.id} on={userId === u.id} onClick={() => setUserId(u.id)}>
+              {u.name} · {u.email}
+            </Chip>
+          ))}
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={x("প্যাকেজ", "Package")}>
+          <NativeSelect
+            value={packageId}
+            onChange={(v) => {
+              setPackageId(v);
+              if (v) setValidUntil("");
+            }}
+            placeholder={x("প্যাকেজ নয়", "No package")}
+            options={[
+              { value: "", label: x("প্যাকেজ নয়", "No package") },
+              ...packages.map((p) => ({
+                value: p.id ?? "",
+                label: `${lang === "bn" ? p.nameBn : p.nameEn} (${p.days} ${x("দিন", "days")})`,
+              })),
+            ]}
+          />
+        </Field>
+        <Field label={x("অথবা মেয়াদ শেষের তারিখ", "Or valid-until date")}>
+          <input
+            type="date"
+            className={inputCls}
+            value={validUntil}
+            onChange={(e) => {
+              setValidUntil(e.target.value);
+              if (e.target.value) setPackageId("");
+            }}
+          />
+        </Field>
+      </div>
+      <span>
+        <Btn
+          st={!userId || (!packageId && !validUntil) || grant.isPending ? "disabled" : "default"}
+          onClick={() => grant.mutate()}
+        >
+          {x("ফ্রি অ্যাক্সেস দিন", "Grant free access")}
+        </Btn>
+      </span>
+    </section>
+  );
+}
+
+export function PackagesEditor({ packages }: { packages: TutorFeePackage[] }) {
+  const x = useT2();
+  const lang = useLang();
+  const n = (v: number) => num(v, lang);
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState<TutorFeePackage | null>(null);
+  const [form, setForm] = useState({
+    nameBn: "",
+    nameEn: "",
+    days: "30",
+    price: "100",
+    isActive: true,
+    sortOrder: "",
+  });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["admin-tutor-packages"] });
+    void queryClient.invalidateQueries({ queryKey: ["admin-tutors"] });
+  };
+  const save = useMutation({
+    mutationFn: () => {
+      const body = {
+        nameBn: form.nameBn,
+        nameEn: form.nameEn,
+        days: Number(form.days),
+        price: Number(form.price),
+        isActive: form.isActive,
+        sortOrder: form.sortOrder ? Number(form.sortOrder) : undefined,
+      };
+      return editing
+        ? apiSend(`/api/admin/tutors/packages/${editing.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        : apiSend("/api/admin/tutors/packages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+    },
+    onSuccess: () => {
+      toast.success(x("প্যাকেজ সেভ হয়েছে", "Package saved"));
+      setEditing(null);
+      setForm({ nameBn: "", nameEn: "", days: "30", price: "100", isActive: true, sortOrder: "" });
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      apiSend(`/api/admin/tutors/packages/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      toast.success(x("প্যাকেজ মুছে গেছে", "Package deleted"));
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const toggle = useMutation({
+    mutationFn: (p: TutorFeePackage) =>
+      apiSend(`/api/admin/tutors/packages/${p.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !p.isActive }),
+      }),
+    onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <div className="grid gap-4">
+      <p className="text-[14px] text-muted">
+        {x(
+          "দাম ০ হলে ফ্রি প্রোমো প্যাকেজ। টিউটর একবার নিতে পারবে।",
+          "Price 0 makes a free promo package, claimable once per tutor.",
+        )}
+      </p>
+      {packages.length === 0 ? (
+        <Empty
+          icon="GraduationCap"
+          title={x("কোনো প্যাকেজ নেই", "No packages")}
+          text={x("নিচে প্রথম প্যাকেজটি বানান।", "Create the first package below.")}
+        />
+      ) : (
+        <div className="grid gap-3">
+          {packages.map((p) => (
+            <article key={p.id} className="bg-surface border border-line rounded-lg p-4 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-0 grid gap-1">
+                <p className="font-bold">
+                  {lang === "bn" ? p.nameBn : p.nameEn}
+                  <span className="text-muted font-normal">
+                    {" · "}
+                    {x(`${n(p.days)} দিন`, `${p.days} day(s)`)}
+                    {" · "}
+                    {p.price === 0 ? x("ফ্রি", "Free") : <Money v={p.price} />}
+                    {" · "}
+                    {x(`ক্রম ${n(p.sortOrder ?? 0)}`, `sort ${p.sortOrder}`)}
+                  </span>
+                </p>
+                <p className="text-[13px] text-muted">
+                  {p.nameBn} / {p.nameEn}
+                </p>
+              </div>
+              <span className="flex items-center gap-2 text-[14px]">
+                {x("চালু", "Active")}
+                <Switch
+                  on={p.isActive}
+                  ariaLabel={x("চালু", "Active")}
+                  onChange={() => toggle.mutate(p)}
+                />
+              </span>
+              <Btn
+                size="sm"
+                v="secondary"
+                icon="Pencil"
+                onClick={() => {
+                  setEditing(p);
+                  setForm({
+                    nameBn: p.nameBn ?? "",
+                    nameEn: p.nameEn ?? "",
+                    days: String(p.days),
+                    price: String(p.price),
+                    isActive: p.isActive ?? true,
+                    sortOrder: String(p.sortOrder ?? ""),
+                  });
+                }}
+              >
+                {x("সম্পাদনা", "Edit")}
+              </Btn>
+              <Btn size="sm" v="ghost" onClick={() => p.id && remove.mutate(p.id)}>
+                {x("মুছুন", "Delete")}
+              </Btn>
+            </article>
+          ))}
+        </div>
+      )}
+      <section className="bg-surface border border-line rounded-lg p-4 grid gap-3">
+        <h3 className="font-bold">
+          {editing ? x("প্যাকেজ সম্পাদনা", "Edit package") : x("নতুন প্যাকেজ", "New package")}
+        </h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={x("নাম (বাংলা)", "Name (Bangla)")}>
+            <input className={inputCls} value={form.nameBn} onChange={(e) => setForm({ ...form, nameBn: e.target.value })} placeholder="১ মাস" />
+          </Field>
+          <Field label={x("নাম (English)", "Name (English)")}>
+            <input className={inputCls} value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} placeholder="1 month" />
+          </Field>
+          <Field label={x("মেয়াদ (দিন)", "Duration (days)")}>
+            <input className={inputCls} inputMode="numeric" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })} />
+          </Field>
+          <Field label={x("দাম (টাকা, ০ = ফ্রি)", "Price (BDT, 0 = free)")}>
+            <input className={inputCls} inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+          </Field>
+          <Field label={x("ক্রম", "Sort order")}>
+            <input className={inputCls} inputMode="numeric" value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: e.target.value })} />
+          </Field>
+          <span className="flex items-center gap-2 text-[14px] self-end pb-2">
+            {x("চালু", "Active")}
+            <Switch
+              on={form.isActive}
+              ariaLabel={x("চালু", "Active")}
+              onChange={(v) => setForm({ ...form, isActive: v })}
+            />
+          </span>
+        </div>
+        <span className="flex gap-2">
+          <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate()}>
+            {editing ? x("সেভ করুন", "Save") : x("প্যাকেজ বানান", "Create package")}
+          </Btn>
+          {editing && (
+            <Btn
+              v="secondary"
+              onClick={() => {
+                setEditing(null);
+                setForm({ nameBn: "", nameEn: "", days: "30", price: "100", isActive: true, sortOrder: "" });
+              }}
+            >
+              {x("বাতিল", "Cancel")}
+            </Btn>
+          )}
+        </span>
+      </section>
+    </div>
+  );
+}

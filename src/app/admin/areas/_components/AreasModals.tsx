@@ -38,7 +38,7 @@ export function AreaFormModal({ a }: { a: Areas }) {
           <input
             value={form.nameBn}
             onChange={(e) => setForm({ ...form, nameBn: e.target.value })}
-            placeholder={x("যেমন: কাচিঝুলি", "e.g. Kachijhuli")}
+            placeholder={x("যেমন: মিরপুর", "e.g. Mirpur")}
             className="w-full h-11 px-3 rounded-[8px] bg-surface border border-line outline-none focus:border-accent text-[15px]"
           />
         </Field>
@@ -46,7 +46,7 @@ export function AreaFormModal({ a }: { a: Areas }) {
           <input
             value={form.nameEn}
             onChange={(e) => setForm({ ...form, nameEn: e.target.value })}
-            placeholder="e.g. Kachijhuli"
+            placeholder="e.g. Mirpur"
             className="w-full h-11 px-3 rounded-[8px] bg-surface border border-line outline-none focus:border-accent text-[15px]"
           />
         </Field>

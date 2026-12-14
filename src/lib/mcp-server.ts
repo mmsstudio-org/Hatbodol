@@ -123,8 +123,8 @@ export function createMcpServer(
     {
       parentSlug: z.string().optional().describe("Slug of the parent, e.g. 'mymensingh_sadar'. Omit for a Division."),
       level: z.string().optional().describe("DIVISION, DISTRICT, UPAZILA or AREA. Defaults to the parent's child level."),
-      nameBn: z.string().describe("Name in Bangla, e.g. 'কাচিঝুলি'"),
-      nameEn: z.string().describe("Name in English, e.g. 'Kachijhuli'"),
+      nameBn: z.string().describe("Name in Bangla, e.g. 'মিরপুর'"),
+      nameEn: z.string().describe("Name in English, e.g. 'Mirpur'"),
       slug: z.string().optional().describe("URL slug. Auto-made from nameEn when omitted."),
     },
     async ({ parentSlug, level, nameBn, nameEn, slug }) => {

@@ -7,9 +7,9 @@ export const TERMS: LegalDoc = {
   bnTitle: "শর্তাবলি",
   enTitle: "Terms & Conditions",
   bnIntro:
-    "হাতবদল (HatBodol) ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি বিনামূল্যের স্থানীয় বোর্ড। লেনদেন হয় সামনাসামনি দেখা করে, কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
+    "হাতবদল (HatBodol) ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি সারাদেশের ছাত্রছাত্রীদের জন্য একটি বোর্ড। লেনদেন হয় সামনাসামনি দেখা করে, কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
   enIntro:
-    "By using HatBodol (হাতবদল) you accept the terms below. It is a free local board for the students of Mymensingh. Deals happen face to face, with no advance payment. Please read carefully. This page is public and does not require sign-in.",
+    "By using HatBodol (হাতবদল) you accept the terms below. It is a board for students across Bangladesh. Deals happen face to face, with no advance payment. Please read carefully. This page is public and does not require sign-in.",
   bnSummary: [
     "হাতবদল শুধু ক্রেতা ও বিক্রেতাকে যোগাযোগ করিয়ে দেয়, লেনদেনের পক্ষ নয়।",
     "সেবাটি বিনামূল্যে। কোনো কমিশন বা লিস্টিং ফি নেই।",

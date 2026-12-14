@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const u = (path: string) => absoluteUrl(base, path);
   const body = `# HatBodol (হাতবদল)
 
-> HatBodol is a local, non-profit, volunteer-run marketplace for students of Mymensingh, Bangladesh. Students buy and sell used books and other student essentials face to face, with no commission. The site is bilingual: Bangla first, English second.
+> HatBodol is a non-profit, volunteer-run marketplace for students across Bangladesh. Students buy and sell used books, find tutors and other student essentials face to face, with no commission. The site is bilingual: Bangla first, English second.
 
 ## What it is
 

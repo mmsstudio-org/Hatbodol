@@ -9,7 +9,7 @@ export const SITE_NAME = "HatBodol";
 export const SITE_NAME_BN = "হাতবদল";
 export const SITE_TITLE = "হাতবদল · HatBodol";
 export const SITE_DESCRIPTION =
-  "HatBodol (হাতবদল), a local marketplace for students of Mymensingh to buy and sell used books and more, face to face, with no commission.";
+  "HatBodol (হাতবদল), a marketplace for students across Bangladesh to buy and sell used books, find tutors and more, face to face, with no commission.";
 
 /** Normalise a configured site address to a bare origin such as
  *  "https://hatbodol.example.com". Accepts a bare domain (https is

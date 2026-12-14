@@ -24,7 +24,7 @@ export default function SafetyClient() {
       title: ["দেখা করার নিয়ম", "Meeting rules"],
       points: [
         [
-          "জনসমাগমের জায়গায়, দিনের বেলায় দেখা করুন। যেমন: টাউন হল, গাঙ্গিনারপাড়ের ব্যস্ত এলাকা, বা ক্যাম্পাসের ভেতরে খোলা জায়গা।",
+          "জনসমাগমের জায়গায়, দিনের বেলায় দেখা করুন। যেমন: টাউন হল, ব্যস্ত বাজার এলাকা, বা ক্যাম্পাসের ভেতরে খোলা জায়গা।",
           "Meet in a busy public place, during the day, such as Town Hall, a crowded area, or an open spot on campus.",
         ],
         [
