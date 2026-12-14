@@ -187,7 +187,7 @@ export default function TotpSetupClient() {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
       <div aria-hidden className="absolute inset-0 bg-black/50" />
-      <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-5 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-5 w-full sm:w-[540px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <div className="grid gap-1.5">
           <span className="w-11 h-11 rounded-full bg-accent-s grid place-items-center text-accent">
             <Icon n="ShieldCheck" s={22} />
