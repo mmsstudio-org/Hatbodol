@@ -306,8 +306,16 @@ export default function RichTextEditor({
   };
 
   return (
-    <div className="border border-line rounded-lg bg-surface overflow-hidden">
-      <div className="flex flex-wrap items-center gap-0.5 p-2 border-b border-line bg-surface2">
+    // No overflow-hidden on this wrapper: it would break the
+    // sticky toolbar. The toolbar (with its colour / image /
+    // link sub-bars) sticks under the admin or public header
+    // (both h-14, lg:h-16) while the editor scrolls past, then
+    // scrolls away with the editor. A modal ancestor can set
+    // --editor-toolbar-top[-lg] to 0px to stick to its own top.
+    // z-20 keeps it above editor content, below headers/modals.
+    <div className="border border-line rounded-lg bg-surface">
+      <div className="sticky top-[var(--editor-toolbar-top,3.5rem)] lg:top-[var(--editor-toolbar-top-lg,4rem)] z-20 rounded-t-lg bg-surface2 shadow-sm">
+      <div className="flex flex-wrap items-center gap-0.5 p-2 border-b border-line bg-surface2 rounded-t-lg">
         <ToolBtn label={x("মোটা", "Bold")} icon="Bold" active={ed.isActive("bold")} onClick={() => ed.chain().focus().toggleBold().run()} />
         <ToolBtn label={x("বাঁকা", "Italic")} icon="Italic" active={ed.isActive("italic")} onClick={() => ed.chain().focus().toggleItalic().run()} />
         <ToolBtn label={x("কাটা", "Strikethrough")} icon="Strikethrough" active={ed.isActive("strike")} onClick={() => ed.chain().focus().toggleStrike().run()} />
@@ -480,6 +488,8 @@ export default function RichTextEditor({
       {urlError && (
         <p className="px-3 py-2 text-[13px] text-bad border-b border-line">{urlError}</p>
       )}
+
+      </div>
 
       <EditorContent editor={editor} className="blog-article p-4" />
       {uploading && (

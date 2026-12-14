@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useT, useT2 } from "@/lib/i18n";
-import { Icon, Switch } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
 import GoogleButton from "./GoogleButton";
 import { PENDING_AUTH_KEY } from "@/components/analytics/AnalyticsTracker";
@@ -217,18 +217,37 @@ export default function LoginClient() {
               </p>
             )}
 
-            {/* Consent */}
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 shrink-0">
-                <Switch
-                  on={agreed}
-                  onChange={(v) => {
-                    setAgreed(v);
-                    setErr(false);
-                  }}
-                />
-              </span>
-              <p className="text-[13px] text-muted leading-snug">
+            {/* Consent. Login screen only (user decision): a
+                tick/check box instead of the switch used
+                everywhere else. 44px target, role=checkbox with
+                aria-checked, native button keyboard support. */}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={agreed}
+                aria-label={x(
+                  "গোপনীয়তা নীতি ও শর্তাবলি মেনে নিচ্ছি",
+                  "I agree to the Privacy Policy and Terms & Conditions",
+                )}
+                onClick={() => {
+                  setAgreed(!agreed);
+                  setErr(false);
+                }}
+                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span
+                  aria-hidden
+                  className={`grid h-[22px] w-[22px] place-items-center rounded-[6px] border-2 transition-colors ${
+                    agreed
+                      ? "border-accent bg-accent text-accent-c"
+                      : "border-line bg-surface text-transparent hover:border-accent"
+                  }`}
+                >
+                  <Icon n="Check" s={15} />
+                </span>
+              </button>
+              <p className="flex-1 text-[13px] text-muted leading-snug">
                 {x("আমি ", "I agree to the ")}
                 <Link
                   href="/privacy"

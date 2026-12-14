@@ -5,9 +5,11 @@ export const DEFAULT_PUSH_TOKEN_STALE_DAYS = 90;
 export const DEFAULT_SOLD_IMAGE_DAYS = 30;
 export const DEFAULT_NOTIFICATION_READ_DAYS = 90;
 
-/** Read-notification retention: 0 turns it off, otherwise the
- *  value clamps into 7..365 days so a typo cannot wipe recent
- *  history. */
+/** Personal-notification retention (setting key keeps its
+ *  historical cleanup_notification_read_days name): 0 turns it
+ *  off, otherwise the value clamps into 7..365 days so a typo
+ *  cannot wipe recent history. Applies to read AND unread
+ *  personal notifications alike. */
 export function clampNotificationReadDays(raw: unknown): number {
   const n = typeof raw === "string" ? Number(raw) : (raw as number);
   if (n === 0) return 0;
@@ -31,6 +33,19 @@ export function clampRetentionDays(
 
 export function staleCutoff(now: Date, days: number): Date {
   return new Date(now.getTime() - days * DAY_MS);
+}
+
+/** A personal notification is due for cleanup once it is older
+ *  than the retention days, whether it was read or not. Read
+ *  state is deliberately not an input. System notices are not
+ *  personal notifications and never pass through here: expiry
+ *  only hides them from users, history is kept. */
+export function personalNotificationCleanupDue(
+  createdAt: Date,
+  now: Date,
+  days: number,
+): boolean {
+  return days > 0 && createdAt.getTime() < staleCutoff(now, days).getTime();
 }
 
 export function isStaleToken(

@@ -124,13 +124,17 @@ export async function runCleanup(
     }
   }
 
-  // Read personal notifications past retention. Unread rows and
-  // system notices are never touched. Batch limited per run.
+  // Personal notifications past retention, READ OR UNREAD: both
+  // are deleted after the retention days (user decision; this
+  // supersedes the earlier unread-never-delete rule). System
+  // notices are a separate model and are never auto-deleted by
+  // cleanup; their expiry only hides them from users and they
+  // stay in history. Batch limited per run. The result/audit
+  // field names keep their existing shape.
   let readNotificationsDeleted = 0;
   if (retention.notificationReadDays > 0) {
     const staleNotifications = (await db.notification.findMany({
       where: {
-        isRead: true,
         createdAt: {
           lt: staleCutoff(now, retention.notificationReadDays),
         },

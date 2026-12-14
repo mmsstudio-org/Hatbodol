@@ -114,7 +114,7 @@ export const LABELS: Record<string, [string, string]> = {
   cleanup_push_token_stale_days: ["পুরনো পুশ টোকেন মোছা (দিন)", "Delete stale push tokens after (days)"],
   cleanup_sold_image_days: ["বিক্রির পর ছবি মোছা (দিন)", "Delete sold listing images after (days)"],
   cleanup_orphan_upload_hours: ["সেভ না করা আপলোড মোছা (ঘণ্টা)", "Delete unsaved uploads after (hours)"],
-  cleanup_notification_read_days: ["পড়া নোটিফিকেশন মোছা (দিন)", "Delete read notifications after (days)"],
+  cleanup_notification_read_days: ["ব্যক্তিগত নোটিফিকেশন মোছা (দিন)", "Delete personal notifications after (days)"],
 };
 
 // Short help line under a field, for settings whose meaning is not
@@ -225,8 +225,8 @@ export const HELP: Record<string, [string, string]> = {
     "A photo that was uploaded but never saved into a listing, blog post, gallery item or the logo/favicon is deleted from storage after this many hours. Saved photos are never deleted, and before deleting the system double-checks that the file is not used anywhere. Set 0 to turn this cleanup off. A form left open longer than this may need its photos uploaded again, so keeping at least 24 hours is safer.",
   ],
   cleanup_notification_read_days: [
-    "পড়া ব্যক্তিগত নোটিফিকেশন এত দিন পর মুছে যাবে। অপঠিত নোটিফিকেশন আর সিস্টেম নোটিশ কখনো এভাবে মোছা হয় না। ০ দিলে এই পরিষ্কার বন্ধ থাকবে।",
-    "Read personal notifications are deleted after this many days. Unread notifications and system notices are never deleted this way. Set 0 to turn this cleanup off.",
+    "ব্যক্তিগত নোটিফিকেশন পড়া হোক বা অপঠিত, এত দিন পর দুটোই মুছে যাবে। সিস্টেম নোটিশ কখনো নিজে নিজে মোছা হয় না, মেয়াদ শেষ হলে শুধু ব্যবহারকারীর কাছ থেকে লুকিয়ে থাকে, ইতিহাসে থেকে যায়। ০ দিলে এই পরিষ্কার বন্ধ থাকবে।",
+    "Personal notifications are deleted after this many days, whether read or unread. System notices are never auto-deleted; expiry only hides them from users and they stay in history. Set 0 to turn this cleanup off.",
   ],
   upload_max_dimension: [
     "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। ছবি কখনো কাটা হয় না, আসল অনুপাত ঠিক রেখে শুধু ছোট করা হয়।",

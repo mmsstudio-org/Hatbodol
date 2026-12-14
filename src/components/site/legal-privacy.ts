@@ -215,6 +215,7 @@ export const PRIVACY: LegalDoc = {
         [
           "নির্ধারিত সময় ধরে দেখা না যাওয়া পুশ টোকেন মুছে ফেলা হয়। বর্তমান ডিফল্ট হলো ৯০ দিন, প্রশাসক এই সময় বদলাতে পারেন।",
           "বিক্রি হয়ে যাওয়া বা বিক্রি হয়েছে বলে ধরা বিজ্ঞাপনের আপলোড করা ছবি নির্ধারিত সময় পর স্টোরেজ থেকে মুছে ফেলা হয়। বর্তমান ডিফল্ট হলো ৩০ দিন, প্রশাসক এই সময় বদলাতে পারেন। বিজ্ঞাপনের রেকর্ড ও ইতিহাস থাকতে পারে। Google Drive ছবির ক্ষেত্রে শুধু আমাদের রেকর্ডটি সরে, আপনার Drive ফাইল আমরা মুছি না।",
+          "আপনার ব্যক্তিগত নোটিফিকেশন নির্ধারিত সময় পর মুছে ফেলা হয়, পড়া হোক বা অপঠিত। বর্তমান ডিফল্ট হলো ৯০ দিন, প্রশাসক এই সময় বদলাতে পারেন। সিস্টেম নোটিশ নিজে নিজে মোছা হয় না, মেয়াদ শেষ হলে শুধু আপনার কাছ থেকে লুকিয়ে থাকে।",
           "আপনি প্রোফাইল সেটিংস থেকে অ্যাকাউন্ট মুছে ফেলতে পারেন। তাতে আপনার প্রোফাইল, বিজ্ঞাপন, প্রস্তাব, রিপোর্ট, বিজ্ঞপ্তি, পুশ টোকেন, সেশন ও ফোন যাচাইয়ের রেকর্ড মুছে যায়। অনুদানের রেকর্ড, অডিট লগ ও সাইট সেটিংসের রেকর্ডে আপনার ব্যবহারকারী রেফারেন্স সরিয়ে রেকর্ডটি নিরাপত্তা, হিসাব ও আইনগত কারণে রাখা হতে পারে।",
         ],
       ],
@@ -223,6 +224,7 @@ export const PRIVACY: LegalDoc = {
         [
           "Push tokens that have not been seen for the configured period are deleted. The current default is 90 days, and the admin can change this period.",
           "Uploaded images of sold or assumed-sold listings are deleted from storage after the configured period. The current default is 30 days, and the admin can change this period. The listing record and history may remain. For Google Drive photos only our record is removed; we do not delete your Drive file.",
+          "Your personal notifications are deleted after the configured period, whether read or unread. The current default is 90 days, and the admin can change this period. System notices are not auto-deleted; when they expire they are only hidden from you.",
           "You can delete your account from your profile settings. That removes your profile, listings, proposals, reports, notifications, push tokens, sessions and phone verification records. Donation records, audit logs and site settings records may be kept with your user reference removed, for safety, accounting and legal reasons.",
         ],
       ],

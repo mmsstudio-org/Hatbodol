@@ -207,8 +207,8 @@ export const SECTIONS: SettingsSection[] = [
     page: "technical",
     titleBn: "পরিষ্কার",
     titleEn: "Cleanup",
-    descBn: "পুরনো পুশ টোকেন, বিক্রি হওয়া বিজ্ঞাপনের ছবি, সেভ না করা আপলোড ও পড়া নোটিফিকেশন মোছার নিয়ম",
-    descEn: "Retention for stale push tokens, sold listing images, unsaved uploads and read notifications",
+    descBn: "পুরনো পুশ টোকেন, বিক্রি হওয়া বিজ্ঞাপনের ছবি, সেভ না করা আপলোড ও ব্যক্তিগত নোটিফিকেশন মোছার নিয়ম",
+    descEn: "Retention for stale push tokens, sold listing images, unsaved uploads and personal notifications",
     keys: [
       "cleanup_push_token_stale_days",
       "cleanup_sold_image_days",

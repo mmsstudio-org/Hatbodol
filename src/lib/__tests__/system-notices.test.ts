@@ -6,7 +6,10 @@ import {
   noticeIsExpired,
   validateNotice,
 } from "@/lib/system-notices-shared";
-import { clampNotificationReadDays } from "@/lib/cleanup-shared";
+import {
+  clampNotificationReadDays,
+  personalNotificationCleanupDue,
+} from "@/lib/cleanup-shared";
 
 const valid = {
   titleBn: "শিরোনাম",
@@ -61,11 +64,30 @@ test("notice expiry helpers", () => {
   assert.equal(noticeExpiryDaysLeft("2026-12-20T12:00:00Z", now), 7);
 });
 
-test("read notification retention clamp", () => {
+test("personal notification retention clamp", () => {
   assert.equal(clampNotificationReadDays(0), 0);
   assert.equal(clampNotificationReadDays(90), 90);
   assert.equal(clampNotificationReadDays(1), 7);
   assert.equal(clampNotificationReadDays(9999), 365);
   assert.equal(clampNotificationReadDays("junk"), 90);
   assert.equal(clampNotificationReadDays(undefined), 90);
+});
+
+test("personal notifications due read or unread, system notices untouched", () => {
+  const now = new Date("2026-12-14T00:00:00Z");
+  const old = new Date("2026-09-01T00:00:00Z"); // over 90 days before now
+  const recent = new Date("2026-12-01T00:00:00Z");
+  // Read state is not an input: old personal notifications are
+  // due whether read or unread (the query has no isRead filter).
+  assert.equal(personalNotificationCleanupDue(old, now, 90), true);
+  assert.equal(personalNotificationCleanupDue(recent, now, 90), false);
+  // Exactly at the cutoff is not yet due; 0 turns cleanup off.
+  assert.equal(
+    personalNotificationCleanupDue(new Date("2026-09-15T00:00:00Z"), now, 90),
+    false,
+  );
+  assert.equal(personalNotificationCleanupDue(old, now, 0), false);
+  // System notices only expire (hidden from users); expiry is
+  // not deletion and cleanup never deletes them.
+  assert.equal(noticeIsExpired("2026-09-01T00:00:00Z", now), true);
 });
