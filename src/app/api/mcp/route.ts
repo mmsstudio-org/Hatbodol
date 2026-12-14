@@ -36,7 +36,16 @@ async function handle(request: Request): Promise<Response> {
   });
   await server.connect(transport);
   try {
-    return await transport.handleRequest(request);
+    const res = await transport.handleRequest(request);
+    // A key can travel in the URL; never let a proxy cache the
+    // response under a keyed URL (SEC-23).
+    const headers = new Headers(res.headers);
+    headers.set("Cache-Control", "no-store");
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+    });
   } finally {
     await server.close();
   }
