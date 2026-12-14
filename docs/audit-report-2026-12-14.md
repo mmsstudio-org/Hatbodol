@@ -1477,3 +1477,48 @@ RETURNING "count";
 
 **End of report.**
 No application code was modified. Awaiting approval to begin Phase 0.
+
+---
+
+## 15. Remediation status (14 December 2026)
+
+All work below is committed (21 commits, none pushed). `npm run typecheck`,
+`npm run lint`, and `npm run build` pass after every step.
+
+| Finding | Status | Change |
+|---|---|---|
+| SEC-01 | ✅ Done | Telegram webhook fails closed without a secret; header-only, constant-time compare (`src/lib/timing-safe.ts`). |
+| SEC-02 | ✅ Done | Listing images resolve from the seller's own `StoredFile`; client URL/provider/size ignored; Drive links strict. |
+| SEC-03 | ✅ Done (feature kept) | `?key=` retained; `expiresAt`, rotate endpoint, `lastUsedAt`, no-referrer for `/api/mcp`, admin UI expiry + Rotate. |
+| SEC-04 | ✅ Done | CSP (report-only) + `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS in `next.config.ts`. |
+| SEC-05 | ✅ Done | Trusted client IP (cf / x-real-ip / rightmost XFF); `failClosed` on auth, upload, proposal, report, listing, donation buckets. |
+| SEC-06 | ✅ Done | Atomic first-admin claim row + admin re-check in `src/auth.ts`. |
+| SEC-07 | ✅ Done | Six TypeScript errors fixed (`Prisma.JsonNull`, typed MCP `data`, cast via `unknown`). |
+| SEC-08 | ✅ Partial | CI added, stage-only (typecheck, lint, build). Automated tests still to add. |
+| SEC-09 | ✅ Done | Reports limited to ACTIVE/RESERVED/SOLD listings; hidden/review answer the same 404. |
+| SEC-10 | ✅ Done | Admin phone `PATCH` now requires the TOTP window. |
+| SEC-11 | ✅ Done | `sendProposal` blocks suspended sellers and disabled modules. |
+| SEC-12 | ✅ Done | Whole-number offer, capped at 10× listing price and ৳1 crore. |
+| SEC-13 | ✅ Done | `markStoredFilesAttached` scoped by `uploadedById`; listing create passes the seller. |
+| SEC-14 | ✅ Done | Shared same-origin + JSON content-type guard on 21 public mutation routes. |
+| SEC-15 | ✅ Partial | Telegram settings validated client + server side. Upload `kind` authorization + magic-byte check still to add. |
+| SEC-16 | ✅ Done | Dialog role/aria-modal, focus trap, Escape and scroll lock (shared `Modal`/`Sheet` + standalone modals). |
+| SEC-17 | ✅ Done | `rel="noopener noreferrer"` on external admin links; verified every `<img>` already has `alt`. |
+| SEC-18 | ✅ Done | `!-template/**` ignored; `npm run lint` exits 0. |
+| SEC-19 | ✅ Verified N/A | Every `<button>` already sets `type`; editable lists use controlled inputs, so index keys are safe. |
+| SEC-20 | ✅ Done | `OptimizedImage` `onError` fallback. |
+| SEC-21 | ⏭ Info | Experimental cache flags left pinned; add a cache regression test later. |
+| SEC-22 | ⏭ Info | Delete policies remain implicit; account deletion/anonymisation still to design. |
+| SEC-23 | ✅ Partial | MCP responses send no-referrer; Telegram secret removed from the URL. Central log redaction still to add. |
+| SEC-24 | ✅ Done | `src/instrumentation.ts` startup check for ENCRYPTION_KEY / NEXTAUTH_SECRET / DATABASE_URL / CRON_SECRET. |
+| SEC-25 | ✅ Verified N/A | `Providers.tsx` / `providers.tsx` are one inode; git tracks only the lowercase name. |
+| SEC-26 | ⏭ Optional | No middleware by design; per-route guards stay. The security headers cover the global case. |
+| SEC-27 | ✅ Done | Backup codes (scrypt-hashed, one-time) + self-service disable; admins blocked server-side and in the UI. |
+
+### Required before deploy
+
+1. **Apply the schema** (two new/changed models: `McpApiKey.expiresAt`, `TotpBackupCode`): run `npx prisma db push` (or a migration) on the database.
+2. Confirm CI is enabled on the `stage` branch and branch protection blocks `dev`/`main` until it is green.
+3. Optional but recommended: switch the CSP from report-only to enforcing once the report shows no legitimate violations.
+
+**End of remediation addendum.**
