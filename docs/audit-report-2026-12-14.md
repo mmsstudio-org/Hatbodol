@@ -1522,3 +1522,18 @@ All work below is committed (21 commits, none pushed). `npm run typecheck`,
 3. Optional but recommended: switch the CSP from report-only to enforcing once the report shows no legitimate violations.
 
 **End of remediation addendum.**
+
+---
+
+## 16. Remediation round 2 (14 December 2026)
+
+| Finding | Status | Change |
+|---|---|---|
+| SEC-08 | ✅ Done | `src/lib/__tests__/*.test.ts` via the Node built-in runner (`npm test`), 46 tests, all passing. CI runs `npm test` between lint and build, still stage-only. |
+| SEC-15 | ✅ Done | Upload `kind` authorization (blog/gallery admin-only) + magic-byte sniff and raster-format allowlist (SVG rejected) in `image-optimise.ts` and the upload route. |
+| SEC-22 | ✅ Covered | The profile `DELETE /api/profile` already performs a full transactional delete (reports, notifications, proposals, listings and the user; donations/audit/settings/MCP keys keep rows with a null reference). No further code change; policies are documented in the handler. |
+| SEC-23 | ✅ Done | `src/lib/log-redact.ts` (`redactUrl`, `redactSecrets`) plus `Cache-Control: no-store` on `/api/mcp` so a keyed URL is never cached. |
+
+`npm test` (46/46), `npm run typecheck`, `npm run lint`, and `npm run build` all pass.
+
+**End of round-2 addendum.**
