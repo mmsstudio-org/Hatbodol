@@ -14,6 +14,7 @@
 
 "use client";
 
+import { validateTelegramSetting } from "@/lib/telegram-validation";
 import { scrollToId } from "@/lib/scroll";
 import { toast } from "react-toastify";
 
@@ -879,6 +880,20 @@ export default function AdminSettings() {
       toast.info(x("কিছু বদলায়নি।", "Nothing changed."));
       return;
     }
+    // Frontend validation for Telegram fields: refuse to save an
+    // invalid token / chat id / webhook URL and point at the field.
+    const invalid = changed
+      .map((row) => ({
+        row,
+        msg: validateTelegramSetting(row.key, edits[`${row.segment}:${row.key}`]),
+      }))
+      .find((entry) => entry.msg !== null);
+    if (invalid) {
+      toast.error(invalid.msg as string);
+      const el = document.getElementById(`field-${invalid.row.segment}:${invalid.row.key}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setSaving(true);
     const run = async (): Promise<boolean> => {
       for (const row of changed) {
@@ -1152,7 +1167,7 @@ export default function AdminSettings() {
     if (row.key === "telegram_webhook_url") {
       const shown = webhookUrlValue();
       return (
-        <label key={row.key} className="grid gap-1">
+        <label key={row.key} id={`field-${row.segment}:${row.key}`} className="grid gap-1">
           {labelWithCounter(row, shown)}
           <input
             value={shown}
@@ -1169,6 +1184,15 @@ export default function AdminSettings() {
                 "সতর্কতা: এটি localhost/private URL। Telegram সার্ভার এখানে পৌঁছাতে পারবে না, তাই Approve/Decline বাটন কাজ করবে না। Public https tunnel বা deployed domain দিয়ে তারপর Set webhook চাপুন।",
                 "Warning: this is a localhost/private URL. Telegram servers cannot reach it, so Approve/Decline buttons will not work. Use a public HTTPS tunnel or deployed domain, then press Set webhook.",
               )}
+
+          {(() => {
+            const msg = validateTelegramSetting("telegram_webhook_url", shown);
+            return msg ? (
+              <span className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad">
+                {msg}
+              </span>
+            ) : null;
+          })()}
             </span>
           )}
         </label>
@@ -1187,7 +1211,7 @@ export default function AdminSettings() {
     }
     if (COLOR_KEYS.has(row.key)) {
       return (
-        <label key={row.key} className="grid gap-1">
+        <label key={row.key} id={`field-${row.segment}:${row.key}`} className="grid gap-1">
           <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
           <span className="flex gap-2 items-center">
             <input
@@ -1208,7 +1232,7 @@ export default function AdminSettings() {
     }
     if (TEXTAREA_KEYS.has(row.key)) {
       return (
-        <label key={row.key} className="grid gap-1">
+        <label key={row.key} id={`field-${row.segment}:${row.key}`} className="grid gap-1">
           {labelWithCounter(row, String(v))}
           <textarea
             value={String(v)}
@@ -1268,7 +1292,7 @@ export default function AdminSettings() {
     const shown = showSecrets[row.key] ?? false;
     const secretValue = displayOf(row);
     return (
-      <label key={row.key} className="grid gap-1">
+      <label key={row.key} id={`field-${row.segment}:${row.key}`} className="grid gap-1">
         {typeof row.value === "number" ? (
           <span className="text-[13px] font-medium">{fieldLabel(row.key, x)}</span>
         ) : (
@@ -1328,6 +1352,14 @@ export default function AdminSettings() {
             {x(HELP[row.key][0], HELP[row.key][1])}
           </span>
         )}
+        {(() => {
+          const msg = validateTelegramSetting(row.key, secretValue);
+          return msg ? (
+            <span className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad">
+              {msg}
+            </span>
+          ) : null;
+        })()}
         {(row.key === "sold_revert_window_days" ||
           row.key === "cleanup_sold_image_days") &&
           soldTimeConflict() && (

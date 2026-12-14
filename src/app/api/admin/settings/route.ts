@@ -21,6 +21,7 @@ import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { settingLimit } from "@/lib/field-limits";
 import { isSocialKey, validateSocialUrl } from "@/lib/social-links";
+import { validateTelegramSetting } from "@/lib/telegram-validation";
 import {
   DEFAULT_BASIC_SETTINGS,
   DEFAULT_TECHNICAL_SETTINGS,
@@ -185,6 +186,15 @@ export async function PATCH(request: Request) {
     const socialError = validateSocialUrl(value);
     if (socialError) {
       return Response.json({ error: socialError }, { status: 400 });
+    }
+  }
+  // Telegram fields: a malformed token / chat id / webhook URL is
+  // rejected before it is written, so a bad value can never break
+  // the bot silently. Empty is allowed (clears / keeps).
+  if (key.startsWith("telegram_")) {
+    const telegramError = validateTelegramSetting(key, value);
+    if (telegramError) {
+      return Response.json({ error: telegramError }, { status: 400 });
     }
   }
   const range = NUMBER_RANGES[key];
