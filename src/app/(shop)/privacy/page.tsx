@@ -66,6 +66,10 @@ export async function generateMetadata({
   };
 }
 
+// Reads searchParams and Site Settings at request time, so the
+// route blocks on the server instead of prerendering a shell.
+export const instant = false;
+
 export default async function PrivacyPage({
   searchParams,
 }: {

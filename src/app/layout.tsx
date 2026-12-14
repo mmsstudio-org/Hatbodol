@@ -99,7 +99,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('hb-theme');if(t
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="bn" suppressHydrationWarning>
+    <html lang="bn" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script
