@@ -9,7 +9,7 @@ export const SITE_NAME = "HatBodol";
 export const SITE_NAME_BN = "হাতবদল";
 export const SITE_TITLE = "হাতবদল · HatBodol";
 export const SITE_DESCRIPTION =
-  "HatBodol (হাতবদল), a marketplace for students across Bangladesh to buy and sell used books, find tutors and more, face to face, with no commission.";
+  "HatBodol (হাতবদল) is a non-profit, volunteer-run marketplace for students in Bangladesh to buy and sell used books, find tutors and more, face to face, with no commission.";
 
 /** Normalise a configured site address to a bare origin such as
  *  "https://hatbodol.example.com". Accepts a bare domain (https is
@@ -126,10 +126,24 @@ export function jsonLdScript(value: unknown): string {
  *  /listings, which is "q" (see ListingsClient). */
 export function siteJsonLd(base: string): Record<string, unknown> {
   const organization: Record<string, unknown> = {
-    "@type": "Organization",
+    // NGO is a subtype of Organization in schema.org. HatBodol is a
+    // non-profit, volunteer-run community project, not a company.
+    "@type": ["Organization", "NGO"],
     name: SITE_NAME,
     alternateName: SITE_NAME_BN,
     description: SITE_DESCRIPTION,
+    slogan: "পুরনো বই হাতবদল করো, কমিশন ছাড়া",
+    knowsAbout: [
+      "used books Bangladesh",
+      "book exchange",
+      "student marketplace",
+      "tutor finding",
+      "Mymensingh",
+    ],
+    areaServed: [
+      { "@type": "Country", name: "Bangladesh" },
+      { "@type": "City", name: "Mymensingh" },
+    ],
   };
   const website: Record<string, unknown> = {
     "@type": "WebSite",

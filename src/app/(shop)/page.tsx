@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "হাতবদল — ময়মনসিংহে পুরনো বই কেনা-বেচা",
   titleEn: "HatBodol — Used Books Mymensingh",
   description:
-    "HatBodol (হাতবদল) ময়মনসিংহ ও বাংলাদেশের শিক্ষার্থীদের পুরনো বই কেনা-বেচার বোর্ড। পুরনো বই, মেস সিট, টিউটর ও বই অদলবদল, কমিশন ছাড়া, সরাসরি সাক্ষাতে।",
+    "HatBodol (হাতবদল) একটি অলাভজনক (non-profit, volunteer-run) উদ্যোগ — ময়মনসিংহ ও বাংলাদেশের শিক্ষার্থীদের পুরনো বই কেনা-বেচার বোর্ড। কমিশন ছাড়া, সরাসরি সাক্ষাতে।",
   path: "/",
   moduleKeywords: [
     "used books Mymensingh",
