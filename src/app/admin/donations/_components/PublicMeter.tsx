@@ -9,14 +9,12 @@ export default function PublicMeter({
   collected,
   pct,
   onCostChange,
-  onCollectedChange,
   onPublish,
 }: {
   cost: string;
   collected: string;
   pct: number;
   onCostChange: (value: string) => void;
-  onCollectedChange: (value: string) => void;
   onPublish: () => void;
 }) {
   const x = useT2();
@@ -41,9 +39,11 @@ export default function PublicMeter({
         </span>
         <input
           value={collected}
-          onChange={(e) => onCollectedChange(e.target.value)}
+          readOnly
+          aria-readonly
+          title={x("এই মাসের যাচাইকৃত অনুদানের মোট", "Verified donations total this month")}
           inputMode="numeric"
-          className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+          className="w-full h-11 px-3 rounded-lg bg-surface2 border border-line outline-none text-[15px] text-muted"
         />
       </label>
       <div className="h-3 bg-line rounded-full overflow-hidden">

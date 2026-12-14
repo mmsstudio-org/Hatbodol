@@ -30,7 +30,7 @@ export function Btn({
     primary: "bg-accent text-accent-c hover:bg-accent-h",
     secondary: "bg-surface text-ink border border-line hover:bg-surface2",
     ghost: "text-accent hover:bg-accent-s",
-    danger: "bg-bad text-white hover:brightness-90",
+    danger: "bg-bad text-bad-c hover:brightness-90",
   }[v];
   const hov =
     st === "hover"
@@ -42,7 +42,7 @@ export function Btn({
         }[v]
       : "";
   const sz = {
-    sm: "h-8 px-3 text-[13px]",
+    sm: "min-h-11 px-3 text-[13px]",
     md: "h-11 px-4 text-[15px]",
     lg: "h-12 px-6 text-base",
   }[size];
@@ -89,10 +89,10 @@ export function LinkBtn({
     primary: "bg-accent text-accent-c hover:bg-accent-h",
     secondary: "bg-surface text-ink border border-line hover:bg-surface2",
     ghost: "text-accent hover:bg-accent-s",
-    danger: "bg-bad text-white hover:brightness-90",
+    danger: "bg-bad text-bad-c hover:brightness-90",
   }[v];
   const sz = {
-    sm: "h-8 px-3 text-[13px]",
+    sm: "min-h-11 px-3 text-[13px]",
     md: "h-11 px-4 text-[15px]",
     lg: "h-12 px-6 text-base",
   }[size];

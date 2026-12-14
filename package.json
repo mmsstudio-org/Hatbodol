@@ -6,22 +6,51 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:studio": "prisma studio",
+    "db:seed:sample": "tsx prisma/seed-sample.ts",
+    "test": "node --import tsx --experimental-test-module-mocks --test \"src/**/*.test.ts\""
   },
   "dependencies": {
+    "@auth/prisma-adapter": "^2.11.3",
+    "@aws-sdk/client-s3": "^3.1187.0",
+    "@aws-sdk/s3-request-presigner": "^3.1187.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@prisma/client": "6.12.0",
+    "@tanstack/react-query": "^5.108.7",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/extension-text-style": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "firebase": "^13.5.0",
+    "firebase-admin": "^14.6.0",
     "lucide-react": "^1.86.0",
     "next": "16.4.6",
+    "next-auth": "^5.0.0-beta.32",
+    "otpauth": "^9.6.0",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-toastify": "^11.2.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "prisma": "6.12.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

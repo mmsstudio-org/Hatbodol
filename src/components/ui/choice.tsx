@@ -31,7 +31,7 @@ export const Chip = ({
         onClick?.();
       }}
       className={cx(
-        "inline-flex items-center gap-1 rounded-full px-3 h-8 text-[13px] border whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
+        "inline-flex items-center gap-1 rounded-full px-3 min-h-11 text-[13px] border whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed",
         active
           ? "bg-accent text-accent-c border-accent"
           : kind === "category"
@@ -50,10 +50,14 @@ export const Chip = ({
 export const Switch = ({
   on,
   st = "default",
+  loading = false,
+  ariaLabel,
   onChange,
 }: {
   on?: boolean;
   st?: St;
+  loading?: boolean;
+  ariaLabel?: string;
   onChange?: (v: boolean) => void;
 }) => {
   const [internal, setInternal] = useState(!!on);
@@ -63,66 +67,33 @@ export const Switch = ({
     <button
       type="button"
       role="switch"
-      aria-checked={v}
-      disabled={st === "disabled"}
+      aria-label={ariaLabel}
+      aria-checked={loading ? undefined : v}
+      aria-busy={loading || undefined}
+      disabled={loading || st === "disabled"}
       onClick={() => {
         if (!controlled) setInternal(!v);
         onChange?.(!v);
       }}
       className={cx(
-        "w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer disabled:opacity-45",
-        v ? "bg-accent" : "bg-line",
+        "grid min-w-11 min-h-11 shrink-0 place-items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
         ring(st),
       )}
     >
       <span
         className={cx(
-          "block w-5 h-5 rounded-full bg-white transition-transform",
-          v && "translate-x-5",
-        )}
-      />
-    </button>
-  );
-};
-
-export const Check = ({
-  label,
-  on,
-  st = "default",
-}: {
-  label: string;
-  on?: boolean;
-  st?: St;
-}) => {
-  const [v, setV] = useState(!!on);
-  return (
-    <label
-      role="checkbox"
-      aria-checked={v}
-      onClick={(e) => {
-        e.preventDefault();
-        setV((prev) => !prev);
-      }}
-      className={cx(
-        "flex items-center gap-2 min-h-[44px] cursor-pointer",
-        st === "disabled" && "opacity-45",
-      )}
-    >
-      <span
-        className={cx(
-          "w-5 h-5 shrink-0 rounded-[4px] border grid place-items-center",
-          v
-            ? "bg-accent border-accent text-accent-c"
-            : st === "error"
-              ? "border-bad"
-              : "border-muted bg-surface",
-          ring(st),
+          "flex w-11 h-6 items-center justify-start rounded-full p-0.5 transition-colors",
+          loading ? "skeleton-shimmer bg-line" : v ? "bg-accent" : "bg-line",
         )}
       >
-        {v && <Icon n="Check" s={14} />}
+        <span
+          className={cx(
+            "block w-5 h-5 shrink-0 rounded-full bg-surface ring-1 ring-ink/25 transition-transform",
+            loading ? "opacity-0" : v ? "translate-x-5" : "translate-x-0",
+          )}
+        />
       </span>
-      <span className="text-[15px]">{label}</span>
-    </label>
+    </button>
   );
 };
 

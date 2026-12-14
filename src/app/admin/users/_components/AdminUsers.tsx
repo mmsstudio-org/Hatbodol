@@ -1,68 +1,209 @@
+// HatBodol — user management, wired to the real database.
+// GET /api/admin/users (search, filter, paginated). Each row links
+// to the public profile, shows the post count, and can expand to
+// list that user's posts with a Hide button. Role change and phone
+// verify / remove are Super Admin only; suspend / restore is Admin+.
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2, useLang, num } from "@/lib/i18n";
-import { Avatar, Badge, Btn, Chip, Icon, Verif } from "@/components/ui";
+import {
+  Avatar,
+  Badge,
+  Btn,
+  Chip,
+  Icon,
+  Money,
+  Pagination,
+  PhoneVerifiedBadge,
+  SellerTrustBadge,
+  SkeletonList,
+  SkeletonModalList,
+} from "@/components/ui";
 import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal, {
+  responseNeedsTotp,
+} from "@/components/auth/TotpConfirmModal";
+import PhoneVerificationToggle from "./PhoneVerificationToggle";
+import { ListingThumb } from "@/components/ui/BookCover";
+import UserActionsModal, { type AdminUserRow } from "./UserActionsModal";
 
-interface Row {
+
+interface UserPostRow {
   id: string;
-  name: [string, string];
-  area: [string, string];
-  level: 0 | 1 | 2;
-  deals: number;
-  role: [string, string];
-  suspended: boolean;
+  slug: string;
+  title: string;
+  price: number;
+  status: string;
+  createdAt: string;
+  areaBn: string;
+  areaEn: string;
+  author: string | null;
+  module: string;
+  coverUrl: string | null;
 }
-
-const USERS: Row[] = [
-  { id: "u1", name: ["রাফি", "Rafi"], area: ["বাউ ক্যাম্পাস", "BAU Campus"], level: 1, deals: 7, role: ["ব্যবহারকারী", "User"], suspended: false },
-  { id: "u2", name: ["তানজিলা", "Tanzila"], area: ["কাচিঝুলি", "Kachijhuli"], level: 2, deals: 12, role: ["মডারেটর", "Moderator"], suspended: false },
-  { id: "u3", name: ["সাকিব", "Sakib"], area: ["গাঙ্গিনারপাড়", "Ganginarpar"], level: 0, deals: 0, role: ["ব্যবহারকারী", "User"], suspended: true },
-  { id: "u4", name: ["মিম", "Mim"], area: ["মাসকান্দা", "Maskanda"], level: 1, deals: 2, role: ["ব্যবহারকারী", "User"], suspended: false },
-  { id: "u5", name: ["মাহবুব", "Mahbub"], area: ["টাউন হল", "Town Hall"], level: 1, deals: 6, role: ["ব্যবহারকারী", "User"], suspended: false },
-];
 
 const FILTERS: [string, [string, string]][] = [
   ["all", ["সব", "All"]],
-  ["l0", ["স্তর ০", "L0"]],
-  ["l1", ["স্তর ১", "L1"]],
-  ["l2", ["স্তর ২", "L2"]],
+  ["phone_verified", ["ফোন যাচাইকৃত", "Phone verified"]],
+  ["phone_unverified", ["ফোন যাচাই হয়নি", "Phone unverified"]],
   ["suspended", ["বন্ধ", "Suspended"]],
+  ["admin", ["অ্যাডমিন", "Admins"]],
 ];
+
+const PER_PAGE = 10;
+
+const ROLE_LABELS: Record<string, [string, string]> = {
+  USER: ["ব্যবহারকারী", "User"],
+  ADMIN: ["অ্যাডমিন", "Admin"],
+  SUPER_ADMIN: ["সুপার অ্যাডমিন", "Super Admin"],
+};
 
 export default function AdminUsers() {
   const x = useT2();
   const lang = useLang();
-  const [items, setItems] = useState(USERS);
+  const { data: session } = useSession();
+  const queryClient = useQueryClient();
+  const isSuperAdmin =
+    (session?.user as { role?: string } | undefined)?.role === "SUPER_ADMIN";
+  const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
+  const [qInput, setQInput] = useState("");
   const [filter, setFilter] = useState("all");
-  const [toast, setToast] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  // Set when the phone-remove API answers needTwoFactor: the TOTP
+  // modal opens and, after a correct code, retries the same remove
+  // once. Phone verify (PATCH) never needs it.
+  const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [actionsUser, setActionsUser] = useState<AdminUserRow | null>(null);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const { data, isFetching: loading } = useQuery({
+    queryKey: ["admin", "users", q, filter, page],
+    queryFn: () =>
+      apiGet<{ items: AdminUserRow[]; total: number; totalPages: number }>(
+        `/api/admin/users?q=${encodeURIComponent(q)}&filter=${filter}&page=${page}&perPage=${PER_PAGE}`,
+      ),
+  });
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
 
-  const visible = items.filter((u) => {
-    const name = `${u.name[0]} ${u.name[1]}`.toLowerCase();
-    if (q && !name.includes(q.toLowerCase())) return false;
-    if (filter === "all") return true;
-    if (filter === "suspended") return u.suspended;
-    return !u.suspended && u.level === Number(filter[1]);
+  const { data: postsData, isFetching: postsLoading } = useQuery({
+    queryKey: ["admin", "users", expandedId, "listings"],
+    queryFn: () =>
+      apiGet<{ items: UserPostRow[] }>(
+        `/api/admin/users/${expandedId}/listings?page=1&perPage=10`,
+      ),
+    enabled: expandedId !== null,
+  });
+  const posts = postsData?.items ?? [];
+
+  const reload = () => {
+    void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+  };
+
+  const fail = () => toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+
+  const patchUserMutation = useMutation({
+    mutationFn: (values: {
+      id: string;
+      body: Record<string, unknown>;
+      okMsg: string;
+    }) =>
+      apiSend(`/api/admin/users/${values.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values.body),
+      }),
+    onMutate: (values) => {
+      setBusyId(values.id);
+    },
+    onSuccess: (_d, values) => {
+      toast.success(values.okMsg);
+      reload();
+      void queryClient.invalidateQueries({
+        queryKey: ["admin", "users", values.id, "history"],
+      });
+    },
+    onError: fail,
+    onSettled: () => {
+      setBusyId(null);
+    },
   });
 
-  const toggle = (id: string) => {
-    setItems((prev) =>
-      prev.map((u) => (u.id === id ? { ...u, suspended: !u.suspended } : u)),
-    );
-    const u = items.find((i) => i.id === id);
-    setToast(
-      u?.suspended
-        ? x("পুনরুদ্ধার করা হয়েছে", "Restored")
-        : x("বন্ধ করা হয়েছে", "Suspended"),
-    );
+  const patchUser = (id: string, body: Record<string, unknown>, okMsg: string) => {
+    patchUserMutation.mutate({ id, body, okMsg });
+  };
+
+  const phoneAction = (u: AdminUserRow, method: "PATCH" | "DELETE") => {
+    setBusyId(u.id);
+    fetch(`/api/admin/users/${u.id}/phone`, {
+      method,
+      ...(method === "PATCH"
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ verified: true }),
+          }
+        : {}),
+    })
+      .then(async (res) => {
+        if (method === "DELETE" && (await responseNeedsTotp(res))) {
+          setTotpRetry(() => () => phoneAction(u, "DELETE"));
+          return;
+        }
+        if (!res.ok) throw new Error("phone action failed");
+        toast.success(
+          method === "PATCH"
+            ? x("ফোন যাচাই হয়েছে", "Phone verified")
+            : x("ফোন সরানো হয়েছে", "Phone removed"),
+        );
+        reload();
+      })
+      .catch(fail)
+      .finally(() => setBusyId(null));
+  };
+
+  const hidePostMutation = useMutation({
+    mutationFn: (values: { userId: string; listingId: string }) =>
+      apiSend(`/api/admin/users/${values.userId}/listings/${values.listingId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "hide" }),
+      }),
+    onMutate: (values) => {
+      setBusyId(values.listingId);
+    },
+    onSuccess: (_d, values) => {
+      toast.success(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
+      queryClient.setQueryData<{ items: UserPostRow[] }>(
+        ["admin", "users", values.userId, "listings"],
+        (old) =>
+          old
+            ? {
+                ...old,
+                items: old.items.map((p) =>
+                  p.id === values.listingId ? { ...p, status: "HIDDEN" } : p,
+                ),
+              }
+            : old,
+      );
+    },
+    onError: fail,
+    onSettled: () => {
+      setBusyId(null);
+    },
+  });
+
+  const hidePost = (userId: string, listingId: string) => {
+    hidePostMutation.mutate({ userId, listingId });
   };
 
   return (
@@ -71,70 +212,183 @@ export default function AdminUsers() {
         title={x("ব্যবহারকারী ব্যবস্থাপনা", "User Management")}
         sub={x("বিশ্বস্ততা, ভূমিকা ও অ্যাকাউন্ট নিয়ন্ত্রণ", "Trust, roles and account controls")}
         actions={
-          <div className="flex items-center gap-2 h-11 px-3 rounded-lg bg-surface border border-line w-full sm:w-72">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setQ(qInput.trim());
+              setPage(1);
+            }}
+            className="flex items-center gap-2 h-11 px-3 rounded-lg bg-surface border border-line w-full sm:w-72"
+          >
             <Icon n="Search" s={18} c="text-muted" />
             <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={x("নাম খুঁজুন", "Search name")}
+              value={qInput}
+              onChange={(e) => setQInput(e.target.value)}
+              placeholder={x("নাম / ইমেইল / ফোন খুঁজুন", "Search name / email / phone")}
               className="flex-1 bg-transparent outline-none min-w-0 text-[14px] placeholder:text-muted"
             />
-          </div>
+          </form>
         }
       />
 
+      <PhoneVerificationToggle />
+
       <div className="flex gap-2 flex-wrap mb-4">
         {FILTERS.map(([k, label]) => (
-          <Chip key={k} on={filter === k} onClick={() => setFilter(k)}>
+          <Chip
+            key={k}
+            on={filter === k}
+            onClick={() => {
+              setFilter(k);
+              setPage(1);
+            }}
+          >
             {x(label[0], label[1])}
           </Chip>
         ))}
       </div>
 
-      <div className="grid gap-3">
-        {visible.map((u) => (
-          <Card key={u.id} className="flex items-center gap-3 flex-wrap">
-            <Avatar n={x(u.name[0], u.name[1])} s={40} />
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold flex items-center gap-2 flex-wrap">
-                {x(u.name[0], u.name[1])}
-                {u.suspended && (
-                  <Badge t="bad">{x("বন্ধ", "Suspended")}</Badge>
-                )}
+      {loading && !data ? (
+        <SkeletonList rows={5} avatar label={x("ব্যবহারকারী লোড হচ্ছে", "Loading users")} />
+      ) : (
+        <div className="grid gap-3">
+          {items.map((u) => {
+            const isSelf = session?.user?.id === u.id;
+            return (
+            <Card key={u.id} className="grid gap-3">
+              <div className="flex items-start gap-3 flex-wrap">
+                <Avatar n={u.name} img={u.image} s={48} />
+                <div className="min-w-0 flex-1 grid gap-1">
+                  <div className="font-semibold flex items-center gap-2 flex-wrap">
+                    <Link href={`/user/${u.id}`} className="hover:underline">
+                      {u.name}
+                    </Link>
+                    {isSelf && <Badge t="acc">{x("আপনি", "You")}</Badge>}
+                    <Badge t="mute">
+                      {x(ROLE_LABELS[u.role]?.[0] ?? u.role, ROLE_LABELS[u.role]?.[1] ?? u.role)}
+                    </Badge>
+                    <SellerTrustBadge trusted={u.trusted} />
+                    <PhoneVerifiedBadge verified={u.phoneVerified} showUnverified={Boolean(u.phone)} />
+                    {u.suspended && <Badge t="bad">{x("বন্ধ", "Suspended")}</Badge>}
+                  </div>
+                  <div className="text-[12px] text-muted">
+                    {u.email ?? ""}
+                    {u.googleName && u.displayName
+                      ? ` · ${x("গুগল নাম", "Google name")}: ${u.googleName}`
+                      : ""}
+                    {u.areaBn ? ` · ${x(u.areaBn, u.areaEn ?? "")}` : ""} ·{" "}
+                    {x("যোগ দিয়েছেন", "Joined")}{" "}
+                    {new Date(u.createdAt).toLocaleDateString(
+                      lang === "bn" ? "bn-BD" : "en-GB",
+                      { day: "numeric", month: "short", year: "numeric" },
+                    )}
+                  </div>
+                  <div className="text-[12px] text-muted tabular-nums">
+                    {num(u.postsCount, lang)} {x("বিজ্ঞাপন", "listings")} ·{" "}
+                    {num(u.soldCount, lang)} {x("বিক্রি", "sold")} ·{" "}
+                    {num(u.proposalsCount, lang)} {x("প্রস্তাব", "proposals")} ·{" "}
+                    {num(u.confirmedDeals, lang)} {x("নিশ্চিত লেনদেন", "confirmed deals")}
+                  </div>
+                  {u.suspended && u.suspendedReason && (
+                    <p className="text-[12px] text-bad">
+                      {x("বন্ধের কারণ: ", "Suspension note: ")}
+                      {u.suspendedReason}
+                    </p>
+                  )}
+                </div>
+                <Btn
+                  size="sm"
+                  v="primary"
+                  icon="Settings"
+                  onClick={() => setActionsUser(u)}
+                >
+                  {x("অ্যাকশন", "Actions")}
+                </Btn>
               </div>
-              <div className="text-[12px] text-muted">
-                {x(u.area[0], u.area[1])} · {x(u.role[0], u.role[1])} ·{" "}
-                {lang === "bn" ? num(u.deals, "bn") : u.deals}{" "}
-                {x("লেনদেন", "deals")}
-              </div>
-            </div>
-            <Verif lv={u.level} />
-            {u.suspended ? (
-              <Btn size="sm" v="secondary" onClick={() => toggle(u.id)}>
-                {x("পুনরুদ্ধার", "Restore")}
-              </Btn>
-            ) : (
-              <Btn size="sm" v="danger" onClick={() => toggle(u.id)}>
-                {x("বন্ধ করুন", "Suspend")}
-              </Btn>
-            )}
-          </Card>
-        ))}
-        {visible.length === 0 && (
-          <Card className="text-center py-10 text-muted">
-            {x("কোনো ব্যবহারকারী পাওয়া যায়নি", "No users found")}
-          </Card>
-        )}
-      </div>
 
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
+              {expandedId === u.id && (
+                <div className="grid gap-2 border-t border-dashed border-line pt-3">
+                  {postsLoading ? (
+                    <SkeletonModalList rows={2} label={x("ব্যবহারকারীর পোস্ট লোড হচ্ছে", "Loading user posts")} />
+                  ) : posts.length === 0 ? (
+                    <p className="text-[13px] text-muted">{x("কোনো পোস্ট নেই।", "No posts.")}</p>
+                  ) : (
+                    posts.map((p) => (
+                      <div key={p.id} className="flex items-center gap-3 flex-wrap text-[14px]">
+                        <ListingThumb coverUrl={p.coverUrl} module={p.module} title={p.title} author={p.author} className="w-16" />
+                        <Link href={`/listing/${p.slug}`} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate hover:underline">
+                          {p.title}
+                        </Link>
+                        <span className="text-muted text-[12px]">{p.status}</span>
+                        <span className="text-muted text-[12px] tabular-nums"><Money v={p.price} /></span>
+                        {p.status !== "HIDDEN" && (
+                          <Btn
+                            size="sm"
+                            v="secondary"
+                            st={busyId === p.id ? "disabled" : "default"}
+                            onClick={() => hidePost(u.id, p.id)}
+                          >
+                            {x("লুকান", "Hide")}
+                          </Btn>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </Card>
+            );
+          })}
+          {items.length === 0 && (
+            <Card className="text-center py-10 text-muted">
+              {x("কোনো ব্যবহারকারী পাওয়া যায়নি", "No users found")}
+            </Card>
+          )}
         </div>
       )}
+
+      <div className="mt-4">
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          perPage={PER_PAGE}
+          onChange={(p) => {
+            setPage(p);
+          }}
+        />
+      </div>
+
+      {actionsUser && (
+        <UserActionsModal
+          user={
+            items.find((u) => u.id === actionsUser.id) ?? actionsUser
+          }
+          isSelf={session?.user?.id === actionsUser.id}
+          isSuperAdmin={isSuperAdmin}
+          busy={busyId === actionsUser.id}
+          onClose={() => setActionsUser(null)}
+          onPatch={(body, okMsg) => patchUser(actionsUser.id, body, okMsg)}
+          onPhoneAction={(method) => phoneAction(actionsUser, method)}
+          onViewPosts={() => {
+            setActionsUser(null);
+            setExpandedId(actionsUser.id);
+          }}
+        />
+      )}
+
+      {totpRetry && (
+        <TotpConfirmModal
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
+      )}
+
+      
     </div>
   );
 }

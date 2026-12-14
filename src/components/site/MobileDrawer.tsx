@@ -1,8 +1,15 @@
+// HatBodol — mobile drawer, driven by the real session.
+// Signed-out visitors see a login card; signed-in users see their
+// name, email and phone-verified status, and a real sign-out. The
+// Admin link only shows for ADMIN / SUPER_ADMIN.
+
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { logoutToHome } from "@/lib/logout";
 import { useT2 } from "@/lib/i18n";
 import {
   Avatar,
@@ -11,29 +18,55 @@ import {
   LangToggle,
   LinkBtn,
   ThemeSwitcher,
-  Verif,
+  PhoneVerifiedBadge,
 } from "@/components/ui";
-import { ACCOUNT, NAV } from "./nav-config";
+import { ACCOUNT, MODULES, NAV } from "./nav-config";
 import { useIsActive } from "./useIsActive";
+import { isModuleOn, useModules } from "@/lib/modules-client";
 import BrandLogo from "./BrandLogo";
+import { useDrawerMount } from "@/components/ui/use-overlay";
+import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 export default function MobileDrawer({
   open,
   onClose,
-  signedIn,
-  onLogout,
 }: {
   open: boolean;
   onClose: () => void;
-  signedIn: boolean;
-  onLogout: () => void;
 }) {
   const x = useT2();
   const router = useRouter();
   const isActive = useIsActive();
+  const { data: session } = useSession();
   const [q, setQ] = useState("");
+  // Same module gating as the desktop nav dropdown: module entries
+  // appear only when their flag is ON, so the drawer never leaks an
+  // OFF module.
+  const isAdmin = useAdminAccess();
+  const modules = useModules();
+  // Slide in AND out: stays mounted during exit, backdrop
+  // fades, Escape closes, body scroll locks without jump.
+  const { mounted, visible } = useDrawerMount(open, onClose);
+  const visibleModules = MODULES.filter(
+    (m) => !m.module || isModuleOn(modules, m.module),
+  );
 
-  if (!open) return null;
+  if (!mounted) return null;
+
+  const user = session?.user as
+    | {
+        name?: string | null;
+        email?: string | null;
+        image?: string | null;
+        firstName?: string | null;
+        role?: string;
+        phoneVerified?: boolean;
+      }
+    | undefined;
+  const signedIn = Boolean(user);
+  const displayName = user?.firstName || user?.name || "?";
+  const photo = user?.image ?? null;
+  const accountLinks = ACCOUNT.filter((l) => l.href !== "/admin" || isAdmin);
 
   const goSearch = () => {
     router.push(
@@ -42,15 +75,22 @@ export default function MobileDrawer({
     onClose();
   };
 
+  const handleLogout = () => {
+    onClose();
+    void logoutToHome();
+  };
+
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-ink/45"
+        className={`backdrop-fade absolute inset-0 bg-black/50 ${visible ? "opacity-100" : "opacity-0"}`}
       />
-      <div className="absolute inset-y-0 right-0 w-[86%] max-w-sm bg-surface border-l border-line shadow-xl flex flex-col">
+      <div
+        className={`drawer-panel absolute inset-y-0 left-0 flex w-[min(86%,20rem)] flex-col border-r border-line bg-surface shadow-xl ${visible ? "translate-x-0" : "-translate-x-full"}`}
+      >
         <div className="h-14 px-4 flex items-center justify-between border-b border-line shrink-0">
           <BrandLogo size={34} />
           <button
@@ -95,9 +135,30 @@ export default function MobileDrawer({
 
           <div className="border-t border-line pt-2 grid gap-0.5">
             <div className="px-3 text-[12px] font-semibold text-muted uppercase tracking-wide">
+              {x("মডিউল", "Modules")}
+            </div>
+            {visibleModules.map((m) => (
+              <Link
+                key={m.href}
+                href={m.href}
+                onClick={onClose}
+                className={`min-h-11 px-3 rounded-[6px] flex items-center gap-3 text-[15px] ${
+                  isActive(m.href)
+                    ? "bg-accent-s text-accent font-semibold"
+                    : "hover:bg-surface2"
+                }`}
+              >
+                <Icon n={m.icon} s={18} />
+                <span className="flex-1">{x(m.label[0], m.label[1])}</span>
+              </Link>
+            ))}
+          </div>
+
+          <div className="border-t border-line pt-2 grid gap-0.5">
+            <div className="px-3 text-[12px] font-semibold text-muted uppercase tracking-wide">
               {x("আমার", "My account")}
             </div>
-            {ACCOUNT.map((l) => (
+            {accountLinks.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -130,29 +191,25 @@ export default function MobileDrawer({
           {signedIn ? (
             <>
               <div className="flex items-center gap-2 px-1">
-                <Avatar n={x("রাফি", "Rafi")} s={36} />
+                <Avatar n={displayName} s={36} img={photo} />
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-[14px] truncate">
-                    {x("রাফি", "Rafi")}
+                    {displayName}
                   </div>
-                  <div className="text-[12px] text-muted">
-                    {x("নিশ্চিত লেনদেন", "Confirmed deals")}: 7
+                  <div className="text-[12px] text-muted truncate">
+                    {user?.email ?? ""}
                   </div>
                 </div>
-                <Verif lv={1} />
+                <PhoneVerifiedBadge verified={Boolean(user?.phoneVerified)} />
               </div>
-              <LinkBtn
-                href="/login"
-                v="secondary"
-                icon="LogIn"
-                full
-                onClick={() => {
-                  onLogout();
-                  onClose();
-                }}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-[6px] border border-line bg-surface font-semibold text-[15px] text-bad hover:bg-surface2 cursor-pointer"
               >
+                <Icon n="LogOut" s={18} />
                 {x("লগআউট", "Log out")}
-              </LinkBtn>
+              </button>
             </>
           ) : (
             <>

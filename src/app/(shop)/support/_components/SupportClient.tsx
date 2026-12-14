@@ -1,157 +1,58 @@
+// HatBodol — support page (TrxID payment verify flow).
+// Two columns on desktop: the payment + verify form on the left,
+// motivational info cards on the right. Stacked on mobile. No cost
+// meter. The page shows the admin-configured payment methods
+// first, then the how-to-pay instructions, then a verify section.
+// The donor always enters the TrxID and the amount paid. Strict
+// flow: the backend saves a record only after the payment
+// verification API confirms success; when verification cannot
+// run the form shows a neutral try-again notice, submit stays
+// disabled and nothing is saved. One name-sharing toggle
+// decides whether the
+// account name appears on the public list; sharing a name needs a
+// signed-in account, and the saved name is the account name, never
+// free text. The donor's email is never public. The public donor
+// list below is real data from GET /api/donations: the latest
+// 10 donors from the last 30 days, no pagination.
+// Nothing here invents statistics or donor names.
+
+
 "use client";
 
-import { useEffect, useState } from "react";
-import { useT2, useLang, num } from "@/lib/i18n";
-import { Badge, Btn, Chip, Icon } from "@/components/ui";
+import { useSupport } from "./useSupport";
+import { PaymentSection, VerifySection } from "./SupportPayment";
+import { DonorsSection, SupportAside } from "./SupportAside";
 
 export default function SupportClient() {
-  const x = useT2();
-  const lang = useLang();
-  const [amount, setAmount] = useState(20);
-  const [trx, setTrx] = useState("");
-  const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(t);
-  }, [toast]);
-
-  const trxError =
-    trx.length > 0 && trx.trim().length !== 10
-      ? x("ট্রানজেকশন আইডি ১০ অক্ষরের হতে হবে", "TrxID must be 10 characters")
-      : undefined;
-
-  const rows: [string, string][] = [
-    ["9H4K2LMQ1A", "warn"],
-    ["7Q2W8ZXN3B", "ok"],
-  ];
+  const s = useSupport();
+  const { x } = s;
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="max-w-[560px] grid gap-4">
-      <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
-        {x("হাতবদলকে সহায়তা করুন", "Support HatBodol")}
-      </h1>
-
-      <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
-        <div className="font-semibold">
-          {x(
-            "এই মাসের খরচ ৳১,২০০, সংগ্রহ ৳৪৫০",
-            "This month: cost ৳1,200, raised ৳450",
-          )}
-        </div>
-        <div className="h-3 bg-line rounded-full overflow-hidden">
-          <div className="h-full bg-accent w-[37%]" />
-        </div>
-        <div className="text-[12px] text-muted">
-          {x(
-            "সার্ভার, এসএমএস ওটিপি ও ডোমেইন। হাতবদল কোনো লাভ করে না।",
-            "Server, SMS OTP and domain. HatBodol makes no profit.",
-          )}
-        </div>
-      </div>
-
-      <div className="flex gap-2 flex-wrap">
-        {[10, 20, 50, 100].map((a) => (
-          <Chip key={a} on={amount === a} onClick={() => setAmount(a)}>
-            ৳{lang === "bn" ? num(a, "bn") : a}
-          </Chip>
-        ))}
-      </div>
-
-      <div className="bg-surface border border-line rounded-lg p-4 grid gap-1 text-[14px]">
-        <b>{x("বিকাশ নির্দেশনা", "bKash steps")}</b>
-        <div>
-          {x("১. বিকাশ → সেন্ড মানি", "1. bKash → Send Money")} · 01XXX-XXXXXX
-        </div>
-        <div>
-          {x(
-            "২. পরিমাণ দিন, রেফারেন্সে “হাতবদল” লিখুন",
-            "2. Enter amount, reference “HatBodol”",
-          )}
-        </div>
-        <div>{x("৩. নিচে ট্রানজেকশন আইডি দিন", "3. Enter the TrxID below")}</div>
-      </div>
-
-      <label className="grid gap-1">
-        <span className="text-[13px] font-medium">
-          {x("আপনার বিকাশ নম্বর", "Your bKash number")}
-        </span>
-        <input
-          placeholder="01XXX-XXXXXX"
-          className="w-full h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
-        />
-      </label>
-
-      <label className="grid gap-1">
-        <span className="text-[13px] font-medium">
-          {x("ট্রানজেকশন আইডি", "TrxID")}
-        </span>
-        <input
-          value={trx}
-          onChange={(e) => setTrx(e.target.value)}
-          placeholder="9H4K2LMQ1A"
-          className={`w-full h-11 px-3 rounded-lg bg-surface border outline-none text-[15px] ${
-            trxError ? "border-bad" : "border-line focus:border-accent"
-          }`}
-        />
-        {trxError && (
-          <span className="flex items-center gap-1 text-[13px] text-bad">
-            <Icon n="CircleAlert" s={14} />
-            {trxError}
-          </span>
-        )}
-      </label>
-
-      <Btn
-        full
-        onClick={() => setToast(x("ধন্যবাদ! যাচাইয়ের পর যোগ হবে", "Thanks! Added after review"))}
-      >
-        {x("জমা দিন", "Submit")}
-      </Btn>
-
-      <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
-        {rows.map(([id, tone]) => (
-          <div key={id} className="flex justify-between items-center">
-            <span className="font-mono">{id}</span>
-            {tone === "warn" ? (
-              <Badge t="warn">{x("অপেক্ষমাণ", "Pending")}</Badge>
-            ) : (
-              <Badge t="ok" icon="Check">
-                {x("যাচাইকৃত", "Verified")}
-              </Badge>
-            )}
+      <div className="grid gap-5 lg:grid-cols-[3fr_2fr] lg:items-start">
+        <div className="grid gap-4 content-start">
+          <div>
+            <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
+              {x("হাতবদলকে সহায়তা করুন", "Support HatBodol")}
+            </h1>
+            <p className="text-[14px] text-muted mt-1 leading-relaxed">
+              {x(
+                "হাতবদল সম্পূর্ণ বিনামূল্যে, কোনো কমিশন নেই। সার্ভার ও ডোমেইনের খরচ মেটাতে চাইলে স্বেচ্ছায় অনুদান দিতে পারেন। অনুদান দিলে কোনো বাড়তি সুবিধা পাওয়া যায় না।",
+                "HatBodol is completely free, with no commission. If you like, you can donate voluntarily towards the server and domain costs. A donation buys no extra benefit.",
+              )}
+            </p>
           </div>
-        ))}
+
+          <PaymentSection s={s} />
+
+          <VerifySection s={s} />
+
+        </div>
+
+        <SupportAside s={s} />
       </div>
 
-      <div className="bg-accent-s rounded-lg p-4 grid gap-2">
-        <p className="text-[14px]">
-          {x(
-            "হাতবদল চালু রাখতে সাহায্য করবেন?",
-            "Want to help keep HatBodol running?",
-          )}
-        </p>
-        <div className="flex gap-2">
-          <Btn size="sm" onClick={() => setToast(x("ধন্যবাদ!", "Thank you!"))}>
-            {x("সহায়তা করুন", "Support")}
-          </Btn>
-          <Btn size="sm" v="ghost">
-            {x("পরে", "Later")}
-          </Btn>
-        </div>
-      </div>
-
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
-        </div>
-      )}
-      </div>
+        <DonorsSection s={s} />
     </div>
   );
 }

@@ -13,6 +13,16 @@ export interface L {
   area: Bi;
   ago: Bi;
   i: number;
+  /** Uploaded cover photo URL. When absent, the generated cover wins. */
+  coverUrl?: string | null;
+  /** URL slug, for pretty detail links. Falls back to id. */
+  slug?: string;
+  /** Analytics-safe taxonomy fields. */
+  categoryKey?: string;
+  areaSlug?: string;
+  module?: string;
+  /** Signed-in viewer favourited this listing. */
+  fav?: boolean;
   status: "active" | "reserved" | "sold" | "expired" | "review";
 }
 
@@ -21,5 +31,5 @@ export interface Listing extends L {
   edition: Bi;
   sellerName: Bi;
   sellerDeals: number;
-  sellerLevel: 0 | 1 | 2;
+  sellerPhoneVerified: boolean;
 }

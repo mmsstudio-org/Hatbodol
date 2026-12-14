@@ -1,24 +1,51 @@
+// HatBodol — seller card. Public view shows only the first name,
+// phone-verified status and confirmed deals. Never a phone or address.
+
 "use client";
 
-import { Avatar, Verif, type Listing } from "@/components/ui";
+import Link from "next/link";
+import { Avatar, PhoneVerifiedBadge, SellerTrustBadge } from "@/components/ui";
 import { useT2, useLang } from "@/lib/i18n";
 
-export default function SellerCard({ d }: { d: Listing }) {
+export default function SellerCard({
+  sellerId,
+  name,
+  firstName,
+  image,
+  deals,
+  phoneVerified,
+  trusted,
+}: {
+  sellerId: string;
+  name: string | null;
+  firstName: string | null;
+  image?: string | null;
+  deals: number;
+  phoneVerified: boolean;
+  trusted: boolean;
+}) {
   const x = useT2();
   const lang = useLang();
+  const display = firstName ?? name ?? x("বিক্রেতা", "Seller");
 
   return (
-    <div className="bg-surface border border-line rounded-lg p-4 flex items-center gap-3">
-      <Avatar n={x(d.sellerName[0], d.sellerName[1])} s={48} />
+    <Link
+      href={`/user/${sellerId}`}
+      className="bg-surface border border-line rounded-lg p-4 flex items-center gap-3 hover:border-accent"
+    >
+      <Avatar n={display} s={48} img={image ?? null} />
       <div className="flex-1">
-        <b>{x(d.sellerName[0], d.sellerName[1])}</b>
+        <b>{display}</b>
         <div className="text-[13px] text-muted">
           {lang === "bn"
-            ? `${d.sellerDeals}টি নিশ্চিত লেনদেন`
-            : `${d.sellerDeals} confirmed deals`}
+            ? `${String(deals).replace(/\d/g, (c) => "০১২৩৪৫৬৭৮৯"[+c])}টি নিশ্চিত লেনদেন`
+            : `${deals} confirmed deals`}
         </div>
       </div>
-      <Verif lv={d.sellerLevel} />
-    </div>
+      <span className="flex flex-col items-end gap-1">
+        <SellerTrustBadge trusted={trusted} />
+        <PhoneVerifiedBadge verified={phoneVerified} />
+      </span>
+    </Link>
   );
 }

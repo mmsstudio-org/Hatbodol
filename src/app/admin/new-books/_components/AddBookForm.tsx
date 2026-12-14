@@ -89,7 +89,7 @@ export default function AddBookForm({
               value={form.mrp}
               inputMode="numeric"
               onChange={(e) => setForm((f) => ({ ...f, mrp: e.target.value }))}
-              placeholder="৳"
+              placeholder="BDT"
               className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
             />
           </label>
@@ -103,7 +103,7 @@ export default function AddBookForm({
               onChange={(e) =>
                 setForm((f) => ({ ...f, price: e.target.value }))
               }
-              placeholder="৳"
+              placeholder="BDT"
               className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
             />
           </label>

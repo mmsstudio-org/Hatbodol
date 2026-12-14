@@ -41,7 +41,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["তানজিলা", "Tanzila"],
     sellerDeals: 12,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "class-9-math",
@@ -61,7 +61,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["সাকিব", "Sakib"],
     sellerDeals: 4,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "admission-mcq",
@@ -81,7 +81,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["রাশেদুল", "Rashedul"],
     sellerDeals: 8,
-    sellerLevel: 2,
+    sellerPhoneVerified: true,
   },
   {
     id: "bcs-preli",
@@ -102,7 +102,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["মাহবুব", "Mahbub"],
     sellerDeals: 6,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "misir-ali",
@@ -122,7 +122,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["মিম", "Mim"],
     sellerDeals: 9,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "hsc-chemistry-2",
@@ -143,7 +143,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["তানজিলা", "Tanzila"],
     sellerDeals: 12,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "english-grammar",
@@ -163,7 +163,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["সাকিব", "Sakib"],
     sellerDeals: 4,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "university-guide",
@@ -183,7 +183,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["রাফি", "Rafi"],
     sellerDeals: 7,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "bangla-grammar",
@@ -203,7 +203,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["মাহবুব", "Mahbub"],
     sellerDeals: 6,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
   {
     id: "humayun-somogro",
@@ -224,7 +224,7 @@ export const LISTINGS: Listing[] = [
     ],
     sellerName: ["মিম", "Mim"],
     sellerDeals: 9,
-    sellerLevel: 1,
+    sellerPhoneVerified: true,
   },
 ];
 
@@ -243,8 +243,8 @@ export const COMPANY = {
   ] as Bi,
   city: ["ময়মনসিংহ", "Mymensingh"] as Bi,
   about: [
-    "হাতবদল ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি অলাভজনক, স্থানীয় বই কেনাবেচার বোর্ড। SSC, HSC, ভর্তি পরীক্ষা, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির পুরনো বই একই হাত থেকে আরেক হাতে পৌঁছাতে সাহায্য করাই আমাদের লক্ষ্য। কোনো লেনদেনে অগ্রিম টাকা লাগে না — সামনে দেখে, নগদে দেওয়া হয়।",
-    "HatBodol is a non-profit, local book exchange board for the students of Mymensingh. Our goal is to help used SSC, HSC, admission, university and job-prep books move from one hand to another. No advance payment is ever required — you inspect the book in person and pay cash.",
+    "হাতবদল ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি অলাভজনক, স্থানীয় বই কেনাবেচার বোর্ড। SSC, HSC, ভর্তি পরীক্ষা, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির পুরনো বই একই হাত থেকে আরেক হাতে পৌঁছাতে সাহায্য করাই আমাদের লক্ষ্য। কোনো লেনদেনে অগ্রিম টাকা লাগে না, সামনে দেখে, নগদে দেওয়া হয়।",
+    "HatBodol is a non-profit, local book exchange board for the students of Mymensingh. Our goal is to help used SSC, HSC, admission, university and job-prep books move from one hand to another. No advance payment is ever required, you inspect the book in person and pay cash.",
   ] as Bi,
   mission: [
     "প্রতিটি বই যেন কম দামে আরেকজনের কাজে লাগে, এবং জালিয়াতি ছাড়া নিরাপদে হাতবদল হয়।",
@@ -253,14 +253,6 @@ export const COMPANY = {
   email: "hello@hatbodol.app",
   areas: AREAS,
 } as const;
-
-/** High-level numbers shown on the landing page (mock/current). */
-export const SITE_STATS: { label: Bi; value: number; suffix?: Bi }[] = [
-  { label: ["সক্রিয় বিজ্ঞাপন", "Active listings"], value: 248 },
-  { label: ["শিক্ষার্থী", "Students"], value: 1284 },
-  { label: ["এলাকা", "Areas"], value: 7 },
-  { label: ["নিশ্চিত লেনদেন", "Confirmed deals"], value: 96 },
-];
 
 /* ---------------------------------------------------------------------------
  * Brand new books — a future module. Admin can prepare inventory and

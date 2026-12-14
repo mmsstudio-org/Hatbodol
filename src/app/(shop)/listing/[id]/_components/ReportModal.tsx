@@ -1,31 +1,47 @@
+// HatBodol — report a listing. The submit posts to /api/reports;
+// the report lands in Admin > Reports for review.
+
 "use client";
 
 import { Btn, Modal } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
 
+export const REPORT_REASONS = [
+  "suspicious_price",
+  "phone_or_address",
+  "fake_book",
+  "safety_issue",
+] as const;
+
 export default function ReportModal({
   reportReason,
   setReportReason,
+  reportDetails,
+  setReportDetails,
   onClose,
   onSubmit,
 }: {
   reportReason: number;
   setReportReason: (i: number) => void;
+  reportDetails: string;
+  setReportDetails: (s: string) => void;
   onClose: () => void;
   onSubmit: () => void;
 }) {
   const x = useT2();
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}
         onClick={onClose}
-        className="absolute inset-0 bg-ink/45"
+        className="absolute inset-0 bg-black/50"
       />
       <div className="relative w-full max-w-md">
         <Modal
+          onClose={onClose}
+          closeLabel={x("বন্ধ", "Close")}
           title={x("বিজ্ঞাপন রিপোর্ট করুন", "Report listing")}
           foot={
             <>
@@ -60,6 +76,13 @@ export default function ReportModal({
               {r}
             </button>
           ))}
+          <textarea
+            value={reportDetails}
+            onChange={(e) => setReportDetails(e.target.value)}
+            placeholder={x("বিস্তারিত লিখুন (ঐচ্ছিক)", "Add details (optional)")}
+            rows={3}
+            className="w-full mt-3 px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[14px] focus:border-accent"
+          />
         </Modal>
       </div>
     </div>

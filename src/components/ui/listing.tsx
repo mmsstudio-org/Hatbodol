@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useLang, useT2, useBi, num } from "@/lib/i18n";
+import { useLang, useBi, num } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
-import { cx, P } from "./base";
+import { cx, Money } from "./base";
 import { Badge, Cond, Status } from "./badges";
-import { Book } from "./book";
+import { ModuleCover } from "./BookCover";
 import { Chip } from "./choice";
 import type { L } from "./types";
+import FramedImage, { ImageFrame } from "@/components/FramedImage";
+import { trackEvent } from "@/lib/analytics";
+import FavoriteHeart from "@/components/FavoriteHeart";
 
 export const Price = ({
   p,
@@ -29,12 +31,12 @@ export const Price = ({
           big ? "text-[28px]" : "text-[18px]",
         )}
       >
-        ৳<P v={p} />
+        <Money v={p} />
       </span>
       {o && (
         <>
-          <s className="text-[13px] text-muted">
-            ৳<P v={o} />
+          <s className="text-[14px] text-muted">
+            <Money v={o} />
           </s>
           <Badge t="ok">
             {l === "bn" ? `${num(pct, l)}% কম` : `${pct}% off`}
@@ -51,58 +53,97 @@ export function ListingCard({
   status,
   fav: initialFav,
   href,
+  hidePrice,
 }: {
   d: L;
   list?: boolean;
   status?: string;
   fav?: boolean;
   href?: string;
+  /** Home hero only (Batch 2 Step 8): the hero books show no price. */
+  hidePrice?: boolean;
 }) {
-  const x = useT2();
   const bi = useBi();
-  const [fav, setFav] = useState(!!initialFav);
+  const selectItem = () => {
+    if (!href) return;
+    trackEvent("select_item", {
+      item_id: d.id,
+      module: d.module ?? "books",
+      category: d.categoryKey ?? "unknown",
+      area_slug: d.areaSlug ?? "unknown",
+      price: d.p,
+      currency: "BDT",
+    });
+  };
   const title = (
-    <h3 className="text-[15px] font-semibold leading-snug line-clamp-2">
+    <h3
+      className={cx(
+        "font-semibold leading-snug line-clamp-2",
+        list ? "text-[17px]" : "text-[15px]",
+      )}
+    >
       {d.t}
     </h3>
   );
   return (
-    <article
-      className={cx(
-        "bg-surface border border-line rounded-lg overflow-hidden flex transition-shadow hover:shadow-sm",
-        list ? "flex-row" : "flex-col",
-      )}
-    >
-      <div
-        className={cx(
-          "relative aspect-[4/3] shrink-0",
-          list ? "w-32" : "w-full",
-        )}
-      >
+    <article className="bg-surface border border-line rounded-lg overflow-hidden flex flex-col h-full transition-shadow hover:shadow-sm">
+      {/* List view: image full width on top (16:9, no crop via
+          FramedImage), details below. The old side thumbnail left
+          an empty block under the image. */}
+      <div className="relative aspect-video shrink-0 w-full">
         {href ? (
-          <Link href={href} className="block w-full h-full">
-            <Book title={d.t} i={d.i} small={list} />
+          <Link href={href} onClick={selectItem} className="block w-full h-full">
+            {d.coverUrl ? (
+              <FramedImage
+                src={d.coverUrl}
+                alt={d.t}
+                sizes={list ? "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 420px" : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"}
+                hoverZoom
+              />
+            ) : (
+              <ImageFrame>
+                <ModuleCover module={d.module} title={d.t} author={d.a} />
+              </ImageFrame>
+            )}
           </Link>
+        ) : d.coverUrl ? (
+          <FramedImage
+            src={d.coverUrl}
+            alt={d.t}
+            sizes={list ? "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 420px" : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"}
+            hoverZoom
+          />
         ) : (
-          <Book title={d.t} i={d.i} small={list} />
+          <ImageFrame>
+            <ModuleCover module={d.module} title={d.t} author={d.a} />
+          </ImageFrame>
         )}
-        <button
-          type="button"
-          aria-label={x("পছন্দ", "Favourite")}
-          onClick={() => setFav((v) => !v)}
-          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-surface/90 border border-line grid place-items-center text-ink cursor-pointer"
-        >
-          <Icon n="Heart" s={16} c={fav ? "fill-bad text-bad" : ""} />
-        </button>
+        {href && (
+          <FavoriteHeart
+            listingId={d.id}
+            initialFav={initialFav ?? !!d.fav}
+            meta={{
+              module: d.module,
+              categoryKey: d.categoryKey,
+              areaSlug: d.areaSlug,
+              price: d.p,
+            }}
+          />
+        )}
         {status && (
           <span className="absolute top-2 left-2">
             <Status k={status} />
           </span>
         )}
       </div>
-      <div className="p-3 flex flex-col gap-1.5 min-w-0 flex-1">
+      <div
+        className={cx(
+          "flex flex-col min-w-0 flex-1",
+          list ? "p-4 gap-2" : "p-3 gap-1.5",
+        )}
+      >
         {href ? (
-          <Link href={href} className="hover:text-accent transition-colors">
+          <Link href={href} onClick={selectItem} className="hover:text-accent transition-colors">
             {title}
           </Link>
         ) : (
@@ -113,7 +154,7 @@ export function ListingCard({
           <Chip kind="category">{bi(d.cat)}</Chip>
           <Cond k={d.c} />
         </div>
-        <Price p={d.p} o={d.o} />
+        {!hidePrice && <Price p={d.p} o={d.o} />}
         <div className="flex items-center justify-between text-[12px] text-muted mt-auto pt-1.5 border-t border-dashed border-line">
           <span className="inline-flex items-center gap-1">
             <Icon n="MapPin" s={13} />

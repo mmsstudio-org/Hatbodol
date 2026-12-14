@@ -1,8 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { cx, P } from "./base";
-import { IconBtn } from "./button";
+import type { ReactNode } from "react";
 
 export function DataTable({
   cols,
@@ -39,39 +37,3 @@ export function DataTable({
   );
 }
 
-export const Pagination = ({
-  page = 2,
-  total = 6,
-}: {
-  page?: number;
-  total?: number;
-}) => {
-  const [current, setCurrent] = useState(page);
-  return (
-    <nav className="flex items-center gap-1">
-      <IconBtn
-        n="ChevronLeft"
-        label="prev"
-        st={current === 1 ? "disabled" : "default"}
-      />
-      {Array.from({ length: total }, (_, i) => i + 1).map((p) => (
-        <button
-          type="button"
-          key={p}
-          onClick={() => setCurrent(p)}
-          className={cx(
-            "w-9 h-9 rounded-[6px] text-[14px] cursor-pointer",
-            p === current ? "bg-accent text-accent-c" : "hover:bg-surface2",
-          )}
-        >
-          <P v={p} />
-        </button>
-      ))}
-      <IconBtn
-        n="ChevronRight"
-        label="next"
-        st={current === total ? "disabled" : "default"}
-      />
-    </nav>
-  );
-};

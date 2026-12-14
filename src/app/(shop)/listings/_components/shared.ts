@@ -1,7 +1,8 @@
 import type { Bi } from "@/lib/i18n";
 
 export type Cond = "new" | "good" | "fair";
-export type Sort = "newest" | "price-asc" | "price-desc";
+import type { ListingSort } from "@/lib/listing-sort";
+export type Sort = ListingSort;
 export type View = "grid" | "list";
 
 export const COND_LABEL: Record<Cond, Bi> = {

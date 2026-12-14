@@ -2,7 +2,7 @@
 
 import { useLang, useT2, num } from "@/lib/i18n";
 import { NEW_BOOKS, NEW_BOOK_SECTIONS } from "@/lib/data";
-import { Badge } from "@/components/ui";
+import { Badge, Money } from "@/components/ui";
 
 export default function SampleCatalogue() {
   const x = useT2();
@@ -65,10 +65,10 @@ export default function SampleCatalogue() {
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="font-serif font-bold text-[17px]">
-                    ৳{n(b.price)}
+                    <Money v={b.price} />
                   </span>
                   <s className="text-[12px] text-muted">
-                    ৳{n(b.mrp)}
+                    <Money v={b.mrp} />
                   </s>
                   {off > 0 && <Badge t="ok">{n(off)}%</Badge>}
                 </div>

@@ -59,7 +59,7 @@ export function TopBar({ title }: { title?: string }) {
         <span className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-line bg-surface2 text-[13px] flex-1 min-w-0">
           <Icon n="MapPin" s={14} c="text-accent" />
           <span className="truncate">
-            {x("ময়মনসিংহ > কাচিঝুলি", "Mymensingh > Kachijhuli")}
+            {x("আপনার এলাকা", "Your area")}
           </span>
           <Icon n="ChevronDown" s={14} />
         </span>
@@ -80,7 +80,7 @@ export function TopNav() {
       </div>
       <span className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-line bg-surface2 text-[13px]">
         <Icon n="MapPin" s={14} c="text-accent" />
-        {x("ময়মনসিংহ > কাচিঝুলি", "Mymensingh > Kachijhuli")}
+        {x("আপনার এলাকা", "Your area")}
       </span>
       <div className="flex-1 max-w-xl">
         <Input
@@ -151,7 +151,7 @@ export function SideNav({
             <Icon n={ic} s={18} />
             <span className="flex-1">{l}</span>
             {b !== undefined && (
-              <span className="text-[11px] bg-bad text-white rounded-full px-1.5 min-w-5 text-center">
+              <span className="text-[11px] bg-bad text-bad-c rounded-full px-1.5 min-w-5 text-center">
                 <P v={b} />
               </span>
             )}

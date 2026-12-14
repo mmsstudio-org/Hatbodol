@@ -1,112 +1,266 @@
+// HatBodol — listings feed, wired to the real database.
+// GET /api/listings (8 per page) with category / area / search /
+// condition / max-price / sort filters. Categories and areas come
+// from the database too; nothing here is hard-coded sample data.
+
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
 import { useT2, useLang } from "@/lib/i18n";
-import { CATEGORIES, LISTINGS } from "@/lib/data";
 import {
   Btn,
-  Chip,
   Icon,
   NativeSelect,
   Segmented,
-  type L,
+  SkeletonInline,
 } from "@/components/ui";
+import { cardToL, type ApiListingCard } from "@/lib/shop";
 import FiltersPanel from "./FiltersPanel";
+import { useDrawerMount } from "@/components/ui/use-overlay";
 import ListingsResults from "./ListingsResults";
 import { numBn, type Cond, type Sort, type View } from "./shared";
+import { safeSearchParams, trackEvent } from "@/lib/analytics";
+import { LISTING_SORT_OPTIONS } from "@/lib/listing-sort";
+
+interface CategoryOpt {
+  key: string;
+  labelBn: string;
+  labelEn: string;
+}
+interface AreaOpt {
+  id: string;
+  slug: string;
+  nameBn: string;
+  nameEn: string;
+}
+
+interface FeedResponse {
+  items: ApiListingCard[];
+  total: number;
+  totalPages: number;
+}
 
 export default function ListingsClient() {
   const x = useT2();
   const lang = useLang();
   const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const [typed, setTyped] = useState<string | null>(null);
-  const query = (typed ?? params.get("q") ?? "").trim().toLowerCase();
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const query = (typed ?? params.get("q") ?? "").trim();
   const [category, setCategory] = useState(
     () => params.get("category") ?? "all",
   );
   const [conditions, setConditions] = useState<Cond[]>([]);
   const [maxPrice, setMaxPrice] = useState(1200);
   const [area, setArea] = useState("all");
-  const [nearby, setNearby] = useState(false);
   const [sort, setSort] = useState<Sort>("newest");
   const [view, setView] = useState<View>("grid");
   const [filterOpen, setFilterOpen] = useState(false);
+  const { mounted: filterMounted, visible: filterVisible } = useDrawerMount(
+    filterOpen,
+    () => setFilterOpen(false),
+  );
   const [page, setPage] = useState(1);
 
-  const toggleCondition = (c: Cond) =>
+  const { data: categoriesData, isPending: categoriesLoading } = useQuery({
+    queryKey: ["categories"],
+    queryFn: () =>
+      apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
+        (d) => d.categories,
+      ),
+  });
+  const categories = categoriesData ?? [];
+  const { data: areasData, isPending: areasLoading } = useQuery({
+    queryKey: ["areas"],
+    queryFn: () =>
+      apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => d.areas),
+  });
+  const areas = areasData ?? [];
+  // Weekly posts left is a nice-to-have; signed-out users get 401.
+  const { data: profileData } = useQuery({
+    queryKey: ["profile"],
+    queryFn: () =>
+      apiGet<{ weeklyPosts?: { used: number; limit: number; left: number } }>(
+        "/api/profile",
+      ).catch(() => null),
+  });
+  const postsLeft = profileData?.weeklyPosts ?? null;
+
+  // Debounce the search box so typing does not refetch on every keystroke.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(query), 400);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  // Feed query. Cached data stays on screen while a filter change
+  // refetches, so lists feel instant on revisit.
+  const conditionParam =
+    conditions.length === 1 ? conditions[0] : "";
+  const feedParams = new URLSearchParams({
+    page: String(page),
+    sort,
+  });
+  if (debouncedQ) feedParams.set("q", debouncedQ);
+  if (category !== "all") feedParams.set("category", category);
+  if (area !== "all") feedParams.set("area", area);
+  if (conditionParam) {
+    feedParams.set(
+      "condition",
+      conditionParam === "new" ? "NEW" : conditionParam === "fair" ? "FAIR" : "GOOD",
+    );
+  }
+  if (maxPrice < 1200) feedParams.set("maxPrice", String(maxPrice));
+  const {
+    data: feed,
+    isFetching: loading,
+    isError: loadError,
+    refetch: refetchFeed,
+  } = useQuery({
+    queryKey: [
+      "listings",
+      "books",
+      page,
+      sort,
+      debouncedQ,
+      category,
+      area,
+      conditionParam,
+      maxPrice,
+    ],
+    queryFn: ({ signal }) =>
+      apiGet<FeedResponse>(`/api/listings?${feedParams.toString()}`, {
+        signal,
+      }),
+  });
+  const items = feed?.items ?? [];
+  const total = feed?.total ?? 0;
+  const moduleViewFired = useRef(false);
+  const listKeyRef = useRef("");
+  const searchKeyRef = useRef("");
+  useEffect(() => {
+    if (moduleViewFired.current) return;
+    moduleViewFired.current = true;
+    trackEvent("module_view", { module_key: "books", page_path: "/listings" });
+  }, []);
+  useEffect(() => {
+    if (!feed) return;
+    const key = ["books", page, sort, debouncedQ, category, area, conditionParam, maxPrice, feed.total].join("|");
+    if (listKeyRef.current === key) return;
+    listKeyRef.current = key;
+    trackEvent("view_item_list", {
+      item_list_id: "books",
+      module: "books",
+      category,
+      area_slug: area,
+      sort,
+      page,
+      item_count: feed.items.length,
+      total_count: feed.total,
+      has_search: Boolean(debouncedQ),
+    });
+  }, [feed, page, sort, debouncedQ, category, area, conditionParam, maxPrice]);
+  useEffect(() => {
+    if (!debouncedQ) return;
+    const key = [debouncedQ, category, area].join("|");
+    if (searchKeyRef.current === key) return;
+    searchKeyRef.current = key;
+    trackEvent("search", {
+      ...safeSearchParams(debouncedQ),
+      module: "books",
+      category,
+      area_slug: area,
+    });
+  }, [debouncedQ, category, area]);
+  const totalPages = Math.max(1, feed?.totalPages ?? 1);
+
+  const toggleCondition = (c: Cond) => {
+    setPage(1);
     setConditions((prev) =>
       prev.includes(c) ? prev.filter((v) => v !== c) : [...prev, c],
     );
+  };
 
   const clearFilters = () => {
+    setPage(1);
     setConditions([]);
     setMaxPrice(1200);
     setArea("all");
-    setNearby(false);
     setCategory("all");
   };
 
-  const catLabel = CATEGORIES.find((c) => c.key === category)?.label[1];
-
-  const NEARBY: Record<string, string[]> = {
-    Kachijhuli: ["Ganginarpar", "Charpara"],
-    "BAU Campus": ["Maskanda", "Medical College"],
-    "Town Hall": ["Maskanda", "Kachijhuli"],
+  const changeCategory = (c: string) => {
+    setPage(1);
+    setCategory(c);
+    const next = new URLSearchParams(params.toString());
+    if (c === "all") next.delete("category");
+    else next.set("category", c);
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
-  let results: L[] = LISTINGS.filter((l) => {
-    if (category !== "all" && l.cat[1] !== catLabel) return false;
-    if (conditions.length && !conditions.includes(l.c)) return false;
-    if (l.p > maxPrice) return false;
-    if (area !== "all") {
-      const allowed = [area, ...(nearby ? (NEARBY[area] ?? []) : [])];
-      if (!allowed.includes(l.area[1])) return false;
-    }
-    if (query) {
-      const hay = `${l.t} ${l.a} ${l.cat[0]} ${l.cat[1]} ${l.area[0]} ${l.area[1]}`.toLowerCase();
-      if (!hay.includes(query)) return false;
-    }
-    return true;
-  });
-
-  results = [...results].sort((a, b) => {
-    if (sort === "price-asc") return a.p - b.p;
-    if (sort === "price-desc") return b.p - a.p;
-    return 0;
-  });
-
-  const perPage = 8;
-  const pages = Math.max(1, Math.ceil(results.length / perPage));
-  const current = Math.min(page, pages);
-  const visible = results.slice((current - 1) * perPage, current * perPage);
-
   const activeFilterCount =
-    conditions.length +
-    (maxPrice < 1200 ? 1 : 0) +
-    (area !== "all" ? 1 : 0) +
-    (nearby ? 1 : 0);
+    conditions.length + (maxPrice < 1200 ? 1 : 0) + (area !== "all" ? 1 : 0);
 
   const filters = (
     <FiltersPanel
       conditions={conditions}
       toggleCondition={toggleCondition}
       maxPrice={maxPrice}
-      setMaxPrice={setMaxPrice}
+      setMaxPrice={(n) => {
+        setPage(1);
+        setMaxPrice(n);
+      }}
       area={area}
-      setArea={setArea}
-      nearby={nearby}
-      setNearby={setNearby}
+      setArea={(a) => {
+        setPage(1);
+        setArea(a);
+      }}
+      areas={areas}
+      areasLoading={areasLoading}
       onClear={clearFilters}
     />
   );
 
+  const selectedCategory = categories.find((c) => c.key === category);
+  const selectedArea = areas.find((a) => a.slug === area);
+  const heading = debouncedQ
+    ? x(`"${debouncedQ}" খোঁজার ফলাফল`, `Results for "${debouncedQ}"`)
+    : selectedCategory && selectedArea
+      ? x(
+          `${selectedArea.nameBn} এলাকায় ${selectedCategory.labelBn} বই`,
+          `${selectedCategory.labelEn} books in ${selectedArea.nameEn}`,
+        )
+      : selectedCategory
+        ? x(
+            `সব এলাকায় ${selectedCategory.labelBn} বই`,
+            `${selectedCategory.labelEn} books in all areas`,
+          )
+        : selectedArea
+          ? x(
+              `${selectedArea.nameBn} এলাকার বই`,
+              `Books in ${selectedArea.nameEn}`,
+            )
+          : x("সব এলাকার বই", "Books in all areas");
+
+  const visible = items.map(cardToL);
+  const postsText =
+    postsLeft === null
+      ? null
+      : lang === "bn"
+        ? `এই সপ্তাহে ${numBn(postsLeft.left)}/${numBn(postsLeft.limit)}টি পোস্ট বাকি`
+        : `${postsLeft.left}/${postsLeft.limit} posts left this week`;
+
   return (
     <div className="container">
       <div className="flex">
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-line bg-surface">
-        <div className="sticky top-16 p-5 h-[calc(100vh-4rem)] overflow-y-auto">
+      <aside className="hidden lg:block w-64 shrink-0 py-6">
+        <div className="sticky top-20 rounded-lg border border-line bg-surface p-5">
           {filters}
         </div>
       </aside>
@@ -116,14 +270,13 @@ export default function ListingsClient() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="font-serif font-bold text-[24px] md:text-[28px] leading-tight">
-                {x("কাচিঝুলি ও কাছাকাছি বই", "Books near Kachijhuli")}
+                {heading}
               </h1>
               <div className="text-[14px] text-muted">
-                {lang === "bn" ? numBn(results.length) : results.length}{" "}
-                {x("টি বিজ্ঞাপন", "listings")} ·{" "}
-                {x(
-                  "এই সপ্তাহে ৩/৫টি পোস্ট বাকি",
-                  "3/5 posts left this week",
+                {loading && !feed ? (
+                  <SkeletonInline className="h-4 w-28" />
+                ) : (
+                  `${lang === "bn" ? numBn(total) : total} ${total === 1 ? x("টি বিজ্ঞাপন", "listing") : x("টি বিজ্ঞাপন", "listings")}`
                 )}
               </div>
             </div>
@@ -136,13 +289,15 @@ export default function ListingsClient() {
               <NativeSelect
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}
-                onChange={(v) => setSort(v as Sort)}
-                className="w-40"
-                options={[
-                  { value: "newest", label: x("নতুন আগে", "Newest") },
-                  { value: "price-asc", label: x("দাম: কম থেকে বেশি", "Price: low to high") },
-                  { value: "price-desc", label: x("দাম: বেশি থেকে কম", "Price: high to low") },
-                ]}
+                onChange={(v) => {
+                  setPage(1);
+                  setSort(v as Sort);
+                }}
+                className="w-48 shrink-0"
+                options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+                  value: v,
+                  label: x(bn, en),
+                }))}
               />
             </div>
           </div>
@@ -170,26 +325,25 @@ export default function ListingsClient() {
             )}
           </div>
 
-          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-            {CATEGORIES.map((c) => (
-              <Chip
-                key={c.key}
-                on={category === c.key}
-                onClick={() => {
-                  setCategory(c.key);
-                  setPage(1);
-                }}
-              >
-                {x(c.label[0], c.label[1])}
-              </Chip>
-            ))}
-          </div>
-
-          <div className="mt-3 flex items-center gap-2 flex-wrap">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <NativeSelect
+              ariaLabel={x("শ্রেণি", "Category")}
+              value={category}
+              onChange={changeCategory}
+              disabled={categoriesLoading}
+              className="w-full sm:w-64"
+              options={[
+                { value: "all", label: x("সব শ্রেণি", "All categories") },
+                ...categories.map((c) => ({
+                  value: c.key,
+                  label: x(c.labelBn, c.labelEn),
+                })),
+              ]}
+            />
             <button
               type="button"
               onClick={() => setFilterOpen(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 rounded-full px-3 h-8 text-[13px] border border-line bg-surface cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-lg px-3 h-11 text-[13px] border border-line bg-surface cursor-pointer shrink-0"
             >
               <Icon n="SlidersHorizontal" s={14} />
               {x("ফিল্টার", "Filter")}
@@ -199,59 +353,85 @@ export default function ListingsClient() {
                 </span>
               )}
             </button>
-            <div className="lg:hidden w-36">
+            <div className="lg:hidden w-36 shrink-0 sm:w-48">
               <NativeSelect
                 ariaLabel={x("সাজান", "Sort")}
                 value={sort}
-                onChange={(v) => setSort(v as Sort)}
-                options={[
-                  { value: "newest", label: x("নতুন আগে", "Newest") },
-                  { value: "price-asc", label: x("দাম: কম", "Price: low") },
-                  { value: "price-desc", label: x("দাম: বেশি", "Price: high") },
-                ]}
+                onChange={(v) => {
+                  setPage(1);
+                  setSort(v as Sort);
+                }}
+                options={LISTING_SORT_OPTIONS.map(([v, bn, en]) => ({
+                  value: v,
+                  label: x(bn, en),
+                }))}
               />
             </div>
             <button
               type="button"
               onClick={() => setView(view === "grid" ? "list" : "grid")}
-              className="lg:hidden inline-flex items-center gap-1.5 rounded-full px-3 h-8 text-[13px] border border-line bg-surface cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-lg px-3 h-11 text-[13px] border border-line bg-surface cursor-pointer shrink-0"
             >
               <Icon n={view === "grid" ? "List" : "Grid"} s={14} />
               {view === "grid" ? x("লিস্ট", "List") : x("গ্রিড", "Grid")}
             </button>
-            <span className="ml-auto text-[12px] text-muted hidden sm:inline">
-              {x("+২ কাছাকাছি এলাকা", "+2 nearby areas")}
-            </span>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 text-[13px] bg-surface2 rounded-lg px-3 py-2">
-            <Icon n="PenLine" s={16} />
-            {x(
-              "এই সপ্তাহে ৩/৫টি পোস্ট বাকি",
-              "3/5 posts left this week",
-            )}
-          </div>
+          {postsText && (
+            <div className="mt-4 flex items-center gap-2 text-[13px] bg-surface2 rounded-lg px-3 py-2">
+              <Icon n="PenLine" s={16} />
+              {postsText}
+            </div>
+          )}
 
-          <ListingsResults
-            visible={visible}
-            view={view}
-            pages={pages}
-            current={current}
-            onPage={setPage}
-            onClear={clearFilters}
-          />
+          {loadError ? (
+            <div className="mt-6 border border-dashed border-line rounded-lg p-8 text-center grid gap-2 justify-items-center bg-surface">
+              <div className="font-serif font-bold text-[17px]">
+                {x("তালিকা লোড হয়নি", "Listings did not load")}
+              </div>
+              <p className="text-[14px] text-muted">
+                {x("আবার চেষ্টা করুন।", "Please try again.")}
+              </p>
+              <Btn
+                size="sm"
+                v="secondary"
+                onClick={() => {
+                  setPage(1);
+                  void refetchFeed();
+                }}
+              >
+                {x("আবার চেষ্টা", "Retry")}
+              </Btn>
+            </div>
+          ) : (
+            <ListingsResults
+              loading={loading && !feed}
+              visible={visible}
+              view={view}
+              pages={totalPages}
+              current={page}
+              total={total}
+              perPage={8}
+              onPage={(p) => {
+                setPage(p);
+              }}
+              onClear={clearFilters}
+            />
+          )}
         </div>
       </section>
 
-      {filterOpen && (
+      {filterMounted && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
             onClick={() => setFilterOpen(false)}
-            className="absolute inset-0 bg-ink/45"
+            className={`backdrop-fade absolute inset-0 bg-black/50 ${filterVisible ? "opacity-100" : "opacity-0"}`}
           />
-          <div className="absolute bottom-0 inset-x-0 bg-surface rounded-t-2xl max-h-[85vh] overflow-y-auto p-5 pb-6">
+          <div
+            className={`drawer-panel absolute bottom-0 inset-x-0 bg-surface rounded-t-2xl max-h-[85dvh] overflow-y-auto p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${filterVisible ? "translate-y-0" : "translate-y-full"}`}
+          >
             <div className="w-10 h-1 rounded-full bg-line mx-auto mb-4" />
             {filters}
             <div className="sticky bottom-0 bg-surface pt-4 mt-4 border-t border-line flex gap-2">

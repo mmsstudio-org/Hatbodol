@@ -1,0 +1,474 @@
+// HatBodol — one of the three site settings pages (Site Info /
+// Texts / Technical, see src/lib/settings-pages.ts). Super Admin,
+// or a dynamic role granting site_settings.basic / .technical
+// (the API enforces it; a direct visit to a page the caller
+// cannot open redirects to the page they can). Entering the
+// page needs no 2FA code; SAVING is a sensitive action and asks
+// through the TOTP modal when the 15-minute window has expired,
+// then retries the same save. Section cards pack in two masonry
+// columns on desktop (natural height, no stretched empty space),
+// stacked on mobile, with a sticky section index on top that
+// smooth-scrolls to each card. Save is per section. Secrets show
+// masked and stay unchanged when left empty. Logo / favicon
+// upload replaces the old file. Purge Cache clears the 7-day
+// settings cache. Character limits come from the central map in
+// src/lib/field-limits.ts and show as a live counter.
+
+"use client";
+
+import { num } from "@/lib/i18n";
+import { Banner, Btn, Icon, SkeletonInline, SkeletonSettings } from "@/components/ui";
+import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import TotpConfirmModal from "@/components/auth/TotpConfirmModal";
+import CleanupCard from "./CleanupCard";
+import StorageProvidersEditor from "./StorageProvidersEditor";
+import RemoteConfigInfoCard from "./RemoteConfigInfoCard";
+import TutorPackagesCard from "./TutorPackagesCard";
+import {
+  SECTIONS,
+  SECTION_ORDER,
+  settingsAnchorHref,
+} from "./settings-sections";
+import {
+  settingsLandingPage,
+  settingsPage,
+  type SettingsPageId,
+} from "@/lib/settings-pages";
+import SettingsTabs from "./SettingsTabs";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAdminSettings } from "./useAdminSettings";
+import SettingsField from "./SettingsField";
+import SettingsNav from "./SettingsNav";
+
+export default function AdminSettings({ page }: { page: SettingsPageId }) {
+  const router = useRouter();
+  const meta = settingsPage(page);
+  const {
+    x, lang, status, basic, technical, access, totpRetry, setTotpRetry,
+    loading, forbidden, setEdits, saving, purging, purge,
+    testingTelegram, testTelegram, testingPayment, testPayment,
+    paymentTest, smsTestPhone, setSmsTestPhone, testingSms, testSms,
+    smsTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
+    webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
+    activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
+    maxLengthOf, saveSection, soldTimeConflict, webhookUrlValue,
+    isDirty, dirtySectionIds,
+  } = useAdminSettings(page);
+
+  // Direct-URL guard: basic opens Site Info + Texts, technical
+  // opens Technical. A caller on the wrong page is sent to the
+  // page their permission opens, keeping a #settings-<id> anchor
+  // when it belongs there (old Proposals/Donations anchors map to
+  // the Technical cards holding their TECHNICAL fields).
+  const canOpen =
+    meta.permission === "site_settings.basic" ? access.basic : access.technical;
+  const landing = settingsLandingPage(access);
+  useEffect(() => {
+    if (loading || forbidden || canOpen || !landing) return;
+    const hash = window.location.hash.replace("#", "");
+    const sectionId = hash.startsWith("settings-")
+      ? hash.slice("settings-".length)
+      : null;
+    const target = sectionId
+      ? settingsAnchorHref(sectionId, access)
+      : landing.href;
+    router.replace(
+      target.startsWith(meta.href) ? landing.href : target,
+    );
+  }, [loading, forbidden, canOpen, landing, access, meta.href, router]);
+
+  if (
+    status === "loading" ||
+    (loading && !forbidden) ||
+    (!forbidden && !canOpen && landing)
+  ) {
+    // Header and tabs stay put; only the content area below
+    // them shows the skeleton, so a tab switch never looks
+    // like a full page reload.
+    return (
+      <div>
+        <AdminTitle
+          title={x(
+            `সাইট সেটিংস · ${meta.titleBn}`,
+            `Site Settings · ${meta.titleEn}`,
+          )}
+          sub={x(meta.subBn, meta.subEn)}
+        />
+        <SettingsTabs x={x} page={page} access={access} isDirty={isDirty} />
+        <SkeletonSettings
+          label={x("সাইট সেটিংস লোড হচ্ছে", "Loading site settings")}
+        />
+      </div>
+    );
+  }
+  if (forbidden) {
+    return (
+      <Card className="text-center py-12 grid gap-2 justify-items-center">
+        <span className="w-12 h-12 rounded-full bg-surface2 grid place-items-center text-muted">
+          <Icon n="Lock" s={24} />
+        </span>
+        <div className="font-serif font-bold text-[17px]">
+          {x("প্রবেশাধিকার নেই", "No access")}
+        </div>
+        <p className="text-[14px] text-muted">
+          {x(
+            "সাইট সেটিংস শুধু Super Admin, অথবা অনুমতি পাওয়া রোল বদলাতে পারে।",
+            "Site Settings is for the Super Admin, or a role granted access.",
+          )}
+        </p>
+      </Card>
+    );
+  }
+
+  const allRows = [...basic, ...technical];
+  const rowsByKey = new Map(allRows.map((row) => [row.key, row]));
+  // Only sections the caller has access to (their rows came back
+  // from the API). A basic-only grant hides every technical card.
+  const visibleSections = SECTIONS.filter(
+    (section) =>
+      section.page === page &&
+      // Payment methods already sit in the Site Info Donations
+      // card; the Technical copy renders only without basic access.
+      (section.id !== "donation-methods" || !access.basic) &&
+      (section.keys.some((key) => rowsByKey.has(key)) ||
+        (section.id === "tutors" && access.technical)),
+  ).sort(
+    (a, b) => SECTION_ORDER.indexOf(a.id) - SECTION_ORDER.indexOf(b.id),
+  );
+  const visibleById = new Map(visibleSections.map((s) => [s.id, s]));
+
+  return (
+    <div>
+      <AdminTitle
+        title={x(
+          `সাইট সেটিংস · ${meta.titleBn}`,
+          `Site Settings · ${meta.titleEn}`,
+        )}
+        sub={x(meta.subBn, meta.subEn)}
+        actions={
+          <Btn
+            v="secondary"
+            size="sm"
+            icon="RotateCcw"
+            st={purging ? "disabled" : "default"}
+            onClick={purge}
+          >
+            {purging ? x("পরিষ্কার হচ্ছে…", "Purging…") : x("ক্যাশ পরিষ্কার করুন", "Purge cache")}
+          </Btn>
+        }
+      />
+
+      <SettingsTabs x={x} page={page} access={access} isDirty={isDirty} />
+
+      <SettingsNav
+        x={x}
+        page={page}
+        visibleById={visibleById}
+        access={access}
+        activeSection={activeSection}
+        scrollToSection={scrollToSection}
+      />
+
+      {page === "technical" && (
+        <Banner t="info" icon="Info">
+        {x(
+          "গোপন তথ্য (টোকেন, কী, পাসওয়ার্ড) এনক্রিপ্ট করে সংরক্ষণ করা হয়। খালি রাখলে আগের মানটাই থাকবে।",
+          "Secrets (tokens, keys, passwords) are stored encrypted. Leave empty to keep the stored value.",
+        )}
+        </Banner>
+      )}
+
+      {visibleSections.length === 0 && (
+        <Card className="mt-4 py-10 text-center text-[14px] text-muted">
+          {x(
+            "এই পাতায় দেখানোর মতো কোনো সেটিংস নেই।",
+            "No settings to show on this page.",
+          )}
+        </Card>
+      )}
+
+      {/* Masonry columns: each card keeps its natural height and
+          packs tightly, so a short card never stretches to match a
+          long neighbour. Stacked single column on mobile. */}
+      <div className="columns-1 md:columns-2 gap-5 mt-4">
+        {visibleSections.map((section) => (
+          <div
+            key={section.id}
+            id={`settings-${section.id}`}
+            className="scroll-mt-52 lg:scroll-mt-44 break-inside-avoid mb-5"
+          >
+            <Card className="grid gap-3 content-start">
+              <div className="flex items-start justify-between gap-2 flex-wrap">
+                <span className="grid gap-0.5">
+                  <b>{x(section.titleBn, section.titleEn)}</b>
+                  <span className="text-[12.5px] text-muted">
+                    {x(section.descBn, section.descEn)}
+                  </span>
+                </span>
+                {section.keys.length > 0 && (
+                  <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection(section)}>
+                    {dirtySectionIds.has(section.id) && (
+                      <span
+                        aria-label={x("সংরক্ষণ হয়নি", "Unsaved changes")}
+                        className="h-2 w-2 rounded-full bg-current opacity-80"
+                      />
+                    )}
+                    {x("সংরক্ষণ", "Save")}
+                  </Btn>
+                )}
+              </div>
+              {section.id === "payment-verification" && (
+                <div className="grid gap-2">
+                  <p className="rounded-lg bg-surface2 border border-line px-3 py-2 text-[12.5px] text-muted leading-relaxed">
+                    {x(
+                      "MMS payment verification-এর জন্য এই সেটিংস। Base URL, endpoint path ও ঐচ্ছিক Bearer key Super Admin নিজে বসাবেন। যাচাই সবসময় সার্ভার থেকে হবে, ব্রাউজার থেকে নয়।",
+                      "Settings for MMS payment verification. The Super Admin sets the base URL, endpoint path and optional bearer key. Verification always runs server-side, never from the browser.",
+                    )}
+                  </p>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="BadgeCheck"
+                      st={testingPayment ? "disabled" : "default"}
+                      onClick={testPayment}
+                    >
+                      {testingPayment
+                        ? x("টেস্ট হচ্ছে…", "Testing…")
+                        : x("সংযোগ টেস্ট করুন", "Test connection")}
+                    </Btn>
+                    {paymentTest && (
+                      <span className="text-[13px] text-muted break-words">{paymentTest}</span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "আগে সেটিংস সেভ করুন, তারপর টেস্ট করুন। টেস্টে একটি dummy TrxID পাঠানো হবে।",
+                      "Save the settings first, then test. The test sends a dummy TrxID.",
+                    )}
+                  </p>
+                </div>
+              )}
+              {section.id === "sms-gateway" && (
+                <div className="grid gap-2">
+                  <p className="rounded-lg bg-surface2 border border-line px-3 py-2 text-[12.5px] text-muted leading-relaxed">
+                    {x(
+                      "Relay compatible: এই SMS সেটিংস relay.sabbirmms.com গেটওয়ের জন্য তৈরি, অন্য কোনো গেটওয়ের সাথে গুলিয়ে ফেলবেন না। Base URL, path ও Bearer key Super Admin নিজে বসাবেন। SMS সবসময় সার্ভার থেকে যাবে।",
+                      "Relay compatible: these SMS settings are built for the relay.sabbirmms.com gateway, not another gateway. The Super Admin sets the base URL, paths and bearer key. SMS is always sent server-side.",
+                    )}
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <input
+                      value={smsTestPhone}
+                      onChange={(e) => setSmsTestPhone(e.target.value)}
+                      placeholder="01XXXXXXXXX"
+                      inputMode="tel"
+                      autoComplete="off"
+                      className="flex-1 min-w-40 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+                    />
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Send"
+                      st={testingSms ? "disabled" : "default"}
+                      onClick={testSms}
+                    >
+                      {testingSms
+                        ? x("পাঠানো হচ্ছে…", "Sending…")
+                        : x("টেস্ট SMS পাঠান", "Send test SMS")}
+                    </Btn>
+                  </div>
+                  {smsTest && (
+                    <span className="text-[13px] text-muted break-words">{smsTest}</span>
+                  )}
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "আগে সেটিংস সেভ করুন, তারপর নিজের নম্বরে টেস্ট SMS পাঠান।",
+                      "Save the settings first, then send a test SMS to your own number.",
+                    )}
+                  </p>
+                </div>
+              )}
+              {section.id === "tutors" && <TutorPackagesCard />}
+              {section.id === "cleanup" && (
+                <CleanupCard
+                  onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}
+                />
+              )}
+              {section.id === "storage" && (
+                <StorageProvidersEditor
+                  onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}
+                />
+              )}
+              {section.id === "telegram" && (
+                <div className="grid gap-1.5">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Send"
+                      st={testingTelegram ? "disabled" : "default"}
+                      onClick={testTelegram}
+                    >
+                      {testingTelegram
+                        ? x("পাঠানো হচ্ছে…", "Sending…")
+                        : x("টেস্ট মেসেজ পাঠান", "Send test message")}
+                    </Btn>
+                    {telegramTest && (
+                      <span className="text-[13px] text-muted break-words">{telegramTest}</span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "অনুমোদন / প্রত্যাখ্যান বাটনসহ একটি টেস্ট মেসেজ যাবে। বাটন চাপলে কোনো বিজ্ঞাপন বদলাবে না।",
+                      "Sends a test message with Approve / Decline buttons. Tapping them changes no listing.",
+                    )}
+                  </p>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Link2"
+                      st={settingWebhook ? "disabled" : "default"}
+                      onClick={setWebhook}
+                    >
+                      {settingWebhook
+                        ? x("সেট হচ্ছে…", "Setting…")
+                        : x("ওয়েবহুক সেট করুন", "Set webhook")}
+                    </Btn>
+                    {webhookSet && (
+                      <span className="text-[13px] text-muted break-words">{webhookSet}</span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-muted break-words">
+                    {webhookStatus === null
+                      ? <SkeletonInline className="h-4 w-56" />
+                      : webhookStatus.config_error
+                        ? webhookStatus.config_error
+                        : !webhookStatus.ok
+                          ? x(
+                              `Telegram অবস্থা পড়া যায়নি: ${webhookStatus.description ?? "unknown error"}`,
+                              `Could not read Telegram status: ${webhookStatus.description ?? "unknown error"}`,
+                            )
+                          : webhookStatus.url
+                            ? x(
+                                `ওয়েবহুক চালু আছে: ${webhookStatus.url}`,
+                                `Webhook is set: ${webhookStatus.url}`,
+                              )
+                            : x(
+                                "ওয়েবহুক এখনো সেট করা হয়নি। Public https URL দিয়ে Set webhook চাপুন।",
+                                "Webhook is not set yet. Enter a public HTTPS URL and press Set webhook.",
+                              )}
+                  </p>
+                  {webhookStatus?.link_base && (
+                    <p className="text-[12px] text-muted break-words">
+                      {x(
+                        `View Product লিংকের ঠিকানা: ${webhookStatus.link_base}`,
+                        `View Product link base: ${webhookStatus.link_base}`,
+                      )}
+                    </p>
+                  )}
+                  {webhookStatus?.link_base_is_local && (
+                    <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
+                      {x(
+                        "সতর্কতা: লিংকের ঠিকানা localhost বা প্রাইভেট। View Product বাটন ফোন থেকে নাও খুলতে পারে, আর Telegram বাটনটি বাতিল করলে মেসেজ বাটন ছাড়াই আবার পাঠানো হবে। উপরে পাবলিক সাইট URL-এ ডিপ্লয় করা ডোমেইন বা টানেল URL বসান।",
+                        "Warning: the link base is localhost or private. View Product buttons may not open from a phone, and if Telegram rejects the button the message is resent without it. Set a deployed domain or tunnel URL as the Public site URL above.",
+                      )}
+                    </p>
+                  )}
+                  {webhookStatus?.url && webhookStatus.url_is_public === false && (
+                    <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
+                      {x(
+                        "সতর্কতা: Telegram-এ সেট করা webhook URL public নয়। Telegram localhost/private address-এ callback পাঠাতে পারে না। Tunnel বা deployed domain ব্যবহার করে আবার Set webhook চাপুন।",
+                        "Warning: the webhook URL registered with Telegram is not public. Telegram cannot send callbacks to localhost/private addresses. Use a tunnel or deployed domain and press Set webhook again.",
+                      )}
+                    </p>
+                  )}
+                  {webhookStatus !== null &&
+                    webhookStatus.pending_update_count !== null &&
+                    webhookStatus.pending_update_count > 0 && (
+                      <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
+                        {x(
+                          `অপেক্ষমাণ আপডেট: ${num(webhookStatus.pending_update_count, lang)}টি। এর মানে Telegram callback পৌঁছাতে ব্যর্থ হচ্ছে। Public webhook URL ঠিক করে আবার Set webhook চাপুন।`,
+                          `Pending updates: ${webhookStatus.pending_update_count}. Telegram callback delivery is failing. Fix the public webhook URL and press Set webhook again.`,
+                        )}
+                      </p>
+                    )}
+                  {webhookStatus?.last_error_message && (
+                    <p className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad break-words">
+                      {x(
+                        `Telegram শেষ ত্রুটি: ${webhookStatus.last_error_message}`,
+                        `Telegram last error: ${webhookStatus.last_error_message}`,
+                      )}
+                    </p>
+                  )}
+                  {webhookStatus?.last_failure && (
+                    <p className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[12px] leading-relaxed text-bad break-words">
+                      {x(
+                        `সাইটে রেকর্ড করা শেষ Telegram ব্যর্থতা: ${webhookStatus.last_failure.message}`,
+                        `Last Telegram failure recorded by the site: ${webhookStatus.last_failure.message}`,
+                      )}
+                    </p>
+                  )}
+                  {webhookStatus?.last_success && (
+                    <p className="text-[12px] text-muted break-words">
+                      {x(
+                        `শেষ সফল Telegram কাজ: ${webhookStatus.last_success.message}`,
+                        `Last successful Telegram action: ${webhookStatus.last_success.message}`,
+                      )}
+                    </p>
+                  )}
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "টোকেন, চ্যাট আইডি বা webhook secret বদলালে আগে Save করুন। Secret বদলানোর পর অবশ্যই আবার Set webhook চাপুন, না হলে callback secret mismatch হবে। Test আর Set webhook সবসময় saved settings ব্যবহার করে।",
+                      "After changing the token, chat ID or webhook secret, Save first. After changing the secret you must press Set webhook again or callbacks will fail with a secret mismatch. Test and Set webhook always use saved settings.",
+                    )}
+                  </p>
+                </div>
+              )}
+              {section.keys.map((key) => {
+                const row = rowsByKey.get(key);
+                return row ? (
+                  <SettingsField
+                    key={row.key}
+                    row={row}
+                    x={x}
+                    valueOf={valueOf}
+                    displayOf={displayOf}
+                    labelWithCounter={labelWithCounter}
+                    maxLengthOf={maxLengthOf}
+                    setEdits={setEdits}
+                    showSecrets={showSecrets}
+                    setShowSecrets={setShowSecrets}
+                    uploadingKey={uploadingKey}
+                    uploadAsset={uploadAsset}
+                    soldTimeConflict={soldTimeConflict}
+                    webhookUrlValue={webhookUrlValue}
+                  />
+                ) : null;
+              })}
+            </Card>
+          </div>
+        ))}
+      </div>
+
+      {page === "technical" && access.technical && <RemoteConfigInfoCard />}
+
+      {totpRetry && (
+        <TotpConfirmModal
+          title={x(
+            "সেভ করার আগে যাচাই করুন",
+            "Verify before saving",
+          )}
+          onClose={() => setTotpRetry(null)}
+          onVerified={() => {
+            const retry = totpRetry;
+            setTotpRetry(null);
+            retry();
+          }}
+        />
+      )}
+    </div>
+  );
+}

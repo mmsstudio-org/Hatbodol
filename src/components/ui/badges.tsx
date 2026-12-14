@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { useLang, useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/icons";
 import { cx } from "./base";
+import { TRUST_RULE_BN, TRUST_RULE_EN } from "@/lib/trust";
 
 const tone = {
-  ok: "bg-accent-s text-ok",
+  ok: "bg-ok-s text-ok",
   warn: "bg-warn-s text-warn",
   bad: "bg-bad-s text-bad",
   info: "bg-info-s text-info",
@@ -17,15 +18,18 @@ const tone = {
 export const Badge = ({
   t = "mute",
   icon,
+  title,
   children,
 }: {
   t?: keyof typeof tone;
   icon?: string;
+  title?: string;
   children: ReactNode;
 }) => (
   <span
+    title={title}
     className={cx(
-      "inline-flex w-fit items-center gap-1 rounded-[4px] px-2 h-6 text-[12px] font-semibold whitespace-nowrap",
+      "inline-flex w-fit items-center gap-1 rounded-[4px] px-2 min-h-7 py-0.5 text-[13px] leading-normal font-semibold whitespace-nowrap",
       tone[t],
     )}
   >
@@ -44,6 +48,9 @@ export const STATUS: Record<
   assumed: ["mute", "বিক্রি ধরা হয়েছে", "Assumed Sold", "Clock"],
   expired: ["bad", "মেয়াদ শেষ", "Expired", "CalendarX"],
   review: ["info", "পর্যালোচনায়", "Under Review", "Hourglass"],
+  assumed_sold: ["mute", "বিক্রি ধরা হয়েছে", "Assumed Sold", "Clock"],
+  hidden: ["mute", "লুকানো", "Hidden", "EyeOff"],
+  rejected: ["bad", "অনুমোদিত হয়নি", "Not approved", "CircleAlert"],
 };
 
 export const Status = ({ k }: { k: string }) => {
@@ -67,15 +74,39 @@ export const Cond = ({ k }: { k: "new" | "good" | "fair" }) => {
   return <Badge t={m[k][1] as keyof typeof tone}>{m[k][0]}</Badge>;
 };
 
-export const Verif = ({ lv }: { lv: 0 | 1 | 2 }) => {
-  const l = useLang();
-  const bn = ["স্তর ০ · গুগল", "স্তর ১ · ফোন", "স্তর ২ · আইডি"];
-  const en = ["L0 Google", "L1 Phone", "L2 ID"];
-  const icons = ["Mail", "Phone", "ShieldCheck"];
-  const t = lv === 2 ? "ok" : lv === 1 ? "acc" : "mute";
+export const PhoneVerifiedBadge = ({
+  verified,
+  showUnverified = false,
+}: {
+  verified: boolean;
+  showUnverified?: boolean;
+}) => {
+  const x = useT2();
+  if (!verified && !showUnverified) return null;
   return (
-    <Badge t={t} icon={icons[lv]}>
-      {l === "bn" ? bn[lv] : en[lv]}
+    <Badge t={verified ? "ok" : "warn"} icon="Phone">
+      {verified
+        ? x("ফোন যাচাইকৃত", "Phone verified")
+        : x("ফোন যাচাই হয়নি", "Phone unverified")}
+    </Badge>
+  );
+};
+
+/** Trusted / New seller badge. The server computes `trusted`
+ *  (confirmed deals + verified phone + account age, see
+ *  src/lib/trust.ts); this only renders it, with the rule as a
+ *  tooltip so nobody has to guess what trusted means. */
+export const SellerTrustBadge = ({ trusted }: { trusted: boolean }) => {
+  const x = useT2();
+  return (
+    <Badge
+      t={trusted ? "ok" : "warn"}
+      icon={trusted ? "ShieldCheck" : "Sparkles"}
+      title={x(TRUST_RULE_BN, TRUST_RULE_EN)}
+    >
+      {trusted
+        ? x("বিশ্বস্ত বিক্রেতা", "Trusted seller")
+        : x("নতুন বিক্রেতা", "New seller")}
     </Badge>
   );
 };

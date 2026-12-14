@@ -7,7 +7,7 @@ export default function MeetupPlan() {
   const x = useT2();
   const rows: [string, string][] = [
     [x("সময়", "Time"), x("কাল বিকাল ৪টা", "Tomorrow 4pm")],
-    [x("স্থান", "Place"), x("লাইব্রেরি, বাউ ক্যাম্পাস", "Library, BAU Campus")],
+    [x("স্থান", "Place"), x("ক্যাম্পাস লাইব্রেরির সামনে", "In front of the campus library")],
     [x("বিক্রেতা", "Seller"), x("তানজিলা (স্তর ১)", "Tanzila (L1)")],
     [x("ক্রেতা", "Buyer"), x("রাফি", "Rafi")],
   ];

@@ -1,48 +1,124 @@
+// HatBodol — module flags, wired to the real database.
+// GET /api/admin/modules lists ModuleFlag rows; toggling writes
+// through PATCH /api/admin/modules/[key]. Books is locked ON and
+// cannot be turned off, on the server as well as in the UI.
+// No pagination here by design: only 7 fixed flags, so all of
+// them show on one page.
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiSend } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
-import { Banner, Btn, Icon } from "@/components/ui";
+import { Banner, SkeletonCardGrid } from "@/components/ui";
 import { AdminTitle } from "@/app/admin/_components/AdminUI";
 import ModuleCard, { type Mod } from "./ModuleCard";
 
-const INIT: Mod[] = [
-  { key: "books", name: ["পুরনো বই", "Used Books"], icon: "BookOpen", core: true, on: true, scope: "all" },
-  { key: "newbooks", name: ["নতুন বই", "New Books"], icon: "BookPlus", on: false, scope: "selected" },
-  { key: "mess", name: ["মেস সিট", "Mess Seats"], icon: "BedDouble", on: false, scope: "selected" },
-  { key: "household", name: ["গৃহস্থালি সামগ্রী", "Household Items"], icon: "Armchair", on: false, scope: "selected" },
-  { key: "giveaway", name: ["ফ্রি দিচ্ছি", "Giveaway"], icon: "Gift", on: false, scope: "selected" },
-  { key: "swap", name: ["বই বিনিময়", "Book Swap"], icon: "ArrowLeftRight", on: false, scope: "selected" },
-];
+const ICONS: Record<string, string> = {
+  books: "BookOpen",
+  new_books: "BookPlus",
+  mess_seats: "BedDouble",
+  household_items: "Armchair",
+  giveaway: "Gift",
+  book_swap: "ArrowLeftRight",
+  mess_leaving_bundle: "Package",
+};
 
 export default function AdminModules() {
   const x = useT2();
-  const [mods, setMods] = useState(INIT);
-  const [toast, setToast] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
+  const { data, isPending: loading } = useQuery({
+    queryKey: ["admin", "modules"],
+    queryFn: () =>
+      apiGet<{
+        modules: {
+          key: string;
+          labelBn: string;
+          labelEn: string;
+          isEnabled: boolean;
+          isLocked: boolean;
+          scope: string;
+          areaCount: number;
+        }[];
+      }>("/api/admin/modules"),
+  });
+  const mods: Mod[] = (data?.modules ?? []).map((m) => ({
+    key: m.key,
+    name: [m.labelBn, m.labelEn],
+    icon: ICONS[m.key] ?? "ToggleRight",
+    core: m.isLocked,
+    on: m.isEnabled,
+    scope: m.scope,
+    areaCount: m.areaCount,
+  }));
+
+  const patchMutation = useMutation({
+    mutationFn: (values: {
+      key: string;
+      body: Record<string, unknown>;
+      okMsg: string;
+    }) =>
+      apiSend<{ isEnabled: boolean; scope: string }>(
+        `/api/admin/modules/${values.key}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(values.body),
+        },
+      ),
+    onSuccess: (data, values) => {
+      queryClient.setQueryData<{
+        modules: {
+          key: string;
+          labelBn: string;
+          labelEn: string;
+          isEnabled: boolean;
+          isLocked: boolean;
+          scope: string;
+          areaCount: number;
+        }[];
+      }>(["admin", "modules"], (old) =>
+        old
+          ? {
+              ...old,
+              modules: old.modules.map((m) =>
+                m.key === values.key
+                  ? { ...m, isEnabled: data.isEnabled, scope: data.scope }
+                  : m,
+              ),
+            }
+          : old,
+      );
+      // The public nav / gates read ["modules"], so they pick the
+      // new flag up without a reload.
+      void queryClient.invalidateQueries({ queryKey: ["modules"] });
+      toast.success(values.okMsg);
+    },
+    onError: () => {
+      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+    },
+  });
+
+  const patch = (key: string, body: Record<string, unknown>, okMsg: string) => {
+    patchMutation.mutate({ key, body, okMsg });
+  };
 
   const setOn = (key: string, on: boolean) => {
-    setMods((prev) => prev.map((m) => (m.key === key ? { ...m, on } : m)));
-    const m = mods.find((x) => x.key === key);
-    if (m) {
-      setToast(
-        on
-          ? x(`${m.name[0]} চালু হয়েছে`, `${m.name[1]} enabled`)
-          : x(`${m.name[0]} বন্ধ হয়েছে`, `${m.name[1]} disabled`),
-      );
-    }
+    const m = mods.find((v) => v.key === key);
+    patch(
+      key,
+      { isEnabled: on },
+      on
+        ? x(`${m?.name[0] ?? ""} চালু হয়েছে`, `${m?.name[1] ?? ""} enabled`)
+        : x(`${m?.name[0] ?? ""} বন্ধ হয়েছে`, `${m?.name[1] ?? ""} disabled`),
+    );
   };
 
   const setScope = (key: string, scope: string) => {
-    setMods((prev) =>
-      prev.map((r) => (r.key === key ? { ...r, scope } : r)),
-    );
-    setToast(x("এলাকার পরিধি আপডেট হয়েছে", "Area scope updated"));
+    patch(key, { scope }, x("এলাকার পরিধি আপডেট হয়েছে", "Area scope updated"));
   };
 
   return (
@@ -55,11 +131,15 @@ export default function AdminModules() {
         )}
       />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {mods.map((m) => (
-          <ModuleCard key={m.key} mod={m} onToggle={setOn} onScope={setScope} />
-        ))}
-      </div>
+      {loading ? (
+        <SkeletonCardGrid cards={6} image={false} label={x("মডিউল লোড হচ্ছে", "Loading modules")} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {mods.map((m) => (
+            <ModuleCard key={m.key} mod={m} onToggle={setOn} onScope={setScope} />
+          ))}
+        </div>
+      )}
 
       <div className="mt-4">
         <Banner t="info" icon="Info">
@@ -70,30 +150,7 @@ export default function AdminModules() {
         </Banner>
       </div>
 
-      <div className="mt-4 flex gap-2">
-        <Btn
-          v="secondary"
-          icon="RotateCcw"
-          onClick={() => {
-            setMods(INIT);
-            setToast(x("ডিফল্টে ফেরানো হয়েছে", "Reset to defaults"));
-          }}
-        >
-          {x("ডিফল্টে ফেরান", "Reset")}
-        </Btn>
-        <Btn onClick={() => setToast(x("সংরক্ষিত", "Saved"))}>
-          {x("সংরক্ষণ", "Save")}
-        </Btn>
-      </div>
-
-      {toast && (
-        <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
-          <div className="flex items-center gap-2 px-4 h-11 rounded-lg bg-ink text-bg shadow-lg text-[14px]">
-            <Icon n="CircleCheck" s={18} />
-            {toast}
-          </div>
-        </div>
-      )}
+      
     </div>
   );
 }

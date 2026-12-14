@@ -1,0 +1,1262 @@
+// HatBodol — Prisma schema
+// Postgres on Neon (separate database for HatBodol only).
+// DATABASE_URL is the pooled connection, DIRECT_URL is the direct
+// (non-pooled) connection, used by Prisma Migrate.
+// Auth is Google-only via NextAuth (Auth.js v5) + Prisma Adapter.
+// Roles: USER, ADMIN, SUPER_ADMIN.
+//   - Site Settings is SUPER_ADMIN only (both interpretations the user
+//     is choosing between agree on this; see src/lib/permissions.ts).
+//   - ADMIN does the operational admin work (Review, Reports, Users,
+//     Listings, Donations, Limits, Modules, Areas, Audit).
+//   - A MODERATOR from the original design is an ADMIN with
+//     moderatorOnly = true (Review / Reports / Users only).
+// Storage is S3-compatible (Neon Object Storage or Cloudflare R2),
+// configured by env, never hard-coded in the schema.
+// Everything public-facing that used to be static copy lives in
+// SiteSetting (segment BASIC / TECHNICAL), never in code.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum AddressLevel {
+  DIVISION
+  DISTRICT
+  UPAZILA
+  AREA
+  SUB_AREA
+}
+
+enum ListingStatus {
+  REVIEW
+  ACTIVE
+  RESERVED
+  SOLD
+  ASSUMED_SOLD
+  EXPIRED
+  REJECTED
+  HIDDEN
+}
+
+enum Condition {
+  NEW
+  GOOD
+  FAIR
+}
+
+enum ModuleKey {
+  BOOKS
+  NEW_BOOKS
+  MESS_SEATS
+  HOUSEHOLD_ITEMS
+  MESS_LEAVING
+  GIVEAWAY
+  BOOK_SWAP
+}
+
+enum SeatGender {
+  MALE
+  FEMALE
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  RESERVED
+  DECLINED
+  RELEASED
+  DONE
+  PAST
+}
+
+enum ImageSource {
+  UPLOAD // uploaded to S3-compatible storage, optimised on the client first
+  DRIVE // Google Drive public link, shown as-is, no optimisation
+}
+
+enum NotificationType {
+  TUTOR_CONTACT_REQUEST
+  TUTOR_CONTACT_ACCEPTED
+  TUTOR_APPLICATION
+  TUTOR_APPLICATION_ACCEPTED
+  TUTOR_MATCH
+  TUTOR_VERIFIED
+  TUTOR_REJECTED
+  NEW_PROPOSAL
+  ACCEPTED
+  RESERVED
+  REMINDER
+  EXPIRED
+  REPORT_UPDATE
+  DONATION_VERIFIED
+  LISTING_APPROVED
+  LISTING_REJECTED
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  ACTION_TAKEN
+  ESCALATED
+}
+
+enum ReportPriority {
+  URGENT
+  NORMAL
+}
+
+enum DonationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum SettingSegment {
+  BASIC // site titles, headlines, landing copy, colours, logo, favicon
+  TECHNICAL // credentials, API keys, bKash number, storage refs
+  SYSTEM // internal toggles the UI does not edit directly
+}
+
+enum ModuleScope {
+  ALL_AREAS
+  SELECTED_AREAS
+}
+
+enum BlogStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// ---------------------------------------------------------------------------
+// Auth (NextAuth / Auth.js v5 Prisma Adapter tables)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  firstName     String?
+  // User-edited display name. When set it wins over the Google
+  // name everywhere, and Google sign-in must never overwrite it
+  // (see the adapter wrapper in src/auth.ts). Null = Google name.
+  // nameChangedAt doubles as the edited flag and the cooldown
+  // clock for the next name change.
+  displayName   String?
+  nameChangedAt DateTime?
+  // Cooldown clock for area changes (separate from name, so
+  // changing one never locks the other).
+  areaChangedAt DateTime?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  phone         String?   @unique
+  phoneVerifiedAt DateTime?
+  isAdultDeclared Boolean @default(false)
+  role          Role      @default(USER)
+  moderatorOnly Boolean   @default(false)
+  supporter     Boolean   @default(false)
+  confirmedDeals Int      @default(0)
+  suspended     Boolean   @default(false)
+  suspendedReason String?
+  // Current suspension stamp. Full penalty history (suspend,
+  // unsuspend, warn, note edits) lives in UserPenaltyHistory and
+  // is never erased; restoring clears only the current fields.
+  suspendedAt   DateTime?
+  suspendedById String?
+  // Per-user limit overrides (null = use LimitConfig)
+  limitOverride Json?
+  // TOTP / 2FA (Batch 2 Step 2). totpSecret is the base32 secret,
+  // stored ENCRYPTED with ENCRYPTION_KEY (see src/lib/totp.ts).
+  // totpEnabled flips on only after the first code is verified.
+  totpSecret String?
+  totpEnabled Boolean @default(false)
+  totpVerifiedAt DateTime?
+  totpBackupCodes TotpBackupCode[] @relation("TotpBackupCodes")
+  twoFactorCheck TwoFactorCheck?
+  // Onboarding / preferences. areaId stays nullable: a fresh
+  // database has every address node inactive, so the first user
+  // (Super Admin) must be able to finish onboarding without an
+  // area and set it later in Settings. onboardingCompletedAt is
+  // the done flag, separate from having an area.
+  onboardingCompletedAt DateTime?
+  areaId        String?
+  area          AddressNode? @relation("UserArea", fields: [areaId], references: [id])
+  lang          String    @default("bn")
+  theme         String    @default("light")
+  // Master push toggle: OFF removes the user's push tokens and
+  // stops the permission prompt until turned back on in Settings.
+  pushNotificationsEnabled Boolean @default(true)
+  notifyProposal Boolean  @default(true)
+  notifyReserve  Boolean  @default(true)
+  notifyReport   Boolean  @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastActiveAt  DateTime?
+
+  accounts      Account[]
+  sessions      Session[]
+  dynamicRoles  UserRole[]
+  mcpKeysCreated McpApiKey[] @relation("McpKeyCreator")
+  listings      Listing[]   @relation("SellerListings")
+  proposals     Proposal[]  @relation("BuyerProposals")
+  listingBlocksMade    ListingBlock[] @relation("ListingBlockSeller")
+  listingBlocksAgainst ListingBlock[] @relation("ListingBlockBuyer")
+  favorites     Favorite[]
+  notifications Notification[]
+  systemNoticesCreated SystemNotice[] @relation("SystemNoticeCreator")
+  systemNoticeReads SystemNoticeRead[]
+  pushTokens    PushToken[]
+  reportsMade   Report[]    @relation("ReporterReports")
+  reportsAgainst Report[]   @relation("ReportedUserReports")
+  reportsResolved Report[]  @relation("ResolverReports")
+  donations     Donation[]  @relation("DonorDonations")
+  donationsVerified Donation[] @relation("VerifierDonations")
+  phoneVerifications PhoneVerification[]
+  auditLogs     AuditLog[]
+  waitlists     Waitlist[]
+  settingsUpdated SiteSetting[] @relation("SettingsUpdatedBy")
+  blogPosts     BlogPost[]  @relation("AuthorBlogPosts")
+  uploadedFiles StoredFile[] @relation("StoredFileUploader")
+  tutorProfile  TutorProfile?
+  guardianRequests GuardianRequest[] @relation("GuardianRequests")
+  tutorContactRequests TutorContactRequest[] @relation("GuardianContactRequests")
+  tutorPayments TutorPayment[]
+  tutorFreeGrants TutorFreeGrant[] @relation("TutorFreeGrantUser")
+  tutorGrantsGiven TutorFreeGrant[] @relation("TutorFreeGrantAdmin")
+  penaltyHistory UserPenaltyHistory[] @relation("PenaltyUser")
+  penaltiesGiven UserPenaltyHistory[] @relation("PenaltyActor")
+
+  @@index([role])
+  @@index([email])
+  @@index([createdAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  // Login 2FA (14 Dec 2026): stamped when this login session
+  // passes the TOTP/backup-code challenge. Null on a fresh
+  // Google login, so every new login asks again; an existing
+  // verified session is never re-asked. Enrolled users only.
+  totpVerifiedAt DateTime?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Addresses: Division > District > Upazila/Thana > Area > Sub-area.
+// A parent toggled OFF makes every address under it inaccessible.
+// Availability is computed in code by walking ancestors (see
+// src/lib/addresses.ts), never by a static list.
+// ---------------------------------------------------------------------------
+
+model AddressNode {
+  id        String       @id @default(cuid())
+  parentId  String?
+  parent    AddressNode? @relation("AddressTree", fields: [parentId], references: [id])
+  children  AddressNode[] @relation("AddressTree")
+  level     AddressLevel
+  nameBn    String
+  nameEn    String
+  slug      String       @unique
+  sortOrder Int          @default(0)
+  isEnabled Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  users     User[]       @relation("UserArea")
+  guardianRequests GuardianRequest[]
+  listings  Listing[]
+  moduleAreas ModuleArea[]
+
+  @@index([parentId])
+  @@index([level, sortOrder])
+}
+
+model AddressNeighbor {
+  addressId  String
+  neighborId String
+  createdAt  DateTime @default(now())
+
+  @@id([addressId, neighborId])
+  @@index([neighborId])
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue
+// ---------------------------------------------------------------------------
+
+model Category {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  labelBn   String
+  labelEn   String
+  sortOrder Int      @default(0)
+  isEnabled Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  listings  Listing[]
+  newBooks  NewBook[]
+}
+
+model Listing {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  sellerId    String
+  seller      User          @relation("SellerListings", fields: [sellerId], references: [id])
+  // Phase 4: which module this listing belongs to. BOOKS is the
+  // launch module; every other module reuses the same Listing +
+  // Proposal + reserve flow, with module-specific detail fields
+  // below. Author is null for non-book modules (mess seats,
+  // household items, bundles, giveaways, swaps have no author).
+  module      ModuleKey     @default(BOOKS)
+  gender      SeatGender? // mess seats only, mandatory there
+  swapWanted  String? // book swap only: the book the seller wants
+  bundleItems Json? // mess-leaving bundle only: string[] of items
+  title       String
+  author      String?
+  categoryId  String
+  category    Category      @relation(fields: [categoryId], references: [id])
+  classExam   String?
+  edition     String?
+  condition   Condition     @default(GOOD)
+  price       Int // taka, integer
+  originalPrice Int?
+  description String        @db.Text
+  descriptionEn String?     @db.Text
+  status      ListingStatus @default(REVIEW)
+  areaId      String
+  area        AddressNode   @relation(fields: [areaId], references: [id])
+  youtubeVideoId String?
+  viewCount   Int           @default(0)
+  reportCount Int           @default(0)
+  autoHidden  Boolean       @default(false)
+  reviewNote  String?
+  // Seller fix-and-resubmit count after rejection (admin badge).
+  resubmitCount Int         @default(0)
+  flagReasons String[]      @default([])
+  publishedAt DateTime?
+  reservedAt  DateTime?
+  reservedUntil DateTime? // reservedAt + 72h
+  reservedProposalId String? @unique
+  reservedProposal Proposal? @relation("ReservedProposal", fields: [reservedProposalId], references: [id])
+  soldAt      DateTime?
+  // Who pressed "mark sold" (seller or reserved buyer). Reverting a
+  // buyer-marked sale blocks that buyer by default; a seller-marked
+  // sale never does. Null on sales marked before this field existed.
+  soldMarkedById String?
+  // Stamped by the expiry cron when a reservation becomes
+  // ASSUMED_SOLD; sold-image cleanup counts from here.
+  assumedSoldAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  images      ListingImage[]
+  proposals   Proposal[]    @relation("ListingProposals")
+  listingBlocks ListingBlock[]
+  favorites   Favorite[]
+  notifications Notification[]
+  reports     Report[]
+  waitlists   Waitlist[]
+
+  @@index([status, createdAt])
+  @@index([module, status, createdAt])
+  @@index([categoryId, status])
+  @@index([areaId, status])
+  @@index([sellerId, status])
+  @@index([reservedUntil])
+}
+
+model ListingImage {
+  id                String      @id @default(cuid())
+  listingId         String
+  listing           Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url               String
+  source            ImageSource @default(UPLOAD)
+  storageKey        String? // S3 object key, for delete-on-replace; null for DRIVE
+  storageProvider   String? // provider type, e.g. "r2" | "neon" | "s3" | "drive"
+  // Fix batch 5: which configured storage entry holds this file
+  // (Site Settings > Storage list id) and its size, so deletes go
+  // to the right bucket and per-storage usage can be summed.
+  storageProviderId String?
+  sizeBytes         Int?
+  width             Int?
+  height            Int?
+  isCover           Boolean     @default(false)
+  sortOrder         Int         @default(0)
+  createdAt         DateTime    @default(now())
+
+  @@index([listingId, sortOrder])
+  @@index([storageProviderId])
+}
+
+// Fix batch 5: every object we put in any configured storage gets
+// one row here (listing photos, blog covers and inline images,
+// logo, favicon). Per-storage usage in Site Settings is the sum of
+// sizeBytes per providerId; deleting a file looks its provider up
+// here (or on the owning row) so the object is removed from the
+// bucket it actually lives in, even after the active provider
+// changes. Rows are removed when the object is deleted.
+// Orphan upload tracking (14 Dec 2026): a new upload starts
+// PENDING. When the form that received it is saved (listing, blog,
+// gallery, logo/favicon), the row becomes ATTACHED with the owner
+// entity recorded. Cleanup deletes PENDING rows older than the
+// admin-set hours, after a reference double-check. The schema
+// default is ATTACHED on purpose: rows that existed before this
+// tracking shipped are never mass-deleted as orphans.
+enum StoredFileStatus {
+  PENDING
+  ATTACHED
+}
+
+model StoredFile {
+  id           String           @id @default(cuid())
+  providerId   String // Site Settings > Storage entry id
+  key          String           @unique // S3 object key
+  url          String
+  sizeBytes    Int
+  kind         String // "listing" | "blog-cover" | "blog-inline" | "gallery" | "logo" | "favicon" | "upload"
+  uploadedById String?
+  uploadedBy   User?            @relation("StoredFileUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  status       StoredFileStatus @default(ATTACHED)
+  attachedType String? // "Listing" | "BlogPost" | "GalleryItem" | "SiteSetting"
+  attachedId   String?
+  attachedAt   DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([providerId])
+  @@index([status, createdAt])
+  @@index([uploadedById])
+  @@index([attachedType, attachedId])
+}
+
+model Proposal {
+  id             String         @id @default(cuid())
+  listingId      String
+  listing        Listing        @relation("ListingProposals", fields: [listingId], references: [id], onDelete: Cascade)
+  buyerId        String
+  buyer          User           @relation("BuyerProposals", fields: [buyerId], references: [id])
+  offerPrice     Int
+  meetupPoint    String
+  preferredTime  String
+  // Actual preferred moment (Asia/Dhaka choice stored as UTC),
+  // for future sorting and reminders. Null on older proposals.
+  preferredTimeAt DateTime?
+  note           String         @db.Text
+  contact        String?
+  riskUnderstood Boolean        @default(false)
+  status         ProposalStatus @default(PENDING)
+  // Optional seller note shown to the proposer when DECLINED.
+  // Null when the seller declined without a reason.
+  declineReason  String?
+  sellerContactRevealed Boolean @default(false)
+  // Optional seller note shown to the buyer after accept/reserve.
+  sellerNote     String?
+  // Seller choice at accept time: share account phone with buyer.
+  sellerShareContact Boolean @default(true)
+  acceptedAt     DateTime?
+  reservedAt     DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  reservedFor    Listing?       @relation("ReservedProposal")
+  notifications  Notification[]
+
+  @@index([listingId, status])
+  @@index([listingId, buyerId])
+  @@index([buyerId, status])
+  @@index([createdAt])
+  @@index([preferredTimeAt])
+}
+
+// Per-listing proposal block: the seller blocks one buyer from
+// proposing again on this listing only. Other listings are
+// unaffected. Created from the decline modal, removed by the
+// seller's unblock action; both are audit-logged.
+model ListingBlock {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyerId   String
+  buyer     User     @relation("ListingBlockBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  sellerId  String
+  seller    User     @relation("ListingBlockSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId])
+  @@index([sellerId])
+}
+
+model Favorite {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
+
+model Waitlist {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
+
+// ---------------------------------------------------------------------------
+// Notifications, reports, donations
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  titleBn    String
+  titleEn    String
+  bodyBn     String?
+  bodyEn     String?
+  listingId  String?
+  listing    Listing?         @relation(fields: [listingId], references: [id])
+  proposalId String?
+  proposal   Proposal?        @relation(fields: [proposalId], references: [id])
+  isRead     Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+}
+
+// Admin system notices (14 Dec 2026): one stored announcement
+// shown in the System tab of every matching user's notifications
+// page (audience ALL / TUTORS / SELLERS / ADMINS), pinned first
+// while pinned and not expired. Read state is per user in
+// SystemNoticeRead, so the admin panel can show read counts.
+// Push fields record the broadcast sent from the panel, if any.
+enum NoticeAudience {
+  ALL
+  TUTORS
+  SELLERS
+  ADMINS
+}
+
+model SystemNotice {
+  id              String         @id @default(cuid())
+  titleBn         String
+  titleEn         String
+  bodyBn          String
+  bodyEn          String
+  link            String?
+  audience        NoticeAudience @default(ALL)
+  pinned          Boolean        @default(false)
+  expiresAt       DateTime?
+  pushSentAt      DateTime?
+  pushDeviceCount Int?
+  pushError       String?
+  createdById     String?
+  createdBy       User?          @relation("SystemNoticeCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  reads           SystemNoticeRead[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([pinned, createdAt])
+  @@index([expiresAt])
+  @@index([audience, createdAt])
+}
+
+model SystemNoticeRead {
+  id       String       @id @default(cuid())
+  noticeId String
+  notice   SystemNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt   DateTime     @default(now())
+
+  @@unique([noticeId, userId])
+  @@index([userId])
+}
+
+// One row per browser/device FCM registration token. A user can
+// have many devices; sending targets all of them. The token is
+// unique, so the same browser signing in as a different user
+// reassigns the row. Logout deletes the row and unsubscribes the
+// token from the all_users topic.
+model PushToken {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String   @unique
+  userAgent  String?
+  platform   String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([lastSeenAt])
+}
+
+model Report {
+  id           String         @id @default(cuid())
+  reporterId   String
+  reporter     User           @relation("ReporterReports", fields: [reporterId], references: [id])
+  listingId    String?
+  listing      Listing?       @relation(fields: [listingId], references: [id])
+  targetUserId String?
+  targetUser   User?          @relation("ReportedUserReports", fields: [targetUserId], references: [id])
+  tutorProfileId String?
+  tutorProfile TutorProfile?  @relation(fields: [tutorProfileId], references: [id])
+  reason       String
+  details      String?        @db.Text
+  priority     ReportPriority @default(NORMAL)
+  status       ReportStatus   @default(OPEN)
+  actionTaken  String?
+  resolvedAt   DateTime?
+  resolvedById String?
+  resolvedBy   User?          @relation("ResolverReports", fields: [resolvedById], references: [id])
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([status, priority, createdAt])
+  @@index([listingId])
+  @@index([tutorProfileId])
+}
+
+model Donation {
+  id          String         @id @default(cuid())
+  donorId     String?
+  donor       User?          @relation("DonorDonations", fields: [donorId], references: [id])
+  senderName  String?
+  // TrxID payment-verify record. Amount is stored only when the
+  // optional server-side payment verification is enabled; it is
+  // admin-visible and never part of the public donor list.
+  amount      Int?
+  trxId       String         @unique
+  shareName   Boolean        @default(true)
+  status      DonationStatus @default(PENDING)
+  verifiedAt  DateTime?
+  verifiedById String?
+  verifiedBy  User?          @relation("VerifierDonations", fields: [verifiedById], references: [id])
+  note        String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model PhoneVerification {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone      String
+  // SHA-256 hash of the 6-digit code; the plain code is only sent
+  // by SMS and is never stored.
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  // SHA-256 hash of the requesting IP, for the per-IP OTP limit.
+  // The raw IP is never stored. Null on rows from before this field.
+  ipHash     String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([phone, createdAt])
+  @@index([ipHash, createdAt])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Site Settings, modules, limits, audit
+// Everything public-facing that used to be static lives here.
+// BASIC: site_title, tagline, headlines, landing sections, colours,
+//        logoUrl, faviconUrl, support texts.
+// TECHNICAL: bKash number, API keys, storage refs, Telegram refs.
+//   Secrets are stored with isSecret = true and are NEVER returned to
+//   the client; API routes return them masked. Env values win over DB
+//   for secrets when both are set (see src/lib/site-settings.ts).
+// ---------------------------------------------------------------------------
+
+model SiteSetting {
+  id          String         @id @default(cuid())
+  segment     SettingSegment
+  key         String
+  value       Json
+  labelBn     String?
+  labelEn     String?
+  isSecret    Boolean        @default(false)
+  updatedById String?
+  updatedBy   User?          @relation("SettingsUpdatedBy", fields: [updatedById], references: [id])
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([segment, key])
+  @@index([segment])
+}
+
+model ModuleFlag {
+  id                  String      @id @default(cuid())
+  key                 String      @unique // books, mess_seats, household_items, giveaway, book_swap, new_books
+  labelBn             String
+  labelEn             String
+  isEnabled           Boolean     @default(false)
+  isLocked            Boolean     @default(false) // books is locked ON
+  scope               ModuleScope @default(ALL_AREAS)
+  enableWhenActiveUsers Int?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  areas               ModuleArea[]
+}
+
+model ModuleArea {
+  moduleId String
+  module   ModuleFlag  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  areaId   String
+  area     AddressNode @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@id([moduleId, areaId])
+}
+
+// ---------------------------------------------------------------------------
+// Dynamic roles (RBAC). The base Role enum on User stays for fast
+// checks, and these tables let a Super Admin create new roles and
+// assign permissions without a code change. Everyone after the first
+// user is a plain USER; Super Admin manages roles from the Admin Panel.
+// Site Settings permissions can never be granted by a dynamic role;
+// see hasPermission() in src/lib/permissions.ts.
+// ---------------------------------------------------------------------------
+
+model DynamicRole {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. moderator, support
+  labelBn     String
+  labelEn     String
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id      String @id @default(cuid())
+  key     String @unique // e.g. admin.review, site_settings.basic
+  labelBn String
+  labelEn String
+
+  roles   RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  role         DynamicRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String
+  permission   Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId       String
+  role         DynamicRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  assignedById String?
+  createdAt    DateTime    @default(now())
+
+  @@id([userId, roleId])
+  @@index([userId])
+}
+
+model LimitConfig {
+  id              String   @id @default(cuid())
+  key             String   @unique // active_listings, weekly_posts, daily_proposals, active_proposals, photos_per_listing
+  labelBn         String
+  labelEn         String
+  newUserValue    Int
+  trustedUserValue Int
+  promotionRule   String? // e.g. "2 confirmed deals"
+  updatedAt       DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}
+
+// ---------------------------------------------------------------------------
+// MCP API keys (Model Context Protocol)
+// ---------------------------------------------------------------------------
+// Only a Super Admin creates keys. The plain key is shown once at
+// creation and never stored; only its SHA-256 hash lives here.
+// MCP clients authenticate with the key either in the URL
+// (/api/mcp?key=hb_mcp_...) or in the Authorization header
+// (Bearer hb_mcp_...). Mutations made through MCP are written to
+// the audit log with the key name as the actor.
+
+model McpApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  keyHash     String    @unique
+  keyCipher   String // plain key encrypted with ENCRYPTION_KEY, for Super Admin reveal
+  keyPrefix   String // first 12 chars of the plain key, shown in the list
+  createdById String?
+  createdBy   User?     @relation("McpKeyCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  isEnabled   Boolean   @default(true)
+  // Per-key MCP permission scopes (see src/lib/mcp-scopes.ts).
+  // Read scopes are on by default, serious scopes off. The new
+  // read scopes are also implicit-on for older keys unless an
+  // "off:<scope>" marker is stored here; the admin UI always
+  // shows effective scopes, never the markers.
+  permissions String[]  @default(["listings.read", "blog.read", "gallery.read", "locations.read", "users.read", "reports.read", "donations.read", "modules.read", "categories.read", "settings.read", "stats.read", "audit.read"])
+  lastUsedAt  DateTime?
+  // Optional expiry. null = never expires. An enabled key past this
+  // instant is rejected by validateMcpKey (see src/lib/mcp-keys.ts).
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([createdById])
+}
+
+// ---------------------------------------------------------------------------
+// Blog (Phase 5). Admin-only writing; readers need no login. `content`
+// stores the Tiptap JSON document (not raw HTML), so rendering is
+// controlled and XSS-safe. Cover image is a URL from POST /api/uploads
+// or a Google Drive link. Posts are never auto-published: an admin
+// publishes explicitly, which sets publishedAt.
+// ---------------------------------------------------------------------------
+
+model BlogPost {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  titleBn     String
+  titleEn     String?
+  excerpt     String     @db.Text
+  content     Json // Tiptap JSON document
+  coverImageUrl String?
+  // Fix batch 5: where the cover file lives, so replacing or
+  // deleting the post removes it from the right storage.
+  coverStorageKey   String?
+  coverProviderId   String?
+  coverSizeBytes    Int?
+  category    String // free text, e.g. "নিরাপত্তা" / "গাইড"
+  tags        String[]   @default([])
+  status      BlogStatus @default(DRAFT)
+  authorId    String
+  author      User       @relation("AuthorBlogPosts", fields: [authorId], references: [id])
+  // Optional display override for the byline. authorId stays the
+  // owner for permissions; empty/null shows the author's own name.
+  authorName  String?
+  publishedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([category, status])
+  @@index([authorId])
+}
+
+// ---------------------------------------------------------------------------
+// TOTP / 2FA (Batch 2 Step 2). One row per user: the last successful
+// TOTP check. A check is valid for 15 minutes; inside the window no
+// re-check is needed (sensitive actions, Step 3, read this).
+// ---------------------------------------------------------------------------
+
+model TwoFactorCheck {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifiedAt DateTime
+
+  @@index([userId])
+}
+
+// One-time TOTP recovery codes. Verification uses a salted scrypt
+// hash; codeCipher is the same code AES-encrypted with
+// ENCRYPTION_KEY so the owner can view codes again after a fresh
+// TOTP check (never exposed without it). Rows created before
+// codeCipher existed have it null and cannot be viewed until
+// rotated. usedAt marks a code as spent. Deleting the user
+// cascades. See src/lib/totp.ts.
+model TotpBackupCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation("TotpBackupCodes", fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  codeCipher String?
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// New books (future module, admin can prepare inventory now)
+// ---------------------------------------------------------------------------
+
+model NewBook {
+  id        String   @id @default(cuid())
+  title     String
+  author    String
+  publisher String
+  sectionId String
+  section   Category @relation(fields: [sectionId], references: [id])
+  price     Int
+  mrp       Int
+  stock     Int      @default(0)
+  status    String   @default("in-stock")
+  coverIndex Int     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sectionId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Gallery (13 Dec 2026): professional content, tutorials,
+// photos and YouTube videos listed together on the home page and /gallery. Videos are
+// YouTube only (thumbnail + embed modal); photos go through the
+// storage system provider-tracked like every other upload, with no
+// forced aspect-ratio crop. Descriptions are rich text (Tiptap
+// JSON), Bangla and English, same as blog/donation instructions.
+// ---------------------------------------------------------------------------
+
+enum GalleryType {
+  VIDEO
+  PHOTO
+}
+
+model GalleryItem {
+  id            String         @id @default(cuid())
+  type          GalleryType
+  titleBn       String
+  titleEn       String?
+  descriptionBn Json? // Tiptap JSON document
+  descriptionEn Json? // Tiptap JSON document
+  // VIDEO only: the pasted YouTube URL and its extracted video id.
+  youtubeUrl    String?
+  youtubeId     String?
+  // PHOTO only: where the uploaded file lives, so replacing or
+  // deleting the item removes it from the right storage.
+  photoUrl        String?
+  photoStorageKey String?
+  photoProviderId String?
+  photoSizeBytes  Int?
+  sortOrder     Int            @default(0)
+  isPublished   Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([isPublished, sortOrder])
+  @@index([type, isPublished])
+}
+
+// ---------------------------------------------------------------------------
+// Rate limiting (14 Dec 2026). One row per allowed attempt on a
+// sensitive endpoint, per subject (user id or hashed IP). The
+// limiter counts rows inside a sliding window, which works across
+// serverless instances where in-memory counters would not. Rows
+// older than the window are cleaned up opportunistically.
+// ---------------------------------------------------------------------------
+
+
+// ---------------------------------------------------------------------------
+// Tutor module (flag "tutors", OFF by default). A tutor profile is
+// public only while ACTIVE and unexpired. Verification documents
+// are stored ENCRYPTED (AES-256-GCM, ENCRYPTION_KEY) in
+// verificationDocCipher, served only to admin.tutors holders, and
+// the cipher is deleted as soon as the verify decision is made;
+// only the verified mark + decision audit stay. Contact phone is
+// the account phone: public only when contactPublic, otherwise
+// revealed to the other party after a request/application accept.
+// ---------------------------------------------------------------------------
+
+enum TutorStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  REJECTED
+  SUSPENDED
+}
+
+enum GuardianRequestStatus {
+  REVIEW
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum TutorRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum TutorPaymentKind {
+  PAID
+  FREE_PROMO
+  FREE_GRANT
+}
+
+model TutorProfile {
+  id             String      @id @default(cuid())
+  userId         String      @unique
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects       String[]    @default([])
+  classes        String[]    @default([])
+  areaIds        String[]    @default([])
+  online         Boolean     @default(false)
+  university     String?
+  department     String?
+  experienceYears Int        @default(0)
+  salaryMin      Int         @default(0)
+  salaryMax      Int         @default(0)
+  daysPerWeek    Int         @default(3)
+  note           String      @default("") @db.VarChar(500)
+  photoUrl       String?
+  photoStorageKey String?
+  photoProviderId String?
+  photoSizeBytes Int?
+  contactPublic  Boolean     @default(false)
+  isAvailable    Boolean     @default(true)
+  status         TutorStatus @default(PENDING)
+  expiresAt      DateTime?
+  verified       Boolean     @default(false)
+  verifiedAt     DateTime?
+  // Verification documents: 1-2, each an encrypted upload OR an
+  // encrypted public Drive link. Admin-only, all deleted on the
+  // verify decision. Slot 1 keeps the original field names.
+  verificationDocCipher String? @db.Text
+  verificationDocType String?
+  verificationDocDriveCipher String? @db.Text
+  verificationDoc2Cipher String? @db.Text
+  verificationDoc2Type String?
+  verificationDoc2DriveCipher String? @db.Text
+  verificationSubmittedAt DateTime?
+  verificationDecisionAt DateTime?
+  verificationDecisionById String?
+  verificationRejectReason String?
+  rejectReason   String?
+  suspendedReason String?
+  reportCount    Int         @default(0)
+  viewCount      Int         @default(0)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  contactRequests TutorContactRequest[]
+  applications    TutorApplication[]
+  payments        TutorPayment[]
+  reports         Report[]
+
+  @@index([status, isAvailable, createdAt])
+  @@index([status, expiresAt])
+  @@index([verified, status])
+}
+
+model GuardianRequest {
+  id           String                @id @default(cuid())
+  guardianId   String
+  guardian     User                  @relation("GuardianRequests", fields: [guardianId], references: [id], onDelete: Cascade)
+  classLevel   String
+  subjects     String[]              @default([])
+  areaId       String?
+  area         AddressNode?          @relation(fields: [areaId], references: [id])
+  online       Boolean               @default(false)
+  salaryMin    Int                   @default(0)
+  salaryMax    Int                   @default(0)
+  daysPerWeek  Int                   @default(3)
+  note         String                @default("") @db.VarChar(200)
+  status       GuardianRequestStatus @default(REVIEW)
+  reviewNote   String?
+  resubmitCount Int                  @default(0)
+  expiresAt    DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  applications TutorApplication[]
+
+  @@index([status, createdAt])
+  @@index([guardianId, status])
+  @@index([areaId, status])
+}
+
+model TutorContactRequest {
+  id             String             @id @default(cuid())
+  guardianId     String
+  guardian       User               @relation("GuardianContactRequests", fields: [guardianId], references: [id], onDelete: Cascade)
+  tutorProfileId String
+  tutorProfile   TutorProfile       @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  note           String             @default("") @db.VarChar(300)
+  status         TutorRequestStatus @default(PENDING)
+  decidedAt      DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([tutorProfileId, status])
+  @@index([guardianId, status])
+}
+
+model TutorApplication {
+  id                String             @id @default(cuid())
+  tutorProfileId    String
+  tutorProfile      TutorProfile       @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  guardianRequestId String
+  guardianRequest   GuardianRequest    @relation(fields: [guardianRequestId], references: [id], onDelete: Cascade)
+  note              String             @default("") @db.VarChar(300)
+  status            TutorRequestStatus @default(PENDING)
+  decidedAt         DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([tutorProfileId, guardianRequestId])
+  @@index([guardianRequestId, status])
+  @@index([tutorProfileId, status])
+}
+
+model TutorPayment {
+  id            String           @id @default(cuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tutorProfileId String?
+  tutorProfile  TutorProfile?    @relation(fields: [tutorProfileId], references: [id], onDelete: SetNull)
+  trxId         String?          @unique
+  amount        Int              @default(0)
+  packageDays   Int
+  packagePrice  Int              @default(0)
+  kind          TutorPaymentKind @default(PAID)
+  verifiedAt    DateTime?
+  createdAt     DateTime         @default(now())
+
+  @@index([userId, createdAt])
+  @@index([tutorProfileId, createdAt])
+}
+
+model TutorFeePackage {
+  id        String   @id @default(cuid())
+  // Stable seed key for shipped defaults ("default-30" etc.).
+  // Nullable + unique: admin-created packages stay null (Postgres
+  // allows many nulls), and db push succeeds even while old
+  // duplicate default rows still exist. Seed assigns the key to
+  // the one keeper row, then deletes the duplicates.
+  key       String?  @unique
+  nameBn    String
+  nameEn    String
+  days      Int
+  price     Int      @default(0)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  freeGrants TutorFreeGrant[]
+
+  @@index([isActive, sortOrder])
+}
+
+model TutorFreeGrant {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation("TutorFreeGrantUser", fields: [userId], references: [id], onDelete: Cascade)
+  days        Int
+  packageId   String?
+  package     TutorFeePackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  validUntil  DateTime?
+  grantedById String?
+  grantedBy   User?     @relation("TutorFreeGrantAdmin", fields: [grantedById], references: [id], onDelete: SetNull)
+  reason      String?
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, consumedAt])
+}
+
+model RateLimitHit {
+  id          String   @id @default(cuid())
+  bucket      String // e.g. "proposal_create", "upload"
+  subjectHash String // "user:<id>" or "ip:<sha256>"
+  createdAt   DateTime @default(now())
+
+  @@index([bucket, subjectHash, createdAt])
+  @@index([createdAt])
+}
+
+// Append-only penalty history: every suspend, unsuspend, warning
+// and admin-note edit is a row, never updated or deleted, so the
+// admin user card can show the full record with timestamps.
+model UserPenaltyHistory {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation("PenaltyUser", fields: [userId], references: [id], onDelete: Cascade)
+  actorId      String?
+  actor        User?    @relation("PenaltyActor", fields: [actorId], references: [id], onDelete: SetNull)
+  // SUSPEND | UNSUSPEND | WARN | NOTE_EDIT
+  action       String
+  note         String?  @db.Text
+  previousNote String?  @db.Text
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

@@ -1,104 +1,212 @@
+// HatBodol — admin dashboard, real numbers only.
+// Every number comes from GET /api/admin/dashboard: user and listing
+// counts, pending review, open reports, proposals, confirmed sales
+// and verified donations in the selected range (total amount plus
+// count, admin only), plus recent AuditLog rows.
+
 "use client";
 
 import Link from "next/link";
-import { useT2, useLang } from "@/lib/i18n";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api";
+import { useT2, useLang, num } from "@/lib/i18n";
 import {
   BarChart,
   BarLabels,
   Icon,
-  KPI,
-  P,
+  Money,
   Segmented,
+  SkeletonDashboard,
 } from "@/components/ui";
-import { AdminTitle, Card } from "@/app/admin/_components/AdminUI";
+import {
+  AdminErrorState,
+  AdminStat,
+  AdminTitle,
+  Card,
+  formatAdminDateTime,
+} from "@/app/admin/_components/AdminUI";
+import { auditActionLabel, auditEntityLabel } from "@/lib/audit-labels";
+
+interface DashboardData {
+  range: number;
+  totals: {
+    users: number;
+    activeListings: number;
+    pendingReview: number;
+    openReports: number;
+    proposalsToday: number;
+    proposalsRange: number;
+    salesRange: number;
+    donationsRange: { count: number; amount: number };
+  };
+  salesByDay: { label: string; count: number }[];
+  topAreas: { areaId: string; nameBn: string; nameEn: string; count: number }[];
+  recentActivity: {
+    id: string;
+    action: string;
+    entityType: string;
+    entityId: string | null;
+    createdAt: string;
+    actorName: string | null;
+  }[];
+}
 
 export default function AdminDashboard() {
   const x = useT2();
   const lang = useLang();
-  const days =
-    lang === "bn"
-      ? ["শনি", "রবি", "সোম", "মঙ্গল", "বুধ", "বৃহ", "শুক্র"]
-      : ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
+  const [range, setRange] = useState<7 | 30>(7);
 
-  const topAreas: [string, number][] = [
-    [x("কাচিঝুলি", "Kachijhuli"), 82],
-    [x("বাউ ক্যাম্পাস", "BAU Campus"), 64],
-    [x("গাঙ্গিনারপাড়", "Ganginarpar"), 41],
-    [x("মাসকান্দা", "Maskanda"), 30],
-    [x("টাউন হল", "Town Hall"), 22],
-  ];
+  const { data, isFetching: loading, isError, refetch } = useQuery({
+    queryKey: ["admin", "dashboard", range],
+    queryFn: () => apiGet<DashboardData>(`/api/admin/dashboard?range=${range}`),
+  });
 
-  const activity: [string, string, string][] = [
-    [x("রাফি", "Rafi"), x("পোস্ট করেছে: HSC পদার্থবিজ্ঞান ১ম পত্র", "posted: HSC Physics 1st Paper"), x("২ মিনিট", "2 min")],
-    [x("মিম", "Mim"), x("প্রস্তাব পাঠিয়েছে", "sent a proposal"), x("১২ মিনিট", "12 min")],
-    [x("প্রশাসক", "Admin"), x("অনুদান 9H4K2LMQ1A যাচাই করেছে", "verified donation 9H4K2LMQ1A"), x("১ ঘণ্টা", "1 hour")],
-    [x("সাকিব", "Sakib"), x("বিজ্ঞাপন রিপোর্ট হয়েছে (২ বার)", "listing reported (2 times)"), x("২ ঘণ্টা", "2 hours")],
-  ];
+  const changeRange = (i: number) => {
+    setRange(i === 1 ? 30 : 7);
+  };
+
+  const t = data?.totals;
+  const maxArea = Math.max(1, ...(data?.topAreas.map((a) => a.count) ?? [1]));
+
+  const fmt = (iso: string) => formatAdminDateTime(iso, lang);
 
   return (
     <div>
       <AdminTitle
         title={x("ড্যাশবোর্ড", "Dashboard")}
-        sub={x("সাপ্তাহিক কার্যক্রমের সারসংক্ষেপ", "A summary of this week's activity")}
-        actions={<Segmented items={[x("৭ দিন", "7d"), x("৩০ দিন", "30d")]} />}
+        sub={x("সাইটের আসল সংখ্যা", "Real numbers from the site")}
+        actions={
+          <Segmented
+            items={[x("৭ দিন", "7d"), x("৩০ দিন", "30d")]}
+            active={range === 30 ? 1 : 0}
+            onChange={changeRange}
+          />
+        }
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
-        <KPI label={x("ব্যবহারকারী", "Users")} v={1284} icon="Users" />
-        <KPI label={x("সক্রিয় বিজ্ঞাপন", "Active")} v={248} icon="BookOpen" />
-        <KPI label={x("প্রস্তাব (সপ্তাহ)", "Proposals")} v={312} icon="Handshake" />
-        <KPI label={x("নিশ্চিত বিক্রি", "Sales")} v={96} icon="BadgeCheck" />
-        <KPI label={x("পর্যালোচনা", "Reviews")} v={4} icon="Hourglass" warn />
-        <KPI label={x("রিপোর্ট", "Reports")} v={2} icon="Flag" warn />
-        <KPI label={x("অনুদান", "Donations")} v={3} icon="HandCoins" />
-      </div>
-
-      <div className="grid lg:grid-cols-[2fr_1fr] gap-4 mt-4">
-        <Card>
-          <div className="font-semibold mb-3">
-            {x("সাপ্তাহিক নিশ্চিত বিক্রি", "Weekly confirmed sales")}
+      {isError && !data ? (
+        <AdminErrorState onRetry={() => void refetch()} />
+      ) : loading && !data ? (
+        <SkeletonDashboard label={x("ড্যাশবোর্ড লোড হচ্ছে", "Loading dashboard")} />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
+            <AdminStat label={x("ব্যবহারকারী", "Users")} value={t?.users ?? 0} icon="Users" />
+            <AdminStat label={x("সক্রিয় বিজ্ঞাপন", "Active")} value={t?.activeListings ?? 0} icon="BookOpen" />
+            <AdminStat
+              label={x(`প্রস্তাব (${num(range, lang)} দিন)`, `Proposals (${range}d)`)}
+              value={t?.proposalsRange ?? 0}
+              sub={x(`আজ ${num(t?.proposalsToday ?? 0, lang)}টি`, `${t?.proposalsToday ?? 0} today`)}
+              icon="Handshake"
+            />
+            <AdminStat
+              label={x(`নিশ্চিত বিক্রি (${num(range, lang)} দিন)`, `Sales (${range}d)`)}
+              value={t?.salesRange ?? 0}
+              icon="BadgeCheck"
+            />
+            <AdminStat
+              label={x("পর্যালোচনা", "Reviews")}
+              value={t?.pendingReview ?? 0}
+              icon="Hourglass"
+              warn={(t?.pendingReview ?? 0) > 0}
+            />
+            <AdminStat
+              label={x("রিপোর্ট", "Reports")}
+              value={t?.openReports ?? 0}
+              icon="Flag"
+              warn={(t?.openReports ?? 0) > 0}
+            />
+            <AdminStat
+              label={x(
+                `অনুদান (${num(range, lang)} দিন)`,
+                `Donations (${range}d)`,
+              )}
+              value={<Money v={t?.donationsRange.amount ?? 0} />}
+              sub={x(
+                `${num(t?.donationsRange.count ?? 0, lang)}টি অনুদান`,
+                `${t?.donationsRange.count ?? 0} ${(t?.donationsRange.count ?? 0) === 1 ? "donation" : "donations"}`,
+              )}
+              icon="HandCoins"
+            />
           </div>
-          <BarChart data={[8, 12, 9, 15, 11, 19, 22]} />
-          <BarLabels labels={days} />
-        </Card>
-        <Card>
-          <div className="font-semibold mb-3">{x("শীর্ষ এলাকা", "Top areas")}</div>
-          {topAreas.map(([a, n]) => (
-            <div key={a} className="mb-2.5">
-              <div className="flex justify-between text-[13px]">
-                <span>{a}</span>
-                <span>
-                  <P v={n} />
-                </span>
+
+          <div className="grid lg:grid-cols-[2fr_1fr] gap-4 mt-4">
+            <Card>
+              <div className="font-semibold mb-3">
+                {x(`সাপ্তাহিক নিশ্চিত বিক্রি`, `Confirmed sales, last ${range} days`)}
               </div>
-              <div className="h-1.5 bg-line rounded-full">
-                <div
-                  className="h-full bg-accent rounded-full"
-                  style={{ width: `${n}%` }}
-                />
-              </div>
+              {(data?.salesByDay ?? []).every((d) => d.count === 0) ? (
+                <div className="grid place-items-center rounded-lg border border-dashed border-line bg-surface2 px-4 py-10 text-center">
+                  <Icon n="ChartColumn" s={28} c="text-muted" />
+                  <p className="mt-2 text-[14px] text-muted">
+                    {x("এই সময়ে এখনো কোনো নিশ্চিত বিক্রি নেই।", "No confirmed sales in this period yet.")}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <BarChart data={data?.salesByDay.map((d) => d.count) ?? []} />
+                  <BarLabels labels={data?.salesByDay.map((d) => d.label) ?? []} />
+                </>
+              )}
+            </Card>
+            <Card>
+              <div className="font-semibold mb-3">{x("শীর্ষ এলাকা", "Top areas")}</div>
+              {(data?.topAreas.length ?? 0) === 0 ? (
+                <p className="text-[13px] text-muted">
+                  {x("এখনো কোনো সক্রিয় বিজ্ঞাপন নেই।", "No active listings yet.")}
+                </p>
+              ) : (
+                data?.topAreas.map((a) => (
+                  <div key={a.areaId} className="mb-2.5">
+                    <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                      <span className="min-w-0 break-words">{x(a.nameBn, a.nameEn)}</span>
+                      <span className="shrink-0 rounded-full bg-surface2 px-2 py-0.5 text-[12.5px] font-bold tabular-nums">
+                        {num(a.count, lang)} {x("টি বিজ্ঞাপন", a.count === 1 ? "listing" : "listings")}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-line rounded-full">
+                      <div
+                        className="h-full bg-accent rounded-full"
+                        style={{ width: `${Math.round((a.count / maxArea) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))
+              )}
+            </Card>
+          </div>
+
+          <Card className="mt-4">
+            <div className="font-semibold mb-2">
+              {x("সাম্প্রতিক কার্যক্রম", "Recent activity")}
             </div>
-          ))}
-        </Card>
-      </div>
-
-      <Card className="mt-4">
-        <div className="font-semibold mb-2">
-          {x("সাম্প্রতিক কার্যক্রম", "Recent activity")}
-        </div>
-        {activity.map(([u, a, t]) => (
-          <div
-            key={a}
-            className="flex gap-3 py-2.5 border-t border-dashed border-line text-[14px] items-start"
-          >
-            <b className="w-16 shrink-0 truncate">{u}</b>
-            <span className="flex-1">{a}</span>
-            <span className="text-muted shrink-0 text-[12px]">
-              {t} {x("আগে", "ago")}
-            </span>
-          </div>
-        ))}
-      </Card>
+            {(data?.recentActivity.length ?? 0) === 0 ? (
+              <p className="text-[14px] text-muted py-2">
+                {x("এখনো কোনো কার্যক্রম নেই।", "No activity yet.")}
+              </p>
+            ) : (
+              data?.recentActivity.map((a) => (
+                <div
+                  key={a.id}
+                  className="flex flex-wrap gap-x-3 gap-y-0.5 py-2.5 border-t border-dashed border-line text-[14px] items-start"
+                >
+                  <b className="min-w-24 max-w-56 shrink-0 break-words">
+                    {a.actorName ?? x("সিস্টেম", "System")}
+                  </b>
+                  <span className="flex-1 min-w-40 break-words">
+                    {auditActionLabel(a.action, lang)}
+                    {a.entityId ? ` · ${auditEntityLabel(a.entityType, lang)}` : ""}
+                  </span>
+                  <span className="text-muted shrink-0 text-[12px]">
+                    {fmt(a.createdAt)}
+                  </span>
+                </div>
+              ))
+            )}
+          </Card>
+        </>
+      )}
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
         {[

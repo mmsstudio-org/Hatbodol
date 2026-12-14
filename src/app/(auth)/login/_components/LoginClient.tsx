@@ -1,34 +1,150 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { signIn, useSession } from "next-auth/react";
 import { useT, useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
 import GoogleButton from "./GoogleButton";
+import { PENDING_AUTH_KEY } from "@/components/analytics/AnalyticsTracker";
+import { onboardingHref } from "@/lib/safe-next";
+
+/** NextAuth error codes (?error=...) mapped to plain Bangla / English. */
+function errorMessage(code: string, x: (bn: string, en: string) => string) {
+  switch (code) {
+    case "OAuthAccountNotLinked":
+      return x(
+        "এই ইমেইল অন্য মাধ্যমে লগইন করা আছে। আগের মাধ্যমেই লগইন করুন।",
+        "This email is already linked to another sign-in method. Use that method instead.",
+      );
+    case "AccessDenied":
+      return x(
+        "লগইন বাতিল হয়েছে। আবার চেষ্টা করুন।",
+        "Sign-in was cancelled. Please try again.",
+      );
+    case "Configuration":
+      return x(
+        "সার্ভারে Google লগইন সেটআপে সমস্যা আছে। পরে আবার চেষ্টা করুন।",
+        "Google sign-in is misconfigured on the server. Please try again later.",
+      );
+    default:
+      return x(
+        "Google লগইন করা যায়নি। আবার চেষ্টা করুন।",
+        "Google sign-in failed. Please try again.",
+      );
+  }
+}
 
 export default function LoginClient() {
   const t = useT();
   const x = useT2();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { status } = useSession();
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  // Guest states on auth-required pages link here with
+  // ?next=<page>. Carry it through sign-in, TOTP and onboarding
+  // so the user lands back on that page. onboardingHref only
+  // accepts a safe same-site destination (no open redirect, no
+  // loop back into the auth screens).
+  const afterLogin = onboardingHref(searchParams.get("next"));
+
+  // Already signed in users are routed by TOTP state, then onboarding.
+  // Admins without TOTP go straight to setup (mandatory); enrolled
+  // users who have not passed this login's challenge go to the
+  // challenge; everyone else goes to onboarding. A failed status
+  // check never blocks login (the API gate still applies).
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let cancelled = false;
+    fetch("/api/auth/totp/status")
+      .then((res) => {
+        if (!res.ok) throw new Error("status failed");
+        return res.json() as Promise<{
+          isAdmin?: boolean;
+          needsSetup?: boolean;
+          needsLoginChallenge?: boolean;
+        }>;
+      })
+      .then((d) => {
+        if (cancelled) return;
+        if (d.needsSetup) {
+          router.push(`/totp-setup?next=${encodeURIComponent(afterLogin)}`);
+        } else if (d.needsLoginChallenge) {
+          router.push(
+            `/totp-challenge?next=${encodeURIComponent(afterLogin)}`,
+          );
+        } else {
+          router.push(afterLogin);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) router.push(afterLogin);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status, router, afterLogin]);
+
+  // NextAuth redirects back here with ?error=... when sign-in fails.
+  // Derived during render, not set in an effect.
+  const urlError = searchParams.get("error");
+  const shownError =
+    authError ?? (urlError ? errorMessage(urlError, x) : null);
 
   const benefits: [string, string][] = [
     ["কাছের এলাকায় বই কেনাবেচা", "Buy and sell books in nearby areas"],
     ["অগ্রিম পেমেন্ট ছাড়া নিরাপদ লেনদেন", "Safe dealing without advance payment"],
-    ["SSC থেকে বিশ্ববিদ্যালয় — সব শ্রেণি", "All sections, from SSC to university"],
+    ["SSC থেকে বিশ্ববিদ্যালয়, সব শ্রেণি", "All sections, from SSC to university"],
   ];
 
-  const signIn = () => {
+  const signInWithGoogle = async () => {
     if (!agreed) {
       setErr(true);
       return;
     }
     setLoading(true);
-    router.push("/onboarding");
+    setAuthError(null);
+    try {
+      window.localStorage.setItem(PENDING_AUTH_KEY, String(Date.now()));
+    } catch {
+      /* analytics marker only */
+    }
+    // Real Google sign-in, without the default full-page redirect.
+    // With redirect:true the awaited promise resolves right after
+    // navigation is kicked off, so an unconditional error after the
+    // await painted "sign-in failed" whenever navigation was slow,
+    // even though sign-in was proceeding fine. With redirect:false
+    // we get a real result: an error to show, or a URL to go to.
+    const res = await signIn("google", {
+      callbackUrl: afterLogin,
+      redirect: false,
+    });
+    setLoading(false);
+    if (res?.error) {
+      try {
+        window.localStorage.removeItem(PENDING_AUTH_KEY);
+      } catch {
+        /* ignore */
+      }
+      setAuthError(errorMessage(res.error, x));
+      return;
+    }
+    if (res?.url) {
+      router.push(res.url);
+      return;
+    }
+    setAuthError(
+      x(
+        "Google লগইন করা যায়নি। আবার চেষ্টা করুন।",
+        "Google sign-in failed. Please try again.",
+      ),
+    );
   };
 
   return (
@@ -42,7 +158,7 @@ export default function LoginClient() {
           {x("হোমে ফিরুন", "Back to home")}
         </Link>
 
-        <div className="mt-6 md:mt-10 grid gap-8 lg:grid-cols-2 lg:items-center max-w-[980px] mx-auto">
+        <div className="mt-6 md:mt-10 grid gap-8 lg:grid-cols-2 lg:items-center">
           {/* Brand panel */}
           <div className="hidden lg:grid gap-5 content-start">
             <BrandLogo size={64} href={null} />
@@ -51,8 +167,8 @@ export default function LoginClient() {
             </h1>
             <p className="text-[15px] text-muted max-w-md">
               {x(
-                "ময়মনসিংহের ছাত্রছাত্রীদের পুরনো বই কেনাবেচার স্থানীয় বোর্ড। অগ্রিম নয় — সামনে দেখে, নগদে।",
-                "The local board for students in Mymensingh to trade used books. No advance — inspect and pay cash.",
+                "সারাদেশের ছাত্রছাত্রীদের পুরনো বই কেনাবেচা ও টিউটর খোঁজার বোর্ড। অগ্রিম নয়, সামনে দেখে, নগদে।",
+                "The board for students across Bangladesh to trade used books and find tutors. No advance, inspect and pay cash.",
               )}
             </p>
             <ul className="grid gap-3">
@@ -70,7 +186,7 @@ export default function LoginClient() {
           </div>
 
           {/* Auth card */}
-          <div className="w-full max-w-[440px] mx-auto lg:mx-0 bg-surface border border-line rounded-2xl shadow-sm p-6 md:p-8 grid gap-5">
+          <div className="w-full bg-surface border border-line rounded-2xl shadow-sm p-6 md:p-8 grid gap-5">
             <div className="lg:hidden flex justify-center">
               <BrandLogo size={52} href={null} />
             </div>
@@ -87,9 +203,18 @@ export default function LoginClient() {
               </p>
             </div>
 
-            <GoogleButton onClick={signIn} loading={loading}>
-              {t("googleLogin")}
+            <GoogleButton onClick={signInWithGoogle} loading={loading}>
+              {loading
+                ? x("Google-এ যাচ্ছে…", "Redirecting to Google…")
+                : t("googleLogin")}
             </GoogleButton>
+
+            {shownError && (
+              <p className="flex items-start gap-1.5 text-[13px] text-bad">
+                <Icon n="CircleAlert" s={14} c="shrink-0 mt-0.5" />
+                {shownError}
+              </p>
+            )}
 
             {err && !agreed && (
               <p className="flex items-center gap-1.5 text-[13px] text-bad -mt-1">
@@ -101,28 +226,37 @@ export default function LoginClient() {
               </p>
             )}
 
-            {/* Consent */}
-            <div className="flex items-start gap-2.5">
+            {/* Consent. Login screen only (user decision): a
+                tick/check box instead of the switch used
+                everywhere else. 44px target, role=checkbox with
+                aria-checked, native button keyboard support. */}
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 role="checkbox"
                 aria-checked={agreed}
-                aria-label={x("শর্তাবলি মেনে নিন", "Accept the terms")}
+                aria-label={x(
+                  "গোপনীয়তা নীতি ও শর্তাবলি মেনে নিচ্ছি",
+                  "I agree to the Privacy Policy and Terms & Conditions",
+                )}
                 onClick={() => {
-                  setAgreed((v) => !v);
+                  setAgreed(!agreed);
                   setErr(false);
                 }}
-                className={`mt-0.5 w-5 h-5 shrink-0 rounded-[4px] border grid place-items-center cursor-pointer transition-colors ${
-                  agreed
-                    ? "bg-accent border-accent text-accent-c"
-                    : err
-                      ? "border-bad bg-surface"
-                      : "border-muted bg-surface"
-                }`}
+                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                {agreed && <Icon n="Check" s={14} />}
+                <span
+                  aria-hidden
+                  className={`grid h-[22px] w-[22px] place-items-center rounded-[6px] border-2 transition-colors ${
+                    agreed
+                      ? "border-accent bg-accent text-accent-c"
+                      : "border-line bg-surface text-transparent hover:border-accent"
+                  }`}
+                >
+                  <Icon n="Check" s={15} />
+                </span>
               </button>
-              <p className="text-[13px] text-muted leading-snug">
+              <p className="flex-1 text-[13px] text-muted leading-snug">
                 {x("আমি ", "I agree to the ")}
                 <Link
                   href="/privacy"
