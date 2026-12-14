@@ -84,7 +84,19 @@ export async function GET() {
         | boolean
         | null;
       let value: string | number | boolean | null = raw;
-      if (secret) {
+      // A value stored encrypted is always decrypted for display, even
+      // if the key is no longer secret (e.g. a numeric key that used to
+      // match the old heuristic). Numbers are returned as numbers so
+      // number inputs render correctly.
+      if (typeof raw === "string" && isEncrypted(raw)) {
+        const def = defaults[key];
+        try {
+          const plain = decryptSecret(raw);
+          value = typeof def === "number" ? Number(plain) : plain;
+        } catch {
+          value = secret ? maskSecret(raw) : raw;
+        }
+      } else if (secret) {
         if (raw === null || raw === "") {
           value = "";
         } else {

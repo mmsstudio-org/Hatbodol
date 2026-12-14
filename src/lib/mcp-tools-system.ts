@@ -20,6 +20,7 @@ import {
   setSettingValue,
 } from "@/lib/site-settings";
 import { isSocialKey, validateSocialUrl } from "@/lib/social-links";
+import { isSecretKey } from "@/app/api/admin/settings/keys";
 import { revalidateSettings } from "@/lib/revalidate-public";
 import {
   auditMcp,
@@ -35,19 +36,10 @@ import {
 
 const BASIC_KEYS = Object.keys(DEFAULT_BASIC_SETTINGS);
 
-function isSecretName(key: string): boolean {
-  return (
-    key.includes("token") ||
-    key.includes("key") ||
-    key.includes("password") ||
-    key.includes("secret")
-  );
-}
-
 /** Validate one BASIC setting value the same way the admin
  *  settings API does. Returns an error message or null. */
 function validateBasicValue(key: string, value: unknown): string | null {
-  if (!BASIC_KEYS.includes(key) || isSecretName(key)) {
+  if (!BASIC_KEYS.includes(key) || isSecretKey(key)) {
     return `'${key}' is not a BASIC setting. Only BASIC settings are available through MCP, never credentials or TECHNICAL settings.`;
   }
   const fallback = DEFAULT_BASIC_SETTINGS[key];
@@ -98,7 +90,7 @@ export function registerSystemTools(tool: GatedTool, ctx: McpCtx): void {
         const rejected: string[] = [];
         for (const key of wanted) {
           const row = all[`BASIC:${key}`];
-          if (!BASIC_KEYS.includes(key) || isSecretName(key) || row?.isSecret) {
+          if (!BASIC_KEYS.includes(key) || isSecretKey(key) || row?.isSecret) {
             rejected.push(key);
             continue;
           }

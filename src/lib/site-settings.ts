@@ -110,7 +110,19 @@ export async function getSetting<T>(
   if (row === undefined || row.value === undefined || row.value === null) {
     return fallback;
   }
-  return row.value as T;
+  const v = row.value;
+  // Legacy safety: a value that was stored encrypted (a key the old
+  // secret heuristic matched) is decrypted transparently, so reads
+  // keep working even before the row is re-saved.
+  if (typeof v === "string" && isEncrypted(v)) {
+    try {
+      const plain = decryptSecret(v);
+      return (typeof fallback === "number" ? Number(plain) : plain) as T;
+    } catch {
+      return fallback;
+    }
+  }
+  return v as T;
 }
 
 /** Read the phone-verification toggle (TECHNICAL setting, default OFF). */

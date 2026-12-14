@@ -10,6 +10,7 @@
 // an admin turns ON only the areas where the service launches.
 
 import db from "../src/lib/db";
+import { isSecretKey } from "../src/app/api/admin/settings/keys";
 import { BANGLADESH_LOCATIONS_DATA } from "./seed-data/bangladeshLocationsData";
 import {
   DEFAULT_BASIC_SETTINGS,
@@ -227,11 +228,7 @@ async function main() {
         segment: "TECHNICAL",
         key,
         value: value as never,
-        isSecret:
-          key.includes("token") ||
-          key.includes("key") ||
-          key.includes("password") ||
-          key.includes("secret"),
+        isSecret: isSecretKey(key),
       },
     });
   }
