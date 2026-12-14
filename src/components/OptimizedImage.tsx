@@ -6,7 +6,10 @@
 // known host (drive.google.com, allowed in next.config) and gets
 // resized WebP/AVIF variants from Next instead of the raw
 // thumbnail. Parent must be position:relative for the fill layout.
+// A broken URL falls back to a neutral block instead of the
+// browser's broken-image icon.
 
+import { useState } from "react";
 import Image from "next/image";
 
 function isDriveImage(src: string): boolean {
@@ -28,6 +31,18 @@ export default function OptimizedImage({
   className?: string;
   sizes?: string;
 }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <span
+        aria-label={alt}
+        role="img"
+        className={`bg-surface2 ${className ?? ""}`}
+      />
+    );
+  }
+
   if (isDriveImage(src)) {
     return (
       <Image
@@ -35,6 +50,7 @@ export default function OptimizedImage({
         alt={alt}
         fill
         sizes={sizes}
+        onError={() => setFailed(true)}
         className={`skeleton-shimmer ${className ?? ""}`}
       />
     );
@@ -45,6 +61,7 @@ export default function OptimizedImage({
       src={src}
       alt={alt}
       loading="lazy"
+      onError={() => setFailed(true)}
       className={`skeleton-shimmer ${className ?? ""}`}
     />
   );
