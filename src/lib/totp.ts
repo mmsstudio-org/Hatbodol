@@ -14,6 +14,7 @@
 // Vercel, after `npx prisma db push`, the generated client has them
 // for real and the casts stay harmless.
 
+import { Prisma } from "@prisma/client";
 import { Secret, TOTP } from "otpauth";
 import db from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/encryption";
@@ -187,7 +188,7 @@ export async function auditTotp(
       action,
       entityType: "User",
       entityId: actorId,
-      details: details ?? {},
+      details: (details ?? {}) as Prisma.InputJsonValue,
     },
   });
 }

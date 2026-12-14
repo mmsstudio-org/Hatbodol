@@ -6,6 +6,7 @@
 // Super Admin only.
 
 import { adminSession } from "@/lib/admin-guard";
+import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 import { requireTotpWindow } from "@/lib/totp";
 import {
@@ -27,7 +28,7 @@ export async function PATCH(
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
-  const data: Record<string, unknown> = {};
+  const data: { name?: string; permissions?: string[]; isEnabled?: boolean } = {};
   if (body.name !== undefined) {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 80) {
@@ -92,7 +93,7 @@ export async function PATCH(
         action,
         entityType: "McpApiKey",
         entityId: id,
-        details,
+        details: details as Prisma.InputJsonValue,
       },
     });
   if (data.name !== undefined && data.name !== (existing as { name: string }).name) {

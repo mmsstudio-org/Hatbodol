@@ -48,7 +48,7 @@ export async function GET(
     if (bySlug) row = await getListingById((bySlug as { id: string }).id);
   }
   if (!row) return err("Listing not found", 404);
-  const l = row as {
+  const l = row as unknown as {
     id: string;
     status: string;
     sellerId: string;
