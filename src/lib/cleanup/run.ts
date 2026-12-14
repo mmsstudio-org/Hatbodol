@@ -1,0 +1,154 @@
+// HatBodol — one full cleanup run (tokens, sold images, orphans).
+
+import db from "@/lib/db";
+import { unsubscribeTokensFromTopic } from "@/lib/push";
+import { soldImageDue, staleCutoff } from "@/lib/cleanup-shared";
+import {
+  CLEANUP_LISTING_BATCH,
+  CLEANUP_TOKEN_BATCH,
+  getCleanupRetention,
+} from "./retention";
+import { deleteImageFile, type ListingImageRow } from "./listing-delete";
+import { cleanupOrphanUploads } from "./orphans";
+
+export interface CleanupResult {
+  pushTokenStaleDays: number;
+  soldImageDays: number;
+  orphanUploadHours: number;
+  staleTokensDeleted: number;
+  soldListingsCleaned: number;
+  soldImagesDeleted: number;
+  soldImageFailures: number;
+  orphanUploadsDeleted: number;
+  orphanUploadsRescued: number;
+  orphanUploadFailures: number;
+  listingIds: string[];
+  orphanDeletedIds: string[];
+  orphanRescuedIds: string[];
+}
+
+/**
+ * One cleanup run: stale push tokens, old sold listing images,
+ * then orphan uploads. Batch limited and idempotent.
+ * Audit-logged as cleanup.run with counts and the cleaned ids.
+ */
+export async function runCleanup(
+  actorId: string | null,
+  now: Date = new Date(),
+): Promise<CleanupResult> {
+  const retention = await getCleanupRetention();
+
+  // Stale push tokens: unsubscribe first, then delete rows.
+  const stale = (await db.pushToken.findMany({
+    where: {
+      lastSeenAt: { lt: staleCutoff(now, retention.pushTokenStaleDays) },
+    },
+    select: { id: true, token: true },
+    orderBy: { lastSeenAt: "asc" },
+    take: CLEANUP_TOKEN_BATCH,
+  })) as { id: string; token: string }[];
+  if (stale.length > 0) {
+    await unsubscribeTokensFromTopic(stale.map((t) => t.token));
+    await db.pushToken.deleteMany({
+      where: { id: { in: stale.map((t) => t.id) } },
+    });
+  }
+
+  // Old sold listings that still have image rows.
+  const cutoff = staleCutoff(now, retention.soldImageDays);
+  const candidates = (await db.listing.findMany({
+    where: {
+      OR: [
+        { status: "SOLD", soldAt: { lt: cutoff } },
+        { status: "ASSUMED_SOLD", assumedSoldAt: { lt: cutoff } },
+        {
+          status: "ASSUMED_SOLD",
+          assumedSoldAt: null,
+          updatedAt: { lt: cutoff },
+        },
+      ],
+      images: { some: {} },
+    },
+    select: {
+      id: true,
+      status: true,
+      soldAt: true,
+      assumedSoldAt: true,
+      updatedAt: true,
+      images: {
+        select: {
+          id: true,
+          url: true,
+          source: true,
+          storageKey: true,
+          storageProviderId: true,
+        },
+      },
+    },
+    orderBy: { updatedAt: "asc" },
+    take: CLEANUP_LISTING_BATCH,
+  })) as Array<{
+    id: string;
+    status: string;
+    soldAt: Date | null;
+    assumedSoldAt: Date | null;
+    updatedAt: Date;
+    images: ListingImageRow[];
+  }>;
+
+  let soldListingsCleaned = 0;
+  let soldImagesDeleted = 0;
+  let soldImageFailures = 0;
+  const listingIds: string[] = [];
+  for (const listing of candidates) {
+    if (!soldImageDue(listing, now, retention.soldImageDays)) continue;
+    let cleanedHere = 0;
+    for (const img of listing.images) {
+      try {
+        await deleteImageFile(img);
+        await db.listingImage.delete({ where: { id: img.id } });
+        cleanedHere += 1;
+      } catch (e) {
+        // Keep the image row: the next run retries this file.
+        soldImageFailures += 1;
+        console.error("Sold image cleanup failed", listing.id, e);
+      }
+    }
+    if (cleanedHere > 0) {
+      soldListingsCleaned += 1;
+      soldImagesDeleted += cleanedHere;
+      listingIds.push(listing.id);
+    }
+  }
+
+  const orphans = await cleanupOrphanUploads(
+    now,
+    retention.orphanUploadHours,
+  );
+
+  const result: CleanupResult = {
+    pushTokenStaleDays: retention.pushTokenStaleDays,
+    soldImageDays: retention.soldImageDays,
+    orphanUploadHours: retention.orphanUploadHours,
+    staleTokensDeleted: stale.length,
+    soldListingsCleaned,
+    soldImagesDeleted,
+    soldImageFailures,
+    orphanUploadsDeleted: orphans.deleted,
+    orphanUploadsRescued: orphans.rescued,
+    orphanUploadFailures: orphans.failures,
+    listingIds,
+    orphanDeletedIds: orphans.deletedIds,
+    orphanRescuedIds: orphans.rescuedIds,
+  };
+  await db.auditLog.create({
+    data: {
+      actorId,
+      action: "cleanup.run",
+      entityType: "Cleanup",
+      entityId: null,
+      details: { ...result },
+    },
+  });
+  return result;
+}

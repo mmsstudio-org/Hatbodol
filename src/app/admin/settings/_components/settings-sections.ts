@@ -1,0 +1,310 @@
+// HatBodol — admin settings section cards and nav groups.
+// Split out of AdminSettings.tsx; pure data.
+
+import {
+  HOME_COPY_FIELDS,
+  HOME_COPY_SECTIONS,
+  homeCopySettingKey,
+} from "@/lib/home-copy";
+import { RATE_LIMIT_FIELDS } from "@/lib/rate-limit-shared";
+import type { SettingsSection } from "./settings-labels";
+
+// Every setting key lives in exactly one card. The Donations card
+// holds the dynamic payment methods list and the rich-text payment
+// instructions. Each card has a one-line description so the admin
+// knows what the section controls before touching a field.
+export const SECTIONS: SettingsSection[] = [
+  {
+    id: "identity",
+    titleBn: "সাইট পরিচয়",
+    titleEn: "Site identity",
+    descBn: "সাইটের নাম: ব্রাউজার ট্যাব, ফুটার ও হোমপেজের তথ্যের কার্ডে দেখায়",
+    descEn: "Site name, shown in the browser tab, footer and the homepage information card",
+    keys: ["site_title_bn", "site_title_en"],
+  },
+  {
+    id: "social",
+    titleBn: "সোশ্যাল ও যোগাযোগ",
+    titleEn: "Social & contact",
+    descBn: "ফুটারে দেখানো সোশ্যাল লিংক ও যোগাযোগের ইমেইল। খালি রাখলে সেটি দেখাবে না",
+    descEn: "Social links and contact email shown in the footer. Empty means hidden",
+    keys: [
+      "contact_email",
+      "social_facebook_page",
+      "social_facebook_group",
+      "social_youtube",
+      "social_linkedin",
+      "social_telegram",
+      "social_instagram",
+      "social_x",
+    ],
+  },
+  // Homepage + footer copy, one card per section. Every public
+  // sentence is editable here; a blank field keeps the shipped
+  // default text, so a section can never go empty by accident.
+  ...HOME_COPY_SECTIONS.map((section) => ({
+    id: `copy-${section.id}`,
+    titleBn: section.titleBn,
+    titleEn: section.titleEn,
+    descBn: `${section.descBn}। খালি রাখলে আগের লেখাই দেখাবে।`,
+    descEn: `${section.descEn}. Leave a field blank to keep the current text.`,
+    keys: HOME_COPY_FIELDS.filter((field) => field.section === section.id)
+      // site_title_* already lives in the identity card above.
+      .filter((field) => homeCopySettingKey(field) !== "site_title")
+      .flatMap((field) => {
+        const base = homeCopySettingKey(field);
+        return [`${base}_bn`, `${base}_en`];
+      }),
+  })),
+  {
+    id: "colours",
+    titleBn: "রং",
+    titleEn: "Colours",
+    descBn: "সাইটের মূল রং",
+    descEn: "The site's main colours",
+    keys: ["colour_accent", "colour_bg"],
+  },
+  {
+    id: "logo",
+    titleBn: "লোগো / ফেভিকন",
+    titleEn: "Logo / Favicon",
+    descBn: "লোগো ও ফেভিকন: আপলোড করলে পুরনো ফাইল মুছে যাবে",
+    descEn: "Logo and favicon: uploading replaces the old file",
+    keys: ["logo_url", "favicon_url"],
+  },
+  {
+    id: "proposals",
+    titleBn: "প্রস্তাব",
+    titleEn: "Proposals",
+    descBn: "প্রস্তাবের ফর্মে সাক্ষাতের স্থানের পরামর্শ, ক্রেতা নিজে লিখেও জায়গা দিতে পারবেন",
+    descEn: "Meetup place suggestions in the proposal form; buyers can also type any place",
+    keys: ["proposal_meetup_points", "buyer_sold_delay_hours", "sold_revert_window_days"],
+  },
+  {
+    id: "donations",
+    titleBn: "ডোনেশন",
+    titleEn: "Donations",
+    descBn: "অনুদানের মাধ্যম ও নির্দেশনা: সাপোর্ট পাতায় যা দেখাবে",
+    descEn: "Payment methods and instructions, as shown on the support page",
+    keys: [
+      "donation_payment_methods",
+      "donation_payment_bn",
+      "donation_payment_en",
+      "donation_verify_note_bn",
+      "donation_verify_note_en",
+    ],
+  },
+  {
+    id: "payment-verification",
+    titleBn: "পেমেন্ট ভেরিফিকেশন",
+    titleEn: "Payment Verification",
+    descBn: "MMS payment verification: অনুদানের TrxID সার্ভার থেকে যাচাই করা হবে",
+    descEn: "MMS payment verification for server-side donation TrxID checks",
+    keys: [
+      "payment_verify_enabled",
+      "payment_verify_base_url",
+      "payment_verify_path",
+      "payment_verify_bearer_key",
+      "payment_verify_pkg",
+      "payment_verify_note",
+    ],
+  },
+  {
+    id: "sms-gateway",
+    titleBn: "SMS গেটওয়ে",
+    titleEn: "SMS Gateway",
+    descBn: "Relay compatible: relay.sabbirmms.com গেটওয়ের জন্য তৈরি",
+    descEn: "Relay compatible, built for the relay.sabbirmms.com gateway",
+    keys: ["sms_base_url", "sms_send_path", "sms_bulk_path", "sms_bearer_key"],
+  },
+  {
+    id: "telegram",
+    titleBn: "টেলিগ্রাম",
+    titleEn: "Telegram",
+    descBn: "Telegram বট: অনুমোদনের মেসেজ ও বাটন",
+    descEn: "Telegram bot for approval messages and buttons",
+    keys: [
+      "site_public_url",
+      "telegram_bot_token",
+      "telegram_chat_id",
+      "telegram_channel_id",
+      "telegram_channel_enabled",
+      "telegram_webhook_url",
+      "telegram_webhook_secret",
+    ],
+  },
+  {
+    id: "seo",
+    titleBn: "SEO ও বিজ্ঞাপন",
+    titleEn: "SEO & ads",
+    descBn: "ads.txt-এর জন্য AdSense Publisher ID। পাবলিক সাইট URL টেলিগ্রাম অংশে আছে, সেটাই sitemap ও robots-এর ঠিকানা ঠিক করে",
+    descEn: "AdSense Publisher ID for ads.txt. The public site URL in the Telegram section also sets the sitemap and robots address",
+    keys: ["adsense_publisher_id"],
+  },
+  {
+    id: "push",
+    titleBn: "পুশ নোটিফিকেশন",
+    titleEn: "Push notifications",
+    descBn: "Firebase পুশের অবস্থা ও সবাইকে ব্রডকাস্ট বার্তা",
+    descEn: "Firebase push status and broadcast messages to all users",
+    keys: [],
+  },
+  {
+    id: "analytics",
+    titleBn: "অ্যানালিটিক্স",
+    titleEn: "Analytics",
+    descBn: "Firebase Analytics-এ ভিজিট, পোস্ট, প্রস্তাব ও বিক্রির হিসাব এবং Performance Monitoring",
+    descEn: "Firebase Analytics for visits, posts, proposals and sales, plus Performance Monitoring",
+    keys: ["analytics_enabled", "performance_enabled"],
+  },
+  {
+    id: "cleanup",
+    titleBn: "পরিষ্কার",
+    titleEn: "Cleanup",
+    descBn: "পুরনো পুশ টোকেন, বিক্রি হওয়া বিজ্ঞাপনের ছবি ও সেভ না করা আপলোড মোছার নিয়ম",
+    descEn: "Retention for stale push tokens, sold listing images and unsaved uploads",
+    keys: [
+      "cleanup_push_token_stale_days",
+      "cleanup_sold_image_days",
+      "cleanup_orphan_upload_hours",
+    ],
+  },
+  {
+    id: "smtp",
+    titleBn: "SMTP",
+    titleEn: "SMTP",
+    descBn: "ইমেইল পাঠানোর সার্ভার সেটিংস",
+    descEn: "Mail server settings for outgoing email",
+    keys: ["smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from"],
+  },
+  {
+    id: "storage",
+    titleBn: "স্টোরেজ",
+    titleEn: "Storage",
+    descBn: "ছবি আপলোডের স্টোরেজ প্রোভাইডার ও আপলোড সীমা",
+    descEn: "Image storage providers and upload limits",
+    keys: [
+      "upload_max_dimension",
+      "upload_max_size_kb",
+      "upload_max_photos",
+      "upload_quality",
+      "upload_drive_enabled",
+    ],
+  },
+  {
+    id: "phone",
+    titleBn: "ফোন",
+    titleEn: "Phone",
+    descBn: "ফোন নম্বর যাচাইয়ের নিয়ম",
+    descEn: "Phone number verification rules",
+    keys: [
+      "phone_verification_required",
+      ...RATE_LIMIT_FIELDS.filter((f) => f.group === "otp").map((f) => f.key),
+    ],
+  },
+  {
+    id: "twofa",
+    titleBn: "দুই ধাপের যাচাইকরণ",
+    titleEn: "Two-step verification",
+    descBn: "দুই ধাপের যাচাইকরণ: ব্যবহারকারীদের জন্য",
+    descEn: "Two-step verification for users",
+    keys: ["two_factor_for_users", "two_factor_users_required"],
+  },
+  {
+    id: "profile-rules",
+    titleBn: "প্রোফাইলের নিয়ম",
+    titleEn: "Profile rules",
+    descBn: "নাম ও এলাকা কত ঘন ঘন বদলানো যাবে",
+    descEn: "How often users can change their name and area",
+    keys: ["profile_change_cooldown_days"],
+  },
+  {
+    id: "rate-limits",
+    titleBn: "রেট লিমিট ও নিরাপত্তা",
+    titleEn: "Rate limits & security",
+    descBn: "সংবেদনশীল কাজের প্রতি ঘণ্টার সীমা: লগইন যাচাই, প্রস্তাব, পোস্ট, রিপোর্ট, অনুদান যাচাই, পছন্দ ও আপলোড। ০ দিলে সেই সীমা বন্ধ থাকবে",
+    descEn: "Hourly limits for sensitive actions: auth checks, proposals, posts, reports, donation verify, favorites and uploads. 0 turns that limit off",
+    keys: RATE_LIMIT_FIELDS.filter((f) => f.group === "api").map((f) => f.key),
+  },
+];
+
+// Logical grouping + display order for the cards and the sticky
+// section navigation. Identity and content first, then contact,
+// homepage copy, marketplace rules, storage, integrations,
+// security, and maintenance last. Remote Config documentation is
+// a nav-only entry at the end, linking to the docs card at the
+// bottom of the page.
+export const SECTION_GROUPS: {
+  id: string;
+  titleBn: string;
+  titleEn: string;
+  sectionIds: string[];
+}[] = [
+  {
+    id: "identity",
+    titleBn: "পরিচয় ও রং",
+    titleEn: "Identity & colours",
+    sectionIds: ["identity", "colours", "logo"],
+  },
+  {
+    id: "contact",
+    titleBn: "যোগাযোগ",
+    titleEn: "Contact & social",
+    sectionIds: ["social"],
+  },
+  {
+    id: "homepage",
+    titleBn: "হোমপেজের লেখা",
+    titleEn: "Homepage copy",
+    sectionIds: HOME_COPY_SECTIONS.map((section) => `copy-${section.id}`),
+  },
+  {
+    id: "marketplace",
+    titleBn: "প্রস্তাব ও অনুদান",
+    titleEn: "Proposals & donations",
+    sectionIds: ["proposals", "donations"],
+  },
+  {
+    id: "storage",
+    titleBn: "স্টোরেজ ও আপলোড",
+    titleEn: "Storage & uploads",
+    sectionIds: ["storage"],
+  },
+  {
+    id: "integrations",
+    titleBn: "ইন্টিগ্রেশন",
+    titleEn: "Integrations",
+    sectionIds: [
+      "telegram",
+      "sms-gateway",
+      "payment-verification",
+      "smtp",
+      "push",
+      "analytics",
+      "seo",
+    ],
+  },
+  {
+    id: "security",
+    titleBn: "নিরাপত্তা ও সীমা",
+    titleEn: "Security & limits",
+    sectionIds: ["phone", "twofa", "profile-rules", "rate-limits"],
+  },
+  {
+    id: "maintenance",
+    titleBn: "রক্ষণাবেক্ষণ ও ডকুমেন্টেশন",
+    titleEn: "Maintenance & docs",
+    sectionIds: ["cleanup"],
+  },
+];
+
+export const SECTION_ORDER = SECTION_GROUPS.flatMap((g) => g.sectionIds);
+
+export const TEXTAREA_KEYS = new Set([
+  "donation_verify_note_bn",
+  "donation_verify_note_en",
+  ...HOME_COPY_FIELDS.filter((field) => field.textarea).flatMap((field) => {
+    const base = homeCopySettingKey(field);
+    return [`${base}_bn`, `${base}_en`];
+  }),
+]);

@@ -7,10 +7,11 @@ import { useSession } from "next-auth/react";
 import { useT2, useLang, num } from "@/lib/i18n";
 import { Avatar, Icon, LangToggle, ThemeSwitcher, SkeletonBlock, SkeletonDashboard } from "@/components/ui";
 import BrandLogo from "@/components/site/BrandLogo";
+import { ADMIN_NAV } from "./admin-nav";
+import AdminSearch from "./AdminSearch";
 import {
   effectivePermissions,
   type AppRole,
-  type PermissionKey,
 } from "@/lib/permissions";
 
 // Sidebar entries carry the permission their section needs. The
@@ -19,37 +20,6 @@ import {
 // and Site Settings therefore stay invisible to a plain Admin and
 // appear only for the Super Admin or a granted role. MCP Keys and
 // Roles are Super Admin only and never grantable.
-export const ADMIN_NAV: {
-  href: string;
-  icon: string;
-  label: [string, string];
-  badge?: number;
-  superOnly?: boolean;
-  permission?: PermissionKey | PermissionKey[];
-}[] = [
-  { href: "/admin", icon: "LayoutDashboard", label: ["ড্যাশবোর্ড", "Dashboard"], permission: "admin.dashboard" },
-  { href: "/admin/review", icon: "ClipboardCheck", label: ["পর্যালোচনা", "Review"], permission: "admin.review" },
-  { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"], permission: "admin.reports" },
-  { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"], permission: "admin.users" },
-  { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"], permission: "admin.listings" },
-  { href: "/admin/blog", icon: "Newspaper", label: ["ব্লগ", "Blog"], permission: "admin.blog" },
-  { href: "/admin/gallery", icon: "Images", label: ["গ্যালারি", "Gallery"], permission: "admin.gallery" },
-  { href: "/admin/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], permission: "admin.new_books" },
-  { href: "/admin/donations", icon: "HandCoins", label: ["অনুদান", "Donations"], permission: "admin.donations" },
-  { href: "/admin/limits", icon: "SlidersHorizontal", label: ["সীমা", "Limits"], permission: "admin.limits" },
-  { href: "/admin/modules", icon: "ToggleRight", label: ["মডিউল", "Modules"], permission: "admin.modules" },
-  { href: "/admin/areas", icon: "MapPinned", label: ["এলাকা", "Areas"], permission: "admin.areas" },
-  { href: "/admin/roles", icon: "ShieldCheck", label: ["রোল", "Roles"], superOnly: true },
-  { href: "/admin/mcp-keys", icon: "KeyRound", label: ["MCP Keys", "MCP Keys"], superOnly: true },
-  {
-    href: "/admin/settings",
-    icon: "Settings",
-    label: ["সাইট সেটিংস", "Site Settings"],
-    permission: ["site_settings.basic", "site_settings.technical"],
-  },
-  { href: "/admin/audit", icon: "ScrollText", label: ["অডিট লগ", "Audit Log"], permission: "admin.audit" },
-  { href: "/admin/docs", icon: "FileText", label: ["ডকুমেন্টেশন", "Docs"], permission: "documentation.view" },
-];
 
 export default function AdminShell({ children }: { children: ReactNode }) {
   const x = useT2();
@@ -309,9 +279,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             >
               <Icon n="Menu" />
             </button>
-            <div className="font-serif font-bold text-[16px] lg:text-[18px] flex-1 min-w-0 truncate">
+            <div className="font-serif font-bold text-[16px] lg:text-[18px] shrink-0 hidden md:block">
               {x("প্রশাসন প্যানেল", "Admin Panel")}
             </div>
+            <AdminSearch
+              permissions={visiblePermissions}
+              isSuperAdmin={isSuperAdmin}
+            />
             <LangToggle />
             <div className="hidden sm:block shrink-0">
               <ThemeSwitcher />
