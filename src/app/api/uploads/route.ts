@@ -20,6 +20,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   ImageProcessingUnavailable,
   optimiseImageBuffer,
+  optimiseSquareImageBuffer,
   sniffImageFormat,
 } from "@/lib/image-optimise";
 import { isStorageConfigured, uploadObject } from "@/lib/storage";
@@ -112,7 +113,15 @@ export async function POST(request: Request) {
   try {
     // Original ratio always kept, never cropped; dimension, WebP
     // and the KB cap still apply.
-    optimised = await optimiseImageBuffer(raw, limits);
+    optimised =
+      kind === "tutor-photo"
+        ? await optimiseSquareImageBuffer(
+            raw,
+            limits.tutorPhotoDimension,
+            limits.tutorPhotoMaxSizeKb,
+            limits.quality,
+          )
+        : await optimiseImageBuffer(raw, limits);
   } catch (e) {
     if (e instanceof ImageProcessingUnavailable) {
       return Response.json({ error: e.message }, { status: 500 });
@@ -122,10 +131,12 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (optimised.sizeBytes > limits.maxSizeKb * 1024) {
+  const capKb =
+    kind === "tutor-photo" ? limits.tutorPhotoMaxSizeKb : limits.maxSizeKb;
+  if (optimised.sizeBytes > capKb * 1024) {
     return Response.json(
       {
-        error: `Image is too large even after optimisation (max ${limits.maxSizeKb} KB)`,
+        error: `Image is too large even after optimisation (max ${capKb} KB)`,
       },
       { status: 400 },
     );

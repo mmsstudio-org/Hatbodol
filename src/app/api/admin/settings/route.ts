@@ -32,6 +32,8 @@ import {
   type SettingSegment,
 } from "@/lib/site-settings";
 import {
+  TUTOR_PHOTO_DIMENSION_RANGE,
+  TUTOR_PHOTO_SIZE_KB_RANGE,
   UPLOAD_DIMENSION_RANGE,
   UPLOAD_SIZE_KB_RANGE,
 } from "@/lib/storage-providers";
@@ -58,6 +60,8 @@ const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
   cleanup_notification_read_days: { min: 0, max: 365 },
   upload_max_dimension: UPLOAD_DIMENSION_RANGE,
   upload_max_size_kb: UPLOAD_SIZE_KB_RANGE,
+  tutor_photo_dimension: TUTOR_PHOTO_DIMENSION_RANGE,
+  tutor_photo_max_size_kb: TUTOR_PHOTO_SIZE_KB_RANGE,
 };
 
 export async function GET() {

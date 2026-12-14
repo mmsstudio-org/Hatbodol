@@ -180,7 +180,7 @@ export function TutorCard({ tutor }: { tutor: TutorCardData }) {
         </span>
       </p>
       {tutor.note && (
-        <p className="text-[14px] leading-relaxed line-clamp-2">{tutor.note}</p>
+        <p className="text-[14px] leading-relaxed line-clamp-2 break-words">{tutor.note}</p>
       )}
       <div className="mt-auto flex items-center justify-between gap-2 flex-wrap">
         <span className="font-serif font-bold">
@@ -247,7 +247,7 @@ export function GuardianCard({ post }: { post: GuardianCardData }) {
               : post.area.nameEn
             : x("এলাকা দেওয়া নেই", "No area set")}
       </p>
-      {post.note && <p className="text-[14px] leading-relaxed line-clamp-2">{post.note}</p>}
+      {post.note && <p className="text-[14px] leading-relaxed line-clamp-2 break-words">{post.note}</p>}
       <div className="mt-auto flex items-center justify-between gap-2 flex-wrap">
         <span className="font-serif font-bold">
           <SalaryLine min={post.salaryMin} max={post.salaryMax} />

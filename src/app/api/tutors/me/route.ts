@@ -174,15 +174,16 @@ export async function PUT(request: Request) {
     photoUrl = owned.url;
     photoProviderId = owned.providerId;
     photoSizeBytes = owned.sizeBytes;
-  } else if (photoUrl && !photoUrl.startsWith("https://drive.google.com/")) {
-    // Non-Drive external URLs are not accepted as tutor photos.
+  } else if (photoUrl) {
+    // Upload only: a photo URL is accepted only when it is the
+    // already-saved one (including an older Drive photo).
     const existing = await db.tutorProfile.findUnique({
       where: { userId: user.id },
       select: { photoUrl: true },
     });
     if (!existing || (existing as { photoUrl: string | null }).photoUrl !== photoUrl)
       return tutorErr(
-        "ছবি আপলোড করুন অথবা Google Drive লিংক দিন / Upload a photo or give a Google Drive link",
+        "নিজের ছবি আপলোড করুন, Drive লিংক চলবে না / Upload your photo; Drive links are not accepted",
         400,
       );
   }

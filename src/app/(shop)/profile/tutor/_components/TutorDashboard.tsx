@@ -4,13 +4,13 @@
 // matching guardian posts. Module-gated by the page wrapper.
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { apiGet, apiSend } from "@/lib/api";
-import { driveDirectUrl, optimiseImageFile } from "@/lib/media";
+import { fetchUploadLimits, optimiseImageFile, optimiseTutorPhotoFile } from "@/lib/media";
 import FramedImage from "@/components/FramedImage";
 import {
   TUTOR_CLASSES,
@@ -126,10 +126,18 @@ export default function TutorDashboard() {
   const [note, setNote] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
   const [photoKey, setPhotoKey] = useState<string | null>(null);
-  const [driveLink, setDriveLink] = useState("");
+  const [photoLimits, setPhotoLimits] = useState({ dimension: 300, maxKb: 15 });
   const [contactPublic, setContactPublic] = useState(false);
   const [available, setAvailable] = useState(true);
   const [uploading, setUploading] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    fetchUploadLimits().then((l) => {
+      if (!cancelled)
+        setPhotoLimits({ dimension: l.tutorPhotoDimension, maxKb: l.tutorPhotoMaxSizeKb });
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   const startEdit = () => {
     if (profile) {
@@ -193,7 +201,7 @@ export default function TutorDashboard() {
     if (!file) return;
     setUploading(true);
     try {
-      const optimised = await optimiseImageFile(file);
+      const optimised = await optimiseTutorPhotoFile(file);
       const form = new FormData();
       form.append("file", optimised);
       form.append("kind", "tutor-photo");
@@ -214,26 +222,9 @@ export default function TutorDashboard() {
     }
   };
 
-  const applyDrive = () => {
-    const url = driveDirectUrl(driveLink);
-    if (!url) {
-      toast.error(
-        x(
-          "নিজের ছবির Drive লিংক ঠিক নয়। ছবিটি public করে share লিংক দিন।",
-          "Your photo Drive link is not valid. Make the photo public and give the share link.",
-        ),
-      );
-      return;
-    }
-    setPhotoUrl(url);
-    setPhotoKey(null);
-    toast.success(x("নিজের ছবি যোগ হয়েছে", "Your photo added"));
-  };
-
   const removePhoto = () => {
     setPhotoUrl("");
     setPhotoKey(null);
-    setDriveLink("");
   };
 
   // Verification documents: 1-2, each upload OR Drive link.
@@ -575,14 +566,14 @@ export default function TutorDashboard() {
           <Field
             label={x("ছোট নোট", "Short note")}
             hint={x(
-              `সর্বোচ্চ ২০০ অক্ষর, এখন ${n(note.length)}। ফোন নম্বর দেওয়া যাবে না।`,
-              `At most 200 characters, now ${note.length}. No phone number.`,
+              `সর্বোচ্চ ৫০০ অক্ষর, এখন ${n(note.length)}/${n(500)}। ফোন নম্বর দেওয়া যাবে না।`,
+              `At most 500 characters, now ${note.length}/500. No phone number.`,
             )}
           >
             <textarea
               className="w-full p-3 rounded-lg bg-surface border border-line outline-none text-[15px] resize-none focus:border-accent"
-              rows={3}
-              maxLength={200}
+              rows={4}
+              maxLength={500}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -604,16 +595,16 @@ export default function TutorDashboard() {
             </div>
             <div className="flex flex-wrap items-start gap-3">
               {photoUrl ? (
-                <span className="block w-40 shrink-0">
-                  <FramedImage
+                <span className="block w-32 shrink-0">
+                  <FramedImage aspectClass="aspect-square"
                     src={photoUrl}
                     alt={x("আপনার নিজের ছবির preview", "Preview of your own photo")}
-                    sizes="160px"
+                    sizes="128px"
                     className="rounded-lg border border-line"
                   />
                 </span>
               ) : (
-                <span className="grid aspect-video w-40 shrink-0 place-items-center rounded-lg border border-dashed border-line bg-surface text-muted">
+                <span className="grid aspect-square w-32 shrink-0 place-items-center rounded-lg border border-dashed border-line bg-surface text-muted">
                   <Icon n="ImagePlus" s={26} />
                 </span>
               )}
@@ -639,34 +630,20 @@ export default function TutorDashboard() {
                 </span>
                 <span className="text-[13px] text-muted">
                   {x(
-                    "আপলোডের আগে ছবি নিজে থেকে ছোট করে নেওয়া হবে।",
-                    "The photo is resized automatically before upload.",
+                    `শুধু আপলোড করা যাবে, Drive লিংক নয়। ছবি বর্গ করে ${n(photoLimits.dimension)}×${n(photoLimits.dimension)} পিক্সেল, সর্বোচ্চ ${n(photoLimits.maxKb)} KB করে রাখা হবে।`,
+                    `Upload only, no Drive link. The photo is squared to ${photoLimits.dimension}×${photoLimits.dimension}px, at most ${photoLimits.maxKb} KB.`,
                   )}
                 </span>
               </span>
             </div>
-            <Field
-              label={x(
-                "নিজের ছবির Google Drive লিংক (public)",
-                "Google Drive link for your own photo (public)",
-              )}
-              hint={x(
-                "শুধু নিজের ছবির জন্য। Drive এ ছবিটি public করে share লিংক দিন, তারপর পাশের বাটনে চাপ দিন। যাচাইয়ের কাগজের লিংক এখানে নয়।",
-                "Only for your own photo. Make the photo public in Drive, paste the share link, then press the button. Verification document links do not go here.",
-              )}
-            >
-              <span className="flex flex-wrap gap-2">
-                <input
-                  className={`${inputCls} min-w-52 flex-1`}
-                  value={driveLink}
-                  onChange={(e) => setDriveLink(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/..."
-                />
-                <Btn size="sm" v="secondary" onClick={applyDrive}>
-                  {x("এই লিংকের ছবি ব্যবহার করুন", "Use photo from this link")}
-                </Btn>
-              </span>
-            </Field>
+            {photoUrl.startsWith("https://drive.google.com/") && (
+              <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[13px] text-warn">
+                {x(
+                  "এটি আগের Drive ছবি, এখনো দেখাচ্ছে। নতুন নিয়মে ছবি শুধু আপলোড হয়, চাইলে নতুন ছবি আপলোড করে বদলে নিন।",
+                  "This is your earlier Drive photo and still shows. Photos are upload only now; upload a new one to replace it.",
+                )}
+              </p>
+            )}
           </section>
           <div className="grid gap-2 md:grid-cols-2">
             <ToggleRow

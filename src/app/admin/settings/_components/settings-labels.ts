@@ -106,6 +106,8 @@ export const LABELS: Record<string, [string, string]> = {
   upload_max_photos: ["প্রতি বিজ্ঞাপনে ছবি", "Photos per listing"],
   upload_quality: ["WebP কোয়ালিটি (1-100)", "WebP quality (1-100)"],
   upload_drive_enabled: ["Google Drive ছবির অপশন", "Google Drive image option"],
+  tutor_photo_dimension: ["টিউটর ছবির মাপ (বর্গ, পিক্সেল)", "Tutor photo size (square, px)"],
+  tutor_photo_max_size_kb: ["টিউটর ছবির সর্বোচ্চ সাইজ (KB)", "Tutor photo max size (KB)"],
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
   two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
   two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
@@ -252,6 +254,14 @@ export const HELP: Record<string, [string, string]> = {
     "Relay গেটওয়ের Bearer key। এনক্রিপ্ট করে রাখা হয়, কখনো ব্রাউজারে পাঠানো হয় না।",
     "Bearer key for the Relay gateway. Stored encrypted and never sent to the browser.",
   ],
+  tutor_photo_dimension: [
+    "টিউটর প্রোফাইলের ছবি শুধু আপলোড হবে, Drive লিংক নয়। ছবি মাঝখান থেকে বর্গ করে ঠিক এই মাপে (প্রস্থ ও উচ্চতা সমান) রাখা হবে। বড় মাপ দিলে ছবি পরিষ্কার হবে, কিন্তু ফাইল বড় হবে।",
+    "Tutor profile photos are upload only, no Drive link. The photo is centre-cropped square to exactly this size (width equals height). Larger is clearer but makes bigger files.",
+  ],
+  tutor_photo_max_size_kb: [
+    "টিউটর ছবির ফাইল সর্বোচ্চ এত KB হবে। বড় হলে কোয়ালিটি কমিয়ে এই সীমার মধ্যে আনা হবে। ছোট রাখলে পাতা দ্রুত খুলবে, খুব ছোট রাখলে ছবি ঝাপসা হতে পারে।",
+    "Each tutor photo file will be at most this many KB. Quality steps down until it fits. Smaller loads faster; too small can look blurry.",
+  ],
   upload_drive_enabled: [
     "চালু থাকলে পোস্টের ছবির ধাপে Google Drive লিংকের অপশন দেখাবে। বন্ধ থাকলে শুধু আপলোড করা যাবে, পুরনো Drive ছবি আগের মতোই দেখাবে।",
     "When on, the post photo step offers a Google Drive link. When off, upload only; existing Drive photos keep showing.",
@@ -295,6 +305,8 @@ export const NUMBER_RANGES: Record<string, [number, number]> = {
   cleanup_notification_read_days: [0, 365],
   upload_max_dimension: [200, 4000],
   upload_max_size_kb: [20, 5000],
+  tutor_photo_dimension: [100, 1000],
+  tutor_photo_max_size_kb: [5, 200],
   upload_max_photos: [1, 20],
   upload_quality: [1, 100],
 };

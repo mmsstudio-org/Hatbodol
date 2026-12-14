@@ -56,6 +56,8 @@ export {
 } from "./storage-providers/trash";
 export {
   DEFAULT_UPLOAD_LIMITS,
+  TUTOR_PHOTO_DIMENSION_RANGE,
+  TUTOR_PHOTO_SIZE_KB_RANGE,
   UPLOAD_DIMENSION_RANGE,
   UPLOAD_SIZE_KB_RANGE,
   getUploadLimits,

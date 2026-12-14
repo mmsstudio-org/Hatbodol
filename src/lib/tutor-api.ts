@@ -154,9 +154,9 @@ export function parseTutorProfileInput(
   const salary = parseSalaryRange(body);
   if (!salary.ok) return salary;
   const { salaryMin, salaryMax } = salary;
-  const note = cleanText(body.note, 200);
-  if (typeof body.note === "string" && body.note.trim().length > 200)
-    return { ok: false, error: "নোট সর্বোচ্চ ২০০ অক্ষর / Note is at most 200 characters" };
+  const note = cleanText(body.note, 500);
+  if (typeof body.note === "string" && body.note.trim().length > 500)
+    return { ok: false, error: "নোট সর্বোচ্চ ৫০০ অক্ষর / Note is at most 500 characters" };
   // Phone numbers never go in free text (privacy rule).
   if (/(?:\+?880|0)1[3-9]\d{8}/.test(note.replace(/[\s-]/g, "")))
     return {

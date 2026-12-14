@@ -136,13 +136,7 @@ export default function SiteFooter() {
               </div>
             </div>
             {socials.length > 0 && (
-              <div
-                className="grid gap-1.5 mt-1.5 w-full sm:w-3/5 lg:w-full"
-                style={{
-                  gridTemplateColumns: `repeat(${socials.length}, minmax(0, 44px))`,
-                  justifyContent: "space-between",
-                }}
-              >
+              <div className="flex flex-wrap justify-start gap-2 mt-1.5">
                 {socials.map((item) => (
                   <a
                     key={item.key}
@@ -151,7 +145,7 @@ export default function SiteFooter() {
                     rel="noopener noreferrer"
                     aria-label={x(item.label[0], item.label[1])}
                     title={x(item.label[0], item.label[1])}
-                    className="grid aspect-square w-full place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-accent hover:bg-accent-s hover:text-accent"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-accent hover:bg-accent-s hover:text-accent"
                   >
                     <SocialIcon name={item.icon} />
                   </a>

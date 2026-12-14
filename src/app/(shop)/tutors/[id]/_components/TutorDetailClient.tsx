@@ -129,53 +129,80 @@ export default function TutorDetailClient({ id }: { id: string }) {
         <Icon n="ArrowLeft" s={15} />
         {x("সব টিউটর", "All tutors")}
       </Link>
-      <section className="bg-surface border border-line rounded-lg p-5 grid gap-4">
-        <div className="flex flex-wrap items-start gap-4">
-          <Avatar n={t.name} s={88} img={t.image} />
+      <section className="bg-surface border border-line rounded-lg p-4 sm:p-5 grid gap-4 min-w-0">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <Avatar n={t.name} s={72} img={t.image} />
           <div className="flex-1 min-w-0 grid gap-1">
-            <h1 className="font-serif font-bold text-[26px] leading-tight flex items-center gap-2 flex-wrap">
+            <h1 className="font-serif font-bold text-[22px] sm:text-[26px] leading-tight break-words">
               {t.name}
-              {t.verified && (
-                <span className="inline-flex items-center gap-1 text-accent text-[14px] font-sans font-semibold">
-                  <Icon n="BadgeCheck" s={17} />
-                  {x("যাচাইকৃত টিউটর", "Verified tutor")}
-                </span>
-              )}
             </h1>
-            {(t.university || t.department) && (
-              <p className="text-muted">
-                {[t.department, t.university].filter(Boolean).join(", ")}
-              </p>
+            {t.verified && (
+              <span className="inline-flex items-center gap-1 text-accent text-[13.5px] font-semibold">
+                <Icon n="BadgeCheck" s={16} />
+                {x("যাচাইকৃত টিউটর", "Verified tutor")}
+              </span>
             )}
-            <p className="text-[14px] text-muted">
+            <span className="font-serif font-bold text-[17px] sm:text-[18px]">
+              <SalaryLine min={t.salaryMin} max={t.salaryMax} />
+            </span>
+          </div>
+        </div>
+        <dl className="grid gap-2 text-[14px] sm:grid-cols-2">
+          {(t.university || t.department) && (
+            <div className="flex gap-2 min-w-0">
+              <dt className="shrink-0 text-muted">{x("পড়াশোনা", "Study")}</dt>
+              <dd className="min-w-0 break-words font-medium">
+                {[t.department, t.university].filter(Boolean).join(", ")}
+              </dd>
+            </div>
+          )}
+          <div className="flex gap-2 min-w-0">
+            <dt className="shrink-0 text-muted">{x("অভিজ্ঞতা", "Experience")}</dt>
+            <dd className="font-medium">
               {t.experienceYears > 0
-                ? x(`${n(t.experienceYears)} বছরের অভিজ্ঞতা`, `${t.experienceYears} year(s) experience`)
+                ? x(`${n(t.experienceYears)} বছর`, `${t.experienceYears} year(s)`)
                 : x("নতুন টিউটর", "New tutor")}
-              {" · "}
+            </dd>
+          </div>
+          <div className="flex gap-2 min-w-0">
+            <dt className="shrink-0 text-muted">{x("সময়", "Schedule")}</dt>
+            <dd className="font-medium">
               {x(`সপ্তাহে ${n(t.daysPerWeek)} দিন`, `${t.daysPerWeek} day(s)/week`)}
               {" · "}
               {t.isAvailable ? x("এখন নিচ্ছেন", "Available now") : x("এখন নিচ্ছেন না", "Not available")}
-              {t.phoneVerified && ` · ${x("ফোন যাচাইকৃত", "Phone verified")}`}
-            </p>
+            </dd>
           </div>
-          <span className="font-serif font-bold text-[18px]">
-            <SalaryLine min={t.salaryMin} max={t.salaryMax} />
-          </span>
-        </div>
+          {t.phoneVerified && (
+            <div className="flex gap-2 min-w-0">
+              <dt className="shrink-0 text-muted">{x("ফোন", "Phone")}</dt>
+              <dd className="font-medium">{x("যাচাইকৃত", "Verified")}</dd>
+            </div>
+          )}
+          <div className="flex gap-2 min-w-0">
+            <dt className="shrink-0 text-muted">{x("ক্লাস", "Classes")}</dt>
+            <dd className="min-w-0 break-words font-medium">
+              {t.classes.map((c) => tutorClassLabel(c, lang)).join(", ")}
+            </dd>
+          </div>
+          <div className="flex gap-2 min-w-0">
+            <dt className="shrink-0 text-muted">{x("এলাকা", "Area")}</dt>
+            <dd className="min-w-0 break-words font-medium inline-flex items-start gap-1">
+              <Icon n={t.online ? "Monitor" : "MapPin"} s={15} />
+              <span className="min-w-0 break-words">
+                {t.online
+                  ? x("অনলাইনে পড়ান", "Teaches online")
+                  : t.areas.map((a) => (lang === "bn" ? a.nameBn : a.nameEn)).join(", ")}
+              </span>
+            </dd>
+          </div>
+        </dl>
         <SubjectChips subjects={t.subjects} />
-        <p className="text-[14px] text-muted flex flex-wrap gap-x-4 gap-y-1">
-          <span>{t.classes.map((c) => tutorClassLabel(c, lang)).join(", ")}</span>
-          <span className="inline-flex items-center gap-1">
-            <Icon n={t.online ? "Monitor" : "MapPin"} s={15} />
-            {t.online
-              ? x("অনলাইনে পড়ান", "Teaches online")
-              : t.areas.map((a) => (lang === "bn" ? a.nameBn : a.nameEn)).join(", ")}
-          </span>
-        </p>
-        {t.note && <p className="text-[15px] leading-relaxed">{t.note}</p>}
+        {t.note && (
+          <p className="text-[15px] leading-relaxed whitespace-pre-line break-words">{t.note}</p>
+        )}
       </section>
 
-      <section className="bg-surface border border-line rounded-lg p-5 grid gap-3">
+      <section className="bg-surface border border-line rounded-lg p-4 sm:p-5 grid gap-3 min-w-0">
         <h2 className="font-bold text-[17px]">{x("যোগাযোগ", "Contact")}</h2>
         {t.contactPhone ? (
           <ContactPhone phone={t.contactPhone} />

@@ -20,6 +20,8 @@ export interface ClientUploadLimits {
   maxPhotos: number;
   quality: number;
   driveEnabled: boolean;
+  tutorPhotoDimension: number;
+  tutorPhotoMaxSizeKb: number;
 }
 
 /** Fallback limits, used until the settings fetch lands (and if it
@@ -31,6 +33,8 @@ export const UPLOAD_LIMITS: ClientUploadLimits = {
   maxPhotos: 4,
   quality: 82,
   driveEnabled: true,
+  tutorPhotoDimension: 300,
+  tutorPhotoMaxSizeKb: 15,
 };
 
 let limitsPromise: Promise<ClientUploadLimits> | null = null;
@@ -49,6 +53,8 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
         maxPhotos: d.maxPhotos ?? UPLOAD_LIMITS.maxPhotos,
         quality: d.quality ?? UPLOAD_LIMITS.quality,
         driveEnabled: d.driveEnabled ?? UPLOAD_LIMITS.driveEnabled,
+        tutorPhotoDimension: d.tutorPhotoDimension ?? UPLOAD_LIMITS.tutorPhotoDimension,
+        tutorPhotoMaxSizeKb: d.tutorPhotoMaxSizeKb ?? UPLOAD_LIMITS.tutorPhotoMaxSizeKb,
       }))
       .catch(() => UPLOAD_LIMITS);
   }
@@ -125,6 +131,45 @@ export async function optimiseImageFile(file: File): Promise<File> {
     return new File([blob], `${baseName}.webp`, { type: "image/webp" });
   }
   throw new Error("Image optimisation failed");
+}
+
+
+/** Tutor profile photo: upload only, fixed square. Centre-crops to
+ *  a square and encodes at exactly the admin dimension, quality
+ *  stepping down until it fits the admin KB cap. */
+export async function optimiseTutorPhotoFile(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) throw new Error("Not an image file");
+  const limits = await fetchUploadLimits();
+  const dim = limits.tutorPhotoDimension;
+  const maxBytes = limits.tutorPhotoMaxSizeKb * 1024;
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = Math.round((bitmap.width - side) / 2);
+  const sy = Math.round((bitmap.height - side) / 2);
+  const canvas = document.createElement("canvas");
+  canvas.width = dim;
+  canvas.height = dim;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not available");
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, dim, dim);
+  bitmap.close();
+  const baseName = file.name.replace(/\.[^.]+$/, "");
+  const encode = (type: string, quality: number) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+  for (const type of ["image/webp", "image/jpeg"]) {
+    for (const quality of [0.82, 0.7, 0.58, 0.46, 0.36, 0.28, 0.2, 0.14, 0.1]) {
+      const blob = await encode(type, quality);
+      if (!blob) continue;
+      if (type === "image/webp" && blob.type !== "image/webp") break;
+      if (blob.size <= maxBytes) {
+        const ext = type === "image/webp" ? "webp" : "jpg";
+        return new File([blob], `${baseName}.${ext}`, { type });
+      }
+    }
+  }
+  throw new Error(
+    `Photo is too large even after optimisation (max ${limits.tutorPhotoMaxSizeKb} KB)`,
+  );
 }
 
 /** Turn a Google Drive shareable link into a publicly accessible URL.

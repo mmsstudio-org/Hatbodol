@@ -96,6 +96,46 @@ function loadSharp(): Promise<SharpFactory | null> {
   return sharpPromise;
 }
 
+
+/** Tutor profile photo: exact square (centre crop), WebP, quality
+ *  steps down until it fits the admin KB cap. */
+export async function optimiseSquareImageBuffer(
+  input: Buffer,
+  dimension: number,
+  maxSizeKb: number,
+  quality: number,
+): Promise<OptimisedImage> {
+  const sharp = await loadSharp();
+  if (!sharp) throw new ImageProcessingUnavailable();
+  const meta = await sharp(input).metadata();
+  if (!meta.format || !RASTER_IMAGE_FORMATS.has(meta.format)) {
+    throw new Error(`Unsupported image format: ${meta.format ?? "unknown"}`);
+  }
+  const maxBytes = maxSizeKb * 1024;
+  const qualities = [quality, 70, 58, 46, 36, 28, 20, 14, 10, 6]
+    .map((q) => Math.min(100, Math.max(5, Math.round(q))))
+    .filter((q, i, arr) => arr.indexOf(q) === i);
+  let last: Buffer | null = null;
+  for (const q of qualities) {
+    const { data } = await sharp(input)
+      .rotate()
+      .resize(dimension, dimension, { fit: "cover", position: "centre" })
+      .webp({ quality: q })
+      .toBuffer({ resolveWithObject: true });
+    last = data;
+    if (data.byteLength <= maxBytes) break;
+  }
+  if (!last) throw new Error("Image optimisation failed");
+  return {
+    buffer: last,
+    contentType: "image/webp",
+    width: dimension,
+    height: dimension,
+    sizeBytes: last.byteLength,
+    reoptimised: true,
+  };
+}
+
 export async function optimiseImageBuffer(
   input: Buffer,
   limits: UploadLimits,

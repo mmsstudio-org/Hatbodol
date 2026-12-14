@@ -312,6 +312,10 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // when OFF, only uploads are offered and new Drive images are
   // rejected server-side. Existing Drive images keep showing.
   upload_drive_enabled: true,
+  // Tutor profile photo: upload only, fixed square. Dimension is
+  // the exact square side in px; size cap in KB.
+  tutor_photo_dimension: 300,
+  tutor_photo_max_size_kb: 15,
   // MMS payment verification. Everything is configured by the
   // Super Admin; no endpoint or credential is prefilled. The
   // optional bearer key is stored encrypted (the key name marks it
