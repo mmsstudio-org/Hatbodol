@@ -60,7 +60,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, [string, string]> = {
   "admin.review": ["পর্যালোচনা", "Review"],
   "admin.reports": ["রিপোর্ট", "Reports"],
   "admin.users": ["ব্যবহারকারী", "Users"],
-  "admin.listings": ["বিজ্ঞাপন", "Listings"],
+  "admin.listings": ["লিস্টিং", "Listings"],
   "admin.blog": ["ব্লগ", "Blog"],
   "admin.gallery": ["গ্যালারি", "Gallery"],
   "admin.tutors": ["টিউটর", "Tutors"],

@@ -25,7 +25,7 @@ export default function ListingsList({
   } = a;
   return (
 loading ? (
-  <SkeletonList rows={5} avatar label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")} />
+  <SkeletonList rows={5} avatar label={x("লিস্টিং লোড হচ্ছে", "Loading listings")} />
 ) : (
   <div className="grid gap-3">
     {items.map((l) => (
@@ -105,7 +105,7 @@ loading ? (
     ))}
     {items.length === 0 && (
       <Card className="text-center py-10 text-muted">
-        {x("কোনো বিজ্ঞাপন পাওয়া যায়নি", "No listings found")}
+        {x("কোনো লিস্টিং পাওয়া যায়নি", "No listings found")}
       </Card>
     )}
   </div>

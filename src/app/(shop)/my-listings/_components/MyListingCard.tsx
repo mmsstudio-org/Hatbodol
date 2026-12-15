@@ -164,7 +164,7 @@ export default function MyListingCard({
               <div className="flex-1 text-[14px] min-w-0">
                 <b>{p.buyerFirstName ?? p.buyerName ?? x("ক্রেতা", "Buyer")}</b>
                 <div className="text-[12px] text-bad">
-                  {x("এই বিজ্ঞাপনে ব্লক করা", "Blocked on this listing")}
+                  {x("এই লিস্টিংয়ে ব্লক করা", "Blocked on this listing")}
                 </div>
               </div>
               <Btn
@@ -258,7 +258,7 @@ export default function MyListingCard({
           <Banner
             t="bad"
             icon="CircleAlert"
-            title={x("বিজ্ঞাপনটি অনুমোদিত হয়নি", "Listing was not approved")}
+            title={x("লিস্টিংটি অনুমোদিত হয়নি", "Listing was not approved")}
           >
             {item.reviewNote
               ? x(

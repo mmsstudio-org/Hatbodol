@@ -227,7 +227,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </p>
           <p className="text-[14px] text-muted">
             {x(
-              "প্রশাসন প্যানেলে ঢোকার অনুমতি আপনার নেই।",
+              "অ্যাডমিন প্যানেলে ঢোকার অনুমতি আপনার নেই।",
               "You do not have permission to open the admin panel.",
             )}
           </p>
@@ -251,8 +251,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       <aside className="hidden lg:flex w-60 shrink-0 bg-surface border-r border-line flex-col lg:sticky lg:top-0 lg:h-screen">
         <div className="h-14 px-4 flex items-center gap-3 border-b border-line shrink-0">
           <BrandLogo size={36} />
-          <span className="text-[11px] text-muted">
-            {x("প্রশাসন", "Admin")}
+          <span className="text-[15px] font-bold">
+            {x("অ্যাডমিন", "Admin")}
           </span>
         </div>
         {nav()}
@@ -279,7 +279,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               <Icon n="Menu" />
             </button>
             <div className="font-serif font-bold text-[16px] lg:text-[18px] shrink-0 hidden md:block">
-              {x("প্রশাসন প্যানেল", "Admin Panel")}
+              {x("অ্যাডমিন প্যানেল", "Admin Panel")}
             </div>
             {/* Right-aligned group: search, language, theme, avatar */}
             <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3 md:flex-none">
@@ -300,7 +300,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               className="w-11 h-11 grid place-items-center rounded-full shrink-0"
             >
               <Avatar
-                n={session?.user?.name ?? x("প্রশাসক", "Admin")}
+                n={session?.user?.name ?? x("অ্যাডমিন", "Admin")}
                 img={session?.user?.image}
                 s={36}
               />

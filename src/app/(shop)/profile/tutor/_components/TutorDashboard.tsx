@@ -449,7 +449,8 @@ export default function TutorDashboard() {
 
       {profile && !editing && (
         <section className="bg-surface border border-line rounded-lg p-4 grid gap-3">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid gap-3">
+            <div className="flex items-center gap-3 min-w-0">
             <Avatar n={profile.name} s={56} img={profile.image} />
             <div className="flex-1 min-w-0">
               <div className="font-bold flex items-center gap-2 flex-wrap">
@@ -468,6 +469,9 @@ export default function TutorDashboard() {
                   </span>
                 )}
               </div>
+            </div>
+            </div>
+            <div className="grid gap-1 min-w-0">
               <p className="text-[13px] text-muted">
                 {profile.subjects.map((s) => tutorSubjectLabel(s, lang)).join(", ")}
                 {" · "}
@@ -482,6 +486,7 @@ export default function TutorDashboard() {
                 </p>
               )}
             </div>
+            <div className="flex flex-wrap gap-2">
             <Btn size="sm" v="secondary" icon="Pencil" onClick={startEdit}>
               {x("সম্পাদনা", "Edit")}
             </Btn>
@@ -492,6 +497,7 @@ export default function TutorDashboard() {
               {x("পাবলিক প্রোফাইল", "Public profile")}
             </Link>
           </div>
+            </div>
           <div className="border-t border-line pt-3 grid gap-2 md:grid-cols-2">
             <ToggleRow
               label={x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}

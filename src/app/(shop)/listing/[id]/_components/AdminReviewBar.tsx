@@ -37,13 +37,13 @@ type AdminBarStatus =
 
 const STATUS_LABEL: Record<string, [string, string]> = {
   review: ["পর্যালোচনায় আছে", "Pending review"],
-  active: ["সক্রিয় বিজ্ঞাপন", "Active listing"],
-  reserved: ["রিজার্ভ করা বিজ্ঞাপন", "Reserved listing"],
-  sold: ["বিক্রি হওয়া বিজ্ঞাপন", "Sold listing"],
-  assumed_sold: ["বিক্রি ধরা বিজ্ঞাপন", "Assumed sold listing"],
-  expired: ["মেয়াদ শেষ বিজ্ঞাপন", "Expired listing"],
-  rejected: ["প্রত্যাখ্যাত বিজ্ঞাপন", "Rejected listing"],
-  hidden: ["লুকানো বিজ্ঞাপন", "Hidden listing"],
+  active: ["সক্রিয় লিস্টিং", "Active listing"],
+  reserved: ["রিজার্ভ করা লিস্টিং", "Reserved listing"],
+  sold: ["বিক্রি হওয়া লিস্টিং", "Sold listing"],
+  assumed_sold: ["বিক্রি ধরা লিস্টিং", "Assumed sold listing"],
+  expired: ["মেয়াদ শেষ লিস্টিং", "Expired listing"],
+  rejected: ["প্রত্যাখ্যাত লিস্টিং", "Rejected listing"],
+  hidden: ["লুকানো লিস্টিং", "Hidden listing"],
 };
 
 export default function AdminReviewBar({
@@ -115,7 +115,7 @@ export default function AdminReviewBar({
       `/api/admin/review/${listingId}`,
       { action: "approve" },
       () => {
-        toast.success(x("বিজ্ঞাপন অনুমোদিত হয়েছে", "Listing accepted"));
+        toast.success(x("লিস্টিং অনুমোদিত হয়েছে", "Listing accepted"));
         onStatusChange("active");
       },
       x("অনুমোদনের আগে যাচাই করুন", "Verify before accepting"),
@@ -131,7 +131,7 @@ export default function AdminReviewBar({
         () => {
           setConfirm(null);
           setReason("");
-          toast.success(x("বিজ্ঞাপন প্রত্যাখ্যাত হয়েছে", "Listing denied"));
+          toast.success(x("লিস্টিং প্রত্যাখ্যাত হয়েছে", "Listing denied"));
           onStatusChange("rejected");
         },
         x("প্রত্যাখ্যানের আগে যাচাই করুন", "Verify before denying"),
@@ -143,7 +143,7 @@ export default function AdminReviewBar({
         { action: "hide" },
         () => {
           setConfirm(null);
-          toast.success(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
+          toast.success(x("লিস্টিং লুকানো হয়েছে", "Listing hidden"));
           onStatusChange("hidden");
         },
         x("লুকানোর আগে যাচাই করুন", "Verify before hiding"),
@@ -155,7 +155,7 @@ export default function AdminReviewBar({
         { action: "unhide" },
         () => {
           setConfirm(null);
-          toast.success(x("বিজ্ঞাপন আবার সক্রিয় হয়েছে", "Listing is active again"));
+          toast.success(x("লিস্টিং আবার সক্রিয় হয়েছে", "Listing is active again"));
           onStatusChange("active");
         },
         x("আবার সক্রিয় করার আগে যাচাই করুন", "Verify before reactivating"),
@@ -168,7 +168,7 @@ export default function AdminReviewBar({
         () => {
           setConfirm(null);
           setDeleted(true);
-          toast.success(x("বিজ্ঞাপন মুছে দেওয়া হয়েছে", "Listing deleted"));
+          toast.success(x("লিস্টিং মুছে দেওয়া হয়েছে", "Listing deleted"));
           onStatusChange("deleted");
         },
         x("মুছে দেওয়ার আগে যাচাই করুন", "Verify before deleting"),
@@ -181,27 +181,27 @@ export default function AdminReviewBar({
     { title: string; body: string; button: string; danger: boolean }
   > = {
     deny: {
-      title: x("এই বিজ্ঞাপন প্রত্যাখ্যান করবেন?", "Deny this listing?"),
+      title: x("এই লিস্টিং প্রত্যাখ্যান করবেন?", "Deny this listing?"),
       body: x("বিক্রেতাকে জানানো হবে। নিচে বিক্রেতার জন্য কারণ লিখতে পারেন।", "The seller will be notified. You can add a reason for the seller below."),
       button: busy === "deny" ? x("প্রত্যাখ্যান হচ্ছে…", "Denying...") : x("প্রত্যাখ্যান", "Deny"),
       danger: true,
     },
     hide: {
-      title: x("এই বিজ্ঞাপন লুকাবেন?", "Hide this listing?"),
-      body: x("এটি সঙ্গে সঙ্গে সবার তালিকা থেকে সরে যাবে। পরে এই পেজ বা অ্যাডমিন বিজ্ঞাপন থেকে আবার সক্রিয় করা যাবে।", "It will leave the public feed immediately. You can reactivate it later from this page or Admin Listings."),
-      button: busy === "hide" ? x("লুকানো হচ্ছে…", "Hiding...") : x("বিজ্ঞাপন লুকান", "Hide listing"),
+      title: x("এই লিস্টিং লুকাবেন?", "Hide this listing?"),
+      body: x("এটি সঙ্গে সঙ্গে সবার তালিকা থেকে সরে যাবে। পরে এই পেজ বা অ্যাডমিন লিস্টিং থেকে আবার সক্রিয় করা যাবে।", "It will leave the public feed immediately. You can reactivate it later from this page or Admin Listings."),
+      button: busy === "hide" ? x("লুকানো হচ্ছে…", "Hiding...") : x("লিস্টিং লুকান", "Hide listing"),
       danger: true,
     },
     reactivate: {
-      title: x("এই বিজ্ঞাপন আবার সক্রিয় করবেন?", "Reactivate this listing?"),
+      title: x("এই লিস্টিং আবার সক্রিয় করবেন?", "Reactivate this listing?"),
       body: x("এটি আবার সবার জন্য সক্রিয় হবে।", "It will become public and active again."),
       button: busy === "reactivate" ? x("সক্রিয় হচ্ছে…", "Reactivating...") : x("আবার সক্রিয় করুন", "Reactivate"),
       danger: false,
     },
     delete: {
-      title: x("এই বিজ্ঞাপন মুছে দেবেন?", "Delete this listing?"),
-      body: x("মুছে দেওয়া বিজ্ঞাপন ফেরানো যাবে না। আপলোড করা ছবিও মুছে যাবে।", "A deleted listing cannot be restored. Its uploaded photos are removed too."),
-      button: busy === "delete" ? x("মোছা হচ্ছে…", "Deleting...") : x("বিজ্ঞাপন মুছুন", "Delete listing"),
+      title: x("এই লিস্টিং মুছে দেবেন?", "Delete this listing?"),
+      body: x("মুছে দেওয়া লিস্টিং ফেরানো যাবে না। আপলোড করা ছবিও মুছে যাবে।", "A deleted listing cannot be restored. Its uploaded photos are removed too."),
+      button: busy === "delete" ? x("মোছা হচ্ছে…", "Deleting...") : x("লিস্টিং মুছুন", "Delete listing"),
       danger: true,
     },
   };
@@ -220,8 +220,8 @@ export default function AdminReviewBar({
               </div>
               <div className="truncate text-[14px] font-semibold">
                 {deleted
-                  ? x("বিজ্ঞাপন মুছে দেওয়া হয়েছে", "Listing deleted")
-                  : `${STATUS_LABEL[status] ? x(STATUS_LABEL[status][0], STATUS_LABEL[status][1]) : x("বিজ্ঞাপন", "Listing")}: ${title}`}
+                  ? x("লিস্টিং মুছে দেওয়া হয়েছে", "Listing deleted")
+                  : `${STATUS_LABEL[status] ? x(STATUS_LABEL[status][0], STATUS_LABEL[status][1]) : x("লিস্টিং", "Listing")}: ${title}`}
               </div>
               {status === "sold" && soldRevertExpired && (
                 <SoldRevertExpiredNote />
@@ -232,7 +232,7 @@ export default function AdminReviewBar({
                 href="/admin/listings"
                 className="inline-flex h-10 shrink-0 items-center rounded-md bg-accent px-4 text-[14px] font-semibold text-accent-c"
               >
-                {x("অ্যাডমিন বিজ্ঞাপন", "Admin Listings")}
+                {x("অ্যাডমিন লিস্টিং", "Admin Listings")}
               </Link>
             ) : (
               <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto sm:shrink-0">
@@ -324,7 +324,7 @@ export default function AdminReviewBar({
                 }
                 setRevertOpen(false);
                 toast.success(
-                  x("বিজ্ঞাপন আবার Active হয়েছে", "Listing is Active again"),
+                  x("লিস্টিং আবার Active হয়েছে", "Listing is Active again"),
                 );
                 onStatusChange("active");
               })

@@ -229,7 +229,7 @@ export async function POST(request: Request) {
       await notifyUser({
         userId: row.sellerId,
         type: "LISTING_APPROVED",
-        titleBn: "আপনার বিজ্ঞাপন অনুমোদিত হয়েছে",
+        titleBn: "আপনার লিস্টিং অনুমোদিত হয়েছে",
         titleEn: "Your listing was approved",
         bodyBn: row.title,
         bodyEn: row.title,

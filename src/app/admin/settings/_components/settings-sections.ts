@@ -189,7 +189,7 @@ export const SECTIONS: SettingsSection[] = [
   {
     id: "seo",
     page: "technical",
-    titleBn: "SEO ও বিজ্ঞাপন",
+    titleBn: "SEO ও লিস্টিং",
     titleEn: "SEO & ads",
     descBn: "ads.txt-এর জন্য AdSense Publisher ID। পাবলিক সাইট URL টেলিগ্রাম অংশে আছে, সেটাই sitemap ও robots-এর ঠিকানা ঠিক করে",
     descEn: "AdSense Publisher ID for ads.txt. The public site URL in the Telegram section also sets the sitemap and robots address",
@@ -209,13 +209,14 @@ export const SECTIONS: SettingsSection[] = [
     page: "technical",
     titleBn: "পরিষ্কার",
     titleEn: "Cleanup",
-    descBn: "পুরনো পুশ টোকেন, বিক্রি হওয়া বিজ্ঞাপনের ছবি, সেভ না করা আপলোড ও ব্যক্তিগত নোটিফিকেশন মোছার নিয়ম",
+    descBn: "পুরনো পুশ টোকেন, বিক্রি হওয়া লিস্টিংয়ের ছবি, সেভ না করা আপলোড ও ব্যক্তিগত নোটিফিকেশন মোছার নিয়ম",
     descEn: "Retention for stale push tokens, sold listing images, unsaved uploads and personal notifications",
     keys: [
       "cleanup_push_token_stale_days",
       "cleanup_sold_image_days",
       "cleanup_orphan_upload_hours",
       "cleanup_notification_read_days",
+      "account_deletion_grace_days",
     ],
   },
   {

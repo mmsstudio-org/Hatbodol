@@ -180,7 +180,7 @@ export default function MyListingsClient() {
             : action.kind === "unblock"
               ? x("ব্লক তুলে নেওয়া হয়েছে", "Buyer unblocked")
             : action.kind === "revert-sold"
-              ? x("বিজ্ঞাপন আবার Active হয়েছে", "Listing is Active again")
+              ? x("লিস্টিং আবার Active হয়েছে", "Listing is Active again")
             : action.kind === "sold"
               ? x("বিক্রি সম্পন্ন", "Marked as sold")
               : action.kind === "release"
@@ -224,7 +224,7 @@ export default function MyListingsClient() {
           nextPath="/my-listings"
           icon="BookMarked"
           text={[
-            "আমার বিজ্ঞাপন দেখতে সাইন ইন করা থাকতে হবে।",
+            "আমার লিস্টিং দেখতে সাইন ইন করা থাকতে হবে।",
             "You need to be signed in to see your listings.",
           ]}
         />
@@ -236,7 +236,7 @@ export default function MyListingsClient() {
     <div className="container py-4 md:py-6">
       <div>
         <h1 className="font-serif font-bold text-[24px] md:text-[28px] mb-3">
-          {x("আমার বিজ্ঞাপন", "My Listings")}
+          {x("আমার লিস্টিং", "My Listings")}
         </h1>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <MyListingsTabs
@@ -263,7 +263,7 @@ export default function MyListingsClient() {
           {loading ? (
             <SkeletonCardGrid
               cards={4}
-              label={x("আমার বিজ্ঞাপন লোড হচ্ছে", "Loading my listings")}
+              label={x("আমার লিস্টিং লোড হচ্ছে", "Loading my listings")}
               className="grid gap-4 md:col-span-2 md:grid-cols-2"
             />
           ) : loadError && isUnauthorized(loadErr) ? (
@@ -272,7 +272,7 @@ export default function MyListingsClient() {
                 nextPath="/my-listings"
                 icon="BookMarked"
                 text={[
-                  "আমার বিজ্ঞাপন দেখতে সাইন ইন করা থাকতে হবে।",
+                  "আমার লিস্টিং দেখতে সাইন ইন করা থাকতে হবে।",
                   "You need to be signed in to see your listings.",
                 ]}
               />
@@ -294,7 +294,7 @@ export default function MyListingsClient() {
             <div className="md:col-span-2">
               <Empty
                 icon="BookOpen"
-                title={x("কোনো বিজ্ঞাপন নেই", "No listings")}
+                title={x("কোনো লিস্টিং নেই", "No listings")}
                 text={x("এই তালিকায় এখন কিছু নেই।", "There is nothing in this list yet.")}
                 action={
                   <LinkBtn href="/post" icon="Plus">

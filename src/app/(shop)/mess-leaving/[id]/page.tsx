@@ -15,7 +15,7 @@ export async function generateMetadata(props: {
   } catch {
     // Fall through to the generic title during setup/build.
   }
-  return { title: "বিজ্ঞাপন · হাতবদল" };
+  return { title: "লিস্টিং · হাতবদল" };
 }
 
 import { Suspense } from "react";

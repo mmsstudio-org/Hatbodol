@@ -42,7 +42,7 @@ export default function ReportModal({
         <Modal
           onClose={onClose}
           closeLabel={x("বন্ধ", "Close")}
-          title={x("বিজ্ঞাপন রিপোর্ট করুন", "Report listing")}
+          title={x("লিস্টিং রিপোর্ট করুন", "Report listing")}
           foot={
             <>
               <Btn v="ghost" onClick={onClose}>

@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "নতুন বই",
   titleEn: "New Books",
   description:
-    "নতুন বই ও নতুন অবস্থার বইয়ের বিজ্ঞাপন। শিক্ষার্থীদের জন্য কম দামে বই খুঁজুন।",
+    "নতুন বই ও নতুন অবস্থার বইয়ের লিস্টিং। শিক্ষার্থীদের জন্য কম দামে বই খুঁজুন।",
   path: "/new-books",
   moduleKeywords: ["new books Bangladesh", "নতুন বই বাংলাদেশ"],
 });

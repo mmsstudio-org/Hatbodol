@@ -176,7 +176,7 @@ export default function UserActionsModal({
                 {x(`যোগ দিয়েছেন ${joined}`, `Joined ${joined}`)}
               </span>
               <span className="text-[12px] text-muted tabular-nums">
-                {num(user.postsCount, lang)} {x("বিজ্ঞাপন", "listings")} ·{" "}
+                {num(user.postsCount, lang)} {x("লিস্টিং", "listings")} ·{" "}
                 {num(user.soldCount, lang)} {x("বিক্রি", "sold")} ·{" "}
                 {num(user.proposalsCount, lang)} {x("প্রস্তাব", "proposals")} ·{" "}
                 {num(user.confirmedDeals, lang)}{" "}
@@ -209,7 +209,7 @@ export default function UserActionsModal({
               onClick={onViewPosts}
             >
               {x(
-                `বিজ্ঞাপন দেখুন (${num(user.postsCount, lang)})`,
+                `লিস্টিং দেখুন (${num(user.postsCount, lang)})`,
                 `View listings (${user.postsCount})`,
               )}
             </Btn>

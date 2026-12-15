@@ -178,14 +178,14 @@ export default function ProfileClient() {
   const verifiedCount = verification.filter((v) => v.done).length;
 
   const stats: [string, number][] = [
-    [x("সক্রিয় বিজ্ঞাপন", "Active listings"), data.stats.activeListings],
+    [x("সক্রিয় লিস্টিং", "Active listings"), data.stats.activeListings],
     [x("নিশ্চিত লেনদেন", "Confirmed"), data.stats.confirmedDeals],
     [x("বিক্রি", "Sold"), data.stats.sold],
     [x("কেনা", "Bought"), data.stats.bought],
   ];
 
   const quickLinks: { href: string; icon: string; label: [string, string] }[] = [
-    { href: "/my-listings", icon: "BookMarked", label: ["আমার বিজ্ঞাপন", "My listings"] },
+    { href: "/my-listings", icon: "BookMarked", label: ["আমার লিস্টিং", "My listings"] },
     { href: "/proposals", icon: "Handshake", label: ["প্রস্তাব", "Proposals"] },
     { href: "/notifications", icon: "Bell", label: ["নোটিফিকেশন", "Notifications"] },
     { href: "/favorites", icon: "Heart", label: ["প্রিয় তালিকা", "Favorites"] },
@@ -211,7 +211,7 @@ export default function ProfileClient() {
             )}
             <p className="text-[13px] text-muted">
               {x(
-                "বন্ধ থাকা অবস্থায় নতুন বিজ্ঞাপন দেওয়া বা প্রস্তাব পাঠানো যাবে না। আপনি সাইট দেখতে ও এই নোট পড়তে পারবেন।",
+                "বন্ধ থাকা অবস্থায় নতুন লিস্টিং দেওয়া বা প্রস্তাব পাঠানো যাবে না। আপনি সাইট দেখতে ও এই নোট পড়তে পারবেন।",
                 "While suspended you cannot post listings or send proposals. You can still browse and read this note.",
               )}
             </p>
@@ -246,7 +246,7 @@ export default function ProfileClient() {
                   <Badge t="acc" icon="ShieldCheck">
                     {u.role === "SUPER_ADMIN"
                       ? x("সুপার অ্যাডমিন", "Super Admin")
-                      : x("প্রশাসক", "Admin")}
+                      : x("অ্যাডমিন", "Admin")}
                   </Badge>
                 )}
                 {u.supporter && (

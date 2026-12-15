@@ -29,7 +29,7 @@ export default function NotFound() {
           href="/listings"
           className="inline-flex items-center gap-2 h-11 px-4 rounded-[6px] bg-surface text-ink border border-line font-semibold"
         >
-          সব বিজ্ঞাপন দেখুন
+          সব লিস্টিং দেখুন
         </Link>
       </div>
     </div>

@@ -155,7 +155,7 @@ export default function ModuleListClient({
             {loading && !feed ? (
               <SkeletonInline className="h-4 w-28" />
             ) : (
-              `${lang === "bn" ? numBn(total) : total} ${x("টি বিজ্ঞাপন", "listings")}`
+              `${lang === "bn" ? numBn(total) : total} ${x("টি লিস্টিং", "listings")}`
             )}
             {" · "}
             {x(subtitle[0], subtitle[1])}

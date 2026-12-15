@@ -71,8 +71,8 @@ export async function PATCH(
         userId: l.sellerId,
         type: approved ? "LISTING_APPROVED" : "LISTING_REJECTED",
         titleBn: approved
-          ? "আপনার বিজ্ঞাপন অনুমোদিত হয়েছে"
-          : "আপনার বিজ্ঞাপন প্রত্যাখ্যান করা হয়েছে",
+          ? "আপনার লিস্টিং অনুমোদিত হয়েছে"
+          : "আপনার লিস্টিং প্রত্যাখ্যান করা হয়েছে",
         titleEn: approved
           ? "Your listing was approved"
           : "Your listing was rejected",

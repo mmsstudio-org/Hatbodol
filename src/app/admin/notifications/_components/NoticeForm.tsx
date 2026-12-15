@@ -168,7 +168,7 @@ export default function NoticeForm({
           </select>
           <span className="text-[12px] text-muted">
             {x(
-              "টিউটর = টিউটর প্রোফাইল আছে, বিক্রেতা = অন্তত একটি বিজ্ঞাপন দিয়েছেন।",
+              "টিউটর = টিউটর প্রোফাইল আছে, বিক্রেতা = অন্তত একটি লিস্টিং দিয়েছেন।",
               "Tutors have a tutor profile; sellers have posted at least one listing.",
             )}
           </span>

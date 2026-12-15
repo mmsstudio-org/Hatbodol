@@ -173,6 +173,9 @@ model User {
   // unsuspend, warn, note edits) lives in UserPenaltyHistory and
   // is never erased; restoring clears only the current fields.
   suspendedAt   DateTime?
+  // Soft account deletion: set when the user requests deletion;
+  // cleanup cron purges after the admin grace days. Null = normal.
+  deletionRequestedAt DateTime?
   suspendedById String?
   // Per-user limit overrides (null = use LimitConfig)
   limitOverride Json?
@@ -368,6 +371,9 @@ model Listing {
   description String        @db.Text
   descriptionEn String?     @db.Text
   status      ListingStatus @default(REVIEW)
+  // True only when hidden by a pending account deletion, so a
+  // restore reactivates exactly those listings.
+  hiddenByAccountDeletion Boolean @default(false)
   areaId      String
   area        AddressNode   @relation(fields: [areaId], references: [id])
   youtubeVideoId String?

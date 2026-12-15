@@ -32,7 +32,7 @@ const KINDS: [string, [string, string]][] = [
   ["user", ["ব্যবহারকারী", "Users"]],
   ["module", ["মডিউল", "Modules"]],
   ["donation", ["অনুদান", "Donations"]],
-  ["listing", ["বিজ্ঞাপন", "Listings"]],
+  ["listing", ["লিস্টিং", "Listings"]],
   ["phone", ["ফোন", "Phone"]],
   ["mcp_key", ["MCP কী", "MCP keys"]],
   ["audit", ["অডিট", "Audit"]],
@@ -141,7 +141,7 @@ export default function AdminAudit() {
     <div>
       <AdminTitle
         title={x("অডিট লগ", "Audit Log")}
-        sub={x("প্রশাসকের প্রতিটি পরিবর্তনের রেকর্ড", "A record of every admin change")}
+        sub={x("অ্যাডমিনের প্রতিটি পরিবর্তনের রেকর্ড", "A record of every admin change")}
         actions={
           <div className="flex gap-2 flex-wrap">
             <NativeSelect

@@ -133,11 +133,11 @@ export function useAdminListings() {
         });
         toast.success(
           action === "delete"
-            ? x("বিজ্ঞাপন মুছে ফেলা হয়েছে", "Listing deleted")
+            ? x("লিস্টিং মুছে ফেলা হয়েছে", "Listing deleted")
             : action === "hide"
-              ? x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden")
+              ? x("লিস্টিং লুকানো হয়েছে", "Listing hidden")
               : action === "unhide"
-                ? x("বিজ্ঞাপন আবার দেখানো হচ্ছে", "Listing visible again")
+                ? x("লিস্টিং আবার দেখানো হচ্ছে", "Listing visible again")
                 : x("প্রত্যাখ্যান করা হয়েছে", "Rejected"),
         );
       })
@@ -156,7 +156,7 @@ export function useAdminListings() {
         if (!res.ok) throw new Error("revert failed");
         setRevertRow(null);
         void queryClient.invalidateQueries({ queryKey: ["admin", "listings"] });
-        toast.success(x("বিজ্ঞাপন আবার Active হয়েছে", "Listing is Active again"));
+        toast.success(x("লিস্টিং আবার Active হয়েছে", "Listing is Active again"));
       })
       .catch(fail)
       .finally(() => setBusyId(null));

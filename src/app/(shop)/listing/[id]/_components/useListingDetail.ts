@@ -347,7 +347,7 @@ export function useListingDetail(id: string) {
         body: JSON.stringify({ reason, blockBuyer }),
       }),
     onSuccess: () => {
-      toast.success(x("বিজ্ঞাপন আবার Active হয়েছে", "Listing is Active again"));
+      toast.success(x("লিস্টিং আবার Active হয়েছে", "Listing is Active again"));
       setRevertOpen(false);
       invalidateDetail();
     },

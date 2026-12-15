@@ -371,8 +371,8 @@ export async function revertSoldListing(
       userId: buyerId,
       type: "REPORT_UPDATE",
       titleBn: blockBuyer
-        ? "বিজ্ঞাপনটি আবার Active হয়েছে, আপনি এই বিজ্ঞাপনে ব্লক হয়েছেন"
-        : "বিজ্ঞাপনটি আবার Active হয়েছে",
+        ? "লিস্টিংটি আবার Active হয়েছে, আপনি এই লিস্টিংয়ে ব্লক হয়েছেন"
+        : "লিস্টিংটি আবার Active হয়েছে",
       titleEn: blockBuyer
         ? "The listing is active again and you are blocked from it"
         : "The listing is active again",
@@ -388,7 +388,7 @@ export async function revertSoldListing(
     await notifyUser({
       userId: l.sellerId,
       type: "REPORT_UPDATE",
-      titleBn: "অ্যাডমিন বিক্রি ফিরিয়ে বিজ্ঞাপন Active করেছেন",
+      titleBn: "অ্যাডমিন বিক্রি ফিরিয়ে লিস্টিং Active করেছেন",
       titleEn: "An admin reverted the sale and reactivated your listing",
       bodyBn: reason ? `${l.title}। কারণ: ${reason}` : l.title,
       bodyEn: reason ? `${l.title}. Reason: ${reason}` : l.title,

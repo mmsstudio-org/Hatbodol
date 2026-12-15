@@ -11,6 +11,10 @@ import {
 } from "./retention";
 import { deleteImageFile, type ListingImageRow } from "./listing-delete";
 import { cleanupOrphanUploads } from "./orphans";
+import {
+  getAccountDeletionGraceDays,
+  purgeDueAccounts,
+} from "@/lib/account-deletion";
 
 export interface CleanupResult {
   pushTokenStaleDays: number;
@@ -28,6 +32,8 @@ export interface CleanupResult {
   listingIds: string[];
   orphanDeletedIds: string[];
   orphanRescuedIds: string[];
+  accountDeletionGraceDays: number;
+  accountsPurged: number;
 }
 
 /**
@@ -151,6 +157,13 @@ export async function runCleanup(
     }
   }
 
+  // Soft-deleted accounts past the admin grace period: full purge.
+  const accountDeletionGraceDays = await getAccountDeletionGraceDays();
+  const accountsPurged =
+    accountDeletionGraceDays > 0
+      ? await purgeDueAccounts(now, accountDeletionGraceDays)
+      : 0;
+
   const orphans = await cleanupOrphanUploads(
     now,
     retention.orphanUploadHours,
@@ -172,6 +185,8 @@ export async function runCleanup(
     listingIds,
     orphanDeletedIds: orphans.deletedIds,
     orphanRescuedIds: orphans.rescuedIds,
+    accountDeletionGraceDays,
+    accountsPurged,
   };
   await db.auditLog.create({
     data: {

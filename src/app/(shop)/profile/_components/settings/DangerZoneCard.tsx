@@ -17,6 +17,14 @@ const DELETE_ERRORS: Record<string, [string, string]> = {
     "সুপার অ্যাডমিন অ্যাকাউন্ট এখান থেকে মোছা যাবে না। আগে অন্য কাউকে সুপার অ্যাডমিন করুন।",
     "A Super Admin account cannot be deleted here. Make someone else Super Admin first.",
   ],
+  totp_required: [
+    "2FA কোড ঠিক নয়। অ্যাপের ৬ সংখ্যার কোড দিয়ে আবার চেষ্টা করুন।",
+    "The 2FA code is not valid. Try again with the 6-digit code from your app.",
+  ],
+  confirm_text_required: [
+    "নিশ্চিত করতে DELETE লিখুন।",
+    "Type DELETE to confirm.",
+  ],
   has_blog_posts: [
     "আপনার লেখা ব্লগ পোস্ট আছে। অ্যাকাউন্ট মোছার আগে সেগুলো অন্য লেখকের নামে দিন বা মুছে ফেলুন।",
     "You have blog posts. Reassign or remove them before deleting the account.",
@@ -26,6 +34,10 @@ const DELETE_ERRORS: Record<string, [string, string]> = {
 export function DangerZoneCard() {
   const x = useT2();
   const [open, setOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [totpEnabled, setTotpEnabled] = useState(false);
+  const [graceDays, setGraceDays] = useState(7);
   const [msg, setMsg] = useState<Status>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -34,7 +46,7 @@ export function DangerZoneCard() {
       const res = await fetch("/api/profile", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirm: true }),
+        body: JSON.stringify({ confirmText, totpCode }),
       });
       const data = (await res.json().catch(() => null)) as {
         code?: string;
@@ -47,7 +59,8 @@ export function DangerZoneCard() {
       void logoutToHome();
     },
     onError: (e) => {
-      setOpen(false);
+      if (e.message !== "totp_required" && e.message !== "confirm_text_required")
+        setOpen(false);
       const pair = DELETE_ERRORS[e.message];
       setMsg({
         ok: false,
@@ -81,8 +94,8 @@ export function DangerZoneCard() {
       </h3>
       <p className="text-[13px] text-muted">
         {x(
-          "অ্যাকাউন্ট মুছলে আপনার বিজ্ঞাপন, প্রস্তাব ও প্রিয় তালিকা স্থায়ীভাবে মুছে যাবে। এটি ফেরানো যাবে না।",
-          "Deleting your account permanently removes your listings, proposals and favorites. This cannot be undone.",
+          `অ্যাকাউন্ট মোছার অনুরোধের পর ${graceDays} দিন অপেক্ষা করে স্থায়ীভাবে মোছা হবে। এই সময়ে লগইন করে ফিরিয়ে আনা যাবে, লিস্টিংগুলো তখন লুকানো থাকবে।`,
+          `After a deletion request the account is permanently purged ${graceDays} day(s) later. Signing in during that period lets you restore it; listings stay hidden meanwhile.`,
         )}
       </p>
       <div>
@@ -91,7 +104,18 @@ export function DangerZoneCard() {
           icon="Trash2"
           onClick={() => {
             setMsg(null);
+            setConfirmText("");
+            setTotpCode("");
             setOpen(true);
+            void fetch("/api/profile/deletion-status")
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => {
+                if (d) {
+                  setTotpEnabled(Boolean(d.totpEnabled));
+                  if (typeof d.graceDays === "number") setGraceDays(d.graceDays);
+                }
+              })
+              .catch(() => undefined);
           }}
         >
           {x("অ্যাকাউন্ট মুছুন", "Delete account")}
@@ -118,10 +142,33 @@ export function DangerZoneCard() {
             </h4>
             <p className="text-[14px] text-muted">
               {x(
-                "আপনার সব বিজ্ঞাপন, প্রস্তাব, প্রিয় তালিকা ও নোটিফিকেশন স্থায়ীভাবে মুছে যাবে এবং আপনি লগআউট হয়ে যাবেন। এটি ফেরানো যাবে না।",
-                "All your listings, proposals, favorites and notifications will be permanently deleted and you will be signed out. This cannot be undone.",
+                `আপনি লগআউট হয়ে যাবেন এবং লিস্টিংগুলো লুকিয়ে যাবে। ${graceDays} দিনের মধ্যে লগইন করলে অ্যাকাউন্ট ফিরিয়ে আনা যাবে, তারপর সবকিছু স্থায়ীভাবে মুছে যাবে।`,
+                `You will be signed out and your listings hidden. Sign in within ${graceDays} day(s) to restore the account; after that everything is permanently deleted.`,
               )}
             </p>
+            <label className="grid gap-1 text-[13px] font-semibold">
+              {x("নিশ্চিত করতে DELETE লিখুন", "Type DELETE to confirm")}
+              <input
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                autoComplete="off"
+                className="h-11 rounded-[6px] border border-line bg-surface px-3 font-normal"
+                placeholder="DELETE"
+              />
+            </label>
+            {totpEnabled && (
+              <label className="grid gap-1 text-[13px] font-semibold">
+                {x("2FA কোড", "2FA code")}
+                <input
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  className="h-11 rounded-[6px] border border-line bg-surface px-3 font-normal"
+                  placeholder="123456"
+                />
+              </label>
+            )}
             <div className="flex flex-wrap justify-end gap-2">
               <button
                 ref={cancelRef}
@@ -135,11 +182,11 @@ export function DangerZoneCard() {
               <Btn
                 v="danger"
                 icon="Trash2"
-                st={deleteMutation.isPending ? "disabled" : "default"}
+                st={deleteMutation.isPending || confirmText !== "DELETE" || (totpEnabled && totpCode.length !== 6) ? "disabled" : "default"}
                 onClick={() => deleteMutation.mutate()}
               >
                 {deleteMutation.isPending
-                  ? x("মোছা হচ্ছে…", "Deleting…")
+                  ? x("অনুরোধ পাঠানো হচ্ছে…", "Requesting…")
                   : x("হ্যাঁ, মুছে ফেলুন", "Yes, delete it")}
               </Btn>
             </div>

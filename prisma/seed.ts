@@ -238,11 +238,11 @@ async function main() {
 
   // Limits (from the design prompt)
   const limits = [
-    ["active_listings", "সক্রিয় বিজ্ঞাপন", "Active listings", 5, 20, "2 confirmed deals"],
+    ["active_listings", "সক্রিয় লিস্টিং", "Active listings", 5, 20, "2 confirmed deals"],
     ["weekly_posts", "সাপ্তাহিক পোস্ট", "Weekly posts", 5, 15, "2 confirmed deals"],
     ["daily_proposals", "দৈনিক প্রস্তাব", "Daily proposals", 10, 30, "2 confirmed deals"],
     ["active_proposals", "সক্রিয় প্রস্তাব", "Active proposals", 10, 30, "2 confirmed deals"],
-    ["photos_per_listing", "প্রতি বিজ্ঞাপনে ছবি", "Photos per listing", 4, 4, null],
+    ["photos_per_listing", "প্রতি লিস্টিংয়ে ছবি", "Photos per listing", 4, 4, null],
   ] as const;
   for (const [key, bn, en, n, t, rule] of limits) {
     await db.limitConfig.upsert({

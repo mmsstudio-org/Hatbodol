@@ -42,7 +42,7 @@ export default function ListingsModals({
       <Modal
         onClose={() => setConfirmDelete(null)}
         closeLabel={x("বন্ধ", "Close")}
-        title={x("বিজ্ঞাপন মুছে ফেলবেন?", "Delete this listing?")}
+        title={x("লিস্টিং মুছে ফেলবেন?", "Delete this listing?")}
         foot={
           <>
             <Btn v="ghost" onClick={() => setConfirmDelete(null)}>
@@ -63,7 +63,7 @@ export default function ListingsModals({
         <p className="text-[14px] leading-relaxed">
           {confirmDelete.title}
           <br />
-          {x("মোছা বিজ্ঞাপন আর ফেরত আসবে না।", "A deleted listing cannot be restored.")}
+          {x("মোছা লিস্টিং আর ফেরত আসবে না।", "A deleted listing cannot be restored.")}
         </p>
       </Modal>
     </div>

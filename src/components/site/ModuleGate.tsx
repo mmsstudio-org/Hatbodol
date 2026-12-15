@@ -71,7 +71,7 @@ export default function ModuleGate({
     return (
       <div className="container py-4 md:py-6">
         {variant === "detail" ? (
-          <SkeletonDetail label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listing")} />
+          <SkeletonDetail label={x("লিস্টিং লোড হচ্ছে", "Loading listing")} />
         ) : (
           <div className="grid gap-4">
             <div className="grid gap-2" aria-hidden>
@@ -84,7 +84,7 @@ export default function ModuleGate({
             />
             <SkeletonCardGrid
               cards={6}
-              label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")}
+              label={x("লিস্টিং লোড হচ্ছে", "Loading listings")}
               className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4"
             />
           </div>
@@ -99,7 +99,7 @@ export default function ModuleGate({
           icon="Clock"
           title={x("শীঘ্রই আসছে", "Coming soon")}
           text={x(
-            "এই বিভাগটি এখনো চালু হয়নি। প্রশাসক চালু করলে এখানে দেখা যাবে।",
+            "এই বিভাগটি এখনো চালু হয়নি। অ্যাডমিন চালু করলে এখানে দেখা যাবে।",
             "This section is not live yet. It will appear here once an admin turns it on.",
           )}
         />

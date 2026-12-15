@@ -61,7 +61,7 @@ export async function generateMetadata(props: {
   // noindex so a sold or hidden page drops out of search results.
   if (listing && listing.status !== "ACTIVE") {
     return {
-      title: "বিজ্ঞাপন · হাতবদল",
+      title: "লিস্টিং · হাতবদল",
       robots: { index: false, follow: false },
     };
   }
@@ -86,7 +86,7 @@ export async function generateMetadata(props: {
   }
   // A slug reads like words; a bare cuid must never become the title.
   const looksLikeSlug = /[-_]/.test(id) && readable.length > 0;
-  return { title: `${looksLikeSlug ? readable : "বিজ্ঞাপন"} · হাতবদল` };
+  return { title: `${looksLikeSlug ? readable : "লিস্টিং"} · হাতবদল` };
 }
 
 // No generateStaticParams: listing ids come from the database, so the

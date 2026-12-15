@@ -46,7 +46,7 @@ export async function POST(
     type: "REPORT_UPDATE",
     titleBn: "আপনার রিপোর্টের ব্যবস্থা নেওয়া হয়েছে",
     titleEn: "Action was taken on your report",
-    bodyBn: "রিপোর্ট করা বিজ্ঞাপনটি লুকানো হয়েছে।",
+    bodyBn: "রিপোর্ট করা লিস্টিংটি লুকানো হয়েছে।",
     bodyEn: "The reported listing has been hidden.",
     listingId: r.listingId,
   }).catch(() => undefined);

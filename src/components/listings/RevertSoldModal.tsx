@@ -108,12 +108,12 @@ export default function RevertSoldModal({
               <Switch on={blockBuyer} onChange={setBlockBuyer} />
               <span className="flex-1">
                 {x(
-                  "এই ক্রেতাকে এই বিজ্ঞাপন থেকে ব্লক করুন",
+                  "এই ক্রেতাকে এই লিস্টিং থেকে ব্লক করুন",
                   "Block this buyer from this listing",
                 )}
                 <span className="block text-[12.5px] text-muted">
                   {x(
-                    "ব্লক থাকলে তিনি এই বিজ্ঞাপনে আবার প্রস্তাব দিতে পারবেন না। পরে ব্লক তোলা যাবে।",
+                    "ব্লক থাকলে তিনি এই লিস্টিংয়ে আবার প্রস্তাব দিতে পারবেন না। পরে ব্লক তোলা যাবে।",
                     "While blocked they cannot propose on this listing again. You can unblock later.",
                   )}
                 </span>

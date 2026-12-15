@@ -58,6 +58,7 @@ const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
   cleanup_sold_image_days: { min: 1, max: 365 },
   cleanup_orphan_upload_hours: { min: 0, max: 720 },
   cleanup_notification_read_days: { min: 0, max: 365 },
+  account_deletion_grace_days: { min: 0, max: 90 },
   upload_max_dimension: UPLOAD_DIMENSION_RANGE,
   upload_max_size_kb: UPLOAD_SIZE_KB_RANGE,
   tutor_photo_dimension: TUTOR_PHOTO_DIMENSION_RANGE,

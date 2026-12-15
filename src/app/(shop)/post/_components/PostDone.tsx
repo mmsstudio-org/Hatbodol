@@ -32,7 +32,7 @@ export default function PostDone() {
             href="/my-listings"
             className="inline-flex items-center h-11 px-4 rounded-[6px] bg-accent text-accent-c font-semibold"
           >
-            {x("আমার বিজ্ঞাপনে যান", "Go to My Listings")}
+            {x("আমার লিস্টিংয়ে যান", "Go to My Listings")}
           </Link>
           <Link
             href="/listings"

@@ -51,7 +51,7 @@ export default function ListingDetail({ id }: { id: string }) {
   if (loading) {
     return (
       <div className="container py-4 md:py-6">
-        <SkeletonDetail label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listing")} />
+        <SkeletonDetail label={x("লিস্টিং লোড হচ্ছে", "Loading listing")} />
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function ListingDetail({ id }: { id: string }) {
         </div>
         <p className="text-muted">
           {x(
-            "বিজ্ঞাপনটি পাওয়া যায়নি, বা সরিয়ে নেওয়া হয়েছে।",
+            "লিস্টিংটি পাওয়া যায়নি, বা সরিয়ে নেওয়া হয়েছে।",
             "This listing was not found or has been removed.",
           )}
         </p>
@@ -142,7 +142,7 @@ export default function ListingDetail({ id }: { id: string }) {
               title={x("পর্যালোচনা অপেক্ষমাণ", "Pending review")}
             >
               {x(
-                "এই বিজ্ঞাপনটি এখনো public নয়। শুধু বিক্রেতা ও অনুমোদিত admin এটি দেখতে পারবেন। অনুমোদনের পর সবার জন্য দেখা যাবে।",
+                "এই লিস্টিংটি এখনো public নয়। শুধু বিক্রেতা ও অনুমোদিত admin এটি দেখতে পারবেন। অনুমোদনের পর সবার জন্য দেখা যাবে।",
                 "This listing is not public yet. Only the seller and authorized admins can view it. It becomes public after approval.",
               )}
             </Banner>
@@ -151,7 +151,7 @@ export default function ListingDetail({ id }: { id: string }) {
             <Banner
               t="bad"
               icon="CircleAlert"
-              title={x("বিজ্ঞাপনটি অনুমোদিত হয়নি", "Listing was not approved")}
+              title={x("লিস্টিংটি অনুমোদিত হয়নি", "Listing was not approved")}
             >
               <span className="grid gap-2 justify-items-start">
                 <span>
@@ -180,7 +180,7 @@ export default function ListingDetail({ id }: { id: string }) {
               title={x("Public নয়", "Not public")}
             >
               {x(
-                "এই বিজ্ঞাপনটি public নয়। শুধু বিক্রেতা ও অনুমোদিত admin এটি দেখতে পারবেন।",
+                "এই লিস্টিংটি public নয়। শুধু বিক্রেতা ও অনুমোদিত admin এটি দেখতে পারবেন।",
                 "This listing is not public. Only the seller and authorized admins can view it.",
               )}
             </Banner>
@@ -366,7 +366,7 @@ export default function ListingDetail({ id }: { id: string }) {
               {d.myBlocked && (
                 <span className="block mt-1">
                   {x(
-                    "এই বিজ্ঞাপনে আপনি আর প্রস্তাব পাঠাতে পারবেন না।",
+                    "এই লিস্টিংয়ে আপনি আর প্রস্তাব পাঠাতে পারবেন না।",
                     "You cannot send another proposal on this listing.",
                   )}
                 </span>
@@ -375,7 +375,7 @@ export default function ListingDetail({ id }: { id: string }) {
                 d.myProposalCount >= MAX_PROPOSALS_PER_LISTING && (
                   <span className="block mt-1">
                     {x(
-                      "এই বিজ্ঞাপনে প্রস্তাব পাঠানোর সীমা শেষ হয়েছে।",
+                      "এই লিস্টিংয়ে প্রস্তাব পাঠানোর সীমা শেষ হয়েছে।",
                       "You have reached the proposal limit for this listing.",
                     )}
                   </span>
@@ -551,7 +551,7 @@ export default function ListingDetail({ id }: { id: string }) {
             className="text-[13px] text-muted underline flex gap-1 items-center cursor-pointer"
           >
             <Icon n="Flag" s={14} />
-            {x("এই বিজ্ঞাপন রিপোর্ট করুন", "Report this listing")}
+            {x("এই লিস্টিং রিপোর্ট করুন", "Report this listing")}
           </button>
         </div>
       </div>

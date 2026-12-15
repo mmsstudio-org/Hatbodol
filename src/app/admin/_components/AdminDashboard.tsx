@@ -93,7 +93,7 @@ export default function AdminDashboard() {
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
             <AdminStat label={x("ব্যবহারকারী", "Users")} value={t?.users ?? 0} icon="Users" />
-            <AdminStat label={x("সক্রিয় বিজ্ঞাপন", "Active")} value={t?.activeListings ?? 0} icon="BookOpen" />
+            <AdminStat label={x("সক্রিয় লিস্টিং", "Active")} value={t?.activeListings ?? 0} icon="BookOpen" />
             <AdminStat
               label={x(`প্রস্তাব (${num(range, lang)} দিন)`, `Proposals (${range}d)`)}
               value={t?.proposalsRange ?? 0}
@@ -154,7 +154,7 @@ export default function AdminDashboard() {
               <div className="font-semibold mb-3">{x("শীর্ষ এলাকা", "Top areas")}</div>
               {(data?.topAreas.length ?? 0) === 0 ? (
                 <p className="text-[13px] text-muted">
-                  {x("এখনো কোনো সক্রিয় বিজ্ঞাপন নেই।", "No active listings yet.")}
+                  {x("এখনো কোনো সক্রিয় লিস্টিং নেই।", "No active listings yet.")}
                 </p>
               ) : (
                 data?.topAreas.map((a) => (
@@ -162,7 +162,7 @@ export default function AdminDashboard() {
                     <div className="flex items-baseline justify-between gap-2 text-[13px]">
                       <span className="min-w-0 break-words">{x(a.nameBn, a.nameEn)}</span>
                       <span className="shrink-0 rounded-full bg-surface2 px-2 py-0.5 text-[12.5px] font-bold tabular-nums">
-                        {num(a.count, lang)} {x("টি বিজ্ঞাপন", a.count === 1 ? "listing" : "listings")}
+                        {num(a.count, lang)} {x("টি লিস্টিং", a.count === 1 ? "listing" : "listings")}
                       </span>
                     </div>
                     <div className="h-1.5 bg-line rounded-full">

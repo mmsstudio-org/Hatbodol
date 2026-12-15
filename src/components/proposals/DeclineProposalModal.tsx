@@ -95,7 +95,7 @@ export default function DeclineProposalModal({
               )}
               <span className="block text-[12px] text-muted">
                 {x(
-                  "তিনি এই বিজ্ঞাপনে আর প্রস্তাব পাঠাতে পারবেন না। অন্য বিজ্ঞাপনে পারবেন। পরে ব্লক তুলে নেওয়া যাবে।",
+                  "তিনি এই লিস্টিংয়ে আর প্রস্তাব পাঠাতে পারবেন না। অন্য লিস্টিংয়ে পারবেন। পরে ব্লক তুলে নেওয়া যাবে।",
                   "They cannot propose on this listing again. Other listings are unaffected. You can unblock later.",
                 )}
               </span>

@@ -129,7 +129,7 @@ export default function AdminReports() {
       setBusy(true);
     },
     onSuccess: () => {
-      toast.success(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
+      toast.success(x("লিস্টিং লুকানো হয়েছে", "Listing hidden"));
       reload();
     },
     onError: fail,
@@ -361,8 +361,8 @@ export default function AdminReports() {
                   : actionModal.kind === "suspend"
                     ? x("ব্যবহারকারী বন্ধ করুন", "Suspend user")
                     : actionModal.kind === "delete"
-                      ? x("বিজ্ঞাপন মুছে ফেলুন", "Delete listing")
-                      : x("বিজ্ঞাপন বাতিল করুন", "Reject listing")
+                      ? x("লিস্টিং মুছে ফেলুন", "Delete listing")
+                      : x("লিস্টিং বাতিল করুন", "Reject listing")
               }
               sub={
                 actionModal.kind === "delete"

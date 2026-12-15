@@ -358,7 +358,7 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
                   </div>
                   <p className="text-[12px] text-muted">
                     {x(
-                      "অনুমোদন / প্রত্যাখ্যান বাটনসহ একটি টেস্ট মেসেজ যাবে। বাটন চাপলে কোনো বিজ্ঞাপন বদলাবে না।",
+                      "অনুমোদন / প্রত্যাখ্যান বাটনসহ একটি টেস্ট মেসেজ যাবে। বাটন চাপলে কোনো লিস্টিং বদলাবে না।",
                       "Sends a test message with Approve / Decline buttons. Tapping them changes no listing.",
                     )}
                   </p>

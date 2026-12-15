@@ -1,6 +1,6 @@
 import { OG_CONTENT_TYPE, OG_SIZE, listingOgImage } from "@/lib/og-card";
 
-export const alt = "বিজ্ঞাপন · হাতবদল";
+export const alt = "লিস্টিং · হাতবদল";
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 

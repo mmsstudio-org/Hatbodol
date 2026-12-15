@@ -28,7 +28,7 @@ const CONTENT: Record<
         ["আমরা কারা", "Who we are"],
         [
           [
-            "হাতবদল একটি পিয়ার-টু-পিয়ার মার্কেটপ্লেস। ছাত্রছাত্রীরা এখানে নিজের পুরনো বই বা অন্য জিনিসের বিজ্ঞাপন দেন, আর ক্রেতারা সরাসরি প্রস্তাব পাঠিয়ে সামনাসামনি দেখা করে লেনদেন করেন। হাতবদল নিজে বই কেনে না, বেচে না, আর লেনদেনের কোনো পক্ষও নয়।",
+            "হাতবদল একটি পিয়ার-টু-পিয়ার মার্কেটপ্লেস। ছাত্রছাত্রীরা এখানে নিজের পুরনো বই বা অন্য জিনিসের লিস্টিং দেন, আর ক্রেতারা সরাসরি প্রস্তাব পাঠিয়ে সামনাসামনি দেখা করে লেনদেন করেন। হাতবদল নিজে বই কেনে না, বেচে না, আর লেনদেনের কোনো পক্ষও নয়।",
             "HatBodol is a peer-to-peer marketplace. Students list their own used books or other items, buyers send proposals, and the deal happens face to face. HatBodol does not buy or sell books and is not a party to any deal.",
           ],
         ],
@@ -41,15 +41,15 @@ const CONTENT: Record<
             "Google login: when you sign in with Google we receive your name, email address and profile photo. We never see your Google password and we do not collect anything else from your Google account.",
           ],
           [
-            "আপনি যা দেন: আপনার এলাকা, ভাষা ও থিম পছন্দ, ফোন নম্বর (যদি যোগ করেন), বিজ্ঞাপনের শিরোনাম, বিবরণ, ছবি, দাম, প্রস্তাবের বার্তা ও দেখা করার জায়গা, রিপোর্টের বিবরণ, এবং অনুদান দিলে আপনার বিকাশ নম্বর ও ট্রানজেকশন আইডি (TrxID)।",
+            "আপনি যা দেন: আপনার এলাকা, ভাষা ও থিম পছন্দ, ফোন নম্বর (যদি যোগ করেন), লিস্টিংয়ের শিরোনাম, বিবরণ, ছবি, দাম, প্রস্তাবের বার্তা ও দেখা করার জায়গা, রিপোর্টের বিবরণ, এবং অনুদান দিলে আপনার বিকাশ নম্বর ও ট্রানজেকশন আইডি (TrxID)।",
             "What you provide: your area, language and theme preferences, phone number (if you add one), listing titles, descriptions, photos, prices, proposal messages and meetup points, report details, and, if you donate, your bKash number and transaction ID (TrxID).",
           ],
           [
-            "স্বয়ংক্রিয় তথ্য: নিরাপত্তা ও সমস্যা খুঁজে বের করার জন্য সার্ভার লগে আপনার ব্যবহারের সাধারণ রেকর্ড (যেমন কোন পেজ খোলা হয়েছে, কখন) থাকতে পারে। বিজ্ঞাপনের জন্য আপনার তথ্য কোনো তৃতীয় পক্ষের কাছে বিক্রি করা হয় না।",
+            "স্বয়ংক্রিয় তথ্য: নিরাপত্তা ও সমস্যা খুঁজে বের করার জন্য সার্ভার লগে আপনার ব্যবহারের সাধারণ রেকর্ড (যেমন কোন পেজ খোলা হয়েছে, কখন) থাকতে পারে। লিস্টিংয়ের জন্য আপনার তথ্য কোনো তৃতীয় পক্ষের কাছে বিক্রি করা হয় না।",
             "Automatic data: server logs may keep basic usage records (such as which pages were opened and when) for security and troubleshooting. Your data is never sold for advertising.",
           ],
           [
-            "অ্যানালিটিক্স ও কুকি: সাইট কতজন ব্যবহার করেন, কোন পেজ বেশি দেখা হয়, কত পোস্ট, প্রস্তাব, বিক্রি ও অনুদান হয়, তা বুঝতে আমরা Firebase Analytics (Google) ব্যবহার করতে পারি। এতে পেজ ও বিভাগ দেখা, ব্লগ, গ্যালারি, সহায়তা ও নিরাপত্তা পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য, আনুমানিক এলাকা এবং _ga কুকি থাকতে পারে। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না। বিজ্ঞাপনের জন্য ব্যক্তিগতকরণ চালু করা হয় না।",
+            "অ্যানালিটিক্স ও কুকি: সাইট কতজন ব্যবহার করেন, কোন পেজ বেশি দেখা হয়, কত পোস্ট, প্রস্তাব, বিক্রি ও অনুদান হয়, তা বুঝতে আমরা Firebase Analytics (Google) ব্যবহার করতে পারি। এতে পেজ ও বিভাগ দেখা, ব্লগ, গ্যালারি, সহায়তা ও নিরাপত্তা পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য, আনুমানিক এলাকা এবং _ga কুকি থাকতে পারে। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না। লিস্টিংয়ের জন্য ব্যক্তিগতকরণ চালু করা হয় না।",
             "Analytics and cookies: we may use Firebase Analytics (Google) to understand visits, page and section views, blog, gallery, support and safety views, posts, proposals, sales and verified donation amounts, together with general device and browser information, approximate location and _ga cookies. Your name, email, phone number, address and TrxID are never sent to Analytics. Ad personalization is not enabled.",
           ],
         ],
@@ -58,11 +58,11 @@ const CONTENT: Record<
         ["তথ্য কীভাবে ব্যবহার করি", "How we use it"],
         [
           [
-            "আপনার তথ্য শুধু হাতবদল চালানোর কাজে ব্যবহার হয়: বিজ্ঞাপন দেখানো, প্রস্তাব পৌঁছে দেওয়া, লেনদেনের অগ্রগতি জানানো, রিপোর্ট যাচাই করা, অনুদান যাচাই করা, আর নিয়ম ভঙ্গকারী অ্যাকাউন্টের বিরুদ্ধে ব্যবস্থা নেওয়া।",
+            "আপনার তথ্য শুধু হাতবদল চালানোর কাজে ব্যবহার হয়: লিস্টিং দেখানো, প্রস্তাব পৌঁছে দেওয়া, লেনদেনের অগ্রগতি জানানো, রিপোর্ট যাচাই করা, অনুদান যাচাই করা, আর নিয়ম ভঙ্গকারী অ্যাকাউন্টের বিরুদ্ধে ব্যবস্থা নেওয়া।",
             "Your information is used only to run HatBodol: showing listings, delivering proposals, updating you on a deal, checking reports and donations, and acting against accounts that break the rules.",
           ],
           [
-            "আপনি বিক্রেতা হলে, প্রস্তাব গ্রহণের সময় ফোন নম্বর শেয়ার করার অপশন চালু রাখলে তবেই ক্রেতা আপনার নম্বর দেখতে পাবেন। আপনি ক্রেতা হলে, প্রস্তাব গৃহীত হলে আপনার দেওয়া যোগাযোগ বা অ্যাকাউন্টের ফোন নম্বর বিক্রেতা দেখতে পাবেন। তার আগে ফোন নম্বর কোনো সার্বজনীন বিজ্ঞাপনে দেখানো হয় না।",
+            "আপনি বিক্রেতা হলে, প্রস্তাব গ্রহণের সময় ফোন নম্বর শেয়ার করার অপশন চালু রাখলে তবেই ক্রেতা আপনার নম্বর দেখতে পাবেন। আপনি ক্রেতা হলে, প্রস্তাব গৃহীত হলে আপনার দেওয়া যোগাযোগ বা অ্যাকাউন্টের ফোন নম্বর বিক্রেতা দেখতে পাবেন। তার আগে ফোন নম্বর কোনো সার্বজনীন লিস্টিংয়ে দেখানো হয় না।",
             "If you are the seller, the buyer sees your phone number only when you keep contact sharing on while accepting. If you are the buyer, the seller sees your proposal contact or account phone after acceptance. Before that, phone numbers never appear on public listings.",
           ],
         ],
@@ -71,7 +71,7 @@ const CONTENT: Record<
         ["তথ্য কাদের সঙ্গে শেয়ার হয়", "Who we share it with"],
         [
           [
-            "আমরা আপনার ব্যক্তিগত তথ্য বিক্রি করি না, ভাড়া দিই না, আর বিজ্ঞাপনদাতাদের সঙ্গে শেয়ার করি না। তথ্য শেয়ার হয় শুধু প্রয়োজনীয় ক্ষেত্রে: লেনদেনের জন্য সংশ্লিষ্ট ক্রেতা বা বিক্রেতার সঙ্গে, আইনগত বাধ্যবাধকতা থাকলে সংশ্লিষ্ট কর্তৃপক্ষের সঙ্গে, আর সার্ভার, ডাটাবেস ও Firebase Analytics-এর মতো সেবাদাতার সঙ্গে, যারা শুধু সেবা চালানো ও ব্যবহার বোঝার জন্য তথ্য প্রক্রিয়া করে।",
+            "আমরা আপনার ব্যক্তিগত তথ্য বিক্রি করি না, ভাড়া দিই না, আর লিস্টিংদাতাদের সঙ্গে শেয়ার করি না। তথ্য শেয়ার হয় শুধু প্রয়োজনীয় ক্ষেত্রে: লেনদেনের জন্য সংশ্লিষ্ট ক্রেতা বা বিক্রেতার সঙ্গে, আইনগত বাধ্যবাধকতা থাকলে সংশ্লিষ্ট কর্তৃপক্ষের সঙ্গে, আর সার্ভার, ডাটাবেস ও Firebase Analytics-এর মতো সেবাদাতার সঙ্গে, যারা শুধু সেবা চালানো ও ব্যবহার বোঝার জন্য তথ্য প্রক্রিয়া করে।",
             "We do not sell, rent or share your personal information with advertisers. It is shared only where needed: with the other party of a deal, with the relevant authority when the law requires it, and with service providers such as our server, database and Firebase Analytics, who process it only to run and understand the service.",
           ],
           [
@@ -84,7 +84,7 @@ const CONTENT: Record<
         ["তথ্য কতদিন থাকে", "How long we keep it"],
         [
           [
-            "আপনার অ্যাকাউন্ট যতদিন সক্রিয় থাকে, ততদিন আপনার তথ্য থাকে। অ্যাকাউন্ট মুছতে চাইলে সহায়তা পেজ থেকে জানান; যাচাইয়ের পর আপনার প্রোফাইল, বিজ্ঞাপন ও প্রস্তাব মুছে দেওয়া হবে। আইনগত বা নিরাপত্তার কারণে কিছু রেকর্ড (যেমন অডিট লগ ও অনুদানের রেকর্ড) আরও কিছুদিন রাখতে হতে পারে।",
+            "আপনার অ্যাকাউন্ট যতদিন সক্রিয় থাকে, ততদিন আপনার তথ্য থাকে। অ্যাকাউন্ট মুছতে চাইলে সহায়তা পেজ থেকে জানান; যাচাইয়ের পর আপনার প্রোফাইল, লিস্টিং ও প্রস্তাব মুছে দেওয়া হবে। আইনগত বা নিরাপত্তার কারণে কিছু রেকর্ড (যেমন অডিট লগ ও অনুদানের রেকর্ড) আরও কিছুদিন রাখতে হতে পারে।",
             "Your information stays while your account is active. To delete your account, let us know through the Support page; after verification your profile, listings and proposals will be removed. Some records (such as audit logs and donation records) may be kept longer for legal or safety reasons.",
           ],
         ],
@@ -111,7 +111,7 @@ const CONTENT: Record<
         ["আপনার অধিকার", "Your rights"],
         [
           [
-            "আপনি যেকোনো সময় আপনার প্রোফাইল ও ফোন নম্বর হালনাগাদ করতে পারেন, নিজের বিজ্ঞাপন মুছতে পারেন, আর অ্যাকাউন্ট মোছার অনুরোধ করতে পারেন। আপনার তথ্য কীভাবে ব্যবহার হচ্ছে, তা জানতে সহায়তা পেজ থেকে প্রশ্ন করতে পারেন।",
+            "আপনি যেকোনো সময় আপনার প্রোফাইল ও ফোন নম্বর হালনাগাদ করতে পারেন, নিজের লিস্টিং মুছতে পারেন, আর অ্যাকাউন্ট মোছার অনুরোধ করতে পারেন। আপনার তথ্য কীভাবে ব্যবহার হচ্ছে, তা জানতে সহায়তা পেজ থেকে প্রশ্ন করতে পারেন।",
             "You can update your profile and phone number at any time, delete your own listings, and request account deletion. If you want to know how your data is used, ask through the Support page.",
           ],
         ],
@@ -129,7 +129,7 @@ const CONTENT: Record<
         ["যোগাযোগ", "Contact"],
         [
           [
-            "গোপনীয়তা নিয়ে কোনো প্রশ্ন থাকলে সহায়তা পেজ থেকে জানান, অথবা সাইটের ভেতরে রিপোর্ট করুন। আপনার বার্তা শুধু প্রশাসক দেখেন।",
+            "গোপনীয়তা নিয়ে কোনো প্রশ্ন থাকলে সহায়তা পেজ থেকে জানান, অথবা সাইটের ভেতরে রিপোর্ট করুন। আপনার বার্তা শুধু অ্যাডমিন দেখেন।",
             "For privacy questions, write through the Support page or report from inside the site. Only an admin sees your message.",
           ],
         ],
@@ -164,24 +164,24 @@ const CONTENT: Record<
             "Login is Google-only. One person should keep one account. You are responsible for everything done with your account, so never share your login. There is no age barrier, but users under 18 should tell a guardian before a deal.",
           ],
           [
-            "আপনি চাইলে ফোন নম্বর যোগ করতে পারেন। এক নম্বর শুধু এক অ্যাকাউন্টের সঙ্গে যুক্ত থাকতে পারে। অন্যের নম্বর ব্যবহার করা নিষিদ্ধ; এমনটা হলে রিপোর্ট করা যায়, আর প্রশাসক নম্বরটি খুলে দিতে পারেন।",
+            "আপনি চাইলে ফোন নম্বর যোগ করতে পারেন। এক নম্বর শুধু এক অ্যাকাউন্টের সঙ্গে যুক্ত থাকতে পারে। অন্যের নম্বর ব্যবহার করা নিষিদ্ধ; এমনটা হলে রিপোর্ট করা যায়, আর অ্যাডমিন নম্বরটি খুলে দিতে পারেন।",
             "You may add a phone number. One number can be linked to one account only. Using someone else's number is prohibited; it can be reported, and an admin can unbind the number.",
           ],
         ],
       ],
       [
-        ["বিজ্ঞাপন দেওয়ার নিয়ম", "Listing rules"],
+        ["লিস্টিং দেওয়ার নিয়ম", "Listing rules"],
         [
           [
-            "শুধু নিজের জিনিসের বিজ্ঞাপন দিন। শিরোনাম, দাম, অবস্থা ও বিবরণ সঠিকভাবে লিখুন; ছবি আসল জিনিসেরই হতে হবে। ভুয়া, চোরাই, নকল বা পাইরেটেড বই সম্পূর্ণ নিষিদ্ধ।",
+            "শুধু নিজের জিনিসের লিস্টিং দিন। শিরোনাম, দাম, অবস্থা ও বিবরণ সঠিকভাবে লিখুন; ছবি আসল জিনিসেরই হতে হবে। ভুয়া, চোরাই, নকল বা পাইরেটেড বই সম্পূর্ণ নিষিদ্ধ।",
             "List only your own items. Write the title, price, condition and description accurately, and use photos of the actual item. Fake, stolen, counterfeit or pirated books are strictly prohibited.",
           ],
           [
-            "বিজ্ঞাপনের বিবরণে ফোন নম্বর, ঠিকানা বা সামাজিক যোগাযোগের আইডি দেওয়া যাবে না। যোগাযোগ হয় শুধু সাইটের প্রস্তাবের মাধ্যমে; প্রস্তাব গ্রহণ করলেই বিক্রেতার নম্বর ক্রেতা দেখতে পান।",
+            "লিস্টিংয়ের বিবরণে ফোন নম্বর, ঠিকানা বা সামাজিক যোগাযোগের আইডি দেওয়া যাবে না। যোগাযোগ হয় শুধু সাইটের প্রস্তাবের মাধ্যমে; প্রস্তাব গ্রহণ করলেই বিক্রেতার নম্বর ক্রেতা দেখতে পান।",
             "Do not put phone numbers, addresses or social media IDs in a listing description. Contact happens only through proposals on the site; the seller's number is shown to the buyer only after a proposal is accepted.",
           ],
           [
-            "প্রতিটি বিজ্ঞাপন প্রকাশের আগে প্রশাসক পর্যালোচনা করতে পারেন। নিয়ম না মানলে বিজ্ঞাপন লুকানো, প্রত্যাখ্যান বা মুছে দেওয়া হতে পারে।",
+            "প্রতিটি লিস্টিং প্রকাশের আগে অ্যাডমিন পর্যালোচনা করতে পারেন। নিয়ম না মানলে লিস্টিং লুকানো, প্রত্যাখ্যান বা মুছে দেওয়া হতে পারে।",
             "Every listing may be reviewed by an admin before it goes live. Listings that break the rules can be hidden, rejected or removed.",
           ],
         ],
@@ -190,11 +190,11 @@ const CONTENT: Record<
         ["প্রস্তাব ও লেনদেন", "Proposals and deals"],
         [
           [
-            "ক্রেতা প্রস্তাব পাঠান: দাম, দেখা করার জায়গা, সময় আর একটি বার্তা। বিক্রেতা একজন ক্রেতাকে সংরক্ষণ (Reserve) করতে পারেন; তখন বিজ্ঞাপনটি ৭২ ঘণ্টার জন্য সার্বজনীন তালিকা থেকে সরে যায়।",
+            "ক্রেতা প্রস্তাব পাঠান: দাম, দেখা করার জায়গা, সময় আর একটি বার্তা। বিক্রেতা একজন ক্রেতাকে সংরক্ষণ (Reserve) করতে পারেন; তখন লিস্টিংটি ৭২ ঘণ্টার জন্য সার্বজনীন তালিকা থেকে সরে যায়।",
             "A buyer sends a proposal: price, meetup point, time and a message. The seller may reserve the item for one buyer; the listing then leaves the public feed for 72 hours.",
           ],
           [
-            "৭২ ঘণ্টায় লেনদেন না হলে বিজ্ঞাপনটি 'বিক্রি হয়েছে বলে ধরা হয়েছে' অবস্থায় যায়। বিক্রেতা চাইলে ৭ দিনের মধ্যে আবার সক্রিয় করতে পারেন। বিক্রি সম্পন্ন হলে বা আগে ছেড়ে দিতে চাইলে বিক্রেতা বা ক্রেতা তা চিহ্নিত করতে পারেন।",
+            "৭২ ঘণ্টায় লেনদেন না হলে লিস্টিংটি 'বিক্রি হয়েছে বলে ধরা হয়েছে' অবস্থায় যায়। বিক্রেতা চাইলে ৭ দিনের মধ্যে আবার সক্রিয় করতে পারেন। বিক্রি সম্পন্ন হলে বা আগে ছেড়ে দিতে চাইলে বিক্রেতা বা ক্রেতা তা চিহ্নিত করতে পারেন।",
             "If the deal does not happen within 72 hours, the listing moves to an assumed-sold state. The seller can reactivate it within 7 days. Seller or buyer can mark the sale as completed or release it early.",
           ],
           [
@@ -211,7 +211,7 @@ const CONTENT: Record<
             "Meet in a public place, during the day; bring a friend or tell someone where you are going. Cancel the deal if anything feels wrong, and call 999 in an emergency.",
           ],
           [
-            "কোনো বিজ্ঞাপন বা ব্যবহারকারী সন্দেহজনক মনে হলে রিপোর্ট করুন। রিপোর্টে কারণ ও বিবরণ দিন; প্রশাসক যাচাই করে ব্যবস্থা নেন।",
+            "কোনো লিস্টিং বা ব্যবহারকারী সন্দেহজনক মনে হলে রিপোর্ট করুন। রিপোর্টে কারণ ও বিবরণ দিন; অ্যাডমিন যাচাই করে ব্যবস্থা নেন।",
             "If any listing or user looks suspicious, report it with a reason and details; an admin will check and act.",
           ],
         ],
@@ -229,7 +229,7 @@ const CONTENT: Record<
         ["মডারেশন ও অ্যাকাউন্ট ব্যবস্থা", "Moderation and accounts"],
         [
           [
-            "নিয়ম ভঙ্গ করলে প্রশাসক বিজ্ঞাপন লুকাতে বা মুছতে পারেন, প্রস্তাব বাতিল করতে পারেন, ফোন নম্বর খুলে দিতে পারেন, অথবা অ্যাকাউন্ট সাময়িক বা স্থায়ীভাবে বন্ধ করতে পারেন। গুরুতর ক্ষেত্রে কোনো আগাম নোটিশ ছাড়াই ব্যবস্থা নেওয়া হতে পারে।",
+            "নিয়ম ভঙ্গ করলে অ্যাডমিন লিস্টিং লুকাতে বা মুছতে পারেন, প্রস্তাব বাতিল করতে পারেন, ফোন নম্বর খুলে দিতে পারেন, অথবা অ্যাকাউন্ট সাময়িক বা স্থায়ীভাবে বন্ধ করতে পারেন। গুরুতর ক্ষেত্রে কোনো আগাম নোটিশ ছাড়াই ব্যবস্থা নেওয়া হতে পারে।",
             "If the rules are broken, an admin may hide or remove a listing, cancel a proposal, unbind a phone number, or suspend an account temporarily or permanently. Serious cases may be acted on without prior notice.",
           ],
         ],
@@ -238,7 +238,7 @@ const CONTENT: Record<
         ["অনুদান", "Donations"],
         [
           [
-            "অনুদান সম্পূর্ণ স্বেচ্ছামূলক। বিকাশে সেন্ড মানি করে ট্রানজেকশন আইডি (TrxID) জমা দিলে প্রশাসক যাচাই করে তা গণনায় যোগ করেন। অনুদান ফেরতযোগ্য নয়, আর অনুদানের বিনিময়ে কোনো সেবা বা সুবিধা দেওয়া হয় না।",
+            "অনুদান সম্পূর্ণ স্বেচ্ছামূলক। বিকাশে সেন্ড মানি করে ট্রানজেকশন আইডি (TrxID) জমা দিলে অ্যাডমিন যাচাই করে তা গণনায় যোগ করেন। অনুদান ফেরতযোগ্য নয়, আর অনুদানের বিনিময়ে কোনো সেবা বা সুবিধা দেওয়া হয় না।",
             "Donations are fully voluntary. Send money by bKash and submit the transaction ID (TrxID); an admin verifies it and adds it to the total. Donations are not refundable and buy no service or benefit.",
           ],
         ],
@@ -247,7 +247,7 @@ const CONTENT: Record<
         ["দায় সীমা", "Limitation of liability"],
         [
           [
-            "হাতবদল সেবাটি যেমন আছে, তেমন দেওয়া হয়। বিজ্ঞাপনের তথ্যের সত্যতা, জিনিসের মান, লেনদেনের নিরাপত্তা বা কোনো ক্ষতির জন্য হাতবদল দায়ী নয়। সেবা যেকোনো সময় সাময়িক বন্ধ বা পরিবর্তন হতে পারে।",
+            "হাতবদল সেবাটি যেমন আছে, তেমন দেওয়া হয়। লিস্টিংয়ের তথ্যের সত্যতা, জিনিসের মান, লেনদেনের নিরাপত্তা বা কোনো ক্ষতির জন্য হাতবদল দায়ী নয়। সেবা যেকোনো সময় সাময়িক বন্ধ বা পরিবর্তন হতে পারে।",
             "HatBodol is provided as is. We are not liable for the truth of listings, the quality of items, the safety of a deal, or any loss arising from it. The service may be paused or changed at any time.",
           ],
         ],

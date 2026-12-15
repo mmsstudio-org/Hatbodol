@@ -74,7 +74,7 @@ export default function SiteFooter() {
         { href: "/listings", label: ["পুরনো বই", "Used books"] },
         { href: "/post", label: ["বই পোস্ট করুন", "Post a book"] },
         { href: "/new-books", label: ["নতুন বই", "New books"] },
-        { href: "/my-listings", label: ["আমার বিজ্ঞাপন", "My listings"] },
+        { href: "/my-listings", label: ["আমার লিস্টিং", "My listings"] },
       ],
     },
     {
@@ -98,7 +98,7 @@ export default function SiteFooter() {
       links: [
         { href: "/proposals", label: ["প্রস্তাব", "Proposals"] },
         { href: "/profile#settings", label: ["ভাষা ও থিম", "Language & theme"] },
-        { href: "/admin", label: ["প্রশাসন", "Admin"] },
+        { href: "/admin", label: ["অ্যাডমিন", "Admin"] },
         { href: "/login", label: ["লগইন", "Log in"] },
       ],
     },

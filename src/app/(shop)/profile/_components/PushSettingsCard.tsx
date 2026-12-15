@@ -265,7 +265,7 @@ export default function PushSettingsCard() {
           <div className="flex items-center justify-between gap-3">
             <span className="text-[14px]">
               {x(
-                "প্রস্তাব ও বিজ্ঞাপনের খবর সাথে সাথে পান",
+                "প্রস্তাব ও লিস্টিংয়ের খবর সাথে সাথে পান",
                 "Get proposal and listing updates right away",
               )}
             </span>

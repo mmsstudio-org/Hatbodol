@@ -33,15 +33,15 @@ export const PROPOSAL_SEND_MESSAGES: Record<
   [string, string]
 > = {
   blocked: [
-    "এই বিজ্ঞাপনে আপনি আর প্রস্তাব পাঠাতে পারবেন না।",
+    "এই লিস্টিংয়ে আপনি আর প্রস্তাব পাঠাতে পারবেন না।",
     "You cannot send another proposal on this listing.",
   ],
   duplicate_active: [
-    "এই বিজ্ঞাপনে আপনার একটি প্রস্তাব ইতিমধ্যে চলমান আছে।",
+    "এই লিস্টিংয়ে আপনার একটি প্রস্তাব ইতিমধ্যে চলমান আছে।",
     "You already have an active proposal on this listing.",
   ],
   cap: [
-    "এই বিজ্ঞাপনে প্রস্তাব পাঠানোর সীমা শেষ হয়েছে।",
+    "এই লিস্টিংয়ে প্রস্তাব পাঠানোর সীমা শেষ হয়েছে।",
     "You have reached the proposal limit for this listing.",
   ],
 };

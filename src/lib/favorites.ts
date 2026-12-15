@@ -108,7 +108,7 @@ export async function toggleFavorite(
       ok: false,
       status: 409,
       error:
-        "এই বিজ্ঞাপনটি এখন সক্রিয় নয়, পছন্দে যোগ করা যাবে না। / This listing is not active, it cannot be favourited.",
+        "এই লিস্টিংটি এখন সক্রিয় নয়, পছন্দে যোগ করা যাবে না। / This listing is not active, it cannot be favourited.",
     };
   }
   try {

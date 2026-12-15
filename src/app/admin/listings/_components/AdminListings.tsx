@@ -23,8 +23,8 @@ export default function AdminListings() {
   return (
     <div>
       <AdminTitle
-        title={x("বিজ্ঞাপন", "Listings")}
-        sub={x("সব বিজ্ঞাপন দেখুন ও ব্যবস্থা নিন", "View all listings and take action")}
+        title={x("লিস্টিং", "Listings")}
+        sub={x("সব লিস্টিং দেখুন ও ব্যবস্থা নিন", "View all listings and take action")}
       />
 
       <ListingsFilterBar a={a} />

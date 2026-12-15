@@ -16,7 +16,7 @@ export const ADMIN_NAV: {
   { href: "/admin/review", icon: "ClipboardCheck", label: ["পর্যালোচনা", "Review"], permission: "admin.review" },
   { href: "/admin/reports", icon: "Flag", label: ["রিপোর্ট", "Reports"], permission: "admin.reports" },
   { href: "/admin/users", icon: "Users", label: ["ব্যবহারকারী", "Users"], permission: "admin.users" },
-  { href: "/admin/listings", icon: "BookOpen", label: ["বিজ্ঞাপন", "Listings"], permission: "admin.listings" },
+  { href: "/admin/listings", icon: "BookOpen", label: ["লিস্টিং", "Listings"], permission: "admin.listings" },
   { href: "/admin/blog", icon: "Newspaper", label: ["ব্লগ", "Blog"], permission: "admin.blog" },
   { href: "/admin/gallery", icon: "Images", label: ["গ্যালারি", "Gallery"], permission: "admin.gallery" },
   { href: "/admin/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], permission: "admin.new_books" },

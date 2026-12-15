@@ -9,8 +9,9 @@
 //   Name changes have an admin-set cooldown
 //   (profile_change_cooldown_days, default 7, 0 = off); first edit
 //   is free, then 403 with nextAllowedAt until the period passes.
-// DELETE /api/profile { confirm: true } — delete the account for
-// real. Listings, proposals and reports have no cascade in the
+// DELETE /api/profile { confirmText: "DELETE", totpCode? } — soft
+// delete: marks deletion pending for the admin grace days, then the
+// cleanup cron purges for real. Listings, proposals and reports have no cascade in the
 // schema, so they are removed explicitly in one transaction; the
 // rest (accounts, sessions, favourites, notifications, push tokens,
 // phone verifications, roles, blocks, waitlists) cascade from User,
@@ -38,6 +39,13 @@ import {
   isPhoneVerificationRequired,
 } from "@/lib/site-settings";
 import { isEnvSuperAdminEmail } from "@/lib/super-admin";
+import {
+  deletionDueAt,
+  getAccountDeletionGraceDays,
+  purgeUserAccount,
+  requestAccountDeletion,
+} from "@/lib/account-deletion";
+import { decryptTotpSecret, verifyTotpCode } from "@/lib/totp";
 
 interface AreaNodeRow {
   id: string;
@@ -328,81 +336,83 @@ export async function DELETE(request: Request) {
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  let body: { confirm?: unknown } = {};
+  let body: { confirmText?: unknown; totpCode?: unknown } = {};
   try {
-    body = (await request.json()) as { confirm?: unknown };
+    body = (await request.json()) as typeof body;
   } catch {
     body = {};
   }
-  if (body.confirm !== true) {
+  if (body.confirmText !== "DELETE") {
     return Response.json(
-      { error: "Confirmation required", code: "confirm_required" },
+      { error: "Type DELETE to confirm", code: "confirm_text_required" },
       { status: 400 },
     );
   }
   const userId = session.user.id;
   const user = (await db.user.findUnique({
     where: { id: userId },
-    select: { role: true, email: true, _count: { select: { blogPosts: true } } },
-  })) as { role: string; _count: { blogPosts: number } } | null;
+    select: {
+      role: true,
+      email: true,
+      totpEnabled: true,
+      totpSecret: true,
+      totpVerifiedAt: true,
+      deletionRequestedAt: true,
+      _count: { select: { blogPosts: true } },
+    },
+  })) as {
+    role: string;
+    email?: string | null;
+    totpEnabled: boolean;
+    totpSecret: string | null;
+    totpVerifiedAt: Date | null;
+    deletionRequestedAt: Date | null;
+    _count: { blogPosts: number };
+  } | null;
   if (!user) {
     return Response.json({ error: "User not found" }, { status: 404 });
   }
-  if (
-    user.role === "SUPER_ADMIN" ||
-    isEnvSuperAdminEmail((user as { email?: string | null }).email)
-  ) {
+  if (user.role === "SUPER_ADMIN" || isEnvSuperAdminEmail(user.email)) {
     return Response.json(
-      {
-        error: "Super Admin accounts cannot be deleted here",
-        code: "super_admin",
-      },
+      { error: "Super Admin accounts cannot be deleted here", code: "super_admin" },
       { status: 409 },
     );
   }
   if (user._count.blogPosts > 0) {
     return Response.json(
-      {
-        error: "Account has blog posts",
-        code: "has_blog_posts",
-      },
+      { error: "Account has blog posts", code: "has_blog_posts" },
       { status: 409 },
     );
   }
-  await db.$transaction(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    async (tx: any) => {
-    // Reports first: reporter is required, and reports on my
-    // listings would otherwise survive with a nulled listing.
-    await tx.report.deleteMany({
-      where: {
-        OR: [
-          { reporterId: userId },
-          { targetUserId: userId },
-          { resolvedById: userId },
-          { listing: { sellerId: userId } },
-        ],
-      },
+  // 2FA enrolled: a fresh TOTP code is required on top of typing DELETE.
+  if (user.totpEnabled) {
+    const secret = decryptTotpSecret({
+      id: userId,
+      email: user.email ?? null,
+      role: user.role,
+      totpSecret: user.totpSecret,
+      totpEnabled: user.totpEnabled,
+      totpVerifiedAt: user.totpVerifiedAt,
     });
-    // Notifications other users hold about my listings or proposals.
-    await tx.notification.deleteMany({
-      where: {
-        OR: [
-          { listing: { sellerId: userId } },
-          { proposal: { buyerId: userId } },
-        ],
-      },
-    });
-    await tx.proposal.deleteMany({ where: { buyerId: userId } });
-    // Cascades listing images, proposals on them, favourites and
-    // listing blocks.
-    await tx.listing.deleteMany({ where: { sellerId: userId } });
-    // Cascades accounts, sessions, favourites, notifications, push
-    // tokens, phone verifications, roles, blocks and waitlists.
-    // Donations, audit logs, site settings and MCP keys keep their
-    // rows with the user reference set to null.
-      await tx.user.delete({ where: { id: userId } });
-    },
-  );
-  return Response.json({ ok: true });
+    const code = typeof body.totpCode === "string" ? body.totpCode : "";
+    if (!secret || !verifyTotpCode(secret, code)) {
+      return Response.json(
+        { error: "Valid 2FA code required", code: "totp_required" },
+        { status: 403 },
+      );
+    }
+  }
+  const graceDays = await getAccountDeletionGraceDays();
+  if (graceDays === 0) {
+    await purgeUserAccount(userId);
+    return Response.json({ ok: true, purged: true, graceDays });
+  }
+  const requestedAt = user.deletionRequestedAt ?? (await requestAccountDeletion(userId));
+  return Response.json({
+    ok: true,
+    purged: false,
+    graceDays,
+    deletionRequestedAt: requestedAt.toISOString(),
+    purgeAt: deletionDueAt(requestedAt, graceDays).toISOString(),
+  });
 }

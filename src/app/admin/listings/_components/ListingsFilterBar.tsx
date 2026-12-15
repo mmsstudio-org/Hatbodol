@@ -40,7 +40,7 @@ export default function ListingsFilterBar({
         value={qInput}
         onChange={(e) => setQInput(e.target.value)}
         placeholder={x("Title, slug, ID, বিক্রেতা, email, phone", "Title, slug, ID, seller, email, phone")}
-        aria-label={x("বিজ্ঞাপন খুঁজুন", "Search listings")}
+        aria-label={x("লিস্টিং খুঁজুন", "Search listings")}
         className="flex-1 bg-transparent outline-none min-w-0 text-[14px] placeholder:text-muted"
       />
     </form>

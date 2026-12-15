@@ -93,7 +93,7 @@ export const LABELS: Record<string, [string, string]> = {
   telegram_bot_token: ["টেলিগ্রাম বট টোকেন", "Telegram bot token"],
   telegram_chat_id: ["অ্যাডমিন রিভিউ চ্যাট আইডি (প্রাইভেট)", "Admin review chat ID (private)"],
   telegram_channel_id: ["পাবলিক চ্যানেল আইডি", "Public channel ID"],
-  telegram_channel_enabled: ["চ্যানেলে বিজ্ঞাপন পোস্ট করুন", "Post listings to the channel"],
+  telegram_channel_enabled: ["চ্যানেলে লিস্টিং পোস্ট করুন", "Post listings to the channel"],
   telegram_webhook_url: ["ওয়েবহুক URL", "Webhook URL"],
   telegram_webhook_secret: ["টেলিগ্রাম ওয়েবহুক সিক্রেট", "Telegram webhook secret"],
   smtp_host: ["SMTP হোস্ট", "SMTP host"],
@@ -103,12 +103,12 @@ export const LABELS: Record<string, [string, string]> = {
   smtp_from: ["SMTP প্রেরক", "SMTP from"],
   upload_max_dimension: ["সর্বোচ্চ ডাইমেনশন (পিক্সেল)", "Max dimension (px)"],
   upload_max_size_kb: ["সর্বোচ্চ সাইজ (KB)", "Max size (KB)"],
-  upload_max_photos: ["প্রতি বিজ্ঞাপনে ছবি", "Photos per listing"],
+  upload_max_photos: ["প্রতি লিস্টিংয়ে ছবি", "Photos per listing"],
   upload_quality: ["WebP কোয়ালিটি (1-100)", "WebP quality (1-100)"],
   upload_drive_enabled: ["Google Drive ছবির অপশন", "Google Drive image option"],
   tutor_photo_dimension: ["টিউটর ছবির মাপ (বর্গ, পিক্সেল)", "Tutor photo size (square, px)"],
   tutor_photo_max_size_kb: ["টিউটর ছবির সর্বোচ্চ সাইজ (KB)", "Tutor photo max size (KB)"],
-  listing_edit_requires_review: ["বিজ্ঞাপন সম্পাদনায় আবার পর্যালোচনা", "Listing edit requires review"],
+  listing_edit_requires_review: ["লিস্টিং সম্পাদনায় আবার পর্যালোচনা", "Listing edit requires review"],
   tutor_sensitive_change_requires_review: ["টিউটরের গুরুত্বপূর্ণ পরিবর্তনে আবার যাচাই", "Tutor sensitive change requires review"],
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
   two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
@@ -119,6 +119,7 @@ export const LABELS: Record<string, [string, string]> = {
   cleanup_sold_image_days: ["বিক্রির পর ছবি মোছা (দিন)", "Delete sold listing images after (days)"],
   cleanup_orphan_upload_hours: ["সেভ না করা আপলোড মোছা (ঘণ্টা)", "Delete unsaved uploads after (hours)"],
   cleanup_notification_read_days: ["ব্যক্তিগত নোটিফিকেশন মোছা (দিন)", "Delete personal notifications after (days)"],
+  account_deletion_grace_days: ["অ্যাকাউন্ট মোছার অপেক্ষা (দিন)", "Account deletion grace period (days)"],
 };
 
 // Short help line under a field, for settings whose meaning is not
@@ -149,7 +150,7 @@ export const HELP: Record<string, [string, string]> = {
     "After the seller accepts a proposal, the buyer must wait this many hours before marking the deal sold. The seller never waits. 0 turns the delay off. Maximum 24 hours.",
   ],
   sold_revert_window_days: [
-    "বিক্রি সম্পন্ন হওয়ার এত দিনের মধ্যে বিক্রেতা বা অ্যাডমিন বিজ্ঞাপন আবার Active করতে পারবেন। Default ৩ দিন, মানে ৭২ ঘণ্টা। এরপর আর ফেরানো যাবে না, কারণ পরে বিক্রি হওয়া বিজ্ঞাপনের ছবি মুছে ফেলা হয়। ০ দিলে সময়সীমা থাকবে না। সর্বোচ্চ ৩০ দিন।",
+    "বিক্রি সম্পন্ন হওয়ার এত দিনের মধ্যে বিক্রেতা বা অ্যাডমিন লিস্টিং আবার Active করতে পারবেন। Default ৩ দিন, মানে ৭২ ঘণ্টা। এরপর আর ফেরানো যাবে না, কারণ পরে বিক্রি হওয়া লিস্টিংয়ের ছবি মুছে ফেলা হয়। ০ দিলে সময়সীমা থাকবে না। সর্বোচ্চ ৩০ দিন।",
     "Seller or admin can revert a sold listing to Active within this many days of the sale. Default 3 days, that is 72 hours. After that reverting is closed, because sold listing photos are deleted later. 0 means no time limit. Maximum 30 days.",
   ],
   footer_credit_url_bn: [
@@ -201,11 +202,11 @@ export const HELP: Record<string, [string, string]> = {
     "The private admin review chat or group ID. Pending posts arrive here with Accept and Deny buttons and full info, including the seller name. This is not public, only admins see it. Do not put the public channel ID here.",
   ],
   telegram_channel_id: [
-    "সবার জন্য খোলা পাবলিক টেলিগ্রাম চ্যানেলের আইডি। অনুমোদিত বিজ্ঞাপন এখানে পোস্ট হয়, শুধু পাবলিক তথ্য দিয়ে, বিক্রেতার ব্যক্তিগত তথ্য ছাড়া। ঐচ্ছিক: নিচের টগল বন্ধ থাকলে চ্যানেলে কিছুই যাবে না। অ্যাডমিন রিভিউ চ্যাটের আইডি এখানে দেবেন না।",
+    "সবার জন্য খোলা পাবলিক টেলিগ্রাম চ্যানেলের আইডি। অনুমোদিত লিস্টিং এখানে পোস্ট হয়, শুধু পাবলিক তথ্য দিয়ে, বিক্রেতার ব্যক্তিগত তথ্য ছাড়া। ঐচ্ছিক: নিচের টগল বন্ধ থাকলে চ্যানেলে কিছুই যাবে না। অ্যাডমিন রিভিউ চ্যাটের আইডি এখানে দেবেন না।",
     "The public Telegram channel ID, open to everyone. Approved listings post here with public info only, never the seller's private details. Optional: with the toggle below off, nothing goes to the channel. Do not put the admin review chat ID here.",
   ],
   telegram_channel_enabled: [
-    "চালু থাকলে অনুমোদিত বিজ্ঞাপন উপরের পাবলিক চ্যানেলে পোস্ট হবে। বন্ধ থাকলে শুধু অ্যাডমিন রিভিউ চ্যাটে অনুমোদনের মেসেজ যাবে।",
+    "চালু থাকলে অনুমোদিত লিস্টিং উপরের পাবলিক চ্যানেলে পোস্ট হবে। বন্ধ থাকলে শুধু অ্যাডমিন রিভিউ চ্যাটে অনুমোদনের মেসেজ যাবে।",
     "When on, approved listings post to the public channel above. When off, only the admin review chat gets approval messages.",
   ],
   analytics_enabled: [
@@ -221,16 +222,20 @@ export const HELP: Record<string, [string, string]> = {
     "Push tokens with no activity for this many days are deleted. The device registers again on the next visit.",
   ],
   cleanup_sold_image_days: [
-    "বিক্রি সম্পন্ন হওয়ার এত দিন পর বিজ্ঞাপনের আপলোড করা ছবি স্টোরেজ থেকে মুছে যাবে। বিজ্ঞাপনের রেকর্ড ও ইতিহাস থেকে যাবে, ছবির জায়গায় তৈরি কভার দেখাবে। এই দিন বিক্রি ফিরিয়ে Active করার সময়সীমার চেয়ে বেশি রাখুন, নাহলে ফেরানো বিজ্ঞাপনে ছবি নাও থাকতে পারে।",
+    "বিক্রি সম্পন্ন হওয়ার এত দিন পর লিস্টিংয়ের আপলোড করা ছবি স্টোরেজ থেকে মুছে যাবে। লিস্টিংয়ের রেকর্ড ও ইতিহাস থেকে যাবে, ছবির জায়গায় তৈরি কভার দেখাবে। এই দিন বিক্রি ফিরিয়ে Active করার সময়সীমার চেয়ে বেশি রাখুন, নাহলে ফেরানো লিস্টিংয়ে ছবি নাও থাকতে পারে।",
     "Uploaded images are deleted from storage this many days after a sale completes. The listing record and history stay, with the generated cover shown instead. Keep this longer than the sold revert window, otherwise a reverted listing may reopen with no photos.",
   ],
   cleanup_orphan_upload_hours: [
-    "ছবি আপলোড করার পর বিজ্ঞাপন, ব্লগ, গ্যালারি বা লোগোতে সেভ না করলে সেই ছবি এত ঘণ্টা পর স্টোরেজ থেকে মুছে যাবে। সেভ করা ছবি কখনো মোছা হয় না, মোছার আগে আবার যাচাই করা হয় ছবিটি কোথাও ব্যবহার হচ্ছে কিনা। ০ দিলে এই পরিষ্কার বন্ধ থাকবে। ফর্ম অনেকক্ষণ খোলা রেখে পরে সেভ করলে ছবি আবার আপলোড করতে হতে পারে, তাই ২৪ ঘণ্টার কম না রাখাই ভালো।",
+    "ছবি আপলোড করার পর লিস্টিং, ব্লগ, গ্যালারি বা লোগোতে সেভ না করলে সেই ছবি এত ঘণ্টা পর স্টোরেজ থেকে মুছে যাবে। সেভ করা ছবি কখনো মোছা হয় না, মোছার আগে আবার যাচাই করা হয় ছবিটি কোথাও ব্যবহার হচ্ছে কিনা। ০ দিলে এই পরিষ্কার বন্ধ থাকবে। ফর্ম অনেকক্ষণ খোলা রেখে পরে সেভ করলে ছবি আবার আপলোড করতে হতে পারে, তাই ২৪ ঘণ্টার কম না রাখাই ভালো।",
     "A photo that was uploaded but never saved into a listing, blog post, gallery item or the logo/favicon is deleted from storage after this many hours. Saved photos are never deleted, and before deleting the system double-checks that the file is not used anywhere. Set 0 to turn this cleanup off. A form left open longer than this may need its photos uploaded again, so keeping at least 24 hours is safer.",
   ],
   cleanup_notification_read_days: [
     "ব্যক্তিগত নোটিফিকেশন পড়া হোক বা অপঠিত, এত দিন পর দুটোই মুছে যাবে। সিস্টেম নোটিশ কখনো নিজে নিজে মোছা হয় না, মেয়াদ শেষ হলে শুধু ব্যবহারকারীর কাছ থেকে লুকিয়ে থাকে, ইতিহাসে থেকে যায়। ০ দিলে এই পরিষ্কার বন্ধ থাকবে।",
     "Personal notifications are deleted after this many days, whether read or unread. System notices are never auto-deleted; expiry only hides them from users and they stay in history. Set 0 to turn this cleanup off.",
+  ],
+  account_deletion_grace_days: [
+    "অ্যাকাউন্ট মোছার অনুরোধের পর এত দিন অপেক্ষা করে স্থায়ীভাবে মোছা হবে। এই সময়ে লগইন করলে অ্যাকাউন্ট ফিরিয়ে আনা যাবে, আর লিস্টিংগুলো লুকানো থাকবে। ০ দিলে সাথে সাথে মুছে যাবে। বেশি দিন রাখলে মোছা অ্যাকাউন্টের তথ্য বেশি দিন থেকে যাবে।",
+    "After a deletion request, the account is permanently purged this many days later. Signing in during this period offers restore, and listings stay hidden meanwhile. Set 0 to purge immediately. A large value keeps deleted-account data around longer.",
   ],
   upload_max_dimension: [
     "ছবির লম্বা দিকটা (প্রস্থ বা উচ্চতা, যেটা বড়) এই পিক্সেলের বেশি হবে না। ছবি কখনো কাটা হয় না, আসল অনুপাত ঠিক রেখে শুধু ছোট করা হয়।",
@@ -265,7 +270,7 @@ export const HELP: Record<string, [string, string]> = {
     "Each tutor photo file will be at most this many KB. Quality steps down until it fits. Smaller loads faster; too small can look blurry.",
   ],
   listing_edit_requires_review: [
-    "চালু থাকলে অনুমোদিত বিজ্ঞাপন সম্পাদনা করলে তা public থেকে লুকিয়ে আবার পর্যালোচনায় যাবে, অনুমোদনের পর ফিরবে। বন্ধ থাকলে সম্পাদনা সরাসরি live থাকবে।",
+    "চালু থাকলে অনুমোদিত লিস্টিং সম্পাদনা করলে তা public থেকে লুকিয়ে আবার পর্যালোচনায় যাবে, অনুমোদনের পর ফিরবে। বন্ধ থাকলে সম্পাদনা সরাসরি live থাকবে।",
     "When on, editing an approved listing hides it from the public and sends it back under review until approved again. When off, edits stay live immediately.",
   ],
   tutor_sensitive_change_requires_review: [
@@ -313,6 +318,7 @@ export const NUMBER_RANGES: Record<string, [number, number]> = {
   cleanup_sold_image_days: [1, 365],
   cleanup_orphan_upload_hours: [0, 720],
   cleanup_notification_read_days: [0, 365],
+  account_deletion_grace_days: [0, 90],
   upload_max_dimension: [200, 4000],
   upload_max_size_kb: [20, 5000],
   tutor_photo_dimension: [100, 1000],

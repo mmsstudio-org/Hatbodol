@@ -400,7 +400,7 @@ export async function listingOgImage(id: string): Promise<Response> {
   }
   if (!listing || listing.status !== "ACTIVE") {
     return genericOgImage({
-      titleBn: "বিজ্ঞাপন",
+      titleBn: "লিস্টিং",
       titleEn: "Listing",
       subtitleBn: SITE_TAGLINE_BN,
     });

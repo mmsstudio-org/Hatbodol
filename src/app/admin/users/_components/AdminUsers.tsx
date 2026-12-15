@@ -187,7 +187,7 @@ export default function AdminUsers() {
       setBusyId(values.listingId);
     },
     onSuccess: (_d, values) => {
-      toast.success(x("বিজ্ঞাপন লুকানো হয়েছে", "Listing hidden"));
+      toast.success(x("লিস্টিং লুকানো হয়েছে", "Listing hidden"));
       queryClient.setQueryData<{ items: UserPostRow[] }>(
         ["admin", "users", values.userId, "listings"],
         (old) =>
@@ -289,7 +289,7 @@ export default function AdminUsers() {
                     )}
                   </div>
                   <div className="text-[12px] text-muted tabular-nums">
-                    {num(u.postsCount, lang)} {x("বিজ্ঞাপন", "listings")} ·{" "}
+                    {num(u.postsCount, lang)} {x("লিস্টিং", "listings")} ·{" "}
                     {num(u.soldCount, lang)} {x("বিক্রি", "sold")} ·{" "}
                     {num(u.proposalsCount, lang)} {x("প্রস্তাব", "proposals")} ·{" "}
                     {num(u.confirmedDeals, lang)} {x("নিশ্চিত লেনদেন", "confirmed deals")}

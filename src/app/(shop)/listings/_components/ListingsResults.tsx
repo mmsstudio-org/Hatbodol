@@ -48,13 +48,13 @@ export default function ListingsResults({
         view === "grid" ? (
           <SkeletonCardGrid
             cards={8}
-            label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")}
+            label={x("লিস্টিং লোড হচ্ছে", "Loading listings")}
             className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
           />
         ) : (
           <SkeletonCardGrid
             cards={6}
-            label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listings")}
+            label={x("লিস্টিং লোড হচ্ছে", "Loading listings")}
             className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
           />
         )

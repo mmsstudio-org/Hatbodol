@@ -312,7 +312,7 @@ export default function ListingsClient() {
                 {loading && !feed ? (
                   <SkeletonInline className="h-4 w-28" />
                 ) : (
-                  `${lang === "bn" ? numBn(total) : total} ${total === 1 ? x("টি বিজ্ঞাপন", "listing") : x("টি বিজ্ঞাপন", "listings")}`
+                  `${lang === "bn" ? numBn(total) : total} ${total === 1 ? x("টি লিস্টিং", "listing") : x("টি লিস্টিং", "listings")}`
                 )}
               </div>
             </div>

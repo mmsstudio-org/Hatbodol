@@ -137,17 +137,17 @@ export default function ReportCard({
           </Btn>
           {report.listingId && (
             <Btn size="sm" v="secondary" onClick={() => onHideListing(report.id)}>
-              {x("বিজ্ঞাপন লুকান", "Hide listing")}
+              {x("লিস্টিং লুকান", "Hide listing")}
             </Btn>
           )}
           {report.listingId && (
             <Btn size="sm" v="secondary" onClick={() => onListingAction(report.id, "reject")}>
-              {x("বিজ্ঞাপন বাতিল করুন", "Reject listing")}
+              {x("লিস্টিং বাতিল করুন", "Reject listing")}
             </Btn>
           )}
           {report.listingId && (
             <Btn size="sm" v="danger" onClick={() => onListingAction(report.id, "delete")}>
-              {x("বিজ্ঞাপন মুছুন", "Delete listing")}
+              {x("লিস্টিং মুছুন", "Delete listing")}
             </Btn>
           )}
           {report.reason === "phone_misuse" && report.targetUserId && report.targetUserPhone && (

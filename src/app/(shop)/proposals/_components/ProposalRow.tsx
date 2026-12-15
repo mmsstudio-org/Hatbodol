@@ -147,7 +147,7 @@ export default function ProposalRow({
       {box === "received" && p.buyerBlocked && (
         <div className="flex items-center gap-2 text-[13px]">
           <span className="text-bad">
-            {x("এই বিজ্ঞাপনে ব্লক করা", "Blocked on this listing")}
+            {x("এই লিস্টিংয়ে ব্লক করা", "Blocked on this listing")}
           </span>
           <Btn
             size="sm"

@@ -45,7 +45,7 @@ export default function ProposalRow({
         )}
         {p.buyerBlocked && (
           <div className="text-[12px] text-bad">
-            {x("এই বিজ্ঞাপনে ব্লক করা", "Blocked on this listing")}
+            {x("এই লিস্টিংয়ে ব্লক করা", "Blocked on this listing")}
           </div>
         )}
       </div>

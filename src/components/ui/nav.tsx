@@ -92,7 +92,7 @@ export function TopNav() {
         {[
           x("হোম", "Home"),
           x("প্রস্তাব", "Proposals"),
-          x("আমার বিজ্ঞাপন", "My Listings"),
+          x("আমার লিস্টিং", "My Listings"),
         ].map((label, i) => (
           <span
             key={label}

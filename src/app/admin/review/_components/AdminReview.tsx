@@ -222,7 +222,7 @@ export default function AdminReview() {
     <div>
       <AdminTitle
         title={x("পর্যালোচনা প্যানেল", "Review Panel")}
-        sub={x("নতুন বিজ্ঞাপন অনুমোদন করুন", "Approve new listings")}
+        sub={x("নতুন লিস্টিং অনুমোদন করুন", "Approve new listings")}
         actions={
           <>
             <Badge t="warn" icon="Timer">
@@ -271,7 +271,7 @@ export default function AdminReview() {
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder={x("Title, slug, ID, বিক্রেতা, email, phone", "Title, slug, ID, seller, email, phone")}
-              aria-label={x("পর্যালোচনার বিজ্ঞাপন খুঁজুন", "Search review queue")}
+              aria-label={x("পর্যালোচনার লিস্টিং খুঁজুন", "Search review queue")}
               className="flex-1 bg-transparent outline-none min-w-0 text-[14px] placeholder:text-muted"
             />
           </form>
@@ -318,8 +318,8 @@ export default function AdminReview() {
           </div>
           <p className="text-[14px] text-muted">
             {q || effectiveModuleFilter !== "all"
-              ? x("এই খোঁজে কোনো বিজ্ঞাপন পাওয়া যায়নি।", "No listings match this search.")
-              : x("সব বিজ্ঞাপন পর্যালোচনা হয়ে গেছে।", "All listings have been reviewed.")}
+              ? x("এই খোঁজে কোনো লিস্টিং পাওয়া যায়নি।", "No listings match this search.")
+              : x("সব লিস্টিং পর্যালোচনা হয়ে গেছে।", "All listings have been reviewed.")}
           </p>
         </Card>
       ) : (

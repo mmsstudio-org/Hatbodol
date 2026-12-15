@@ -28,10 +28,10 @@
 
 // [key, group, labelBn, labelEn, descBn, descEn, tools]
 const SCOPE_DEFS = [
-  ["listings.read", "listings", "বিজ্ঞাপন দেখা", "Listings: read", "সব স্ট্যাটাসের বিজ্ঞাপন তালিকা, বিস্তারিত ও পরিসংখ্যান দেখা", "List listings in every status, full detail and stats", ["listings_list", "listing_get", "listings_stats"]],
-  ["listings.review", "listings", "বিজ্ঞাপন অনুমোদন ও প্রত্যাখ্যান", "Listings: review", "রিভিউতে থাকা বিজ্ঞাপন অনুমোদন বা কারণসহ প্রত্যাখ্যান, একসাথে অনেকগুলো অনুমোদন", "Approve or reject listings in review, bulk approve", ["listing_approve", "listing_reject", "listing_bulk_approve"]],
-  ["listings.manage", "listings", "বিজ্ঞাপন লুকানো ও ফেরত আনা", "Listings: manage", "বিজ্ঞাপন লুকানো এবং লুকানো বিজ্ঞাপন আবার চালু করা", "Hide a listing and reactivate a hidden listing", ["listing_hide", "listing_reactivate"]],
-  ["listings.delete", "listings", "বিজ্ঞাপন মুছে ফেলা", "Listings: delete", "বিজ্ঞাপন ও তার ছবি স্থায়ীভাবে মুছে ফেলা", "Permanently delete a listing and its image files", ["listing_delete"]],
+  ["listings.read", "listings", "লিস্টিং দেখা", "Listings: read", "সব স্ট্যাটাসের লিস্টিং তালিকা, বিস্তারিত ও পরিসংখ্যান দেখা", "List listings in every status, full detail and stats", ["listings_list", "listing_get", "listings_stats"]],
+  ["listings.review", "listings", "লিস্টিং অনুমোদন ও প্রত্যাখ্যান", "Listings: review", "রিভিউতে থাকা লিস্টিং অনুমোদন বা কারণসহ প্রত্যাখ্যান, একসাথে অনেকগুলো অনুমোদন", "Approve or reject listings in review, bulk approve", ["listing_approve", "listing_reject", "listing_bulk_approve"]],
+  ["listings.manage", "listings", "লিস্টিং লুকানো ও ফেরত আনা", "Listings: manage", "লিস্টিং লুকানো এবং লুকানো লিস্টিং আবার চালু করা", "Hide a listing and reactivate a hidden listing", ["listing_hide", "listing_reactivate"]],
+  ["listings.delete", "listings", "লিস্টিং মুছে ফেলা", "Listings: delete", "লিস্টিং ও তার ছবি স্থায়ীভাবে মুছে ফেলা", "Permanently delete a listing and its image files", ["listing_delete"]],
   ["blog.read", "blog", "ব্লগ দেখা", "Blog: read", "ব্লগ পোস্টের তালিকা দেখা", "List blog posts, drafts included", ["blog_post_list"]],
   ["blog.create", "blog", "ব্লগ লেখা", "Blog: create", "নতুন ব্লগ পোস্ট তৈরি (খসড়া)", "Create blog posts as drafts", ["blog_post_create"]],
   ["blog.publish", "blog", "ব্লগ প্রকাশ", "Blog: publish", "ব্লগ পোস্ট প্রকাশ বা খসড়ায় ফেরত নেওয়া", "Publish or unpublish blog posts", ["blog_post_publish"]],
@@ -90,7 +90,7 @@ export const MCP_SCOPE_GROUPS: {
   labelBn: string;
   labelEn: string;
 }[] = [
-  { key: "listings", labelBn: "বিজ্ঞাপন", labelEn: "Listings" },
+  { key: "listings", labelBn: "লিস্টিং", labelEn: "Listings" },
   { key: "blog", labelBn: "ব্লগ", labelEn: "Blog" },
   { key: "gallery", labelBn: "গ্যালারি", labelEn: "Gallery" },
   { key: "locations", labelBn: "এলাকা", labelEn: "Locations" },

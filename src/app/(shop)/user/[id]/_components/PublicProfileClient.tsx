@@ -151,7 +151,7 @@ export default function PublicProfileClient({ id }: { id: string }) {
 
         <div>
           <h2 className="font-semibold mb-3">
-            {x("বিজ্ঞাপনের ইতিহাস", "Listing history")}
+            {x("লিস্টিংয়ের ইতিহাস", "Listing history")}
           </h2>
           {data.items.length === 0 ? (
             <div className="border border-dashed border-line rounded-lg p-10 text-center grid gap-2 justify-items-center bg-surface">
@@ -159,7 +159,7 @@ export default function PublicProfileClient({ id }: { id: string }) {
                 <Icon n="BookOpen" s={24} />
               </span>
               <div className="font-serif font-bold text-[17px]">
-                {x("এখনো কোনো বিজ্ঞাপন নেই", "No listings yet")}
+                {x("এখনো কোনো লিস্টিং নেই", "No listings yet")}
               </div>
             </div>
           ) : (

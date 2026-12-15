@@ -191,7 +191,7 @@ export default function ResubmitClient({ id }: { id: string }) {
       <div className="container py-6">
         <SkeletonForm
           fields={5}
-          label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listing")}
+          label={x("লিস্টিং লোড হচ্ছে", "Loading listing")}
         />
       </div>
     );
@@ -202,16 +202,16 @@ export default function ResubmitClient({ id }: { id: string }) {
       <div className="container py-16 grid place-items-center min-h-[50vh]">
         <div className="grid gap-3 justify-items-center text-center">
           <h1 className="font-serif font-bold text-[22px]">
-            {x("এই বিজ্ঞাপন আবার পাঠানো যাবে না", "This listing cannot be resubmitted")}
+            {x("এই লিস্টিং আবার পাঠানো যাবে না", "This listing cannot be resubmitted")}
           </h1>
           <p className="text-[14px] text-muted">
             {x(
-              "শুধু নিজের প্রত্যাখ্যাত বা সক্রিয় বিজ্ঞাপন সম্পাদনা করা যায়।",
+              "শুধু নিজের প্রত্যাখ্যাত বা সক্রিয় লিস্টিং সম্পাদনা করা যায়।",
               "Only your own rejected or active listing can be edited.",
             )}
           </p>
           <Btn onClick={() => router.push("/my-listings")}>
-            {x("আমার বিজ্ঞাপনে যান", "Go to My Listings")}
+            {x("আমার লিস্টিংয়ে যান", "Go to My Listings")}
           </Btn>
         </div>
       </div>
@@ -230,13 +230,13 @@ export default function ResubmitClient({ id }: { id: string }) {
       <div className="grid gap-4">
         <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
           {detail.status === "active"
-            ? x("বিজ্ঞাপন সম্পাদনা করুন", "Edit listing")
+            ? x("লিস্টিং সম্পাদনা করুন", "Edit listing")
             : x("ঠিক করে আবার পাঠান", "Fix and resubmit")}
         </h1>
         {detail.status === "active" && editReview ? (
           <Banner t="warn" icon="TriangleAlert" title={x("সম্পাদনায় আবার পর্যালোচনা হবে", "Editing goes back under review")}>
             {x(
-              "সেভ করলে বিজ্ঞাপনটি public থেকে লুকিয়ে আবার পর্যালোচনায় যাবে। অ্যাডমিন অনুমোদন করলে তবেই আবার দেখা যাবে।",
+              "সেভ করলে লিস্টিংটি public থেকে লুকিয়ে আবার পর্যালোচনায় যাবে। অ্যাডমিন অনুমোদন করলে তবেই আবার দেখা যাবে।",
               "Saving hides the listing from the public and sends it back under review. It shows again only after admin approval.",
             )}
           </Banner>
@@ -244,7 +244,7 @@ export default function ResubmitClient({ id }: { id: string }) {
           <Banner
             t="bad"
             icon="CircleAlert"
-            title={x("বিজ্ঞাপনটি অনুমোদিত হয়নি", "Listing was not approved")}
+            title={x("লিস্টিংটি অনুমোদিত হয়নি", "Listing was not approved")}
           >
             {detail.reviewNote
               ? x(`কারণ: ${detail.reviewNote}`, `Reason: ${detail.reviewNote}`)
@@ -256,7 +256,7 @@ export default function ResubmitClient({ id }: { id: string }) {
         )}
         <p className="text-[13px] text-muted">
           {x(
-            "একই বিজ্ঞাপন আবার পর্যালোচনায় যাবে। নতুন পোস্টের সাপ্তাহিক সীমা থেকে কাটা হবে না।",
+            "একই লিস্টিং আবার পর্যালোচনায় যাবে। নতুন পোস্টের সাপ্তাহিক সীমা থেকে কাটা হবে না।",
             "The same listing goes back to review. It does not use a new weekly post slot.",
           )}
         </p>
@@ -471,7 +471,7 @@ export default function ResubmitClient({ id }: { id: string }) {
         {confirmEdit && (
           <Modal
           overlay
-            title={x("বিজ্ঞাপন আবার পর্যালোচনায় যাবে", "Listing goes back under review")}
+            title={x("লিস্টিং আবার পর্যালোচনায় যাবে", "Listing goes back under review")}
             onClose={() => setConfirmEdit(false)}
             foot={
               <span className="flex gap-2 flex-wrap">
@@ -489,7 +489,7 @@ export default function ResubmitClient({ id }: { id: string }) {
           >
             <p className="text-[14.5px] leading-relaxed">
               {x(
-                "সেভ করার পর বিজ্ঞাপনটি public এ আর দেখা যাবে না, অ্যাডমিন আবার অনুমোদন করলে তবেই ফিরবে। চলমান প্রস্তাবগুলো থেকে যাবে।",
+                "সেভ করার পর লিস্টিংটি public এ আর দেখা যাবে না, অ্যাডমিন আবার অনুমোদন করলে তবেই ফিরবে। চলমান প্রস্তাবগুলো থেকে যাবে।",
                 "After saving, the listing will not show publicly until an admin approves it again. Existing proposals stay.",
               )}
             </p>

@@ -93,7 +93,7 @@ export async function POST(
   if (existing.status === "ACTIVE" && editReview && body.confirmEditReview !== true) {
     return Response.json(
       {
-        error: "সম্পাদনায় বিজ্ঞাপন আবার পর্যালোচনায় যাবে / Editing sends the listing back under review",
+        error: "সম্পাদনায় লিস্টিং আবার পর্যালোচনায় যাবে / Editing sends the listing back under review",
         code: "edit_review_confirm",
       },
       { status: 409 },

@@ -50,7 +50,7 @@ export default function SafetyClient() {
           "Never pay in advance. Anyone asking for money early by bKash, bank or any other channel is a red flag.",
         ],
         [
-          "বইয়ের পাতা, সংস্করণ ও অবস্থা দেখে নিন। দাম নিয়ে সন্দেহ হলে অন্য বিজ্ঞাপনের সঙ্গে তুলনা করুন।",
+          "বইয়ের পাতা, সংস্করণ ও অবস্থা দেখে নিন। দাম নিয়ে সন্দেহ হলে অন্য লিস্টিংয়ের সঙ্গে তুলনা করুন।",
           "Check the book's pages, edition and condition. If the price looks odd, compare it with other listings.",
         ],
       ],
@@ -60,11 +60,11 @@ export default function SafetyClient() {
       title: ["যা শেয়ার করবেন না", "What not to share"],
       points: [
         [
-          "বিজ্ঞাপনের বিবরণে ফোন নম্বর, ঠিকানা বা সামাজিক যোগাযোগের আইডি দেবেন না। যোগাযোগ হয় শুধু সাইটের প্রস্তাবের মাধ্যমে।",
+          "লিস্টিংয়ের বিবরণে ফোন নম্বর, ঠিকানা বা সামাজিক যোগাযোগের আইডি দেবেন না। যোগাযোগ হয় শুধু সাইটের প্রস্তাবের মাধ্যমে।",
           "Do not put phone numbers, addresses or social media IDs in a listing description. Contact happens only through proposals on the site.",
         ],
         [
-          "কাউকে ওটিপি, পাসওয়ার্ড বা বিকাশের পিন কখনো দেবেন না। হাতবদলের প্রশাসক কখনো এসব চান না।",
+          "কাউকে ওটিপি, পাসওয়ার্ড বা বিকাশের পিন কখনো দেবেন না। হাতবদলের অ্যাডমিন কখনো এসব চান না।",
           "Never share OTPs, passwords or bKash PINs with anyone. A HatBodol admin never asks for these.",
         ],
         [
@@ -82,7 +82,7 @@ export default function SafetyClient() {
           "A price that looks too low, rushing you to pay, refusing to meet in public, or repeated pressure to pay in advance.",
         ],
         [
-          "এমন কিছু দেখলে লেনদেন বাতিল করুন এবং বিজ্ঞাপনটি রিপোর্ট করুন।",
+          "এমন কিছু দেখলে লেনদেন বাতিল করুন এবং লিস্টিংটি রিপোর্ট করুন।",
           "If you see any of these, cancel the deal and report the listing.",
         ],
       ],
@@ -106,15 +106,15 @@ export default function SafetyClient() {
       title: ["রিপোর্ট কীভাবে করবেন", "How to report"],
       points: [
         [
-          "সংশ্লিষ্ট বিজ্ঞাপনটি খুলে রিপোর্ট বোতামে ক্লিক করুন, কারণ লিখুন, আর বিস্তারিত জানান। রিপোর্ট শুধু প্রশাসক দেখেন।",
+          "সংশ্লিষ্ট লিস্টিংটি খুলে রিপোর্ট বোতামে ক্লিক করুন, কারণ লিখুন, আর বিস্তারিত জানান। রিপোর্ট শুধু অ্যাডমিন দেখেন।",
           "Open the listing, tap the Report button, choose a reason and add details. Only an admin sees your report.",
         ],
         [
-          "কেউ আপনার ফোন নম্বর অপব্যবহার করলে রিপোর্টের কারণে 'ফোন নম্বরের অপব্যবহার' বেছে নিন; প্রশাসক নম্বরটি খুলে দিতে পারেন।",
+          "কেউ আপনার ফোন নম্বর অপব্যবহার করলে রিপোর্টের কারণে 'ফোন নম্বরের অপব্যবহার' বেছে নিন; অ্যাডমিন নম্বরটি খুলে দিতে পারেন।",
           "If someone misuses your phone number, choose the phone misuse reason; an admin can unbind the number.",
         ],
         [
-          "প্রতিটি রিপোর্ট যাচাই করা হয়। নিয়ম ভঙ্গ প্রমাণিত হলে বিজ্ঞাপন লুকানো, অ্যাকাউন্ট বন্ধ বা অন্য ব্যবস্থা নেওয়া হয়।",
+          "প্রতিটি রিপোর্ট যাচাই করা হয়। নিয়ম ভঙ্গ প্রমাণিত হলে লিস্টিং লুকানো, অ্যাকাউন্ট বন্ধ বা অন্য ব্যবস্থা নেওয়া হয়।",
           "Every report is checked. If a rule was broken, the listing may be hidden or the account suspended.",
         ],
       ],
@@ -176,16 +176,16 @@ export default function SafetyClient() {
             <Icon n="ShieldCheck" s={24} />
           </span>
           <div className="flex-1 min-w-52 grid gap-1">
-            <b>{x("সন্দেহজনক বিজ্ঞাপন দেখেছেন?", "Spotted a suspicious listing?")}</b>
+            <b>{x("সন্দেহজনক লিস্টিং দেখেছেন?", "Spotted a suspicious listing?")}</b>
             <p className="text-[14px] text-muted">
               {x(
-                "বিজ্ঞাপনটি খুলে রিপোর্ট বোতাম ব্যবহার করুন। রিপোর্ট করতে লগইন লাগে।",
+                "লিস্টিংটি খুলে রিপোর্ট বোতাম ব্যবহার করুন। রিপোর্ট করতে লগইন লাগে।",
                 "Open the listing and use the Report button. You need to be signed in to report.",
               )}
             </p>
           </div>
           <LinkBtn href="/listings" v="secondary" icon="Flag">
-            {x("বিজ্ঞাপন দেখুন", "Browse listings")}
+            {x("লিস্টিং দেখুন", "Browse listings")}
           </LinkBtn>
         </div>
       </div>

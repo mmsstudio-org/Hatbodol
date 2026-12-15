@@ -310,7 +310,7 @@ export default function SettingsField({
           soldTimeConflict() && (
             <span className="block rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[12px] leading-relaxed text-warn">
               {x(
-                "সতর্কতা: বিক্রি ফিরিয়ে Active করার সময়সীমা ছবি মোছার দিনের চেয়ে কম রাখুন। সমান বা বেশি হলে, বা ০ দিয়ে সময়সীমা বন্ধ রাখলে, ফেরানো বিজ্ঞাপনে ছবি নাও থাকতে পারে, কারণ ছবি আগেই মুছে যেতে পারে।",
+                "সতর্কতা: বিক্রি ফিরিয়ে Active করার সময়সীমা ছবি মোছার দিনের চেয়ে কম রাখুন। সমান বা বেশি হলে, বা ০ দিয়ে সময়সীমা বন্ধ রাখলে, ফেরানো লিস্টিংয়ে ছবি নাও থাকতে পারে, কারণ ছবি আগেই মুছে যেতে পারে।",
                 "Warning: keep the sold revert window below the sold image cleanup days. If it is equal or longer, or 0 for no limit, a reverted listing may have no photos because they were already deleted.",
               )}
             </span>

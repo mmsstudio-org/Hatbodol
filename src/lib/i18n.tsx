@@ -29,7 +29,7 @@ export const COPY = {
   search: ["খুঁজুন", "Search"],
   proposals: ["প্রস্তাব", "Proposals"],
   profile: ["প্রোফাইল", "Profile"],
-  myListings: ["আমার বিজ্ঞাপন", "My Listings"],
+  myListings: ["আমার লিস্টিং", "My Listings"],
   sendProposal: ["প্রস্তাব পাঠান", "Send Proposal"],
   notifications: ["বিজ্ঞপ্তি", "Notifications"],
   history: ["ইতিহাস", "History"],

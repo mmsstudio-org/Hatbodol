@@ -34,13 +34,13 @@ export const MODULES: {
 
 export const ACCOUNT: { href: string; icon: string; label: Bi }[] = [
   { href: "/profile", icon: "User", label: ["প্রোফাইল", "Profile"] },
-  { href: "/my-listings", icon: "BookMarked", label: ["আমার বিজ্ঞাপন", "My Listings"] },
+  { href: "/my-listings", icon: "BookMarked", label: ["আমার লিস্টিং", "My Listings"] },
   { href: "/proposals", icon: "Handshake", label: ["প্রস্তাব", "Proposals"] },
   { href: "/favorites", icon: "Heart", label: ["প্রিয় তালিকা", "Favorites"] },
   // Settings merged into the profile; /settings redirects here too.
   { href: "/profile#settings", icon: "Settings", label: ["সেটিংস", "Settings"] },
   { href: "/support", icon: "HandCoins", label: ["সহায়তা করুন", "Support"] },
-  { href: "/admin", icon: "LayoutDashboard", label: ["প্রশাসন", "Admin"] },
+  { href: "/admin", icon: "LayoutDashboard", label: ["অ্যাডমিন", "Admin"] },
 ];
 
 // Exactly five items in one row: Home, Books, Post (centre),

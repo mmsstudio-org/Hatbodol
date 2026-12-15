@@ -48,7 +48,7 @@ export default function ModuleDetailClient({
   if (loading) {
     return (
       <div className="container py-4 md:py-6">
-        <SkeletonDetail label={x("বিজ্ঞাপন লোড হচ্ছে", "Loading listing")} />
+        <SkeletonDetail label={x("লিস্টিং লোড হচ্ছে", "Loading listing")} />
       </div>
     );
   }
@@ -59,7 +59,7 @@ export default function ModuleDetailClient({
         <div className="border border-dashed border-line rounded-lg p-8 text-center grid gap-2 justify-items-center bg-surface">
           <Icon n="SearchX" s={24} c="text-muted" />
           <div className="font-serif font-bold text-[17px]">
-            {x("বিজ্ঞাপনটি পাওয়া যায়নি", "Listing not found")}
+            {x("লিস্টিংটি পাওয়া যায়নি", "Listing not found")}
           </div>
           <p className="text-[14px] text-muted">
             {x("হয়তো এটি সরিয়ে নেওয়া হয়েছে।", "It may have been removed.")}

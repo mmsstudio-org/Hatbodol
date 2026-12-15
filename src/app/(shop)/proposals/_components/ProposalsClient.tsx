@@ -285,7 +285,7 @@ export default function ProposalsClient() {
                 </LinkBtn>
               ) : (
                 <LinkBtn href="/my-listings" icon="BookOpen">
-                  {x("আমার বিজ্ঞাপন দেখুন", "View my listings")}
+                  {x("আমার লিস্টিং দেখুন", "View my listings")}
                 </LinkBtn>
               )
             }

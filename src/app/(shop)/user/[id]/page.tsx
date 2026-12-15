@@ -32,8 +32,8 @@ export async function generateMetadata(props: {
     if (user && displayName) {
       const title = `${displayName} · হাতবদল`;
       const description = user.area?.nameBn
-        ? `${displayName} (${formatLocation(locationParts(user.area), "bn", true)}) এর বিজ্ঞাপন ও বিক্রির ইতিহাস হাতবদলে দেখুন।`
-        : `${displayName} এর বিজ্ঞাপন ও বিক্রির ইতিহাস হাতবদলে দেখুন।`;
+        ? `${displayName} (${formatLocation(locationParts(user.area), "bn", true)}) এর লিস্টিং ও বিক্রির ইতিহাস হাতবদলে দেখুন।`
+        : `${displayName} এর লিস্টিং ও বিক্রির ইতিহাস হাতবদলে দেখুন।`;
       const image = user.image || "/api/brand/logo";
       return {
         title,

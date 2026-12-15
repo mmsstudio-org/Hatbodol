@@ -37,7 +37,7 @@ export const PER_PAGE = 10;
 export const GROUPS: { id: string; title: [string, string]; match: (k: string) => boolean }[] = [
   {
     id: "admin",
-    title: ["প্রশাসন সেকশন", "Admin sections"],
+    title: ["অ্যাডমিন সেকশন", "Admin sections"],
     match: (k) => k.startsWith("admin."),
   },
   {

@@ -453,7 +453,7 @@ export const NOTIFICATIONS: Notification[] = [
   {
     id: "n5",
     icon: "CalendarX",
-    title: ["বিজ্ঞাপনের মেয়াদ শেষ", "Listing expired"],
+    title: ["লিস্টিংয়ের মেয়াদ শেষ", "Listing expired"],
     time: ["২ দিন আগে", "2 days ago"],
     unread: false,
   },
