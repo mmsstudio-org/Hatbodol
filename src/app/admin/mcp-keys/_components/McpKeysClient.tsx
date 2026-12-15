@@ -71,6 +71,7 @@ export default function McpKeysClient({
   const [rotatingId, setRotatingId] = useState<string | null>(null);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
   const [originEndpoint, setOriginEndpoint] = useState("");
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(() => {
@@ -323,7 +324,7 @@ export default function McpKeysClient({
           {x("এন্ডপয়েন্ট", "Endpoint")}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <code className="flex-1 min-w-52 text-[14px] break-all bg-surface2 rounded-[6px] px-3 py-2.5">
+          <code className="flex-1 min-w-0 w-full sm:w-auto font-mono text-[13px] leading-relaxed break-all bg-surface2 rounded-[6px] px-3 py-2.5">
             {endpoint}
           </code>
           <Btn
@@ -347,7 +348,7 @@ export default function McpKeysClient({
         <Card className="mb-4 grid gap-2 border-accent">
           <b className="text-[14px]">{x("নতুন Key তৈরি হয়েছে", "New key created")}</b>
           <div className="flex items-center gap-2 flex-wrap">
-            <code className="flex-1 min-w-52 break-all bg-surface2 rounded-[6px] px-3 py-2.5 text-[13px]">
+            <code className="flex-1 min-w-0 w-full sm:w-auto font-mono break-all bg-surface2 rounded-[6px] px-3 py-2.5 text-[13px] leading-relaxed">
               {newKey}
             </code>
             <Btn
@@ -371,7 +372,7 @@ export default function McpKeysClient({
         </Card>
       )}
 
-      <Card className="p-0 overflow-hidden">
+      <Card className="p-0">
         {loading ? (
           <SkeletonTable rows={4} columns={4} label={x("MCP কী লোড হচ্ছে", "Loading MCP keys")} className="rounded-none border-0" />
         ) : keys.length === 0 ? (
@@ -413,7 +414,7 @@ export default function McpKeysClient({
                     key={k.id}
                     className="px-4 py-3 border-b border-dashed border-line last:border-0"
                   >
-                    <div className="grid gap-3 lg:grid-cols-[2fr_1fr_1fr_1.4fr_auto] lg:items-center">
+                    <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 lg:grid-cols-[2fr_1fr_1fr_1.4fr_auto] lg:items-center">
                       <div className="flex items-start gap-2.5 min-w-0">
                         <span className="w-9 h-9 rounded-lg bg-accent-s text-accent grid place-items-center shrink-0">
                           <Icon n="KeyRound" s={17} />
@@ -429,7 +430,7 @@ export default function McpKeysClient({
                           </span>
                         </span>
                       </div>
-                      <div className="text-[13px]">
+                      <div className="text-[13px] col-span-2 lg:col-span-1">
                         <span className="font-semibold tabular-nums">
                           {num((k.permissions ?? []).length, lang)}
                         </span>{" "}
@@ -440,7 +441,7 @@ export default function McpKeysClient({
                           )}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 col-span-2 sm:col-span-1 lg:col-span-1">
                         <Switch
                           on={k.isEnabled}
                           ariaLabel={x("Key চালু বা বন্ধ করুন", "Enable or disable key")}
@@ -450,7 +451,7 @@ export default function McpKeysClient({
                           {k.isEnabled ? x("চালু", "Enabled") : x("বন্ধ", "Disabled")}
                         </Badge>
                       </div>
-                      <div className="text-[12.5px] text-muted grid gap-0.5">
+                      <div className="text-[12.5px] text-muted grid gap-0.5 col-span-2 sm:col-span-1 lg:col-span-1">
                         <span>
                           {x("তৈরি", "Created")}: {formatAdminDate(k.createdAt, lang)}
                           {k.createdBy ? ` · ${k.createdBy}` : ""}
@@ -468,45 +469,34 @@ export default function McpKeysClient({
                             : x("মেয়াদ নেই", "No expiry")}
                         </span>
                       </div>
-                      <div className="flex gap-1.5 flex-wrap">
-                        <Btn size="sm" v="secondary" icon="Pencil" onClick={() => openEdit(k)}>
-                          {x("সম্পাদনা", "Edit")}
-                        </Btn>
-                        <Btn
-                          size="sm"
-                          v="secondary"
-                          icon="Eye"
-                          st={revealingId === k.id ? "disabled" : "default"}
-                          onClick={() => void reveal(k)}
-                        >
-                          {revealingId === k.id
-                            ? x("যাচাই হচ্ছে…", "Verifying…")
-                            : x("Key দেখুন", "Reveal")}
-                        </Btn>
-                        <Btn
-                          size="sm"
-                          v="secondary"
-                          icon="RefreshCw"
-                          st={rotatingId === k.id ? "disabled" : "default"}
-                          onClick={() => void rotate(k)}
-                        >
-                          {rotatingId === k.id
-                            ? x("বদল হচ্ছে…", "Rotating…")
-                            : x("Rotate", "Rotate")}
-                        </Btn>
-                        <Btn
-                          size="sm"
-                          v="danger"
-                          icon="Trash2"
-                          onClick={() => setConfirmDelete(k)}
-                        >
-                          {x("মুছুন", "Delete")}
-                        </Btn>
+                      <div className="relative justify-self-end row-start-1 col-start-2 lg:row-auto lg:col-auto">
+                        <button type="button" aria-haspopup="menu" aria-expanded={openMenuId === k.id} aria-label={x("কাজের মেনু", "Actions menu")} onClick={() => setOpenMenuId(openMenuId === k.id ? null : k.id)} className="w-11 h-11 grid place-items-center rounded-[6px] border border-line bg-surface hover:bg-surface2">
+                          <Icon n="MoreVertical" s={18} />
+                        </button>
+                        {openMenuId === k.id && (
+                          <>
+                            <button type="button" aria-label={x("বন্ধ", "Close")} className="fixed inset-0 z-10 cursor-default" onClick={() => setOpenMenuId(null)} />
+                            <div role="menu" className="absolute right-0 top-full mt-1 z-20 w-52 rounded-lg border border-line bg-surface shadow-lg p-1 grid">
+                              {[
+                                { icon: "Pencil", label: x("সম্পাদনা", "Edit"), run: () => openEdit(k) },
+                                { icon: "Eye", label: revealingId === k.id ? x("যাচাই হচ্ছে…", "Verifying…") : x("Key দেখুন", "Reveal"), run: () => void reveal(k) },
+                                { icon: "RefreshCw", label: rotatingId === k.id ? x("বদল হচ্ছে…", "Rotating…") : "Rotate", run: () => void rotate(k) },
+                              ].map((item) => (
+                                <button key={item.icon} type="button" role="menuitem" onClick={() => { setOpenMenuId(null); item.run(); }} className="flex items-center gap-2.5 px-3 min-h-11 rounded-md text-left text-[14px] hover:bg-surface2">
+                                  <Icon n={item.icon} s={16} c="text-muted" />{item.label}
+                                </button>
+                              ))}
+                              <button type="button" role="menuitem" onClick={() => { setOpenMenuId(null); setConfirmDelete(k); }} className="flex items-center gap-2.5 px-3 min-h-11 rounded-md text-left text-[14px] text-bad hover:bg-surface2">
+                                <Icon n="Trash2" s={16} />{x("মুছুন", "Delete")}
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
                     {revealed?.id === k.id && (
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
-                        <code className="flex-1 min-w-52 break-all bg-surface2 rounded-[6px] px-3 py-2.5 text-[13px]">
+                        <code className="flex-1 min-w-0 w-full sm:w-auto font-mono break-all bg-surface2 rounded-[6px] px-3 py-2.5 text-[13px] leading-relaxed">
                           {revealed.key}
                         </code>
                         <Btn

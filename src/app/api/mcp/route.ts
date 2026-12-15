@@ -33,6 +33,13 @@ async function handle(request: Request): Promise<Response> {
   const server = createMcpServer(key.name, key.permissions);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
+    // JSON responses, not SSE: in stateless mode each request is a
+    // single request/response. With SSE the body is a stream Next
+    // consumes AFTER this handler returns, but the finally below
+    // closes the server first, which emptied the stream (live bug:
+    // 200 text/event-stream with an empty body). JSON mode buffers
+    // the full response before handleRequest resolves.
+    enableJsonResponse: true,
   });
   await server.connect(transport);
   try {
