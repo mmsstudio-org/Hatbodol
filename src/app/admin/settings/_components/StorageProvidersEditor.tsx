@@ -27,8 +27,9 @@ export default function StorageProvidersEditor({
   const state = useStorageProviders(onNeedTwoFactor);
   const {
     x, lang, providers, trash, isSuperAdmin, trashDays, loading, saving, busy, warn,
-    setWarn, add, save, providerAction,
+    dirty, setWarn, add, save, setActive, providerAction,
   } = state;
+  const activeId = providers.find((p) => p.active)?.id ?? "";
 
   if (loading) {
     return (
@@ -41,6 +42,52 @@ export default function StorageProvidersEditor({
 
   return (
     <div className="grid gap-3">
+      <div className="flex items-center gap-2">
+        <label
+          htmlFor="active-storage-provider"
+          className="shrink-0 text-[13.5px] font-medium"
+        >
+          {x("সক্রিয় স্টোরেজ", "Active storage")}
+        </label>
+        <select
+          id="active-storage-provider"
+          value={activeId}
+          disabled={providers.length === 0}
+          onChange={(event) => setActive(event.target.value)}
+          className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-[14px] outline-none focus:border-accent disabled:opacity-50"
+        >
+          {providers.length === 0 ? (
+            <option value="">
+              {x("কোনো প্রোভাইডার নেই", "No provider yet")}
+            </option>
+          ) : (
+            <>
+              {!activeId && (
+                <option value="" disabled>
+                  {x(
+                    "সক্রিয় প্রোভাইডার বেছে নিন",
+                    "Choose the active provider",
+                  )}
+                </option>
+              )}
+              {providers.map((p, i) => (
+                <option key={p.id} value={p.id}>
+                  {p.label
+                    ? p.bucket
+                      ? `${p.label} (${p.bucket})`
+                      : p.label
+                    : p.bucket ||
+                      x(
+                        `প্রোভাইডার ${num(i + 1, lang)}`,
+                        `Provider ${i + 1}`,
+                      )}
+                </option>
+              ))}
+            </>
+          )}
+        </select>
+      </div>
+
       <p className="text-[12.5px] text-muted">
         {x(
           "একটাই প্রোভাইডার সক্রিয় থাকে, নতুন আপলোড সেখানেই যাবে। বাকেট ভরে গেলে নতুন প্রোভাইডার যোগ করে সক্রিয় করে দিন; পুরনো ফাইল পুরনো বাকেটেই থাকবে আর মুছলে সেখান থেকেই মুছবে।",
@@ -71,74 +118,94 @@ export default function StorageProvidersEditor({
         {x("প্রোভাইডার যোগ করুন", "Add a provider")}
       </button>
 
-      <Btn
-        size="sm"
-        st={saving ? "disabled" : "default"}
-        onClick={save}
-      >
-        {saving
-          ? x("সংরক্ষণ হচ্ছে…", "Saving…")
-          : x("স্টোরেজ প্রোভাইডার সংরক্ষণ করুন", "Save storage providers")}
-      </Btn>
-
-      {trash.length > 0 && (
-        <div className="grid gap-2 mt-2">
-          <span className="text-[14px] font-semibold">
-            {x("ট্র্যাশ", "Trash")}
+      <div className="flex items-center gap-2 flex-wrap">
+        <Btn
+          size="sm"
+          st={saving ? "disabled" : "default"}
+          onClick={save}
+        >
+          {saving
+            ? x("সংরক্ষণ হচ্ছে…", "Saving…")
+            : x("স্টোরেজ প্রোভাইডার সংরক্ষণ করুন", "Save storage providers")}
+        </Btn>
+        {dirty && (
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">
+            <span className="h-2 w-2 rounded-full bg-current opacity-80" />
+            {x("সংরক্ষণ হয়নি", "Unsaved changes")}
           </span>
-          <p className="text-[12px] text-muted">
+        )}
+      </div>
+
+      <div className="grid gap-2 mt-2">
+        <span className="text-[14px] font-semibold">
+          {x(
+            `ট্র্যাশ (${num(trash.length, lang)})`,
+            `Trash (${trash.length})`,
+          )}
+        </span>
+        {trash.length === 0 ? (
+          <p className="text-[12.5px] text-muted">
             {x(
-              `মুছে ফেলা প্রোভাইডার ${num(trashDays, lang)} দিন ট্র্যাশে থাকে, তারপর স্থায়ীভাবে মুছে যায়। ট্র্যাশে থাকলে নতুন আপলোড যাবে না, আর ওই বাকেটের ফাইল প্যানেল থেকে মুছাও যাবে না।`,
-              `Deleted providers stay in trash for ${trashDays} days, then are purged permanently. While in trash they receive no uploads and their files cannot be deleted from the panel.`,
+              `ট্র্যাশ খালি। মুছে ফেলা প্রোভাইডার ${num(trashDays, lang)} দিন এখানে থাকবে, তারপর স্থায়ীভাবে মুছে যাবে।`,
+              `Trash is empty. Deleted providers stay here for ${trashDays} days, then are purged permanently.`,
             )}
           </p>
-          {trash.map((p) => (
-            <div
-              key={p.id}
-              className="rounded-lg border border-line bg-surface p-3 grid gap-2 opacity-80"
-            >
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[14px] font-semibold">{p.label}</span>
-                <span className="text-[12px] text-muted">
+        ) : (
+          <>
+            <p className="text-[12px] text-muted">
+              {x(
+                `মুছে ফেলা প্রোভাইডার ${num(trashDays, lang)} দিন ট্র্যাশে থাকে, তারপর স্থায়ীভাবে মুছে যায়। ট্র্যাশে থাকলে নতুন আপলোড যাবে না, আর ওই বাকেটের ফাইল প্যানেল থেকে মুছাও যাবে না।`,
+                `Deleted providers stay in trash for ${trashDays} days, then are purged permanently. While in trash they receive no uploads and their files cannot be deleted from the panel.`,
+              )}
+            </p>
+            {trash.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-lg border border-line bg-surface p-3 grid gap-2 opacity-80"
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[14px] font-semibold">{p.label}</span>
+                  <span className="text-[12px] text-muted">
+                    {x(
+                      `${num(p.daysLeft ?? trashDays, lang)} দিন বাকি`,
+                      `${p.daysLeft ?? trashDays} days left`,
+                    )}
+                  </span>
+                </div>
+                <span className="text-[12.5px] text-muted break-all">
+                  {p.bucket} ·{" "}
                   {x(
-                    `${num(p.daysLeft ?? trashDays, lang)} দিন বাকি`,
-                    `${p.daysLeft ?? trashDays} days left`,
+                    `${num(p.fileCount, lang)}টি রেকর্ড করা ফাইল`,
+                    `${p.fileCount} recorded files`,
                   )}
                 </span>
-              </div>
-              <span className="text-[12.5px] text-muted break-all">
-                {p.bucket} ·{" "}
-                {x(
-                  `${num(p.fileCount, lang)}টি রেকর্ড করা ফাইল`,
-                  `${p.fileCount} recorded files`,
+                {isSuperAdmin && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="RotateCcw"
+                      st={busy[p.id] ? "disabled" : "default"}
+                      onClick={() => providerAction("restore", p)}
+                    >
+                      {x("ফেরত আনুন", "Restore")}
+                    </Btn>
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Trash2"
+                      st={busy[p.id] ? "disabled" : "default"}
+                      onClick={() => setWarn({ kind: "purge", provider: p })}
+                    >
+                      {x("স্থায়ীভাবে মুছুন", "Delete permanently")}
+                    </Btn>
+                  </div>
                 )}
-              </span>
-              {isSuperAdmin && (
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Btn
-                    v="secondary"
-                    size="sm"
-                    icon="RotateCcw"
-                    st={busy[p.id] ? "disabled" : "default"}
-                    onClick={() => providerAction("restore", p)}
-                  >
-                    {x("ফেরত আনুন", "Restore")}
-                  </Btn>
-                  <Btn
-                    v="secondary"
-                    size="sm"
-                    icon="Trash2"
-                    st={busy[p.id] ? "disabled" : "default"}
-                    onClick={() => setWarn({ kind: "purge", provider: p })}
-                  >
-                    {x("স্থায়ীভাবে মুছুন", "Delete permanently")}
-                  </Btn>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+              </div>
+            ))}
+          </>
+        )}
+      </div>
 
       {warn && (
         <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">

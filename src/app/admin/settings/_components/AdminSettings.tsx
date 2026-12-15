@@ -23,7 +23,6 @@ import TotpConfirmModal from "@/components/auth/TotpConfirmModal";
 import CleanupCard from "./CleanupCard";
 import StorageProvidersEditor from "./StorageProvidersEditor";
 import RemoteConfigInfoCard from "./RemoteConfigInfoCard";
-import TutorPackagesCard from "./TutorPackagesCard";
 import {
   SECTIONS,
   SECTION_ORDER,
@@ -132,8 +131,7 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
       // Payment methods already sit in the Site Info Donations
       // card; the Technical copy renders only without basic access.
       (section.id !== "donation-methods" || !access.basic) &&
-      (section.keys.some((key) => rowsByKey.has(key)) ||
-        (section.id === "tutors" && access.technical)),
+      section.keys.some((key) => rowsByKey.has(key)),
   ).sort(
     (a, b) => SECTION_ORDER.indexOf(a.id) - SECTION_ORDER.indexOf(b.id),
   );
@@ -330,7 +328,6 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
                   </p>
                 </div>
               )}
-              {section.id === "tutors" && <TutorPackagesCard />}
               {section.id === "cleanup" && (
                 <CleanupCard
                   onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}

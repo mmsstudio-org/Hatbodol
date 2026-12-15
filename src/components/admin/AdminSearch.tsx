@@ -11,7 +11,10 @@ import { useRouter } from "next/navigation";
 import { useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/ui";
 import { ADMIN_NAV } from "./admin-nav";
-import { SETTINGS_SEARCH_ENTRIES } from "./admin-search-index";
+import {
+  EXTRA_SEARCH_ENTRIES,
+  SETTINGS_SEARCH_ENTRIES,
+} from "./admin-search-index";
 import { settingsPage } from "@/lib/settings-pages";
 
 type Entry = {
@@ -76,7 +79,17 @@ export default function AdminSearch({
       icon: "Settings",
       keywords: `${s.titleBn} ${s.titleEn} ${s.keywords}`,
     }));
-    return [...nav, ...settings];
+    const extra: Entry[] = EXTRA_SEARCH_ENTRIES.filter((e) =>
+      permissions.includes(e.permission),
+    ).map((e) => ({
+      id: `extra:${e.id}`,
+      title: [e.titleBn, e.titleEn],
+      hint: [e.hintBn, e.hintEn],
+      href: e.href,
+      icon: e.icon,
+      keywords: `${e.titleBn} ${e.titleEn} ${e.keywords}`,
+    }));
+    return [...nav, ...extra, ...settings];
   }, [permissions, isSuperAdmin]);
 
   const results = useMemo(() => {

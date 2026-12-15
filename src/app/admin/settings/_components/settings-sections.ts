@@ -134,12 +134,14 @@ export const SECTIONS: SettingsSection[] = [
     keys: ["donation_payment_methods"],
   },
   {
+    // Fee packages live only in /admin/tutors?tab=packages; this
+    // card keeps just the tutor review rule setting.
     id: "tutors",
     page: "technical",
-    titleBn: "টিউটর ফি প্যাকেজ",
-    titleEn: "Tutor fee packages",
-    descBn: "টিউটর মডিউলের ফি প্যাকেজ: নাম, মেয়াদ, দাম (০ = ফ্রি প্রোমো), চালু/বন্ধ ও ক্রম",
-    descEn: "Tutor module fee packages: name, duration, price (0 = free promo), active toggle and sort order",
+    titleBn: "টিউটর নিয়ম",
+    titleEn: "Tutor rules",
+    descBn: "যাচাইকৃত টিউটরের গুরুত্বপূর্ণ পরিবর্তনে আবার যাচাইয়ের নিয়ম",
+    descEn: "Re-review rule for sensitive changes by a verified tutor",
     keys: ["tutor_sensitive_change_requires_review"],
   },
   {
