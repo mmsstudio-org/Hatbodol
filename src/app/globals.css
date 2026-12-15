@@ -215,6 +215,14 @@ html {
  * fixed light palette, so success/error/warning/info stay readable
  * in Light, Gray and Dark.
  */
+/* Bottom-right toasts sit above the mobile bottom nav (4rem +
+   safe area) and its raised centre button; desktop keeps the
+   library offset. */
+@media (max-width: 1023px) {
+  .Toastify__toast-container--bottom-right {
+    bottom: calc(4rem + env(safe-area-inset-bottom) + 1.75rem);
+  }
+}
 .Toastify__toast {
   background: var(--surface);
   color: var(--text);

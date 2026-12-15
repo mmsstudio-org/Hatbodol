@@ -447,7 +447,7 @@ export default function PostFlow() {
             </div>
             <SkeletonChips
               count={5}
-              label={x("মডিউল লোড হচ্ছে", "Loading modules")}
+              label={x("তালিকা লোড হচ্ছে", "Loading options")}
             />
           </div>
         ) : modules.length > 1 && (

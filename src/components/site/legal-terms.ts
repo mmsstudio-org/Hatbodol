@@ -29,11 +29,11 @@ export const TERMS: LegalDoc = {
       enHeading: "Acceptance and scope of the service",
       bn: [
         "হাতবদল ওয়েবসাইট ঘুরে দেখা লগইন ছাড়াই করা যায়। বিজ্ঞাপন দেওয়া, প্রস্তাব পাঠানো বা অন্যান্য সদস্য সুবিধা ব্যবহার করতে Google দিয়ে লগইন করতে হয়। সাইট ব্যবহার করলেই এই শর্তাবলি এবং গোপনীয়তা নীতি আপনার ক্ষেত্রে প্রযোজ্য হয়। কোনো শর্তে রাজি না হলে সেবাটি ব্যবহার করবেন না।",
-        "বই ছাড়াও মেস সিট, গৃহস্থালি জিনিস, বান্ডল, বিনামূল্যে দেওয়া বা অদলবদলের মতো মডিউল থাকতে পারে। প্রতিটি মডিউলের বাড়তি নিয়ম সাইটে দেখানো থাকলে তা-ও মেনে চলতে হবে।",
+        "বই ছাড়াও মেস সিট, গৃহস্থালি জিনিস, বান্ডল, বিনামূল্যে দেওয়া বা অদলবদলের মতো বিভাগ থাকতে পারে। প্রতিটি বিভাগের বাড়তি নিয়ম সাইটে দেখানো থাকলে তা-ও মেনে চলতে হবে।",
       ],
       en: [
         "You can browse the HatBodol website without signing in. Posting a listing, sending a proposal and using other member features require sign-in with Google. By using the site, these terms and the Privacy Policy apply to you. If you do not agree with any term, do not use the service.",
-        "Besides books, there may be modules such as mess seats, household items, bundles, giveaways and swaps. Any extra rules shown on the site for a module must also be followed.",
+        "Besides books, there may be sections such as mess seats, household items, bundles, giveaways and swaps. Any extra rules shown on the site for a section must also be followed.",
       ],
     },
     {

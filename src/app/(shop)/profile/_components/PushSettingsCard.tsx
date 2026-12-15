@@ -307,9 +307,42 @@ export default function PushSettingsCard() {
             </span>
             <span>
               {x("অনুমতি: ", "Permission: ")}
-              {permission}
+              {permission === "granted"
+                ? x("দেওয়া আছে", "granted")
+                : permission === "denied"
+                  ? x("বন্ধ করা আছে", "blocked")
+                  : permission === "default"
+                    ? x("এখনো দেওয়া হয়নি", "not given yet")
+                    : x("এই ব্রাউজারে চলবে না", "unsupported")}
             </span>
           </div>
+          {configured && supported && permission === "denied" && (
+            <div className="rounded-lg bg-warn-s border border-warn-b px-3 py-2 text-[13px] leading-relaxed grid gap-1" role="alert">
+              <strong>{x("ব্রাউজারে নোটিফিকেশন বন্ধ আছে", "Notifications are blocked in this browser")}</strong>
+              <span>
+                {x(
+                  "ব্রাউজার আর অনুমতি চাইবে না, নিজে চালু করতে হবে: ঠিকানার পাশের তালা/সেটিংস আইকনে চাপুন, Site settings খুলুন, Notifications-এ Allow বেছে নিন, তারপর এই পেজ আবার লোড করে নিচের বাটনে চাপুন।",
+                  "The browser will not ask again, so turn it on yourself: tap the lock/settings icon beside the address, open Site settings, set Notifications to Allow, then reload this page and tap the button below.",
+                )}
+              </span>
+            </div>
+          )}
+          {configured && supported && permission === "default" && (
+            <div className="rounded-lg bg-info-s border border-info-b px-3 py-2 text-[13px] leading-relaxed" role="status">
+              {x(
+                "এই ডিভাইসে এখনো নোটিফিকেশনের অনুমতি দেওয়া হয়নি। নিচের বাটনে চাপলে ব্রাউজার অনুমতি চাইবে, Allow বেছে নিন।",
+                "This device has not given notification permission yet. Tap the button below and choose Allow when the browser asks.",
+              )}
+            </div>
+          )}
+          {configured && supported && permission === "granted" && status.enabled && storedPushToken() && (
+            <div className="rounded-lg bg-ok-s border border-ok-b px-3 py-2 text-[13px] leading-relaxed" role="status">
+              {x(
+                "এই ডিভাইসে পুশ নোটিফিকেশন চালু আছে। বন্ধ করতে চাইলে উপরের সুইচ বন্ধ করুন।",
+                "Push notifications are on for this device. Use the switch above to turn them off.",
+              )}
+            </div>
+          )}
           {(missing.length > 0 ||
             status.projectIdMatch === false ||
             status.adminInitError ||
@@ -347,13 +380,17 @@ export default function PushSettingsCard() {
           )}
           <div className="grid gap-2 sm:grid-cols-2">
             <Btn
-              v="secondary"
+              v={permission === "granted" && storedPushToken() ? "secondary" : "primary"}
               st={busy ? "disabled" : "default"}
               onClick={() => void enableThisDevice()}
             >
               {busy
                 ? x("চালু হচ্ছে", "Enabling")
-                : x("এই ডিভাইসে চালু করুন", "Enable this device")}
+                : permission === "denied"
+                  ? x("অনুমতি দেওয়ার পর আবার চেষ্টা করুন", "I allowed it, try again")
+                  : permission === "granted" && storedPushToken()
+                    ? x("এই ডিভাইস আবার নিবন্ধন করুন", "Re-register this device")
+                    : x("নোটিফিকেশন চালু করুন", "Turn on notifications")}
             </Btn>
             <Btn
               v="secondary"

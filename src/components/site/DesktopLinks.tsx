@@ -26,7 +26,7 @@ function ModulesDropdown() {
     <div className="relative" onMouseEnter={show} onMouseLeave={hideSoon}>
       <button
         type="button"
-        aria-label={x("মডিউল", "Modules")}
+        aria-label={x("আরও", "More")}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={`px-3 h-10 flex items-center gap-1 rounded-[6px] transition-colors cursor-pointer ${
@@ -36,7 +36,7 @@ function ModulesDropdown() {
         }`}
       >
         <Icon n="Grid" s={16} />
-        {x("মডিউল", "Modules")}
+        {x("আরও", "More")}
         <Icon
           n="ChevronDown"
           s={15}

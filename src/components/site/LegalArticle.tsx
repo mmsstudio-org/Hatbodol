@@ -49,8 +49,8 @@ const CONTENT: Record<
             "Automatic data: server logs may keep basic usage records (such as which pages were opened and when) for security and troubleshooting. Your data is never sold for advertising.",
           ],
           [
-            "অ্যানালিটিক্স ও কুকি: সাইট কতজন ব্যবহার করেন, কোন পেজ বেশি দেখা হয়, কত পোস্ট, প্রস্তাব, বিক্রি ও অনুদান হয়, তা বুঝতে আমরা Firebase Analytics (Google) ব্যবহার করতে পারি। এতে পেজ ও মডিউল দেখা, ব্লগ, গ্যালারি, সহায়তা ও নিরাপত্তা পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য, আনুমানিক এলাকা এবং _ga কুকি থাকতে পারে। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না। বিজ্ঞাপনের জন্য ব্যক্তিগতকরণ চালু করা হয় না।",
-            "Analytics and cookies: we may use Firebase Analytics (Google) to understand visits, page and module views, blog, gallery, support and safety views, posts, proposals, sales and verified donation amounts, together with general device and browser information, approximate location and _ga cookies. Your name, email, phone number, address and TrxID are never sent to Analytics. Ad personalization is not enabled.",
+            "অ্যানালিটিক্স ও কুকি: সাইট কতজন ব্যবহার করেন, কোন পেজ বেশি দেখা হয়, কত পোস্ট, প্রস্তাব, বিক্রি ও অনুদান হয়, তা বুঝতে আমরা Firebase Analytics (Google) ব্যবহার করতে পারি। এতে পেজ ও বিভাগ দেখা, ব্লগ, গ্যালারি, সহায়তা ও নিরাপত্তা পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য, আনুমানিক এলাকা এবং _ga কুকি থাকতে পারে। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না। বিজ্ঞাপনের জন্য ব্যক্তিগতকরণ চালু করা হয় না।",
+            "Analytics and cookies: we may use Firebase Analytics (Google) to understand visits, page and section views, blog, gallery, support and safety views, posts, proposals, sales and verified donation amounts, together with general device and browser information, approximate location and _ga cookies. Your name, email, phone number, address and TrxID are never sent to Analytics. Ad personalization is not enabled.",
           ],
         ],
       ],
@@ -220,8 +220,8 @@ const CONTENT: Record<
         ["নিষিদ্ধ কাজ", "Prohibited conduct"],
         [
           [
-            "প্রতারণা, হয়রানি, হুমকি, ভুয়া তথ্য, অন্যের ছবি বা তথ্য ব্যবহার, আর সাইটের নিয়ম ফাঁকি দিয়ে বাইরে লেনদেনের চেষ্টা নিষিদ্ধ। মেস সিট বা অন্য মডিউলে বাড়তি নিয়ম (যেমন সিটের ক্ষেত্রে লিঙ্গের তথ্য) থাকলে তা মেনে চলতে হবে।",
-            "Fraud, harassment, threats, false information, using someone else's photos or data, and trying to bypass the site's rules are prohibited. Extra rules for other modules (such as gender details for mess seats) must also be followed.",
+            "প্রতারণা, হয়রানি, হুমকি, ভুয়া তথ্য, অন্যের ছবি বা তথ্য ব্যবহার, আর সাইটের নিয়ম ফাঁকি দিয়ে বাইরে লেনদেনের চেষ্টা নিষিদ্ধ। মেস সিট বা অন্য বিভাগে বাড়তি নিয়ম (যেমন সিটের ক্ষেত্রে লিঙ্গের তথ্য) থাকলে তা মেনে চলতে হবে।",
+            "Fraud, harassment, threats, false information, using someone else's photos or data, and trying to bypass the site's rules are prohibited. Extra rules for other sections (such as gender details for mess seats) must also be followed.",
           ],
         ],
       ],
