@@ -3,7 +3,7 @@
   "git": {
     "deploymentEnabled": {
       "*": false,
-      "stage": true,
+      "dev": true,
       "main": true
     }
   }
