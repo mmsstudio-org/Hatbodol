@@ -1,6 +1,6 @@
 // HatBodol — tutor module, server side.
 // Module flag "tutors" (OFF by default) gates every surface.
-// A profile is public only while ACTIVE + unexpired. Payment is
+// A profile is public only while ACTIVE + unexpired + isPublic. Payment is
 // verified server-side only (existing payment-verify lib); a
 // record is written only after API success, exactly like
 // donations. Free promo (price 0) and admin free grants activate
@@ -157,6 +157,7 @@ export interface TutorProfileRow {
   photoUrl: string | null;
   contactPublic: boolean;
   isAvailable: boolean;
+  isPublic: boolean;
   status: string;
   expiresAt: Date | null;
   verified: boolean;
@@ -230,6 +231,7 @@ export function tutorDto(
     contactPhone: revealContact ? row.user.phone : null,
     phoneVerified: Boolean(row.user.phoneVerifiedAt),
     isAvailable: row.isAvailable,
+    isPublic: row.isPublic,
     status: row.status,
     expiresAt: row.expiresAt?.toISOString() ?? null,
     verified: row.verified,
@@ -412,6 +414,7 @@ export async function matchingTutorsForGuardian(
   const rows = await db.tutorProfile.findMany({
     where: {
       status: "ACTIVE",
+      isPublic: true,
       expiresAt: { gt: new Date() },
       OR: [
         { subjects: { hasSome: guardian.subjects } },
@@ -517,7 +520,7 @@ export async function notifyMatchesForTutor(
     });
     if (!row) return;
     const t = row as unknown as TutorProfileRow;
-    if (t.status !== "ACTIVE") return;
+    if (t.status !== "ACTIVE" || !t.isPublic) return;
     const matches = await matchingGuardiansForTutor(t, 5);
     if (matches.length === 0) return;
     const { notifyUser } = await import("@/lib/push");

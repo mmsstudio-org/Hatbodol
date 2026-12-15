@@ -131,6 +131,7 @@ export interface TutorProfileInput {
   photoStorageKey: string | null;
   contactPublic: boolean;
   isAvailable: boolean;
+  isPublic: boolean;
 }
 
 export function parseTutorProfileInput(
@@ -198,6 +199,7 @@ export function parseTutorProfileInput(
       photoStorageKey: cleanText(body.photoStorageKey, 300) || null,
       contactPublic: body.contactPublic === true,
       isAvailable: body.isAvailable !== false,
+      isPublic: body.isPublic !== false,
     },
   };
 }

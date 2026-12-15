@@ -32,7 +32,9 @@ export default function TutorsClient() {
   const [classLevel, setClassLevel] = useState("");
   const [area, setArea] = useState("");
   const [online, setOnline] = useState(false);
-  const [available, setAvailable] = useState(false);
+  // Default ON: guardians first see tutors taking tuition now;
+  // turning it off shows everyone.
+  const [available, setAvailable] = useState(true);
   const [salaryMax, setSalaryMax] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);

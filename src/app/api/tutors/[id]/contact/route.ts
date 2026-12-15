@@ -28,12 +28,12 @@ export async function POST(
   const { id } = await params;
   const tutor = await db.tutorProfile.findUnique({
     where: { id },
-    select: { id: true, userId: true, status: true, expiresAt: true, contactPublic: true },
+    select: { id: true, userId: true, status: true, expiresAt: true, contactPublic: true, isPublic: true },
   });
   if (!tutor) return tutorErr("Tutor not found", 404);
-  const t = tutor as { id: string; userId: string; status: string; expiresAt: Date | null; contactPublic: boolean };
+  const t = tutor as { id: string; userId: string; status: string; expiresAt: Date | null; contactPublic: boolean; isPublic: boolean };
   if (t.userId === user.id) return tutorErr("নিজের প্রোফাইলে অনুরোধ করা যাবে না / You cannot request your own profile", 400);
-  if (t.status !== "ACTIVE" || !t.expiresAt || t.expiresAt.getTime() <= Date.now())
+  if (t.status !== "ACTIVE" || !t.isPublic || !t.expiresAt || t.expiresAt.getTime() <= Date.now())
     return tutorErr("Tutor not found", 404);
   if (t.contactPublic)
     return tutorErr("যোগাযোগ ইতিমধ্যে সবার জন্য খোলা / Contact is already public", 400);

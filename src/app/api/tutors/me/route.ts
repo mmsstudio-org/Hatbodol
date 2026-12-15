@@ -107,7 +107,7 @@ export async function GET(request: Request) {
       guardianRequest: guardianDto(a.guardianRequest, a.status === "ACCEPTED"),
     }));
     payments = pays;
-    if (profile.status === "ACTIVE") {
+    if (profile.status === "ACTIVE" && profile.isPublic) {
       matches = await matchingGuardiansForTutor(profile, 6);
     }
   }
@@ -284,6 +284,7 @@ export async function PUT(request: Request) {
     photoSizeBytes,
     contactPublic: data.contactPublic,
     isAvailable: data.isAvailable,
+    isPublic: data.isPublic,
     ...(reviewChanged.length > 0
       ? {
           status: "PENDING" as never,
@@ -335,7 +336,7 @@ export async function PUT(request: Request) {
   }
   after(async () => {
     if (reviewChanged.length > 0) await notifyTutorPendingTelegram(profileId);
-    else await notifyMatchesForTutor(profileId);
+    else if (data.isPublic) await notifyMatchesForTutor(profileId);
   });
   return Response.json({ ok: true, id: profileId, pendingReview: reviewChanged.length > 0, changed });
 }

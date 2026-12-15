@@ -19,6 +19,7 @@ export async function generateMetadata(props: {
         note: true,
         photoUrl: true,
         status: true,
+        isPublic: true,
         expiresAt: true,
         user: {
           select: { firstName: true, displayName: true, name: true, image: true },
@@ -30,6 +31,7 @@ export async function generateMetadata(props: {
       note: string;
       photoUrl: string | null;
       status: string;
+      isPublic: boolean;
       expiresAt: Date | null;
       user: {
         firstName: string | null;
@@ -40,6 +42,7 @@ export async function generateMetadata(props: {
     } | null;
     const live =
       t?.status === "ACTIVE" &&
+      t.isPublic &&
       t.expiresAt !== null &&
       t.expiresAt.getTime() > Date.now();
     if (t && live) {

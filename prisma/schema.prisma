@@ -1082,6 +1082,9 @@ model TutorProfile {
   photoSizeBytes Int?
   contactPublic  Boolean     @default(false)
   isAvailable    Boolean     @default(true)
+  // Owner-controlled visibility: false hides the profile from
+  // every public surface while keeping it editable/reactivatable.
+  isPublic       Boolean     @default(true)
   status         TutorStatus @default(PENDING)
   expiresAt      DateTime?
   verified       Boolean     @default(false)
@@ -1111,7 +1114,7 @@ model TutorProfile {
   payments        TutorPayment[]
   reports         Report[]
 
-  @@index([status, isAvailable, createdAt])
+  @@index([status, isPublic, isAvailable, createdAt])
   @@index([status, expiresAt])
   @@index([verified, status])
 }

@@ -539,6 +539,7 @@ export async function tutorOgImage(id: string): Promise<Response> {
     salaryMax: number;
     photoUrl: string | null;
     status: string;
+    isPublic: boolean;
     expiresAt: Date | null;
     verified: boolean;
     university: string | null;
@@ -559,6 +560,7 @@ export async function tutorOgImage(id: string): Promise<Response> {
         salaryMax: true,
         photoUrl: true,
         status: true,
+        isPublic: true,
         expiresAt: true,
         verified: true,
         university: true,
@@ -577,6 +579,7 @@ export async function tutorOgImage(id: string): Promise<Response> {
   }
   const live =
     row?.status === "ACTIVE" &&
+    row.isPublic &&
     row.expiresAt !== null &&
     row.expiresAt.getTime() > Date.now();
   if (!row || !live) {

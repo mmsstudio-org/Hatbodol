@@ -158,4 +158,4 @@ npm run db:seed      # seed defaults (idempotent)
 - Phone verification is an admin toggle: when required, nobody can post
   without a verified phone; when off, saving a number is enough.
 - Cleanup crons remove stale push tokens, sold-listing images, orphan
-  uploads, and old notifications, all with admin-set retention..
+  uploads, and old notifications, all with admin-set retention.

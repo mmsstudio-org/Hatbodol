@@ -451,6 +451,11 @@ export default function AdminTutors() {
                         </span>
                       )}
                       <TutorStatusBadge status={t.status} />
+                      {!t.isPublic && (
+                        <span className="text-[13px] text-muted">
+                          {x("লুকানো (টিউটর নিজে বন্ধ রেখেছেন)", "Hidden by tutor")}
+                        </span>
+                      )}
                     </p>
                   </div>
                   <div className="grid gap-1.5 min-w-0">

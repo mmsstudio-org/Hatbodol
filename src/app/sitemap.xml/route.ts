@@ -68,7 +68,7 @@ async function moduleAndListingEntries(): Promise<SitemapEntry[]> {
       { path: "/tutors/wanted", changeFrequency: "daily", priority: "0.7" },
     );
     const tutors = await db.tutorProfile.findMany({
-      where: { status: "ACTIVE", expiresAt: { gt: new Date() } },
+      where: { status: "ACTIVE", isPublic: true, expiresAt: { gt: new Date() } },
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
       take: 1000,

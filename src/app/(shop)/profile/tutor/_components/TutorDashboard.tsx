@@ -132,6 +132,7 @@ export default function TutorDashboard() {
   const [sensitiveReview, setSensitiveReview] = useState(true);
   const [contactPublic, setContactPublic] = useState(false);
   const [available, setAvailable] = useState(true);
+  const [isPublic, setIsPublic] = useState(true);
   const [uploading, setUploading] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -160,6 +161,7 @@ export default function TutorDashboard() {
       setPhotoKey(null);
       setContactPublic(profile.contactPublic);
       setAvailable(profile.isAvailable);
+      setIsPublic(profile.isPublic);
     }
     setEditing(true);
   };
@@ -205,6 +207,7 @@ export default function TutorDashboard() {
           photoStorageKey: photoKey,
           contactPublic,
           isAvailable: available,
+          isPublic,
           confirmSensitiveChange,
         }),
       }),
@@ -356,7 +359,7 @@ export default function TutorDashboard() {
   });
 
   const toggleAvailable = useMutation({
-    mutationFn: (next: boolean) =>
+    mutationFn: (next: { isAvailable?: boolean; isPublic?: boolean }) =>
       apiSend("/api/tutors/me", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -374,10 +377,17 @@ export default function TutorDashboard() {
           note: profile?.note ?? "",
           photoUrl: profile?.image ?? null,
           contactPublic: profile?.contactPublic ?? false,
-          isAvailable: next,
+          isAvailable: next.isAvailable ?? profile?.isAvailable ?? true,
+          isPublic: next.isPublic ?? profile?.isPublic ?? true,
         }),
       }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["tutor-me"] }),
+    onSuccess: (_d, next) => {
+      if (next.isPublic === false)
+        toast.success(x("প্রোফাইল লুকানো হয়েছে, এখন কেউ দেখতে পাবে না", "Profile hidden; nobody can see it now"));
+      else if (next.isPublic === true)
+        toast.success(x("প্রোফাইল আবার সবার জন্য চালু হয়েছে", "Profile is public again"));
+      void queryClient.invalidateQueries({ queryKey: ["tutor-me"] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -445,6 +455,12 @@ export default function TutorDashboard() {
               <div className="font-bold flex items-center gap-2 flex-wrap">
                 {profile.name}
                 <TutorStatusBadge status={profile.status} />
+                {!profile.isPublic && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-surface2 border border-line px-2 py-0.5 text-[13px] text-muted">
+                    <Icon n="EyeOff" s={14} />
+                    {x("লুকানো", "Hidden")}
+                  </span>
+                )}
                 {profile.verified && (
                   <span className="inline-flex items-center gap-1 text-accent text-[13px]">
                     <Icon n="BadgeCheck" s={15} />
@@ -476,19 +492,38 @@ export default function TutorDashboard() {
               {x("পাবলিক প্রোফাইল", "Public profile")}
             </Link>
           </div>
-          <div className="border-t border-line pt-3">
+          <div className="border-t border-line pt-3 grid gap-2 md:grid-cols-2">
             <ToggleRow
               label={x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
               hint={x(
-                "বন্ধ থাকলে প্রোফাইলে ব্যস্ত দেখাবে।",
-                "When off, your profile shows as busy.",
+                "বন্ধ থাকলে প্রোফাইলে ব্যস্ত দেখাবে, তবে প্রোফাইল সবাই দেখতে পাবে।",
+                "When off, your profile shows as busy, but everyone can still see it.",
               )}
               on={profile.isAvailable}
               loading={toggleAvailable.isPending}
               ariaLabel={x("উপলব্ধতা", "Availability")}
-              onChange={(v) => toggleAvailable.mutate(v)}
+              onChange={(v) => toggleAvailable.mutate({ isAvailable: v })}
+            />
+            <ToggleRow
+              label={x("প্রোফাইল সবার জন্য চালু", "Profile visible to everyone")}
+              hint={x(
+                "বন্ধ করলে প্রোফাইল পুরোপুরি লুকিয়ে যাবে: তালিকা, খোঁজ আর matching এ আসবে না, কেউ যোগাযোগও করতে পারবে না। আপনি নিজে সম্পাদনা করে যেকোনো সময় আবার চালু করতে পারবেন।",
+                "Turn off to hide your profile completely: it leaves the list, search and matching, and nobody can contact you. You can still edit it and turn it back on anytime.",
+              )}
+              on={profile.isPublic}
+              loading={toggleAvailable.isPending}
+              ariaLabel={x("প্রোফাইল দৃশ্যমানতা", "Profile visibility")}
+              onChange={(v) => toggleAvailable.mutate({ isPublic: v })}
             />
           </div>
+          {!profile.isPublic && (
+            <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[14px] text-warn">
+              {x(
+                "আপনার প্রোফাইল এখন লুকানো আছে। অভিভাবকরা এটি দেখতে বা যোগাযোগ করতে পারছেন না।",
+                "Your profile is hidden right now. Guardians cannot see it or contact you.",
+              )}
+            </p>
+          )}
           {profile.status === "REJECTED" && profile.rejectReason && (
             <p className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[14px] text-bad">
               {x("প্রত্যাখ্যানের কারণ: ", "Rejection reason: ")}
@@ -701,12 +736,22 @@ export default function TutorDashboard() {
             <ToggleRow
               label={x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
               hint={x(
-                "বন্ধ থাকলে প্রোফাইলে ব্যস্ত দেখাবে।",
-                "When off, your profile shows as busy.",
+                "বন্ধ থাকলে প্রোফাইলে ব্যস্ত দেখাবে, তবে প্রোফাইল সবাই দেখতে পাবে।",
+                "When off, your profile shows as busy, but everyone can still see it.",
               )}
               on={available}
               ariaLabel={x("উপলব্ধতা", "Availability")}
               onChange={setAvailable}
+            />
+            <ToggleRow
+              label={x("প্রোফাইল সবার জন্য চালু", "Profile visible to everyone")}
+              hint={x(
+                "বন্ধ করলে প্রোফাইল পুরোপুরি লুকিয়ে যাবে: তালিকা, খোঁজ আর matching এ আসবে না, কেউ যোগাযোগও করতে পারবে না। এটি উপলব্ধতা থেকে আলাদা।",
+                "Turn off to hide your profile completely: it leaves the list, search and matching, and nobody can contact you. This is separate from availability.",
+              )}
+              on={isPublic}
+              ariaLabel={x("প্রোফাইল দৃশ্যমানতা", "Profile visibility")}
+              onChange={setIsPublic}
             />
           </div>
           <div className="flex gap-2 flex-wrap">

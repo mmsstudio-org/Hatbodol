@@ -50,6 +50,7 @@ export interface TutorCardData {
   contactPhone: string | null;
   phoneVerified: boolean;
   isAvailable: boolean;
+  isPublic: boolean;
   status: string;
   expiresAt: string | null;
   verified: boolean;

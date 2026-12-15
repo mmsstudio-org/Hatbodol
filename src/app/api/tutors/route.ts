@@ -33,6 +33,7 @@ export async function GET(request: Request) {
   const sort = searchParams.get("sort") ?? "newest";
   const where: Record<string, unknown> = {
     status: "ACTIVE",
+    isPublic: true,
     expiresAt: { gt: new Date() },
   };
   if (subject) where.subjects = { has: subject };

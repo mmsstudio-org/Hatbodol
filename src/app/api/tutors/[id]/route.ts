@@ -30,6 +30,7 @@ export async function GET(
   const isOwner = viewer?.id === tutor.userId;
   const live =
     tutor.status === "ACTIVE" &&
+    tutor.isPublic &&
     tutor.expiresAt !== null &&
     tutor.expiresAt.getTime() > Date.now();
   if (!live && !isOwner)

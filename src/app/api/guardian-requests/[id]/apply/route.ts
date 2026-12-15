@@ -24,7 +24,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }),
     db.tutorProfile.findUnique({
       where: { userId: user.id },
-      select: { id: true, status: true, expiresAt: true },
+      select: { id: true, status: true, expiresAt: true, isPublic: true },
     }),
   ]);
   if (!post || (post as { status: string }).status !== "APPROVED")
@@ -34,10 +34,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return tutorErr("নিজের পোস্টে আবেদন করা যাবে না / You cannot apply to your own post", 400);
   if (!profile)
     return tutorErr("আগে টিউটর প্রোফাইল তৈরি করুন / Create your tutor profile first", 400);
-  const p = profile as { id: string; status: string; expiresAt: Date | null };
+  const p = profile as { id: string; status: string; expiresAt: Date | null; isPublic: boolean };
   if (p.status !== "ACTIVE" || !p.expiresAt || p.expiresAt.getTime() <= Date.now())
     return tutorErr(
       "আবেদন করতে সক্রিয় টিউটর প্রোফাইল লাগবে / An active tutor profile is required to apply",
+      403,
+    );
+  if (!p.isPublic)
+    return tutorErr(
+      "প্রোফাইল লুকানো আছে। আবেদন করতে আগে প্রোফাইল আবার সবার জন্য চালু করুন / Your profile is hidden. Make it public again before applying",
       403,
     );
   let body: Record<string, unknown> = {};
