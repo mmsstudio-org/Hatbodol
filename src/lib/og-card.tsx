@@ -11,14 +11,17 @@
 // Rendering is SVG through sharp, not next/og: the ImageResponse
 // renderer (Satori) cannot shape Bengali conjuncts and vowel
 // signs, which produced dotted-circle glyphs. Librsvg/Pango
-// shapes Bangla correctly with the embedded Hind Siliguri font
-// (fetched once per server process from Google Fonts, cached).
+// shapes Bangla correctly with the bundled Noto Sans Bengali font (site --font-sans first choice)
+// (og-font-data.ts, written to /tmp for fontconfig at runtime).
+// The old Google Fonts @font-face embed was ignored by librsvg,
+// so on Vercel (no Bengali system font) Bangla rendered as tofu.
 //
 // Photos are fetched server-side, normalised with sharp (uploads
 // are WebP) and inlined. A missing or broken photo falls back to
 // a branded panel: the card never fails over a bad image URL.
 
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import db from "@/lib/db";
@@ -27,6 +30,10 @@ import { SITE_NAME, SITE_NAME_BN, SITE_TAGLINE_BN } from "@/lib/seo";
 import { moduleMetaByEnum } from "@/lib/modules-client-meta";
 import { effectiveDisplayName } from "@/lib/display-name";
 import { tutorSubjectLabel } from "@/lib/tutors-shared";
+import {
+  NOTO_SANS_BENGALI_BOLD_B64,
+  NOTO_SANS_BENGALI_REGULAR_B64,
+} from "@/lib/og-font-data";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/jpeg";
@@ -38,7 +45,7 @@ const INK = "#22302A";
 const MUTED = "#5A6B62";
 const ORANGE = "#E8833A";
 const CHIP_BG = "#E4EFE8";
-const FONT = "HindSiliguriOG, sans-serif";
+const FONT = "Noto Sans Bengali, sans-serif";
 
 // Facebook and friends cache share cards aggressively; a day of
 // CDN cache with a week of stale-while-revalidate keeps previews
@@ -53,48 +60,37 @@ const CACHE_HEADERS = {
 // Font (embedded in the SVG so Pango can shape Bangla)
 // ---------------------------------------------------------------------------
 
-let fontCssPromise: Promise<string> | null = null;
+let fontReady: Promise<void> | null = null;
 
-async function loadFontCss(): Promise<string> {
-  try {
-    // An old user-agent makes Google Fonts return full woff files
-    // (Bengali + Latin in one file) instead of unicode subsets.
-    const css = await fetch(
-      "https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap",
-      {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; Trident/6.0)",
-        },
-        signal: AbortSignal.timeout(5000),
-      },
-    ).then((r) => (r.ok ? r.text() : ""));
-    const blocks = css.split("@font-face").slice(1);
-    const faces: string[] = [];
-    for (const block of blocks) {
-      const weight = /font-weight:\s*(\d+)/.exec(block)?.[1];
-      const url = /url\((https:[^)]+)\)/.exec(block)?.[1];
-      if (!url || (weight !== "400" && weight !== "700")) continue;
-      const buf = await fetch(url, {
-        signal: AbortSignal.timeout(5000),
-      }).then((r) => (r.ok ? r.arrayBuffer() : null));
-      if (!buf) continue;
-      faces.push(
-        `@font-face{font-family:'HindSiliguriOG';font-weight:${weight};src:url(data:font/woff;base64,${Buffer.from(buf).toString("base64")}) format('woff');}`,
-      );
+/** Write the bundled font to /tmp and point fontconfig at it, once
+ *  per process. Must run before the first sharp SVG render so
+ *  librsvg/Pango picks the config up. Never throws: on failure the
+ *  card still renders with whatever system font exists. */
+function ensureOgFont(): Promise<void> {
+  fontReady ??= (async () => {
+    try {
+      const dir = join(tmpdir(), "hatbodol-og-fonts");
+      await mkdir(join(dir, "cache"), { recursive: true });
+      await Promise.all([
+        writeFile(
+          join(dir, "NotoSansBengali-Regular.ttf"),
+          Buffer.from(NOTO_SANS_BENGALI_REGULAR_B64, "base64"),
+        ),
+        writeFile(
+          join(dir, "NotoSansBengali-Bold.ttf"),
+          Buffer.from(NOTO_SANS_BENGALI_BOLD_B64, "base64"),
+        ),
+        writeFile(
+          join(dir, "fonts.conf"),
+          `<?xml version="1.0"?><fontconfig><dir>${dir}</dir><cachedir>${join(dir, "cache")}</cachedir></fontconfig>`,
+        ),
+      ]);
+      process.env.FONTCONFIG_FILE = join(dir, "fonts.conf");
+    } catch {
+      fontReady = null; // retry next request
     }
-    return faces.join("");
-  } catch {
-    return "";
-  }
-}
-
-function fontCss(): Promise<string> {
-  fontCssPromise ??= loadFontCss().then((css) => {
-    if (!css) fontCssPromise = null; // retry next request
-    return css;
-  });
-  return fontCssPromise;
+  })();
+  return fontReady;
 }
 
 // ---------------------------------------------------------------------------
@@ -268,8 +264,8 @@ function brandRow(logo: string | null, x = 64, y = 56): string {
 }
 
 async function render(body: string): Promise<Response> {
-  const css = await fontCss();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_SIZE.width}" height="${OG_SIZE.height}" viewBox="0 0 ${OG_SIZE.width} ${OG_SIZE.height}"><style>${css}</style>${body}</svg>`;
+  await ensureOgFont();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_SIZE.width}" height="${OG_SIZE.height}" viewBox="0 0 ${OG_SIZE.width} ${OG_SIZE.height}">${body}</svg>`;
   const jpeg = await sharp(Buffer.from(svg))
     .jpeg({ quality: 86 })
     .toBuffer();
