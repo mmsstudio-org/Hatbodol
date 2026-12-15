@@ -26,6 +26,10 @@ export interface ProfileResponse {
     confirmedDeals: number;
     createdAt: string;
     areaBn: string | null;
+  upazilaBn: string | null;
+  upazilaEn: string | null;
+  districtBn: string | null;
+  districtEn: string | null;
     areaEn: string | null;
     areaSlug: string | null;
     areaPath: string[];

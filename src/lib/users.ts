@@ -4,6 +4,11 @@
 // the change, the route handler gates who may call it.
 
 import db from "@/lib/db";
+import {
+  AREA_CHAIN_SELECT,
+  locationParts,
+  type AreaChainNode,
+} from "@/lib/location-display";
 import { isEnvSuperAdminEmail } from "@/lib/super-admin";
 import type { AppRole } from "@/lib/permissions";
 import {
@@ -63,7 +68,7 @@ export async function searchUsers(
         suspendedAt: true,
         areaId: true,
         createdAt: true,
-        area: { select: { nameBn: true, nameEn: true } },
+        area: { select: AREA_CHAIN_SELECT },
         _count: { select: { listings: true, proposals: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -374,7 +379,7 @@ export async function getPublicProfile(userId: string) {
       confirmedDeals: true,
       supporter: true,
       createdAt: true,
-      area: { select: { nameBn: true, nameEn: true } },
+      area: { select: AREA_CHAIN_SELECT },
       _count: {
         select: {
           listings: { where: { status: "ACTIVE" } },
@@ -393,7 +398,7 @@ export async function getPublicProfile(userId: string) {
     confirmedDeals: number;
     supporter: boolean;
     createdAt: Date;
-    area: { nameBn: string; nameEn: string } | null;
+    area: AreaChainNode | null;
     _count: { listings: number };
   };
   const [sold, reserved, totalListings] = await Promise.all([
@@ -426,6 +431,10 @@ export async function getPublicProfile(userId: string) {
     createdAt: u.createdAt.toISOString(),
     areaBn: u.area?.nameBn ?? null,
     areaEn: u.area?.nameEn ?? null,
+    upazilaBn: locationParts(u.area)?.upazilaBn ?? null,
+    upazilaEn: locationParts(u.area)?.upazilaEn ?? null,
+    districtBn: locationParts(u.area)?.districtBn ?? null,
+    districtEn: locationParts(u.area)?.districtEn ?? null,
     activeListings: u._count.listings,
     reservedListings: reserved,
     soldListings: sold,
@@ -454,7 +463,7 @@ export async function getMyProfile(userId: string) {
       suspended: true,
       suspendedReason: true,
       suspendedAt: true,
-      area: { select: { nameBn: true, nameEn: true } },
+      area: { select: AREA_CHAIN_SELECT },
     },
   });
   if (!user) return null;

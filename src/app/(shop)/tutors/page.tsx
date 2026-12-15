@@ -7,7 +7,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "টিউটর খুঁজুন",
   titleEn: "Find a Tutor",
   description:
-    "সারাদেশে বিষয়, ক্লাস ও এলাকা অনুযায়ী যাচাইকৃত টিউটর খুঁজুন।",
+    "বিষয়, ক্লাস ও এলাকা অনুযায়ী যাচাইকৃত টিউটর খুঁজুন।",
   path: "/tutors",
   moduleKeywords: ["tutor Bangladesh", "home tutor Bangladesh", "বাংলাদেশ টিউটর", "প্রাইভেট টিউটর বাংলাদেশ"],
 });

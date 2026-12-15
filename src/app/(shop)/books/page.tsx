@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "বই",
   titleEn: "Books",
   description:
-    "সারাদেশের শিক্ষার্থীদের বই কেনা-বেচার বোর্ড। পুরনো বই, নতুন বই ও বই অদলবদল এক জায়গায়।",
+    "শিক্ষার্থীদের বই কেনা-বেচার বোর্ড। পুরনো বই, নতুন বই ও বই অদলবদল এক জায়গায়।",
   path: "/books",
   moduleKeywords: ["books Bangladesh", "বই কেনা বেচা বাংলাদেশ"],
 });

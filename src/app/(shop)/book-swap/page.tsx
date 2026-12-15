@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "বই অদলবদল",
   titleEn: "Book Swap",
   description:
-    "সারাদেশে বই অদলবদল: নিজের বই দিয়ে অন্যের বই নিন, টাকা ছাড়া।",
+    "বই অদলবদল: নিজের বই দিয়ে অন্যের বই নিন, টাকা ছাড়া।",
   path: "/book-swap",
   moduleKeywords: ["book swap Bangladesh", "বই অদলবদল বাংলাদেশ"],
 });

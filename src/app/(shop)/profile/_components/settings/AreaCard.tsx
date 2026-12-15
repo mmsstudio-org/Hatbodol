@@ -4,6 +4,7 @@
 // SettingsSections.tsx; behaviour unchanged.
 
 import { useState } from "react";
+import { formatLocation } from "@/lib/location-display";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLang, useT2 } from "@/lib/i18n";
 import { Btn, CascadeLocation } from "@/components/ui";
@@ -66,10 +67,20 @@ export function AreaCard({ user }: { user: ProfileResponse["user"] }) {
   // its slug back, so Save stays disabled until the user actually
   // picks a different area.
   const changed = selectedSlug !== "" && selectedSlug !== savedSlug;
-  const currentName =
-    lang === "bn"
-      ? (user.areaBn ?? user.areaEn)
-      : (user.areaEn ?? user.areaBn);
+  const currentName = user.areaBn
+    ? formatLocation(
+        {
+          areaBn: user.areaBn,
+          areaEn: user.areaEn ?? user.areaBn,
+          upazilaBn: user.upazilaBn ?? null,
+          upazilaEn: user.upazilaEn ?? null,
+          districtBn: user.districtBn ?? null,
+          districtEn: user.districtEn ?? null,
+        },
+        lang,
+        true,
+      )
+    : null;
 
   return (
     <section className={cardClass} aria-labelledby="settings-area">

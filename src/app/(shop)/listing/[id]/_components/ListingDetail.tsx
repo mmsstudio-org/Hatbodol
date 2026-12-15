@@ -34,6 +34,7 @@ import SimilarListings from "./SimilarListings";
 import { SoldRevertExpiredNote } from "@/components/listings/RevertSoldModal";
 import { formatSoldWait } from "@/lib/sold-mark";
 import { trackEvent } from "@/lib/analytics";
+import { locationPair } from "@/lib/location-display";
 import { useListingDetail } from "./useListingDetail";
 import ProposalRow from "./ProposalRow";
 import ListingDetailModals from "./ListingDetailModals";
@@ -225,8 +226,17 @@ export default function ListingDetail({ id }: { id: string }) {
             categoryEn={d.categoryEn}
             edition={d.edition}
             condition={d.condition}
-            areaBn={d.areaBn}
-            areaEn={d.areaEn}
+            location={locationPair(
+              {
+                areaBn: d.areaBn,
+                areaEn: d.areaEn,
+                upazilaBn: d.upazilaBn ?? null,
+                upazilaEn: d.upazilaEn ?? null,
+                districtBn: d.districtBn ?? null,
+                districtEn: d.districtEn ?? null,
+              },
+              true,
+            )}
             createdAt={d.createdAt}
           />
 

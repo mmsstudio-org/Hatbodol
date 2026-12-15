@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "হাতবদল — বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়",
   titleEn: "HatBodol — Books, tutors and everything for study in one place",
   description:
-    "HatBodol (হাতবদল) — বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়। সারাদেশের শিক্ষার্থীদের পুরনো বই কেনা-বেচা আর টিউটর খোঁজার অলাভজনক বোর্ড। কমিশন ছাড়া, সরাসরি সাক্ষাতে।",
+    "HatBodol (হাতবদল) — বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়। বাংলাদেশভিত্তিক অলাভজনক বোর্ড, শিক্ষার্থীদের পুরনো বই কেনা-বেচা আর টিউটর খোঁজার জন্য। কমিশন ছাড়া, সরাসরি সাক্ষাতে।",
   path: "/",
   moduleKeywords: [
     "used books Bangladesh",

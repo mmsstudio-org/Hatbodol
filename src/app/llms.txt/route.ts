@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 ## What it is
 
 - A listing board: sellers post an item, buyers send a proposal on the site, and the two meet in person to inspect the item and pay in cash.
-- Coverage: students across Bangladesh.
+- Based in Bangladesh; open to students wherever they study.
 - The core module is used books. Other modules (new books, mess seats, household items, mess-leaving bundles, giveaways, book swaps) appear only when an admin enables them.
 - Contact details are not public. A seller phone number is shared only with the accepted or reserved buyer, and only when the seller keeps contact sharing on.
 - HatBodol does not process payments for listings, does not ship items and takes no commission.

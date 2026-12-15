@@ -52,6 +52,10 @@ export interface QueueItem {
   categoryEn: string;
   areaBn: string;
   areaEn: string;
+  upazilaBn: string | null;
+  upazilaEn: string | null;
+  districtBn: string | null;
+  districtEn: string | null;
   sellerId: string;
   sellerName: string;
   sellerPhoneVerified: boolean;

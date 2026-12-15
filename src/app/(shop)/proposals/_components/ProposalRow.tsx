@@ -6,6 +6,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatLocation } from "@/lib/location-display";
 import { useEffect, useState } from "react";
 import { useT2, useLang } from "@/lib/i18n";
 import {
@@ -106,6 +107,24 @@ export default function ProposalRow({
       </div>
 
       <div className="flex gap-3 text-[13px] text-muted flex-wrap">
+        {p.listingAreaBn && (
+          <span className="inline-flex gap-1 items-center min-w-0">
+            <Icon n="MapPin" s={14} />
+            <span className="truncate">
+              {formatLocation(
+                {
+                  areaBn: p.listingAreaBn,
+                  areaEn: p.listingAreaEn,
+                  upazilaBn: p.listingUpazilaBn ?? null,
+                  upazilaEn: p.listingUpazilaEn ?? null,
+                  districtBn: null,
+                  districtEn: null,
+                },
+                lang,
+              )}
+            </span>
+          </span>
+        )}
         <span className="inline-flex gap-1 items-center">
           <Icon n="MapPin" s={14} />
           {p.meetupPoint}

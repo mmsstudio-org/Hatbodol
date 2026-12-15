@@ -82,7 +82,7 @@ export function pageMetadata(input: PageSeoInput): Metadata {
     ...CORE_KEYWORDS,
     ...NATIONWIDE_KEYWORDS,
   ].filter((k, i, arr) => arr.indexOf(k) === i);
-  const image = input.image ?? "/opengraph-image";
+  const image = input.image;
   return {
     title,
     description: input.description,
@@ -112,13 +112,13 @@ export function pageMetadata(input: PageSeoInput): Metadata {
       title,
       description: input.description,
       url: input.path,
-      images: [{ url: image, alt: title }],
+      ...(image ? { images: [{ url: image, alt: title }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description: input.description,
-      images: [image],
+      ...(image ? { images: [image] } : {}),
     },
     other: {
       "geo.region": BANGLADESH_GEO.region,

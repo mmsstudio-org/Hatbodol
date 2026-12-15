@@ -19,6 +19,7 @@ import {
   SkeletonDetail,
 } from "@/components/ui";
 import {
+  areaLabel,
   ContactPhone,
   SalaryLine,
   SubjectChips,
@@ -131,9 +132,7 @@ export default function WantedDetailClient({ id }: { id: string }) {
           {p.online
             ? x("অনলাইন", "Online")
             : p.area
-              ? lang === "bn"
-                ? p.area.nameBn
-                : p.area.nameEn
+              ? areaLabel(p.area, lang, true)
               : x("এলাকা দেওয়া নেই", "No area set")}
         </p>
         {p.note && <p className="text-[15px] leading-relaxed">{p.note}</p>}

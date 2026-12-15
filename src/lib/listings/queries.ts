@@ -2,6 +2,7 @@
 // Split out of src/lib/listings.ts; behaviour unchanged.
 
 import db from "@/lib/db";
+import { AREA_CHAIN_SELECT } from "@/lib/location-display";
 import { listingOrderBy, type ListingSort } from "@/lib/listing-sort";
 import { buyerSelect, sellerSelect, type ListingFilters } from "./shared";
 
@@ -38,7 +39,7 @@ export async function getPublicListings(
       where,
       include: {
         category: true,
-        area: true,
+        area: { select: AREA_CHAIN_SELECT },
         seller: { select: sellerSelect },
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
         _count: { select: { proposals: true } },
@@ -57,7 +58,7 @@ export async function getListingBySlug(slug: string) {
     where: { slug },
     include: {
       category: true,
-      area: true,
+      area: { select: AREA_CHAIN_SELECT },
       seller: { select: sellerSelect },
       images: { orderBy: { sortOrder: "asc" } },
       proposals: {
@@ -73,7 +74,7 @@ export async function getMyListings(sellerId: string, status?: string) {
     where: { sellerId, ...(status ? { status: status as never } : {}) },
     include: {
       category: true,
-      area: true,
+      area: { select: AREA_CHAIN_SELECT },
       images: { orderBy: { sortOrder: "asc" }, take: 1 },
       proposals: { include: { buyer: { select: buyerSelect } } },
     },
@@ -88,7 +89,7 @@ export async function getListingById(id: string) {
     where: { id },
     include: {
       category: true,
-      area: true,
+      area: { select: AREA_CHAIN_SELECT },
       seller: {
         select: {
           id: true,
@@ -157,7 +158,7 @@ export async function getMyListingsPaged(
       where,
       include: {
         category: true,
-        area: true,
+        area: { select: AREA_CHAIN_SELECT },
         seller: { select: sellerSelect },
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
         proposals: {
@@ -204,7 +205,7 @@ export async function getUserActiveListings(
       where,
       include: {
         category: true,
-        area: true,
+        area: { select: AREA_CHAIN_SELECT },
         seller: { select: sellerSelect },
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
         _count: { select: { proposals: true } },

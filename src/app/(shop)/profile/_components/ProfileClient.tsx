@@ -9,6 +9,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { formatLocation } from "@/lib/location-display";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { logoutToHome } from "@/lib/logout";
@@ -109,8 +110,20 @@ export default function ProfileClient() {
 
   const u = data.user;
   const display = u.name ?? u.firstName ?? x("ব্যবহারকারী", "User");
-  const areaName =
-    lang === "bn" ? (u.areaBn ?? u.areaEn) : (u.areaEn ?? u.areaBn);
+  const areaName = u.areaBn
+    ? formatLocation(
+        {
+          areaBn: u.areaBn,
+          areaEn: u.areaEn ?? u.areaBn,
+          upazilaBn: u.upazilaBn ?? null,
+          upazilaEn: u.upazilaEn ?? null,
+          districtBn: u.districtBn ?? null,
+          districtEn: u.districtEn ?? null,
+        },
+        lang,
+        true,
+      )
+    : null;
   const memberSince = new Intl.DateTimeFormat(
     lang === "bn" ? "bn-BD" : "en-GB",
     { month: "long", year: "numeric" },

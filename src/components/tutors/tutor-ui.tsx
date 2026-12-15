@@ -4,6 +4,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatLocation } from "@/lib/location-display";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import {
   SALARY_MAX_BDT,
@@ -28,7 +29,15 @@ export interface TutorCardData {
   image: string | null;
   subjects: string[];
   classes: string[];
-  areas: { id: string; nameBn: string; nameEn: string }[];
+  areas: {
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    upazilaBn?: string | null;
+    upazilaEn?: string | null;
+    districtBn?: string | null;
+    districtEn?: string | null;
+  }[];
   online: boolean;
   university: string | null;
   department: string | null;
@@ -56,7 +65,15 @@ export interface GuardianCardData {
   guardianPhone: string | null;
   classLevel: string;
   subjects: string[];
-  area: { id: string; nameBn: string; nameEn: string } | null;
+  area: {
+    id: string;
+    nameBn: string;
+    nameEn: string;
+    upazilaBn?: string | null;
+    upazilaEn?: string | null;
+    districtBn?: string | null;
+    districtEn?: string | null;
+  } | null;
   online: boolean;
   salaryMin: number;
   salaryMax: number;
@@ -68,6 +85,33 @@ export interface GuardianCardData {
   reviewNote?: string | null;
   resubmitCount?: number;
   score?: number;
+}
+
+/** Area + upazila on cards, plus district on detail pages. */
+export function areaLabel(
+  a: {
+    nameBn: string;
+    nameEn: string;
+    upazilaBn?: string | null;
+    upazilaEn?: string | null;
+    districtBn?: string | null;
+    districtEn?: string | null;
+  },
+  lang: "bn" | "en",
+  detail = false,
+): string {
+  return formatLocation(
+    {
+      areaBn: a.nameBn,
+      areaEn: a.nameEn,
+      upazilaBn: a.upazilaBn ?? null,
+      upazilaEn: a.upazilaEn ?? null,
+      districtBn: a.districtBn ?? null,
+      districtEn: a.districtEn ?? null,
+    },
+    lang,
+    detail,
+  );
 }
 
 export function SalaryLine({ min, max }: { min: number; max: number }) {
@@ -176,9 +220,8 @@ export function TutorCard({ tutor }: { tutor: TutorCardData }) {
           <Icon n={tutor.online ? "Monitor" : "MapPin"} s={14} />
           {tutor.online
             ? x("অনলাইন", "Online")
-            : tutor.areas
-                .map((a) => (lang === "bn" ? a.nameBn : a.nameEn))
-                .join(", ") || x("এলাকা দেওয়া নেই", "No area set")}
+            : tutor.areas.map((a) => areaLabel(a, lang)).join(" · ") ||
+              x("এলাকা দেওয়া নেই", "No area set")}
         </span>
       </p>
       {tutor.note && (
@@ -242,9 +285,7 @@ export function GuardianCard({ post }: { post: GuardianCardData }) {
         {post.online
           ? x("অনলাইন", "Online")
           : post.area
-            ? lang === "bn"
-              ? post.area.nameBn
-              : post.area.nameEn
+            ? areaLabel(post.area, lang)
             : x("এলাকা দেওয়া নেই", "No area set")}
       </p>
       {post.note && <p className="text-[14px] leading-relaxed line-clamp-2 break-words">{post.note}</p>}

@@ -51,7 +51,6 @@ export async function generateMetadata(props: {
       const description =
         t.note ||
         `${name} (${subjects}) টিউটর প্রোফাইল হাতবদলে দেখুন।`;
-      const image = t.photoUrl || t.user.image || "/api/brand/logo";
       return {
         title,
         description,
@@ -61,9 +60,8 @@ export async function generateMetadata(props: {
           description,
           url: `/tutors/${id}`,
           type: "profile",
-          images: [{ url: image, alt: name }],
         },
-        twitter: { card: "summary", title, description, images: [image] },
+        twitter: { card: "summary_large_image", title, description },
       };
     }
   } catch {

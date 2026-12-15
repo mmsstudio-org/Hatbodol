@@ -20,8 +20,8 @@ const CONTENT: Record<
   privacy: {
     title: ["গোপনীয়তা নীতি", "Privacy Policy"],
     intro: [
-      "হাতবদল ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি স্থানীয় বই কেনাবেচার বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কাদের সঙ্গে শেয়ার করি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে।",
-      "HatBodol is a local book exchange board for the students of Mymensingh. This policy explains what information we collect, why, who we share it with, and how you can control it.",
+      "হাতবদল বাংলাদেশভিত্তিক ছাত্রছাত্রীদের বই কেনাবেচার বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কাদের সঙ্গে শেয়ার করি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে।",
+      "HatBodol is a Bangladesh-based book exchange board for students. This policy explains what information we collect, why, who we share it with, and how you can control it.",
     ],
     sections: [
       [
@@ -139,8 +139,8 @@ const CONTENT: Record<
   terms: {
     title: ["শর্তাবলি", "Terms & Conditions"],
     intro: [
-      "হাতবদল ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি বিনামূল্যের স্থানীয় বোর্ড; লেনদেন হয় সামনাসামনি, আর কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন।",
-      "By using HatBodol you accept the terms below. It is a free local board for the students of Mymensingh; deals happen face to face, with no advance payment. Please read carefully.",
+      "হাতবদল ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি বাংলাদেশভিত্তিক ছাত্রছাত্রীদের জন্য একটি বিনামূল্যের বোর্ড; লেনদেন হয় সামনাসামনি, আর কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন।",
+      "By using HatBodol you accept the terms below. It is a free Bangladesh-based board for students; deals happen face to face, with no advance payment. Please read carefully.",
     ],
     sections: [
       [

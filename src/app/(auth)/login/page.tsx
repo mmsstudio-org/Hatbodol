@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "লগইন",
   titleEn: "Login",
   description:
-    "HatBodol · হাতবদল: সারাদেশের শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
+    "HatBodol · হাতবদল: শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
   path: "/login",
   noindex: true,
 });

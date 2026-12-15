@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "ফ্রি দিচ্ছি",
   titleEn: "Giveaway",
   description:
-    "সারাদেশে বিনামূল্যে বই ও জিনিস দেওয়ার বোর্ড। দরকারি শিক্ষার্থীর কাছে বিনা মূল্যে পৌঁছান।",
+    "বিনামূল্যে বই ও জিনিস দেওয়ার বোর্ড। দরকারি শিক্ষার্থীর কাছে বিনা মূল্যে পৌঁছান।",
   path: "/giveaway",
   moduleKeywords: ["free books Bangladesh", "ফ্রি বই বাংলাদেশ"],
 });

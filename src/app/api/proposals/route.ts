@@ -4,6 +4,7 @@
 // proposal limits apply (see src/lib/limits.ts).
 
 import { guardJsonMutation } from "@/lib/request-guard";
+import { locationParts, type AreaChainNode } from "@/lib/location-display";
 import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { effectiveFullName } from "@/lib/display-name";
@@ -59,6 +60,18 @@ function toApiProposal(
     listingAreaSlug: String(
       (listing.area as Record<string, unknown> | undefined)?.slug ?? "unknown",
     ),
+    listingAreaBn: String(
+      (listing.area as Record<string, unknown> | undefined)?.nameBn ?? "",
+    ),
+    listingAreaEn: String(
+      (listing.area as Record<string, unknown> | undefined)?.nameEn ?? "",
+    ),
+    listingUpazilaBn:
+      locationParts(listing.area as AreaChainNode | undefined)?.upazilaBn ??
+      null,
+    listingUpazilaEn:
+      locationParts(listing.area as AreaChainNode | undefined)?.upazilaEn ??
+      null,
     buyerId: String(row.buyerId),
     buyerName: effectiveFullName(buyer as never),
     buyerImage: (buyer.image as string | null) ?? null,

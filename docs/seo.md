@@ -151,3 +151,39 @@ curl -s https://your-domain.example.com/.well-known/security.txt
 curl -s https://your-domain.example.com/security.txt
 curl -s https://your-domain.example.com/manifest.webmanifest
 ```
+
+## Social share cards (Open Graph / Twitter)
+
+Every public surface serves a generated 1200x630 JPEG share card via
+the `opengraph-image` and `twitter-image` file conventions
+(`src/lib/og-card.tsx`), so Facebook, WhatsApp, X and Telegram
+previews always carry a proper image:
+
+| Surface | Card |
+| --- | --- |
+| `/` and any page without its own card | Settings logo, brand name and Bangla tagline on theme green |
+| `/listing/[id]` and module detail pages | Photo, title, module, author/category/area, price in Bangla digits |
+| `/blog/[slug]` | Cover, category, title, excerpt |
+| `/tutors/[id]` | Photo, name, subjects, university, monthly salary |
+| Module list, blog, gallery, support, safety pages | Generic section card |
+
+Rules that keep previews honest and private:
+
+- Only ACTIVE listings, PUBLISHED blog posts and live tutors get a
+  personal card. Anything else gets the generic card, so a
+  pending or rejected title never leaks into a preview.
+- A missing or broken photo falls back to a branded panel; the
+  card never fails over a bad image URL. Photos are normalised to
+  JPEG server-side because uploads are WebP.
+- Bangla text uses Hind Siliguri fetched from Google Fonts at
+  runtime and embedded in an SVG rendered by sharp. The
+  next/og renderer (Satori) cannot shape Bengali conjuncts, so
+  it is deliberately not used. JPEG output keeps cards around
+  40-150 KB so WhatsApp previews accept them.
+- Cards send `Cache-Control: public, max-age=3600,
+  s-maxage=86400, stale-while-revalidate=604800`. Facebook caches
+  previews on its side too: after a logo or title change, use the
+  Facebook Sharing Debugger "Scrape Again" to refresh a URL.
+- `NEXTAUTH_URL` (or `NEXT_PUBLIC_SITE_URL`) must be the public
+  HTTPS domain in production, otherwise preview image URLs are
+  relative or point at localhost and platforms drop them.

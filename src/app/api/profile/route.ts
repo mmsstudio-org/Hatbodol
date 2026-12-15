@@ -21,6 +21,7 @@
 // silently destroyed.
 
 import { guardJsonMutation } from "@/lib/request-guard";
+import { locationParts } from "@/lib/location-display";
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { getMyProfile } from "@/lib/users";
@@ -43,6 +44,7 @@ interface AreaNodeRow {
   slug: string;
   nameBn: string;
   nameEn: string;
+  level: string;
   parent: AreaNodeRow | null;
 }
 
@@ -71,30 +73,35 @@ export async function GET(request: Request) {
             slug: true,
             nameBn: true,
             nameEn: true,
+            level: true,
             parent: {
               select: {
                 id: true,
                 slug: true,
                 nameBn: true,
                 nameEn: true,
+                level: true,
                 parent: {
                   select: {
                     id: true,
                     slug: true,
                     nameBn: true,
                     nameEn: true,
+                    level: true,
                     parent: {
                       select: {
                         id: true,
                         slug: true,
                         nameBn: true,
                         nameEn: true,
+                        level: true,
                         parent: {
                           select: {
                             id: true,
                             slug: true,
                             nameBn: true,
                             nameEn: true,
+                            level: true,
                           },
                         },
                       },
@@ -165,6 +172,10 @@ export async function GET(request: Request) {
       createdAt: u.createdAt.toISOString(),
       areaBn: u.area?.nameBn ?? null,
       areaEn: u.area?.nameEn ?? null,
+      upazilaBn: locationParts(e?.area)?.upazilaBn ?? null,
+      upazilaEn: locationParts(e?.area)?.upazilaEn ?? null,
+      districtBn: locationParts(e?.area)?.districtBn ?? null,
+      districtEn: locationParts(e?.area)?.districtEn ?? null,
       areaSlug: e?.area?.slug ?? null,
       areaPath,
       nameChangedAt: u.nameChangedAt?.toISOString() ?? null,

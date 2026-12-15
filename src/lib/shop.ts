@@ -14,6 +14,11 @@
 
 import { effectiveFullName, firstTokenOf } from "@/lib/display-name";
 import { isTrustedSeller } from "@/lib/trust";
+import {
+  locationPair,
+  locationParts,
+  type AreaChainNode,
+} from "@/lib/location-display";
 
 export type ListingStatusLower =
   | "review"
@@ -53,6 +58,12 @@ export interface ApiListingCard {
   originalPrice: number | null;
   areaBn: string;
   areaEn: string;
+  /** Upazila (thana) the area belongs to, for card location. */
+  upazilaBn: string | null;
+  upazilaEn: string | null;
+  /** District, shown on detail pages. */
+  districtBn: string | null;
+  districtEn: string | null;
   areaSlug: string;
   createdAt: string;
   coverUrl: string | null;
@@ -161,6 +172,10 @@ export interface ApiProposal {
   listingModule: string;
   listingCategoryKey: string;
   listingAreaSlug: string;
+  listingAreaBn: string;
+  listingAreaEn: string;
+  listingUpazilaBn: string | null;
+  listingUpazilaEn: string | null;
   buyerId: string;
   buyerName: string | null;
   buyerImage: string | null;
@@ -220,6 +235,10 @@ export interface ApiUserPublic {
   createdAt: string;
   areaBn: string | null;
   areaEn: string | null;
+  upazilaBn: string | null;
+  upazilaEn: string | null;
+  districtBn: string | null;
+  districtEn: string | null;
   activeListings: number;
   reservedListings: number;
   soldListings: number;
@@ -257,7 +276,7 @@ export interface ListingRow {
 
 export type ListingWithRelations = ListingRow & {
   category: { key: string; labelBn: string; labelEn: string };
-  area: { nameBn: string; nameEn: string; slug: string };
+  area: AreaChainNode & { slug: string };
   seller: SellerRow;
   images: { url: string }[];
   _count?: { proposals: number };
@@ -324,6 +343,10 @@ export function toListingCard(
     originalPrice: l.originalPrice,
     areaBn: l.area.nameBn,
     areaEn: l.area.nameEn,
+    upazilaBn: locationParts(l.area)?.upazilaBn ?? null,
+    upazilaEn: locationParts(l.area)?.upazilaEn ?? null,
+    districtBn: locationParts(l.area)?.districtBn ?? null,
+    districtEn: locationParts(l.area)?.districtEn ?? null,
     areaSlug: l.area.slug,
     createdAt: l.createdAt.toISOString(),
     coverUrl: cover,
@@ -466,7 +489,14 @@ export function cardToL(c: ApiListingCard): L {
           : "good",
     p: c.price,
     o: c.originalPrice ?? undefined,
-    area: [c.areaBn, c.areaEn],
+    area: locationPair({
+      areaBn: c.areaBn,
+      areaEn: c.areaEn,
+      upazilaBn: c.upazilaBn ?? null,
+      upazilaEn: c.upazilaEn ?? null,
+      districtBn: c.districtBn ?? null,
+      districtEn: c.districtEn ?? null,
+    }),
     ago: [relativeTime(c.createdAt, "bn"), relativeTime(c.createdAt, "en")],
     i: hash % 5,
     coverUrl: c.coverUrl,

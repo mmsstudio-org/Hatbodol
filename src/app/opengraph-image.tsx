@@ -1,36 +1,12 @@
-import { ImageResponse } from "next/og";
+import { OG_CONTENT_TYPE, OG_SIZE, homeOgImage } from "@/lib/og-card";
 
-// HatBodol — default Open Graph / social preview card. Used by link
-// previews on WhatsApp, Facebook and search results. Static text
-// only: no database, so it never blocks a build.
+export const alt = "হাতবদল · HatBodol — বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়";
+export const size = OG_SIZE;
+export const contentType = OG_CONTENT_TYPE;
 
-export const alt = "HatBodol (হাতবদল) — used books marketplace in Bangladesh";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
-
+// Homepage / site-wide share card. Reads the settings logo at
+// request time (CDN-cached via the card headers), so changing the
+// logo in Site Settings updates the preview without a redeploy.
 export default function OpengraphImage() {
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "80px",
-          background: "#FAF7F0",
-          color: "#1F5A44",
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div style={{ fontSize: 96, fontWeight: 700 }}>হাতবদল</div>
-        <div style={{ fontSize: 56, fontWeight: 700, marginTop: 8 }}>HatBodol</div>
-        <div style={{ fontSize: 34, marginTop: 40, color: "#3A3A3A" }}>
-          Buy and sell used books across Bangladesh. No commission.
-        </div>
-      </div>
-    ),
-    { ...size },
-  );
+  return homeOgImage();
 }

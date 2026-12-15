@@ -11,9 +11,36 @@ export async function generateMetadata(props: {
   try {
     const post = (await db.blogPost.findUnique({
       where: { slug },
-      select: { titleBn: true, titleEn: true },
-    })) as { titleBn: string; titleEn: string | null } | null;
-    if (post?.titleBn) return { title: `${post.titleBn} · হাতবদল` };
+      select: { titleBn: true, titleEn: true, excerpt: true, status: true },
+    })) as {
+      titleBn: string;
+      titleEn: string | null;
+      excerpt: string;
+      status: string;
+    } | null;
+    if (post?.titleBn && post.status === "PUBLISHED") {
+      const title = `${post.titleBn} · হাতবদল`;
+      const description = post.excerpt.trim().slice(0, 300);
+      return {
+        title,
+        ...(description ? { description } : {}),
+        alternates: { canonical: `/blog/${slug}` },
+        openGraph: {
+          type: "article",
+          title,
+          ...(description ? { description } : {}),
+          url: `/blog/${slug}`,
+        },
+        twitter: {
+          card: "summary_large_image",
+          title,
+          ...(description ? { description } : {}),
+        },
+      };
+    }
+    if (post && post.status !== "PUBLISHED") {
+      return { title: "ব্লগ · হাতবদল", robots: { index: false, follow: false } };
+    }
   } catch {
     // Fall back to the readable slug during setup/build.
   }

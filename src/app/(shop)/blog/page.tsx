@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "ব্লগ",
   titleEn: "Blog",
   description:
-    "পুরনো বই কেনা-বেচার গাইড, পড়াশোনার পরামর্শ ও হাতবদলের খবর, সারাদেশের শিক্ষার্থীদের জন্য।",
+    "পুরনো বই কেনা-বেচার গাইড, পড়াশোনার পরামর্শ ও হাতবদলের খবর, শিক্ষার্থীদের জন্য।",
   path: "/blog",
   moduleKeywords: ["study tips Bangladesh", "বই কেনার গাইড"],
 });

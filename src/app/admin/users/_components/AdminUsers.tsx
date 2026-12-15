@@ -7,6 +7,7 @@
 "use client";
 
 import { toast } from "react-toastify";
+import { formatLocation } from "@/lib/location-display";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -45,6 +46,10 @@ interface UserPostRow {
   createdAt: string;
   areaBn: string;
   areaEn: string;
+  upazilaBn: string | null;
+  upazilaEn: string | null;
+  districtBn: string | null;
+  districtEn: string | null;
   author: string | null;
   module: string;
   coverUrl: string | null;
@@ -276,7 +281,7 @@ export default function AdminUsers() {
                     {u.googleName && u.displayName
                       ? ` · ${x("গুগল নাম", "Google name")}: ${u.googleName}`
                       : ""}
-                    {u.areaBn ? ` · ${x(u.areaBn, u.areaEn ?? "")}` : ""} ·{" "}
+                    {u.areaBn ? ` · ${formatLocation({ areaBn: u.areaBn, areaEn: u.areaEn ?? u.areaBn, upazilaBn: u.upazilaBn ?? null, upazilaEn: u.upazilaEn ?? null, districtBn: u.districtBn ?? null, districtEn: u.districtEn ?? null }, lang, true)}` : ""} ·{" "}
                     {x("যোগ দিয়েছেন", "Joined")}{" "}
                     {new Date(u.createdAt).toLocaleDateString(
                       lang === "bn" ? "bn-BD" : "en-GB",

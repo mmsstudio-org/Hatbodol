@@ -6,13 +6,14 @@
 // and can always be removed.
 
 import db from "@/lib/db";
+import { AREA_CHAIN_SELECT } from "@/lib/location-display";
 import { toListingCard, type ApiListingCard } from "@/lib/shop";
 
 export const FAVORITES_PER_PAGE = 8;
 
 const listingInclude = {
   category: true,
-  area: true,
+  area: { select: AREA_CHAIN_SELECT },
   seller: {
     select: {
       id: true,
