@@ -125,27 +125,35 @@ export function TutorCard({ tutor }: { tutor: TutorCardData }) {
   const lang = useLang();
   const n = (v: number) => num(v, lang);
   return (
-    <article className="bg-surface border border-line rounded-lg p-4 grid gap-3 content-start h-full">
-      <div className="flex items-start gap-3">
+    <article className="bg-surface border border-line rounded-lg p-4 grid gap-3 content-start h-full min-w-0">
+      {/* Top layer: photo + name + verified/match. College,
+          experience and the rest run full width below. */}
+      <div className="flex items-center gap-3 min-w-0">
         <Avatar n={tutor.name} s={56} img={tutor.image} />
-        <div className="flex-1 min-w-0">
-          <h3 className="font-bold leading-snug flex items-center gap-1.5 flex-wrap">
-            <Link href={`/tutors/${tutor.id}`} className="hover:text-accent">
-              {tutor.name}
-            </Link>
-            {tutor.verified && (
-              <span className="inline-flex items-center gap-1 text-accent text-[12px] font-semibold">
-                <Icon n="BadgeCheck" s={15} />
-                {x("যাচাইকৃত", "Verified")}
-              </span>
-            )}
-          </h3>
+        <h3 className="flex-1 min-w-0 font-bold leading-snug flex items-center gap-1.5 flex-wrap">
+          <Link href={`/tutors/${tutor.id}`} className="hover:text-accent break-words min-w-0">
+            {tutor.name}
+          </Link>
+          {tutor.verified && (
+            <span className="inline-flex items-center gap-1 text-accent text-[12px] font-semibold">
+              <Icon n="BadgeCheck" s={15} />
+              {x("যাচাইকৃত", "Verified")}
+            </span>
+          )}
+        </h3>
+        {typeof tutor.score === "number" && (
+          <Badge t="acc">
+            {x(`মিল ${n(tutor.score)}%`, `${tutor.score}% match`)}
+          </Badge>
+        )}
+      </div>
+      <div className="grid gap-1 min-w-0">
           {(tutor.university || tutor.department) && (
-            <p className="text-[13px] text-muted truncate">
+            <p className="text-[13px] text-muted break-words">
               {[tutor.department, tutor.university].filter(Boolean).join(", ")}
             </p>
           )}
-          <p className="text-[13px] text-muted">
+          <p className="text-[13px] text-muted break-words">
             {tutor.experienceYears > 0
               ? x(
                   `${n(tutor.experienceYears)} বছরের অভিজ্ঞতা`,
@@ -158,12 +166,6 @@ export function TutorCard({ tutor }: { tutor: TutorCardData }) {
               `${tutor.daysPerWeek} day(s)/week`,
             )}
           </p>
-        </div>
-        {typeof tutor.score === "number" && (
-          <Badge t="acc">
-            {x(`মিল ${n(tutor.score)}%`, `${tutor.score}% match`)}
-          </Badge>
-        )}
       </div>
       <SubjectChips subjects={tutor.subjects} />
       <p className="text-[13px] text-muted flex flex-wrap gap-x-3 gap-y-1">
@@ -214,28 +216,26 @@ export function GuardianCard({ post }: { post: GuardianCardData }) {
   const lang = useLang();
   const n = (v: number) => num(v, lang);
   return (
-    <article className="bg-surface border border-line rounded-lg p-4 grid gap-3 content-start h-full">
-      <div className="flex items-start gap-3">
+    <article className="bg-surface border border-line rounded-lg p-4 grid gap-3 content-start h-full min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
         <Avatar n={post.guardianName} s={48} img={post.guardianImage} />
-        <div className="flex-1 min-w-0">
-          <h3 className="font-bold leading-snug">
-            <Link href={`/tutors/wanted/${post.id}`} className="hover:text-accent">
-              {x(
-                `${tutorClassLabel(post.classLevel, lang)}-এর জন্য টিউটর চাই`,
-                `Tutor wanted for ${tutorClassLabel(post.classLevel, lang)}`,
-              )}
-            </Link>
-          </h3>
-          <p className="text-[13px] text-muted">
-            {post.guardianName}
-            {" · "}
-            {x(`সপ্তাহে ${n(post.daysPerWeek)} দিন`, `${post.daysPerWeek} day(s)/week`)}
-          </p>
-        </div>
+        <h3 className="flex-1 min-w-0 font-bold leading-snug">
+          <Link href={`/tutors/wanted/${post.id}`} className="hover:text-accent break-words">
+            {x(
+              `${tutorClassLabel(post.classLevel, lang)}-এর জন্য টিউটর চাই`,
+              `Tutor wanted for ${tutorClassLabel(post.classLevel, lang)}`,
+            )}
+          </Link>
+        </h3>
         {typeof post.score === "number" && (
           <Badge t="acc">{x(`মিল ${n(post.score)}%`, `${post.score}% match`)}</Badge>
         )}
       </div>
+      <p className="text-[13px] text-muted break-words">
+        {post.guardianName}
+        {" · "}
+        {x(`সপ্তাহে ${n(post.daysPerWeek)} দিন`, `${post.daysPerWeek} day(s)/week`)}
+      </p>
       <SubjectChips subjects={post.subjects} />
       <p className="text-[13px] text-muted inline-flex items-center gap-1">
         <Icon n={post.online ? "Monitor" : "MapPin"} s={14} />

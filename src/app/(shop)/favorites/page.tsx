@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "প্রিয় তালিকা",
   titleEn: "Favorites",
   description:
-    "HatBodol · হাতবদল: ময়মনসিংহ ও বাংলাদেশের শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
+    "HatBodol · হাতবদল: সারাদেশের শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
   path: "/favorites",
   noindex: true,
 });

@@ -7,7 +7,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "হাতবদল · HatBodol",
+    name: "হাতবদল — বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়",
     short_name: "HatBodol",
     description:
       "HatBodol (হাতবদল), a marketplace for students across Bangladesh to buy and sell used books, find tutors and more, face to face, with no commission.",

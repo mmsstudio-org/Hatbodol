@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "গ্যালারি",
   titleEn: "Gallery",
   description:
-    "হাতবদলের ছবি ও টিউটোরিয়াল ভিডিও, ময়মনসিংহ থেকে বাংলাদেশ।",
+    "হাতবদলের ছবি ও টিউটোরিয়াল ভিডিও, সারাদেশ।",
   path: "/gallery",
 });
 

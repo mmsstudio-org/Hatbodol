@@ -1,7 +1,7 @@
 // HatBodol: shared page metadata for search and social previews.
 // Every public page builds its <title>, description, keywords,
-// canonical, Open Graph, Twitter and geo tags here, so the Bangladesh
-// and Mymensingh focus is applied consistently. Pages pass only what
+// canonical, Open Graph, Twitter and geo tags here, so the nationwide
+// Bangladesh focus is applied consistently. Pages pass only what
 // is specific to them. Pure functions: no database, safe at build.
 
 import type { Metadata } from "next";
@@ -25,25 +25,24 @@ export const CORE_KEYWORDS = [
   "বই কেনা বেচা",
 ];
 
-/** Mymensingh terms: the launch city. Added on every page so local
- *  searches such as "used books Mymensingh" match the site. */
-export const MYMENSINGH_KEYWORDS = [
-  "used books Mymensingh",
-  "buy books Mymensingh",
-  "sell books Mymensingh",
-  "book market Mymensingh",
-  "BAU student books",
-  "ময়মনসিংহ পুরনো বই",
-  "ময়মনসিংহ বই বিক্রি",
-  "ময়মনসিংহ মেস",
-  "ময়মনসিংহ টিউটর",
+/** Nationwide terms added on every page so searches such as
+ *  "used books Bangladesh" and "tutor Bangladesh" match the site. */
+export const NATIONWIDE_KEYWORDS = [
+  "used books Bangladesh",
+  "buy books Bangladesh",
+  "sell books Bangladesh",
+  "book market Bangladesh",
+  "tutor Bangladesh",
+  "home tutor Bangladesh",
+  "বাংলাদেশ পুরনো বই",
+  "বই বিক্রি বাংলাদেশ",
+  "টিউটর বাংলাদেশ",
+  "প্রাইভেট টিউটর",
 ];
 
-export const MYMENSINGH_GEO = {
-  region: "BD-63",
-  placename: "Mymensingh, Bangladesh",
-  position: "24.7471;90.4203",
-  icbm: "24.7471, 90.4203",
+export const BANGLADESH_GEO = {
+  region: "BD",
+  placename: "Bangladesh",
 } as const;
 
 export interface PageSeoInput {
@@ -54,7 +53,7 @@ export interface PageSeoInput {
   description: string;
   /** Path such as "/listings". Used for the canonical URL. */
   path: string;
-  /** Extra page keywords on top of the core and Mymensingh sets. */
+  /** Extra page keywords on top of the core and nationwide sets. */
   keywords?: string[];
   /** Set true for private or transactional pages. */
   noindex?: boolean;
@@ -81,7 +80,7 @@ export function pageMetadata(input: PageSeoInput): Metadata {
     ...(input.moduleKeywords ?? []),
     ...(input.keywords ?? []),
     ...CORE_KEYWORDS,
-    ...MYMENSINGH_KEYWORDS,
+    ...NATIONWIDE_KEYWORDS,
   ].filter((k, i, arr) => arr.indexOf(k) === i);
   const image = input.image ?? "/opengraph-image";
   return {
@@ -122,10 +121,8 @@ export function pageMetadata(input: PageSeoInput): Metadata {
       images: [image],
     },
     other: {
-      "geo.region": MYMENSINGH_GEO.region,
-      "geo.placename": MYMENSINGH_GEO.placename,
-      "geo.position": MYMENSINGH_GEO.position,
-      ICBM: MYMENSINGH_GEO.icbm,
+      "geo.region": BANGLADESH_GEO.region,
+      "geo.placename": BANGLADESH_GEO.placename,
       "content-language": "bn, en",
     },
   };

@@ -142,8 +142,12 @@ html {
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    /* No page may scroll sideways on mobile; wide content wraps
+       or shrinks inside its card instead of clipping at the edge. */
+    overflow-x: clip;
   }
   body {
+    overflow-x: clip;
     font-family: var(--font-sans);
     background: var(--bg);
     color: var(--text);

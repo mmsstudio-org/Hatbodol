@@ -437,25 +437,29 @@ export default function AdminTutors() {
           <div className="grid gap-3">
             {(tab === "pending" || tab === "all") &&
               (data.items as AdminTutor[]).map((t) => (
-                <article key={t.id} className="bg-surface border border-line rounded-lg p-4 grid gap-3">
-                  <div className="flex flex-wrap items-start gap-3">
+                <article key={t.id} className="bg-surface border border-line rounded-lg p-4 grid gap-3 min-w-0">
+                  {/* Top layer: photo + name + verified/status only.
+                      Everything else runs full width below, so no
+                      narrow column beside the photo on mobile. */}
+                  <div className="flex items-center gap-3 min-w-0">
                     <Avatar n={t.name} s={52} img={t.image} />
-                    <div className="flex-1 min-w-0 grid gap-1">
-                      <p className="font-bold flex flex-wrap items-center gap-2">
-                        {t.name}
-                        {t.verified && (
-                          <span className="text-accent text-[13px]">
-                            {x("যাচাইকৃত", "Verified")}
-                          </span>
-                        )}
-                        <TutorStatusBadge status={t.status} />
-                      </p>
-                      <p className="text-[13px] text-muted">
+                    <p className="flex-1 min-w-0 font-bold flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="min-w-0 break-words">{t.name}</span>
+                      {t.verified && (
+                        <span className="text-accent text-[13px]">
+                          {x("যাচাইকৃত", "Verified")}
+                        </span>
+                      )}
+                      <TutorStatusBadge status={t.status} />
+                    </p>
+                  </div>
+                  <div className="grid gap-1.5 min-w-0">
+                      <p className="text-[13px] text-muted break-words">
                         {[t.university, t.department].filter(Boolean).join(" · ")}
                         {t.email ? ` · ${t.email}` : ""}
                         {t.contactPhone ? ` · ${t.contactPhone}` : ""}
                       </p>
-                      <p className="text-[13px] text-muted">
+                      <p className="text-[13px] text-muted break-words">
                         {x("মেয়াদ: ", "Expiry: ")}
                         {t.expiresAt
                           ? new Date(t.expiresAt).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB")
@@ -468,11 +472,10 @@ export default function AdminTutors() {
                         {" · "}
                         <SalaryLine min={t.salaryMin} max={t.salaryMax} />
                       </p>
-                      {t.note && <p className="text-[14px]">{t.note}</p>}
+                      {t.note && <p className="text-[14px] break-words">{t.note}</p>}
                       <SubjectChips subjects={t.subjects} />
-                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {t.hasDocument &&
                       Array.from(
                         { length: Math.max(1, t.documentCount || 1) },
@@ -522,15 +525,16 @@ export default function AdminTutors() {
               ))}
             {tab === "guardian" &&
               (data.items as AdminGuardian[]).map((g) => (
-                <article key={g.id} className="bg-surface border border-line rounded-lg p-4 grid gap-3">
-                  <div className="flex flex-wrap items-start gap-3">
+                <article key={g.id} className="bg-surface border border-line rounded-lg p-4 grid gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <Avatar n={g.guardianName} s={48} img={g.guardianImage} />
-                    <div className="flex-1 min-w-0 grid gap-1">
-                      <p className="font-bold flex flex-wrap items-center gap-2">
-                        {g.guardianName}
-                        <TutorStatusBadge status={g.status} />
-                      </p>
-                      <p className="text-[13px] text-muted">
+                    <p className="flex-1 min-w-0 font-bold flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="min-w-0 break-words">{g.guardianName}</span>
+                      <TutorStatusBadge status={g.status} />
+                    </p>
+                  </div>
+                  <div className="grid gap-1.5 min-w-0">
+                      <p className="text-[13px] text-muted break-words">
                         {g.guardianEmail ?? ""}
                         {g.guardianPhone ? ` · ${g.guardianPhone}` : ""}
                         {" · "}
@@ -538,9 +542,8 @@ export default function AdminTutors() {
                         {" · "}
                         <SalaryLine min={g.salaryMin} max={g.salaryMax} />
                       </p>
-                      {g.note && <p className="text-[14px]">{g.note}</p>}
+                      {g.note && <p className="text-[14px] break-words">{g.note}</p>}
                       <SubjectChips subjects={g.subjects} />
-                    </div>
                   </div>
                   {g.status === "REVIEW" && (
                     <div className="flex flex-wrap gap-2">

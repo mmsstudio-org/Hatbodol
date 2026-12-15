@@ -2,7 +2,7 @@
 
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import db from "@/lib/db";
-import { getSetting } from "@/lib/site-settings";
+import { getSetting, isPhoneVerificationRequired } from "@/lib/site-settings";
 import { isSmsConfigured, sendSms } from "@/lib/sms";
 import {
   getPhoneStatus, maskPhone, normalizePhone, type PhoneStatus,
@@ -36,8 +36,12 @@ function hashPhoneOtp(userId: string, phone: string, code: string): string {
 }
 
 async function assertOtpAvailable(): Promise<void> {
-  // SMS is the only gate: verification may be required by the admin
-  // toggle or chosen optionally after a plain save.
+  // OTP is sent only when the admin requires verification and SMS
+  // works. Toggle OFF means plain save only, so no code is ever
+  // sent (and no SMS cost is spent) for optional verification.
+  if (!(await isPhoneVerificationRequired())) {
+    throw new PhoneOtpError("not_available");
+  }
   if (!(await isSmsConfigured())) {
     throw new PhoneOtpError("not_available");
   }

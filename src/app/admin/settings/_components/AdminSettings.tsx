@@ -49,7 +49,8 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
     loading, forbidden, setEdits, saving, purging, purge,
     testingTelegram, testTelegram, testingPayment, testPayment,
     paymentTest, smsTestPhone, setSmsTestPhone, testingSms, testSms,
-    smsTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
+    smsTest, smtpTestEmail, setSmtpTestEmail, testingSmtp, testSmtp,
+    smtpTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
     webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
     activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
     maxLengthOf, saveSection, soldTimeConflict, webhookUrlValue,
@@ -286,6 +287,45 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
                     {x(
                       "আগে সেটিংস সেভ করুন, তারপর নিজের নম্বরে টেস্ট SMS পাঠান।",
                       "Save the settings first, then send a test SMS to your own number.",
+                    )}
+                  </p>
+                </div>
+              )}
+              {section.id === "smtp" && (
+                <div className="grid gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <input
+                      value={smtpTestEmail}
+                      onChange={(e) => setSmtpTestEmail(e.target.value)}
+                      placeholder={x(
+                        "নিজের ইমেইল (খালি রাখলে নিজের ঠিকানায় যাবে)",
+                        "Your email (empty sends to your own address)",
+                      )}
+                      type="email"
+                      inputMode="email"
+                      autoComplete="off"
+                      aria-label={x("টেস্ট ইমেইলের ঠিকানা", "Test email address")}
+                      className="flex-1 min-w-40 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+                    />
+                    <Btn
+                      v="secondary"
+                      size="sm"
+                      icon="Send"
+                      st={testingSmtp ? "disabled" : "default"}
+                      onClick={testSmtp}
+                    >
+                      {testingSmtp
+                        ? x("পাঠানো হচ্ছে…", "Sending…")
+                        : x("টেস্ট ইমেইল পাঠান", "Send test email")}
+                    </Btn>
+                  </div>
+                  {smtpTest && (
+                    <span className="text-[13px] text-muted break-words">{smtpTest}</span>
+                  )}
+                  <p className="text-[12px] text-muted">
+                    {x(
+                      "আগে SMTP সেটিংস সেভ করুন, তারপর টেস্ট করুন। সেভ করা সেটিংস দিয়েই সার্ভার থেকে আসল ইমেইল যাবে।",
+                      "Save the SMTP settings first, then test. A real email is sent server-side with the saved settings.",
                     )}
                   </p>
                 </div>

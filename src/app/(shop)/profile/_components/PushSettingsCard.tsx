@@ -241,7 +241,7 @@ export default function PushSettingsCard() {
   };
 
   return (
-    <div className="bg-surface border border-line rounded-lg p-4 grid gap-2">
+    <div className="bg-surface border border-line rounded-lg p-4 grid gap-2 min-w-0">
       <h3 className="flex items-center gap-2 font-bold">
         <Icon n="Bell" s={18} />
         {x("পুশ নোটিফিকেশন", "Push notifications")}

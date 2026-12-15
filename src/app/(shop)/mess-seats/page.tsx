@@ -5,9 +5,9 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "মেস সিট",
   titleEn: "Mess Seats",
   description:
-    "ময়মনসিংহে মেস সিট ও বোর্ডিংয়ের খালি সিট খুঁজুন বা জানান। ছাত্র-ছাত্রীদের জন্য, এলাকা অনুযায়ী।",
+    "সারাদেশে মেস সিট ও বোর্ডিংয়ের খালি সিট খুঁজুন বা জানান। ছাত্র-ছাত্রীদের জন্য, এলাকা অনুযায়ী।",
   path: "/mess-seats",
-  moduleKeywords: ["mess seat Mymensingh", "ময়মনসিংহ মেস সিট", "BAU mess Mymensingh", "বোর্ডিং ময়মনসিংহ"],
+  moduleKeywords: ["mess seat Bangladesh", "বাংলাদেশ মেস সিট", "student mess Bangladesh", "বোর্ডিং বাংলাদেশ"],
 });
 
 import ModuleGate from "@/components/site/ModuleGate";

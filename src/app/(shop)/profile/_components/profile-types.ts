@@ -19,6 +19,8 @@ export interface ProfileResponse {
     image: string | null;
     phone: string | null;
     phoneVerified: boolean;
+    /** Admin toggle: false = save-only, no OTP, posting open. */
+    phoneVerificationRequired: boolean;
     role: string;
     supporter: boolean;
     confirmedDeals: number;

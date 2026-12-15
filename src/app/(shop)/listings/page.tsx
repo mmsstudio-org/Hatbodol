@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "বিজ্ঞাপন",
   titleEn: "Listings",
   description:
-    "ময়মনসিংহ ও বাংলাদেশজুড়ে পুরনো বই, নোট ও স্টুডেন্ট জিনিসের বিজ্ঞাপন। বিষয়, অবস্থা ও দাম দিয়ে খুঁজুন, সরাসরি দেখে কিনুন।",
+    "সারাদেশজুড়ে পুরনো বই, নোট ও স্টুডেন্ট জিনিসের বিজ্ঞাপন। বিষয়, অবস্থা ও দাম দিয়ে খুঁজুন, সরাসরি দেখে কিনুন।",
   path: "/listings",
   moduleKeywords: ["used books listings Bangladesh", "পুরনো বইয়ের তালিকা"],
 });

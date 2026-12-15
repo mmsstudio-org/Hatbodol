@@ -5,9 +5,9 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "মেস ছাড়ছি",
   titleEn: "Mess Leaving Bundle",
   description:
-    "মেস ছাড়ার সময় ময়মনসিংহে আসবাব ও জিনিসপত্র এক প্যাকেজে বিক্রি বা দান করুন।",
+    "মেস ছাড়ার সময় সারাদেশে আসবাব ও জিনিসপত্র এক প্যাকেজে বিক্রি বা দান করুন।",
   path: "/mess-leaving",
-  moduleKeywords: ["mess leaving Mymensingh", "ময়মনসিংহ মেস ছাড়ছি"],
+  moduleKeywords: ["mess leaving Bangladesh", "বাংলাদেশ মেস ছাড়ছি"],
 });
 
 import ModuleGate from "@/components/site/ModuleGate";

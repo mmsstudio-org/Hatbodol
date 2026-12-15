@@ -32,7 +32,10 @@ import {
   nextAllowedChangeAt,
   validateDisplayName,
 } from "@/lib/display-name";
-import { getProfileChangeCooldownDays } from "@/lib/site-settings";
+import {
+  getProfileChangeCooldownDays,
+  isPhoneVerificationRequired,
+} from "@/lib/site-settings";
 import { isEnvSuperAdminEmail } from "@/lib/super-admin";
 
 interface AreaNodeRow {
@@ -155,6 +158,7 @@ export async function GET(request: Request) {
       image: u.image,
       phone: u.phone,
       phoneVerified: Boolean(u.phoneVerifiedAt),
+      phoneVerificationRequired: await isPhoneVerificationRequired(),
       role: u.role,
       supporter: u.supporter,
       confirmedDeals: u.confirmedDeals,

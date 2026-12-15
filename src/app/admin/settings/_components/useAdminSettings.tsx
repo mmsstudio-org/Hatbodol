@@ -35,7 +35,7 @@ let settingsCache: SettingsCache | null = null;
 export function useAdminSettings(page: SettingsPageId) {
   const x = useT2();
   const lang = useLang();
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const [basic, setBasic] = useState<SettingRow[]>(settingsCache?.basic ?? []);
   const [technical, setTechnical] = useState<SettingRow[]>(
     settingsCache?.technical ?? [],
@@ -57,6 +57,9 @@ export function useAdminSettings(page: SettingsPageId) {
   const [testingPayment, setTestingPayment] = useState(false);
   const [paymentTest, setPaymentTest] = useState<string | null>(null);
   const [smsTestPhone, setSmsTestPhone] = useState("");
+  const [smtpTestEmail, setSmtpTestEmail] = useState("");
+  const [testingSmtp, setTestingSmtp] = useState(false);
+  const [smtpTest, setSmtpTest] = useState<string | null>(null);
   const [testingSms, setTestingSms] = useState(false);
   const [smsTest, setSmsTest] = useState<string | null>(null);
   const [telegramTest, setTelegramTest] = useState<string | null>(null);
@@ -387,6 +390,51 @@ export function useAdminSettings(page: SettingsPageId) {
       .finally(() => setTestingSms(false));
   };
 
+  const testSmtp = () => {
+    setTestingSmtp(true);
+    setSmtpTest(null);
+    fetch("/api/admin/settings/smtp-test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: smtpTestEmail.trim() || session?.user?.email || "",
+      }),
+    })
+      .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => testSmtp());
+          return;
+        }
+        const d = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          to?: string;
+          detail?: string;
+          error?: string;
+        } | null;
+        if (!res.ok || !d?.ok) {
+          throw new Error(
+            d?.error ??
+              x("টেস্ট ইমেইল পাঠানো যায়নি।", "Test email could not be sent."),
+          );
+        }
+        const msg = x(
+          `টেস্ট ইমেইল পাঠানো হয়েছে: ${d.to ?? ""}`,
+          `Test email sent to ${d.to ?? ""}`,
+        );
+        setSmtpTest(d.detail ? `${msg} (${d.detail})` : msg);
+        toast.success(msg);
+      })
+      .catch((e: unknown) => {
+        const msg =
+          e instanceof Error
+            ? e.message
+            : x("টেস্ট হয়নি। সেটিংস যাচাই করুন।", "Test failed. Check the settings.");
+        setSmtpTest(msg);
+        toast.error(msg);
+      })
+      .finally(() => setTestingSmtp(false));
+  };
+
   const setWebhook = () => {
     setSettingWebhook(true);
     setWebhookSet(null);
@@ -518,7 +566,8 @@ export function useAdminSettings(page: SettingsPageId) {
     loading, forbidden, setEdits, saving, purging, purge,
     testingTelegram, testTelegram, testingPayment, testPayment,
     paymentTest, smsTestPhone, setSmsTestPhone, testingSms, testSms,
-    smsTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
+    smsTest, smtpTestEmail, setSmtpTestEmail, testingSmtp, testSmtp,
+    smtpTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
     webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
     activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
     maxLengthOf, saveSection, soldTimeConflict, webhookUrlValue,

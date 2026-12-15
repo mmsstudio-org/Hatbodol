@@ -14,12 +14,12 @@ export async function GET(request: Request) {
   const u = (path: string) => absoluteUrl(base, path);
   const body = `# HatBodol (হাতবদল)
 
-> HatBodol (হাতবদল) is a non-profit, volunteer-run used-books and student marketplace for Bangladesh, launched in Mymensingh. Students buy and sell used textbooks, find tutors and other student essentials face to face, with no commission, and the platform is free to use, funded by voluntary donations. The site is bilingual: Bangla first, English second.
+> HatBodol (হাতবদল) is a non-profit, volunteer-run used-books, tutor and student marketplace for Bangladesh: books, tutors and everything for study in one place. Students buy and sell used textbooks, find tutors and other student essentials face to face, with no commission, and the platform is free to use, funded by voluntary donations. The site is bilingual: Bangla first, English second.
 
 ## What it is
 
 - A listing board: sellers post an item, buyers send a proposal on the site, and the two meet in person to inspect the item and pay in cash.
-- Launch city: Mymensingh (Mymensingh Sadar), with the rest of Bangladesh welcome.
+- Coverage: students across Bangladesh.
 - The core module is used books. Other modules (new books, mess seats, household items, mess-leaving bundles, giveaways, book swaps) appear only when an admin enables them.
 - Contact details are not public. A seller phone number is shared only with the accepted or reserved buyer, and only when the seller keeps contact sharing on.
 - HatBodol does not process payments for listings, does not ship items and takes no commission.
