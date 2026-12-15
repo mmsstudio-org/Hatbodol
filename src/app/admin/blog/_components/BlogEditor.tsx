@@ -348,8 +348,8 @@ export default function BlogEditor({ postId }: { postId?: string }) {
               className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent resize-y"
             />
           </label>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <label className="grid gap-1">
+          <div className="grid sm:grid-cols-2 gap-3 items-start">
+            <label className="grid gap-1 content-start">
               {labelWithCounter(x("বিভাগ", "Category") + " *", category, BLOG_LIMITS.category)}
               <input
                 value={category}
@@ -359,7 +359,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
                 className={inputCls}
               />
               </label>
-            <label className="grid gap-1">
+            <label className="grid gap-1 content-start">
               {labelWithCounter(x("লেখকের নাম (ঐচ্ছিক)", "Author name (optional)"), authorName, BLOG_LIMITS.authorName)}
               <input
                 value={authorName}

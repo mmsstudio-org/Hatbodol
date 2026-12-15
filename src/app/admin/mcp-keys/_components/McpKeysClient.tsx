@@ -412,7 +412,7 @@ export default function McpKeysClient({
                 return (
                   <li
                     key={k.id}
-                    className="px-4 py-3 border-b border-dashed border-line last:border-0"
+                    className="px-4 py-4 sm:py-3 border-b border-dashed border-line last:border-0"
                   >
                     <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 lg:grid-cols-[2fr_1fr_1fr_1.4fr_auto] lg:items-center">
                       <div className="flex items-start gap-2.5 min-w-0">
@@ -441,7 +441,7 @@ export default function McpKeysClient({
                           )}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 col-span-2 sm:col-span-1 lg:col-span-1">
+                      <div className="flex flex-col items-start gap-1.5 col-span-2 sm:col-span-1 lg:col-span-1">
                         <Switch
                           on={k.isEnabled}
                           ariaLabel={x("Key চালু বা বন্ধ করুন", "Enable or disable key")}
@@ -471,7 +471,7 @@ export default function McpKeysClient({
                       </div>
                       <div className="relative justify-self-end row-start-1 col-start-2 lg:row-auto lg:col-auto">
                         <button type="button" aria-haspopup="menu" aria-expanded={openMenuId === k.id} aria-label={x("কাজের মেনু", "Actions menu")} onClick={() => setOpenMenuId(openMenuId === k.id ? null : k.id)} className="w-11 h-11 grid place-items-center rounded-[6px] border border-line bg-surface hover:bg-surface2">
-                          <Icon n="MoreVertical" s={18} />
+                          <Icon n="MoreVertical" s={20} c="text-ink" />
                         </button>
                         {openMenuId === k.id && (
                           <>
