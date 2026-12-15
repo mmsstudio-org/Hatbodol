@@ -26,7 +26,7 @@ import { useAdminAccess } from "@/components/auth/useAdminAccess";
 export default function ProfileMenu() {
   const x = useT2();
   const { data: session, status } = useSession();
-  const { open, setOpen, show, hideSoon } = useHoverMenu();
+  const { open, mounted, visible, setOpen, show, hideSoon } = useHoverMenu();
   const close = () => setOpen(false);
   useEffect(() => {
     if (!open) return;
@@ -92,7 +92,7 @@ export default function ProfileMenu() {
         <Icon n="ChevronDown" s={16} c="text-muted" />
       </button>
 
-      {open && (
+      {mounted && (
         <>
           <button
             type="button"
@@ -104,7 +104,7 @@ export default function ProfileMenu() {
             role="menu"
             onMouseEnter={show}
             onMouseLeave={hideSoon}
-            className="panel-enter absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] sm:w-96 max-h-[80vh] overflow-y-auto bg-surface border border-line rounded-xl shadow-xl p-2"
+            className={`${visible ? "panel-enter" : "panel-exit"} absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] sm:w-96 max-h-[80vh] overflow-y-auto bg-surface border border-line rounded-xl shadow-xl p-2`}
           >
             {signedIn ? (
               <>

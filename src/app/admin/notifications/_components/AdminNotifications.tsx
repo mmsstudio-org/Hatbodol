@@ -12,6 +12,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import {
+  AnimatedOverlay,
   Badge,
   Btn,
   Empty,
@@ -423,14 +424,15 @@ export default function AdminNotifications() {
       )}
 
       {editing && (
-        <div className="overlay-enter fixed inset-0 z-50 flex items-end md:items-center justify-center">
-          <button
-            type="button"
-            aria-label={x("বন্ধ", "Close")}
-            onClick={() => setEditing(null)}
-            className="absolute inset-0 bg-black/50"
-          />
-          <div className="panel-enter relative w-full md:w-auto md:min-w-[640px] max-h-[92dvh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl p-5 grid gap-3">
+        <AnimatedOverlay
+          bottomSheet
+          onClose={() => setEditing(null)}
+          closeLabel={x("বন্ধ", "Close")}
+          className="flex items-end md:items-center justify-center"
+          panelClassName="w-full md:w-auto md:min-w-[640px] max-h-[92dvh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl p-5 grid gap-3"
+        >
+          {(requestClose) => (
+            <>
             <b className="font-serif text-[17px] flex items-center gap-2">
               <Icon n="Pencil" s={18} />
               {x("নোটিশ সম্পাদনা", "Edit notice")}
@@ -453,22 +455,24 @@ export default function AdminNotifications() {
               submitting={savingEdit}
               onSubmit={(input) => saveEdit(editing, input)}
             />
-            <Btn v="secondary" onClick={() => setEditing(null)}>
+            <Btn v="secondary" onClick={() => requestClose()}>
               {x("বাতিল", "Cancel")}
             </Btn>
-          </div>
-        </div>
+            </>
+          )}
+        </AnimatedOverlay>
       )}
 
       {confirmDelete && (
-        <div className="overlay-enter fixed inset-0 z-50 flex items-end md:items-center justify-center">
-          <button
-            type="button"
-            aria-label={x("বন্ধ", "Close")}
-            onClick={() => setConfirmDelete(null)}
-            className="absolute inset-0 bg-black/50"
-          />
-          <div className="panel-enter relative w-full md:w-auto md:max-w-md bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl p-5 grid gap-3">
+        <AnimatedOverlay
+          bottomSheet
+          onClose={() => setConfirmDelete(null)}
+          closeLabel={x("বন্ধ", "Close")}
+          className="flex items-end md:items-center justify-center"
+          panelClassName="w-full md:w-auto md:max-w-md bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl p-5 grid gap-3"
+        >
+          {(requestClose) => (
+            <>
             <b className="font-serif text-[17px] flex items-center gap-2">
               <Icon n="Trash2" s={18} />
               {x("নোটিশ মুছবেন?", "Delete this notice?")}
@@ -477,7 +481,7 @@ export default function AdminNotifications() {
               {x(confirmDelete.titleBn, confirmDelete.titleEn)}
             </p>
             <div className="flex gap-2">
-              <Btn full v="secondary" onClick={() => setConfirmDelete(null)}>
+              <Btn full v="secondary" onClick={() => requestClose()}>
                 {x("বাতিল", "Cancel")}
               </Btn>
               <Btn
@@ -489,8 +493,9 @@ export default function AdminNotifications() {
                 {deleting ? x("মোছা হচ্ছে", "Deleting") : x("মুছুন", "Delete")}
               </Btn>
             </div>
-          </div>
-        </div>
+            </>
+          )}
+        </AnimatedOverlay>
       )}
 
       {totpRetry && (

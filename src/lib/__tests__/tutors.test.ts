@@ -5,6 +5,7 @@ import {
   SALARY_OVER_FILTER_BDT,
   SALARY_PRESETS_BDT,
   canApproveTutorVerification,
+  isAcceptedTutorPhotoUrl,
   parseAdminTutorTab,
   parseTutorPackages,
   planDefaultPackageCleanup,
@@ -118,4 +119,30 @@ test("verification approve only in pending tab with a document", () => {
     canApproveTutorVerification({ tab: "pending", verified: true, hasDocument: true }),
     false,
   );
+});
+
+test("tutor photo URL without upload: only saved or exact Google image", () => {
+  const google = "https://lh3.googleusercontent.com/a/example=s96-c";
+  const saved = "https://storage.example.com/tutor-photo.webp";
+  assert.equal(isAcceptedTutorPhotoUrl(google, null, google), true);
+  assert.equal(isAcceptedTutorPhotoUrl(saved, saved, google), true);
+  // Older saved Drive photo still passes unchanged.
+  const oldDrive = "https://drive.google.com/thumbnail?id=old&sz=w1600";
+  assert.equal(isAcceptedTutorPhotoUrl(oldDrive, oldDrive, google), true);
+  // New Drive or other external links are rejected.
+  assert.equal(
+    isAcceptedTutorPhotoUrl("https://drive.google.com/file/d/new/view", null, google),
+    false,
+  );
+  assert.equal(
+    isAcceptedTutorPhotoUrl("https://example.com/photo.jpg", saved, google),
+    false,
+  );
+  // A different Google-hosted image is not the account image.
+  assert.equal(
+    isAcceptedTutorPhotoUrl("https://lh3.googleusercontent.com/a/other=s96-c", null, google),
+    false,
+  );
+  assert.equal(isAcceptedTutorPhotoUrl(null, saved, google), false);
+  assert.equal(isAcceptedTutorPhotoUrl(google, null, null), false);
 });

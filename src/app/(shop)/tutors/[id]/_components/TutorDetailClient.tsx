@@ -271,6 +271,7 @@ export default function TutorDetailClient({ id }: { id: string }) {
 
       {reportOpen && (
         <Modal
+          overlay
           title={x("টিউটর রিপোর্ট", "Report tutor")}
           onClose={() => setReportOpen(false)}
         >

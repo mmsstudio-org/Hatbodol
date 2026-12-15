@@ -57,6 +57,21 @@ function err(message: string, status: number) {
 }
 
 export async function GET(request: Request) {
+  try {
+    return await getListings(request);
+  } catch (e) {
+    // A transient database failure (for example Neon waking
+    // from scale-to-zero) must answer JSON the client can show
+    // with its retry state, never an HTML 500 page.
+    console.error("GET /api/listings failed", e);
+    return err(
+      "তালিকা এখন লোড করা যাচ্ছে না, আবার চেষ্টা করুন / Listings could not load right now, please try again",
+      500,
+    );
+  }
+}
+
+async function getListings(request: Request) {
   const sp = new URL(request.url).searchParams;
   const q = sp.get("q") ?? undefined;
   const category = sp.get("category") ?? undefined;

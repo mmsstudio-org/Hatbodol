@@ -243,3 +243,19 @@ export function canApproveTutorVerification(input: {
 }): boolean {
   return input.tab === "pending" && !input.verified && input.hasDocument;
 }
+
+/** A tutor photo URL sent without a fresh upload is trusted
+ *  only when it is exactly the already-saved tutor photo or
+ *  exactly the user's Google account image from the database.
+ *  Drive and every other external link stay rejected; a new
+ *  photo must come through the owned-upload path instead. */
+export function isAcceptedTutorPhotoUrl(
+  photoUrl: string | null,
+  existingPhotoUrl: string | null,
+  accountImageUrl: string | null,
+): boolean {
+  return Boolean(
+    photoUrl &&
+      (photoUrl === existingPhotoUrl || photoUrl === accountImageUrl),
+  );
+}

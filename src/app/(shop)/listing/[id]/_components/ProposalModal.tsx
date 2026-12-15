@@ -184,10 +184,10 @@ export default function ProposalModal({
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}
-        onClick={requestClose}
+        onClick={() => requestClose()}
         className="absolute inset-0 bg-black/50"
       />
-      <div className={`relative w-full md:w-auto md:max-w-xl max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl ${closing ? "panel-exit" : "panel-enter"}`}>
+      <div className={`relative w-full md:w-auto md:max-w-xl max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl ${closing ? "bottom-panel-exit" : "bottom-panel-enter"}`}>
         <div className="w-10 h-1 rounded-full bg-line mx-auto mt-2 md:hidden" />
         <div className="flex items-center justify-between px-5 h-14 border-b border-line">
           <h3 className="font-serif font-bold text-[17px]">
@@ -196,7 +196,7 @@ export default function ProposalModal({
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
-            onClick={requestClose}
+            onClick={() => requestClose()}
             className="cursor-pointer text-muted"
           >
             <Icon n="X" s={20} />

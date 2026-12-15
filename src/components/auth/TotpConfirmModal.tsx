@@ -10,7 +10,7 @@
 "use client";
 
 import TotpChallenge from "@/components/auth/TotpChallenge";
-import { Btn } from "@/components/ui";
+import { AnimatedOverlay, Btn } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
 
 /** True when a fetch Response is a 403 asking for a TOTP check.
@@ -42,14 +42,13 @@ export default function TotpConfirmModal({
 }) {
   const x = useT2();
   return (
-    <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
-      <button
-        type="button"
-        aria-label={x("বন্ধ", "Close")}
-        onClick={onClose}
-        className="absolute inset-0 bg-black/50"
-      />
-      <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+    <AnimatedOverlay
+      onClose={onClose}
+      closeLabel={x("বন্ধ", "Close")}
+      panelClassName="bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto"
+    >
+      {(requestClose) => (
+        <>
         <TotpChallenge
           title={
             title ??
@@ -57,10 +56,11 @@ export default function TotpConfirmModal({
           }
           onSuccess={onVerified}
         />
-        <Btn v="secondary" onClick={onClose}>
+        <Btn v="secondary" onClick={() => requestClose()}>
           {x("বাতিল", "Cancel")}
         </Btn>
-      </div>
-    </div>
+        </>
+      )}
+    </AnimatedOverlay>
   );
 }

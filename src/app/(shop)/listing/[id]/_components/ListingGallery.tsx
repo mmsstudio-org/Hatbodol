@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon, P } from "@/components/ui";
 import { useT2 } from "@/lib/i18n";
 import FramedImage, { ImageFrame } from "@/components/FramedImage";
+import { useDrawerMount } from "@/components/ui/use-overlay";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -58,6 +59,9 @@ export default function ListingGallery({
   const count = Math.max(1, images.length);
   const current = Math.min(slide, count - 1);
   const [lightbox, setLightbox] = useState(false);
+  // Fade in AND out: stays mounted during exit.
+  const { mounted: lightboxMounted, visible: lightboxVisible } =
+    useDrawerMount(lightbox, () => setLightbox(false));
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -88,7 +92,6 @@ export default function ListingGallery({
   useEffect(() => {
     if (!lightbox) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(false);
       if (e.key === "ArrowRight") goTo(current + 1);
       if (e.key === "ArrowLeft") goTo(current - 1);
       if (e.key === "+" || e.key === "=") zoomBy(1.25);
@@ -236,12 +239,12 @@ export default function ListingGallery({
         </p>
       </div>
 
-      {lightbox && (
+      {lightboxMounted && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className="overlay-enter fixed inset-0 z-50 bg-black/95 text-white grid grid-rows-[auto_1fr_auto]"
+          className={`backdrop-fade fixed inset-0 z-50 bg-black/95 text-white grid grid-rows-[auto_1fr_auto] ${lightboxVisible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
         >
           <div className="flex items-center justify-between gap-2 px-3 py-2">
             <span className="text-[13px] text-white/80">

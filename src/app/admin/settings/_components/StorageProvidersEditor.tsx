@@ -14,7 +14,7 @@
 "use client";
 
 import { num } from "@/lib/i18n";
-import { Btn, Icon, SkeletonForm } from "@/components/ui";
+import { AnimatedOverlay, Btn, Icon, SkeletonForm } from "@/components/ui";
 import { MAX_PROVIDERS } from "./storage-shared";
 import { useStorageProviders } from "./useStorageProviders";
 import StorageProviderCard from "./StorageProviderCard";
@@ -208,12 +208,13 @@ export default function StorageProvidersEditor({
       </div>
 
       {warn && (
-        <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setWarn(null)}
-          />
-          <div className="relative bg-surface border border-line rounded-lg shadow-xl w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] flex flex-col">
+        <AnimatedOverlay
+          onClose={() => setWarn(null)}
+          closeLabel={x("বন্ধ", "Close")}
+          panelClassName="bg-surface border border-line rounded-lg shadow-xl w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] flex flex-col"
+        >
+          {(requestClose) => (
+            <>
             <div className="px-5 py-4 border-b border-line shrink-0">
               <b className="text-[16px]">
                 {warn.kind === "delete"
@@ -247,7 +248,7 @@ export default function StorageProvidersEditor({
               </p>
             </div>
             <div className="px-5 py-4 border-t border-line shrink-0 flex gap-2 justify-end">
-              <Btn v="secondary" size="sm" onClick={() => setWarn(null)}>
+              <Btn v="secondary" size="sm" onClick={() => requestClose()}>
                 {x("বাতিল", "Cancel")}
               </Btn>
               <Btn
@@ -262,8 +263,9 @@ export default function StorageProvidersEditor({
                   : x("স্থায়ীভাবে মুছুন", "Delete permanently")}
               </Btn>
             </div>
-          </div>
-        </div>
+            </>
+          )}
+        </AnimatedOverlay>
       )}
     </div>
   );

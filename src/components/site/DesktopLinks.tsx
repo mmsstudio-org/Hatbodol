@@ -16,7 +16,7 @@ import { isModuleOn, useModules } from "@/lib/modules-client";
 function ModulesDropdown() {
   const x = useT2();
   const isActive = useIsActive();
-  const { open, setOpen, show, hideSoon } = useHoverMenu();
+  const { open, mounted, visible: menuVisible, setOpen, show, hideSoon } = useHoverMenu();
   const modules = useModules();
   const visible = MODULES.filter(
     (m) => !m.module || isModuleOn(modules, m.module),
@@ -43,12 +43,12 @@ function ModulesDropdown() {
           c={`text-muted transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
-      {open && (
+      {mounted && (
         <div
           role="menu"
           onMouseEnter={show}
           onMouseLeave={hideSoon}
-          className="panel-enter absolute left-0 z-50 mt-1 w-56 bg-surface border border-line rounded-xl shadow-xl p-2 grid gap-0.5"
+          className={`${menuVisible ? "panel-enter" : "panel-exit"} absolute left-0 z-50 mt-1 w-56 bg-surface border border-line rounded-xl shadow-xl p-2 grid gap-0.5`}
         >
           {visible.map((m) => (
             <MenuItem

@@ -1,11 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "@/components/ui/use-overlay";
 import { Icon } from "@/components/ui";
 
 export function useHoverMenu() {
   const [open, setOpen] = useState(false);
+  // Exit animation: the menu stays mounted, sliding/fading out,
+  // and only unmounts after the transition.
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (open) {
+      const mount = setTimeout(() => setMounted(true), 0);
+      const show = setTimeout(() => setVisible(true), 20);
+      return () => {
+        clearTimeout(mount);
+        clearTimeout(show);
+      };
+    }
+    const hide = setTimeout(() => setVisible(false), 0);
+    const unmount = setTimeout(
+      () => setMounted(false),
+      prefersReducedMotion() ? 0 : 200,
+    );
+    return () => {
+      clearTimeout(hide);
+      clearTimeout(unmount);
+    };
+  }, [open]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancel = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -19,7 +43,7 @@ export function useHoverMenu() {
     cancel();
     timer.current = setTimeout(() => setOpen(false), 160);
   };
-  return { open, setOpen, show, hideSoon, cancel };
+  return { open, mounted, visible, setOpen, show, hideSoon, cancel };
 }
 
 export function MenuItem({

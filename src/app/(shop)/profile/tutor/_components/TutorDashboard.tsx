@@ -665,8 +665,8 @@ export default function TutorDashboard() {
                 </span>
                 <span className="text-[13px] text-muted">
                   {x(
-                    `শুধু আপলোড করা যাবে, Drive লিংক নয়। ছবি বর্গ করে ${n(photoLimits.dimension)}×${n(photoLimits.dimension)} পিক্সেল, সর্বোচ্চ ${n(photoLimits.maxKb)} KB করে রাখা হবে।`,
-                    `Upload only, no Drive link. The photo is squared to ${photoLimits.dimension}×${photoLimits.dimension}px, at most ${photoLimits.maxKb} KB.`,
+                    `Google account-এর ছবি রাখা যাবে, চাইলে নিজের ছবি আপলোড করে বদলান। Drive লিংক নয়। আপলোড করা ছবি বর্গ করে ${n(photoLimits.dimension)}×${n(photoLimits.dimension)} পিক্সেল, সর্বোচ্চ ${n(photoLimits.maxKb)} KB করে রাখা হবে।`,
+                    `You can keep your Google account photo, or upload your own to replace it. No Drive link. An uploaded photo is squared to ${photoLimits.dimension}×${photoLimits.dimension}px, at most ${photoLimits.maxKb} KB.`,
                   )}
                 </span>
               </span>
@@ -721,6 +721,7 @@ export default function TutorDashboard() {
           </div>
           {confirmSensitive && (
             <Modal
+            overlay
               title={x("প্রোফাইল আবার যাচাইয়ে যাবে", "Profile goes back to review")}
               onClose={() => setConfirmSensitive(false)}
               foot={

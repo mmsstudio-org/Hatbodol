@@ -53,13 +53,16 @@ export function useScrollLock(active: boolean) {
 /**
  * Exit animation for a modal/sheet whose parent unmounts it on
  * close: requestClose plays the exit first, then calls the
- * parent's onClose. Wire it to the backdrop, the X button and
- * Escape (pass requestClose to useModalA11y). Closes triggered
- * by parent buttons (footer Cancel, success) still unmount
- * immediately; enter animation always plays.
+ * parent's onClose. Wire it to the backdrop, the X button,
+ * Escape (pass requestClose to useModalA11y) and Cancel
+ * buttons, so every close path slides out before unmount.
+ * `afterClose` runs once the exit finished (for a Cancel
+ * handler that also resets parent state). A second request
+ * while closing is ignored.
  */
 export function useOverlayExit(onClose: () => void) {
   const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -73,14 +76,19 @@ export function useOverlayExit(onClose: () => void) {
     [],
   );
 
-  const requestClose = useCallback(() => {
+  const requestClose = useCallback((afterClose?: () => void) => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     if (prefersReducedMotion()) {
       onCloseRef.current();
+      afterClose?.();
       return;
     }
     setClosing(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => onCloseRef.current(), OVERLAY_EXIT_MS);
+    timer.current = setTimeout(() => {
+      onCloseRef.current();
+      afterClose?.();
+    }, OVERLAY_EXIT_MS);
   }, []);
 
   return { closing, requestClose };

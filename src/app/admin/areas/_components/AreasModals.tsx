@@ -3,7 +3,7 @@
 "use client";
 
 import { num } from "@/lib/i18n";
-import { Btn, Field, Switch } from "@/components/ui";
+import { AnimatedOverlay, Btn, Field, Switch } from "@/components/ui";
 import { LEVEL_LABEL } from "./areas-shared";
 import type { useAdminAreas } from "./useAdminAreas";
 
@@ -15,14 +15,13 @@ export function AreaFormModal({ a }: { a: Areas }) {
     <>
 {/* Create / edit modal */}
 {form && (
-  <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
-    <button
-      type="button"
-      aria-label={x("বন্ধ", "Close")}
-      onClick={() => setForm(null)}
-      className="absolute inset-0 bg-black/50"
-    />
-    <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
+  <AnimatedOverlay
+    onClose={() => setForm(null)}
+    closeLabel={x("বন্ধ", "Close")}
+    panelClassName="bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]"
+  >
+    {(requestClose) => (
+      <>
       <h3 className="font-serif font-bold text-[19px]">
         {form.mode === "create"
           ? addLevel
@@ -60,7 +59,7 @@ export function AreaFormModal({ a }: { a: Areas }) {
         </p>
       )}
       <div className="flex gap-2 justify-end">
-        <Btn v="secondary" onClick={() => setForm(null)}>
+        <Btn v="secondary" onClick={() => requestClose()}>
           {x("বাতিল", "Cancel")}
         </Btn>
         <Btn
@@ -74,9 +73,9 @@ export function AreaFormModal({ a }: { a: Areas }) {
               : x("সংরক্ষণ করুন", "Save")}
         </Btn>
       </div>
-    </div>
-  </div>
-
+      </>
+    )}
+  </AnimatedOverlay>
       )}
     </>
   );
@@ -90,14 +89,13 @@ export function AreaDeleteModal({ a }: { a: Areas }) {
     target row and the force checkbox stay as the user set
     them, so the retry deletes exactly what was confirmed) */}
 {del && !totpRetry && (
-  <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
-    <button
-      type="button"
-      aria-label={x("বন্ধ", "Close")}
-      onClick={() => setDel(null)}
-      className="absolute inset-0 bg-black/50"
-    />
-    <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
+  <AnimatedOverlay
+    onClose={() => setDel(null)}
+    closeLabel={x("বন্ধ", "Close")}
+    panelClassName="bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]"
+  >
+    {(requestClose) => (
+      <>
       <h3 className="font-serif font-bold text-[19px]">
         {x("মুছে ফেলবেন?", "Delete this?")}
       </h3>
@@ -122,7 +120,7 @@ export function AreaDeleteModal({ a }: { a: Areas }) {
         </div>
       )}
       <div className="flex gap-2 justify-end">
-        <Btn v="secondary" onClick={() => setDel(null)}>
+        <Btn v="secondary" onClick={() => requestClose()}>
           {x("বাতিল", "Cancel")}
         </Btn>
         <Btn
@@ -133,9 +131,9 @@ export function AreaDeleteModal({ a }: { a: Areas }) {
           {delBusy ? x("চলছে…", "Working…") : x("মুছে ফেলুন", "Delete")}
         </Btn>
       </div>
-    </div>
-  </div>
-
+      </>
+    )}
+  </AnimatedOverlay>
       )}
     </>
   );
@@ -147,14 +145,13 @@ export function AreaConfirmModal({ a }: { a: Areas }) {
     <>
 {/* Confirmation modal */}
 {confirm && (
-  <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
-    <button
-      type="button"
-      aria-label={x("বন্ধ", "Close")}
-      onClick={() => setConfirm(null)}
-      className="absolute inset-0 bg-black/50"
-    />
-    <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]">
+  <AnimatedOverlay
+    onClose={() => setConfirm(null)}
+    closeLabel={x("বন্ধ", "Close")}
+    panelClassName="bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-4 w-full sm:w-[440px]"
+  >
+    {(requestClose) => (
+      <>
       <h3 className="font-serif font-bold text-[19px]">
         {confirm.next
           ? x("এলাকাটি চালু করবেন?", "Enable this area?")
@@ -173,7 +170,7 @@ export function AreaConfirmModal({ a }: { a: Areas }) {
             )}
       </p>
       <div className="flex gap-2 justify-end">
-        <Btn v="secondary" onClick={() => setConfirm(null)}>
+        <Btn v="secondary" onClick={() => requestClose()}>
           {x("বাতিল", "Cancel")}
         </Btn>
         <Btn
@@ -188,9 +185,9 @@ export function AreaConfirmModal({ a }: { a: Areas }) {
               : x("বন্ধ করুন", "Disable")}
         </Btn>
       </div>
-    </div>
-  </div>
-
+      </>
+    )}
+  </AnimatedOverlay>
       )}
     </>
   );

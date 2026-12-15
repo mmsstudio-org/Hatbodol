@@ -1,6 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Icon } from "@/components/icons";
 import { useModalA11y } from "./use-modal-a11y";
 import { useOverlayExit } from "./use-overlay";
@@ -38,6 +44,131 @@ export function Banner({
   );
 }
 
+type RequestClose = (afterClose?: () => void) => void;
+
+/** Footer Cancel/Close buttons (secondary/ghost Btn) close
+ *  through the exit animation instead of unmounting at once;
+ *  their own handler still runs after the exit. Primary and
+ *  danger actions are left alone: they may fail and keep the
+ *  modal open. */
+function animateCancelButtons(
+  node: ReactNode,
+  requestClose: RequestClose,
+): ReactNode {
+  return Children.map(node, (child) => {
+    if (!isValidElement(child)) return child;
+    const el = child as ReactElement<Record<string, unknown>>;
+    const props = el.props;
+    if (
+      (props.v === "secondary" || props.v === "ghost") &&
+      typeof props.onClick === "function"
+    ) {
+      const original = props.onClick as () => void;
+      return cloneElement(el, {
+        onClick: () => requestClose(original),
+      });
+    }
+    if (props.children) {
+      return cloneElement(el, {
+        children: animateCancelButtons(props.children as ReactNode, requestClose),
+      });
+    }
+    return child;
+  });
+}
+
+/** Transparent click layer behind a Modal/Sheet card. The
+ *  caller's wrapper paints the dark backdrop; this layer sits
+ *  above it so a backdrop click runs the exit animation
+ *  instead of the wrapper unmounting the card immediately. */
+function BackdropClickLayer({
+  closing,
+  closeLabel,
+  requestClose,
+}: {
+  closing: boolean;
+  closeLabel: string;
+  requestClose: RequestClose;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={closeLabel}
+      tabIndex={-1}
+      onClick={() => requestClose()}
+      className={cx(
+        "fixed inset-0 z-0 cursor-default",
+        closing && "pointer-events-none",
+      )}
+    />
+  );
+}
+
+/**
+ * Shared overlay for custom panels that are not the Modal
+ * component: dark backdrop fades in and out, the panel slides
+ * up (from the bottom edge with `bottomSheet`), Escape and
+ * backdrop click run the exit before the parent unmounts.
+ * Children may be a render prop receiving requestClose for
+ * Cancel buttons inside the panel.
+ */
+export function AnimatedOverlay({
+  onClose,
+  closeLabel = "Close",
+  className = "grid place-items-center p-4",
+  backdropClassName = "bg-black/50",
+  panelClassName = "",
+  bottomSheet = false,
+  children,
+}: {
+  onClose: () => void;
+  closeLabel?: string;
+  className?: string;
+  backdropClassName?: string;
+  panelClassName?: string;
+  bottomSheet?: boolean;
+  children: ReactNode | ((requestClose: RequestClose) => ReactNode);
+}) {
+  const { closing, requestClose } = useOverlayExit(onClose);
+  const { ref, onKeyDown } = useModalA11y(requestClose);
+  return (
+    <div
+      className={cx(
+        "overlay-enter fixed inset-0 z-50",
+        closing && "overlay-exit",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        aria-label={closeLabel}
+        tabIndex={-1}
+        onClick={() => requestClose()}
+        className={cx("absolute inset-0", backdropClassName)}
+      />
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        onKeyDown={onKeyDown}
+        className={cx(
+          "relative",
+          bottomSheet
+            ? closing
+              ? "bottom-panel-exit"
+              : "bottom-panel-enter"
+            : closing
+              ? "panel-exit"
+              : "panel-enter",
+          panelClassName,
+        )}
+      >
+        {typeof children === "function" ? children(requestClose) : children}
+      </div>
+    </div>
+  );
+}
+
 export const Modal = ({
   title,
   sub,
@@ -46,6 +177,7 @@ export const Modal = ({
   w = "max-w-md",
   onClose,
   closeLabel = "Close",
+  overlay = false,
 }: {
   title: string;
   sub?: string;
@@ -54,6 +186,9 @@ export const Modal = ({
   w?: string;
   onClose: () => void;
   closeLabel?: string;
+  /** Render the dark backdrop + centring too, for callers that
+   *  do not wrap the Modal in their own overlay div. */
+  overlay?: boolean;
 }) => {
   const { closing, requestClose } = useOverlayExit(onClose);
   const { ref, titleId, dialogProps } = useModalA11y(requestClose);
@@ -61,12 +196,18 @@ export const Modal = ({
   // 5 addition): the card never grows past the viewport, so at
   // small heights the title and action buttons stay visible and
   // the middle scrolls internally instead of the whole window.
-  return (
-    <div
-      ref={ref}
-      {...dialogProps}
-      className={cx(
-        "w-full bg-surface border border-line rounded-xl shadow-xl",
+  const card = (
+    <>
+      <BackdropClickLayer
+        closing={closing}
+        closeLabel={closeLabel}
+        requestClose={requestClose}
+      />
+      <div
+        ref={ref}
+        {...dialogProps}
+        className={cx(
+          "relative z-10 w-full bg-surface border border-line rounded-xl shadow-xl",
         "flex flex-col max-h-[calc(100dvh-2rem)]",
         closing ? "panel-exit" : "panel-enter",
         w,
@@ -83,18 +224,31 @@ export const Modal = ({
           type="button"
           aria-label={closeLabel}
           title={closeLabel}
-          onClick={requestClose}
+          onClick={() => requestClose()}
           className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
         >
           <Icon n="X" c="text-muted" />
         </button>
       </div>
-      <div className="p-5 grid gap-4 overflow-y-auto min-h-0">{children}</div>
-      {foot && (
-        <div className="flex justify-end gap-2 px-5 py-3 border-t border-line shrink-0">
-          {foot}
-        </div>
+        <div className="p-5 grid gap-4 overflow-y-auto min-h-0">{children}</div>
+        {foot && (
+          <div className="flex justify-end gap-2 px-5 py-3 border-t border-line shrink-0">
+            {animateCancelButtons(foot, requestClose)}
+          </div>
+        )}
+      </div>
+    </>
+  );
+  if (!overlay) return card;
+  return (
+    <div
+      className={cx(
+        "overlay-enter fixed inset-0 z-50 grid place-items-center p-4",
+        closing && "overlay-exit",
       )}
+    >
+      <div aria-hidden className="absolute inset-0 bg-black/50" />
+      <div className="relative w-full max-w-md">{card}</div>
     </div>
   );
 };
@@ -115,11 +269,17 @@ export const Sheet = ({
   const { closing, requestClose } = useOverlayExit(onClose);
   const { ref, titleId, dialogProps } = useModalA11y(requestClose);
   return (
-    <div
-      ref={ref}
-      {...dialogProps}
-      className={cx(
-        "w-full bg-surface border border-line rounded-t-2xl shadow-xl",
+    <>
+      <BackdropClickLayer
+        closing={closing}
+        closeLabel={closeLabel}
+        requestClose={requestClose}
+      />
+      <div
+        ref={ref}
+        {...dialogProps}
+        className={cx(
+          "relative z-10 w-full bg-surface border border-line rounded-t-2xl shadow-xl",
         closing ? "sheet-exit" : "sheet-enter",
       )}
     >
@@ -132,15 +292,20 @@ export const Sheet = ({
           type="button"
           aria-label={closeLabel}
           title={closeLabel}
-          onClick={requestClose}
+          onClick={() => requestClose()}
           className="w-11 h-11 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
         >
           <Icon n="X" c="text-muted" />
         </button>
       </div>
-      <div className="px-4 pb-4 grid gap-3">{children}</div>
-      {foot && <div className="px-4 py-3 border-t border-line">{foot}</div>}
-    </div>
+        <div className="px-4 pb-4 grid gap-3">{children}</div>
+        {foot && (
+          <div className="px-4 py-3 border-t border-line">
+            {animateCancelButtons(foot, requestClose)}
+          </div>
+        )}
+      </div>
+    </>
   );
 };
 

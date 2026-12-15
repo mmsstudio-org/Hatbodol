@@ -470,6 +470,7 @@ export default function ResubmitClient({ id }: { id: string }) {
         </div>
         {confirmEdit && (
           <Modal
+          overlay
             title={x("বিজ্ঞাপন আবার পর্যালোচনায় যাবে", "Listing goes back under review")}
             onClose={() => setConfirmEdit(false)}
             foot={

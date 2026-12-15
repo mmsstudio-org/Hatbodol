@@ -41,10 +41,10 @@ export default function AcceptProposalModal({
       <button
         type="button"
         aria-label={x("বন্ধ", "Close")}
-        onClick={requestClose}
+        onClick={() => requestClose()}
         className="absolute inset-0 bg-black/50"
       />
-      <div className={`relative w-full md:w-auto md:min-w-[28rem] max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl ${closing ? "panel-exit" : "panel-enter"}`}>
+      <div className={`relative w-full md:w-auto md:min-w-[28rem] max-h-[88vh] overflow-y-auto bg-surface border border-line rounded-t-2xl md:rounded-xl shadow-xl ${closing ? "bottom-panel-exit" : "bottom-panel-enter"}`}>
         <div className="flex items-center justify-between px-5 h-14 border-b border-line">
           <h3 className="font-serif font-bold text-[17px]">
             {x("প্রস্তাব গ্রহণ করুন", "Accept proposal")}
@@ -52,7 +52,7 @@ export default function AcceptProposalModal({
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
-            onClick={requestClose}
+            onClick={() => requestClose()}
             className="cursor-pointer text-muted min-w-11 min-h-11 grid place-items-center"
           >
             <Icon n="X" s={20} />
@@ -118,7 +118,7 @@ export default function AcceptProposalModal({
               full
               size="lg"
               st={acting ? "disabled" : "default"}
-              onClick={requestClose}
+              onClick={() => requestClose()}
             >
               {x("বাতিল", "Cancel")}
             </Btn>

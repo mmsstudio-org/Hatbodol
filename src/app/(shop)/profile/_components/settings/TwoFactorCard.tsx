@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { num, useT2 } from "@/lib/i18n";
-import { Badge, Btn } from "@/components/ui";
+import { AnimatedOverlay, Badge, Btn } from "@/components/ui";
 import TotpConfirmModal, { responseNeedsTotp } from "@/components/auth/TotpConfirmModal";
 import { StatusMsg, cardClass, type Status } from "./settings-shared";
 
@@ -276,9 +276,13 @@ export function TwoFactorCard() {
       <StatusMsg msg={msg} />
 
       {codes && (
-        <div role="dialog" aria-modal="true" className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
-          <div aria-hidden className="absolute inset-0 bg-black/50" onClick={() => setCodes(null)} />
-          <div className="relative bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <AnimatedOverlay
+          onClose={() => setCodes(null)}
+          closeLabel={x("বন্ধ করুন", "Close")}
+          panelClassName="bg-surface border border-line rounded-lg shadow-xl p-5 grid gap-3 w-full sm:w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        >
+          {(requestClose) => (
+            <>
             <div className="flex items-start justify-between gap-2">
               <h3 className="font-serif font-bold text-[18px]">
                 {x("ব্যাকআপ কোড", "Backup codes")}
@@ -287,7 +291,7 @@ export function TwoFactorCard() {
                 type="button"
                 aria-label={x("বন্ধ করুন", "Close")}
                 className="w-11 h-11 -m-2 grid place-items-center rounded-md hover:bg-surface2 cursor-pointer text-[18px]"
-                onClick={() => setCodes(null)}
+                onClick={() => requestClose()}
               >
                 ×
               </button>
@@ -364,13 +368,14 @@ export function TwoFactorCard() {
                 >
                   {x("নতুন কোড নিন (পুরনো বাতিল)", "Get new codes (cancels old)")}
                 </Btn>
-                <Btn onClick={() => setCodes(null)}>
+                <Btn onClick={() => requestClose()}>
                   {x("বন্ধ করুন", "Done")}
                 </Btn>
               </div>
             )}
-          </div>
-        </div>
+            </>
+          )}
+        </AnimatedOverlay>
       )}
 
       {retry && (

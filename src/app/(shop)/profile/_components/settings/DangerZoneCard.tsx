@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { logoutToHome } from "@/lib/logout";
 import { useT2 } from "@/lib/i18n";
-import { Btn, Icon } from "@/components/ui";
+import { AnimatedOverlay, Btn, Icon } from "@/components/ui";
 import { StatusMsg, type Status } from "./settings-shared";
 
 /* ---------- Danger zone ---------- */
@@ -100,20 +100,15 @@ export function DangerZoneCard() {
       <StatusMsg msg={msg} />
 
       {open && (
-        <div role="dialog" aria-modal="true" className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
-          <button
-            type="button"
-            aria-label={x("বন্ধ", "Close")}
-            disabled={deleteMutation.isPending}
-            onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-black/50 cursor-default"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-account-title"
-            className="relative w-full sm:w-[28rem] bg-surface border border-line rounded-xl shadow-xl p-5 grid gap-4"
-          >
+        <AnimatedOverlay
+          onClose={() => {
+            if (!deleteMutation.isPending) setOpen(false);
+          }}
+          closeLabel={x("বন্ধ", "Close")}
+          panelClassName="w-full sm:w-[28rem] bg-surface border border-line rounded-xl shadow-xl p-5 grid gap-4"
+        >
+          {(requestClose) => (
+            <>
             <h4
               id="delete-account-title"
               className="font-serif font-bold text-[18px] flex items-center gap-2"
@@ -132,7 +127,7 @@ export function DangerZoneCard() {
                 ref={cancelRef}
                 type="button"
                 disabled={deleteMutation.isPending}
-                onClick={() => setOpen(false)}
+                onClick={() => requestClose()}
                 className="inline-flex items-center h-11 px-4 rounded-[6px] border border-line font-semibold hover:bg-surface2 cursor-pointer disabled:opacity-60"
               >
                 {x("বাতিল", "Cancel")}
@@ -148,8 +143,9 @@ export function DangerZoneCard() {
                   : x("হ্যাঁ, মুছে ফেলুন", "Yes, delete it")}
               </Btn>
             </div>
-          </div>
-        </div>
+            </>
+          )}
+        </AnimatedOverlay>
       )}
     </section>
   );

@@ -10,7 +10,7 @@
 import { useEffect } from "react";
 import { useLang, useT2 } from "@/lib/i18n";
 import type { GalleryCard as GalleryCardData } from "@/lib/gallery";
-import { Icon } from "@/components/ui";
+import { AnimatedOverlay, Icon } from "@/components/ui";
 import GalleryThumb from "@/components/gallery/GalleryThumb";
 import { BlogContent } from "@/components/blog/BlogContent";
 import FramedImage from "@/components/FramedImage";
@@ -81,14 +81,14 @@ export function GalleryViewer({
   }, [onClose]);
 
   return (
-    <div className="overlay-enter fixed inset-0 z-50 grid place-items-center p-4">
-      <button
-        type="button"
-        aria-label={x("বন্ধ", "Close")}
-        onClick={onClose}
-        className="absolute inset-0 bg-black/70"
-      />
-      <div className="relative w-full sm:w-[760px] bg-surface border border-line rounded-xl shadow-xl flex flex-col max-h-[calc(100dvh-2rem)]">
+    <AnimatedOverlay
+      onClose={onClose}
+      closeLabel={x("বন্ধ", "Close")}
+      backdropClassName="bg-black/70"
+      panelClassName="w-full sm:w-[760px] bg-surface border border-line rounded-xl shadow-xl flex flex-col max-h-[calc(100dvh-2rem)]"
+    >
+      {(requestClose) => (
+        <>
         <div className="flex items-center justify-between gap-3 px-5 h-14 border-b border-line shrink-0">
           <h3 className="font-serif font-bold text-[16px] truncate">
             {galleryTitle(item, lang)}
@@ -96,7 +96,7 @@ export function GalleryViewer({
           <button
             type="button"
             aria-label={x("বন্ধ", "Close")}
-            onClick={onClose}
+            onClick={() => requestClose()}
             className="w-10 h-10 grid place-items-center rounded-[6px] hover:bg-surface2 cursor-pointer shrink-0"
           >
             <Icon n="X" />
@@ -126,7 +126,8 @@ export function GalleryViewer({
             </div>
           )}
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </AnimatedOverlay>
   );
 }

@@ -18,6 +18,7 @@ import {
 } from "@/lib/tutor-api";
 import { notifyTutorPendingTelegram } from "@/lib/tutor-telegram";
 import { phonePostingBlocked } from "@/lib/phone";
+import { isAcceptedTutorPhotoUrl } from "@/lib/tutors-shared";
 import {
   GUARDIAN_INCLUDE,
   TUTOR_USER_SELECT,
@@ -167,8 +168,26 @@ export async function PUT(request: Request) {
     if (found !== data.areaIds.length)
       return tutorErr("এলাকা ঠিক নয় / Area is not valid", 400);
   }
+  const [existing, account] = await Promise.all([
+    db.tutorProfile.findUnique({
+      where: { userId: user.id },
+      select: {
+        id: true, status: true, verified: true, subjects: true,
+        classes: true, university: true, department: true,
+        experienceYears: true, photoUrl: true, photoStorageKey: true,
+        photoProviderId: true, photoSizeBytes: true,
+      },
+    }),
+    db.user.findUnique({
+      where: { id: user.id },
+      select: { image: true },
+    }),
+  ]);
+  const accountImage =
+    (account as { image: string | null } | null)?.image ?? null;
   // Uploaded photo: trust only the server's own StoredFile record.
   let photoUrl = data.photoUrl;
+  let photoStorageKey = data.photoStorageKey;
   let photoProviderId: string | null = null;
   let photoSizeBytes: number | null = null;
   if (data.photoStorageKey) {
@@ -178,26 +197,28 @@ export async function PUT(request: Request) {
     photoProviderId = owned.providerId;
     photoSizeBytes = owned.sizeBytes;
   } else if (photoUrl) {
-    // Upload only: a photo URL is accepted only when it is the
-    // already-saved one (including an older Drive photo).
-    const existing = await db.tutorProfile.findUnique({
-      where: { userId: user.id },
-      select: { photoUrl: true },
-    });
-    if (!existing || (existing as { photoUrl: string | null }).photoUrl !== photoUrl)
+    // No fresh upload: accept only the already-saved tutor photo
+    // (including an older Drive photo) or exactly the user's
+    // Google account image, which the form prefills as the
+    // default. Drive and other external links stay rejected.
+    const saved = existing as {
+      photoUrl: string | null;
+      photoStorageKey: string | null;
+      photoProviderId: string | null;
+      photoSizeBytes: number | null;
+    } | null;
+    if (!isAcceptedTutorPhotoUrl(photoUrl, saved?.photoUrl ?? null, accountImage))
       return tutorErr(
-        "নিজের ছবি আপলোড করুন, Drive লিংক চলবে না / Upload your photo; Drive links are not accepted",
+        "নিজের ছবি আপলোড করুন অথবা Google account-এর ছবি রাখুন। Drive বা অন্য লিংক চলবে না / Upload your photo or keep your Google account photo. Drive and other links are not accepted",
         400,
       );
+    if (saved && photoUrl === saved.photoUrl && saved.photoStorageKey) {
+      // Unchanged uploaded photo: keep its storage record linked.
+      photoStorageKey = saved.photoStorageKey;
+      photoProviderId = saved.photoProviderId;
+      photoSizeBytes = saved.photoSizeBytes;
+    }
   }
-  const existing = await db.tutorProfile.findUnique({
-    where: { userId: user.id },
-    select: {
-      id: true, status: true, verified: true, subjects: true,
-      classes: true, university: true, department: true,
-      experienceYears: true, photoUrl: true, photoStorageKey: true,
-    },
-  });
   // Sensitive changes on a verified profile go back to pending
   // review: subjects, classes, university, department, experience,
   // photo. Salary, areas, note, availability, contact stay live.
@@ -224,7 +245,11 @@ export async function PUT(request: Request) {
     if ((ex.university ?? "") !== (data.university ?? "")) changed.push("university");
     if ((ex.department ?? "") !== (data.department ?? "")) changed.push("department");
     if (ex.experienceYears !== data.experienceYears) changed.push("experience");
-    if ((ex.photoUrl ?? null) !== (photoUrl ?? null)) changed.push("photo");
+    // Compare the visible photo: with no uploaded photo the
+    // Google account image already shows, so saving that same
+    // image is not a photo change and needs no re-review.
+    if ((ex.photoUrl || accountImage) !== (photoUrl || accountImage))
+      changed.push("photo");
   }
   const sensitiveReview = toBool(
     await getSetting<unknown>("TECHNICAL", "tutor_sensitive_change_requires_review", true),
@@ -254,7 +279,7 @@ export async function PUT(request: Request) {
     daysPerWeek: data.daysPerWeek,
     note: data.note,
     photoUrl,
-    photoStorageKey: data.photoStorageKey,
+    photoStorageKey,
     photoProviderId,
     photoSizeBytes,
     contactPublic: data.contactPublic,
@@ -277,7 +302,7 @@ export async function PUT(request: Request) {
     if (reviewChanged.length > 0) {
       await auditTutor(user.id, "tutor.sensitive_change", "TutorProfile", profileId, { changed });
       // Old photo becomes an orphan; cleanup cron deletes it.
-      if (changed.includes("photo") && ex?.photoStorageKey && ex.photoStorageKey !== data.photoStorageKey) {
+      if (changed.includes("photo") && ex?.photoStorageKey && ex.photoStorageKey !== photoStorageKey) {
         await db.storedFile.updateMany({
           where: { key: ex.photoStorageKey },
           data: { status: "PENDING", attachedType: null, attachedId: null, attachedAt: null },
@@ -302,7 +327,7 @@ export async function PUT(request: Request) {
       uploadedById: user.id,
     });
   }
-  if (!sensitiveReview && changed.includes("photo") && ex?.photoStorageKey && ex.photoStorageKey !== data.photoStorageKey) {
+  if (!sensitiveReview && changed.includes("photo") && ex?.photoStorageKey && ex.photoStorageKey !== photoStorageKey) {
     await db.storedFile.updateMany({
       where: { key: ex.photoStorageKey },
       data: { status: "PENDING", attachedType: null, attachedId: null, attachedAt: null },

@@ -76,6 +76,37 @@ export default function ListingsClient() {
       ),
   });
   const categories = categoriesData ?? [];
+
+  // Keep the filters in sync when navigation changes the URL
+  // from outside this page (home category cards, drawer search):
+  // the client component can stay mounted in the router cache,
+  // so initial state alone would keep showing the old filter.
+  const paramCategory = params.get("category") ?? "all";
+  const paramQ = params.get("q") ?? "";
+  const lastParamRef = useRef({ category: paramCategory, q: paramQ });
+  useEffect(() => {
+    const last = lastParamRef.current;
+    if (last.category !== paramCategory) {
+      last.category = paramCategory;
+      setCategory(paramCategory);
+      setPage(1);
+    }
+    if (last.q !== paramQ) {
+      last.q = paramQ;
+      setTyped(null);
+      setPage(1);
+    }
+  }, [paramCategory, paramQ]);
+
+  // An unknown category in the URL (old link, typo) falls back
+  // to all categories once the real list has loaded, instead of
+  // a blank select over an empty feed.
+  const effectiveCategory =
+    categories.length > 0 &&
+    category !== "all" &&
+    !categories.some((c) => c.key === category)
+      ? "all"
+      : category;
   const { data: areasData, isPending: areasLoading } = useQuery({
     queryKey: ["areas"],
     queryFn: () =>
@@ -107,7 +138,7 @@ export default function ListingsClient() {
     sort,
   });
   if (debouncedQ) feedParams.set("q", debouncedQ);
-  if (category !== "all") feedParams.set("category", category);
+  if (effectiveCategory !== "all") feedParams.set("category", effectiveCategory);
   if (area !== "all") feedParams.set("area", area);
   if (conditionParam) {
     feedParams.set(
@@ -128,7 +159,7 @@ export default function ListingsClient() {
       page,
       sort,
       debouncedQ,
-      category,
+      effectiveCategory,
       area,
       conditionParam,
       maxPrice,
@@ -150,13 +181,13 @@ export default function ListingsClient() {
   }, []);
   useEffect(() => {
     if (!feed) return;
-    const key = ["books", page, sort, debouncedQ, category, area, conditionParam, maxPrice, feed.total].join("|");
+    const key = ["books", page, sort, debouncedQ, effectiveCategory, area, conditionParam, maxPrice, feed.total].join("|");
     if (listKeyRef.current === key) return;
     listKeyRef.current = key;
     trackEvent("view_item_list", {
       item_list_id: "books",
       module: "books",
-      category,
+      category: effectiveCategory,
       area_slug: area,
       sort,
       page,
@@ -164,19 +195,19 @@ export default function ListingsClient() {
       total_count: feed.total,
       has_search: Boolean(debouncedQ),
     });
-  }, [feed, page, sort, debouncedQ, category, area, conditionParam, maxPrice]);
+  }, [feed, page, sort, debouncedQ, effectiveCategory, area, conditionParam, maxPrice]);
   useEffect(() => {
     if (!debouncedQ) return;
-    const key = [debouncedQ, category, area].join("|");
+    const key = [debouncedQ, effectiveCategory, area].join("|");
     if (searchKeyRef.current === key) return;
     searchKeyRef.current = key;
     trackEvent("search", {
       ...safeSearchParams(debouncedQ),
       module: "books",
-      category,
+      category: effectiveCategory,
       area_slug: area,
     });
-  }, [debouncedQ, category, area]);
+  }, [debouncedQ, effectiveCategory, area]);
   const totalPages = Math.max(1, feed?.totalPages ?? 1);
 
   const toggleCondition = (c: Cond) => {
@@ -192,6 +223,11 @@ export default function ListingsClient() {
     setMaxPrice(1200);
     setArea("all");
     setCategory("all");
+    lastParamRef.current.category = "all";
+    const next = new URLSearchParams(params.toString());
+    next.delete("category");
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   const changeCategory = (c: string) => {
@@ -227,7 +263,7 @@ export default function ListingsClient() {
     />
   );
 
-  const selectedCategory = categories.find((c) => c.key === category);
+  const selectedCategory = categories.find((c) => c.key === effectiveCategory);
   const selectedArea = areas.find((a) => a.slug === area);
   const heading = debouncedQ
     ? x(`"${debouncedQ}" খোঁজার ফলাফল`, `Results for "${debouncedQ}"`)
@@ -328,7 +364,7 @@ export default function ListingsClient() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <NativeSelect
               ariaLabel={x("শ্রেণি", "Category")}
-              value={category}
+              value={effectiveCategory}
               onChange={changeCategory}
               disabled={categoriesLoading}
               className="w-full sm:w-64"
