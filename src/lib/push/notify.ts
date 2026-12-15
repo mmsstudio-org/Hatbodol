@@ -9,6 +9,7 @@ import {
   type BroadcastInput,
 } from "@/lib/push-shared";
 import { absoluteUrl, getMessaging } from "./config";
+import { maybeSendEmailNotification } from "@/lib/email-notifications";
 import {
   sendPushToUser,
   type PushMessageInput,
@@ -55,11 +56,23 @@ export async function notifyUser(input: NotifyUserInput) {
       (listing as { slug: string } | null)?.slug,
     );
   }
+  const finalUrl = url ?? notificationUrl(input.type);
   await sendPushToUser(input.userId, {
     ...input,
-    url: url ?? notificationUrl(input.type),
+    url: finalUrl,
     notificationId: (notification as { id: string }).id,
   }).catch(() => undefined);
+  // Email for key events; internally gated by the admin toggle,
+  // SMTP config and the user's opt-out, never throws.
+  await maybeSendEmailNotification({
+    userId: input.userId,
+    type: input.type,
+    titleBn: input.titleBn,
+    titleEn: input.titleEn,
+    bodyBn: input.bodyBn,
+    bodyEn: input.bodyEn,
+    url: finalUrl,
+  });
   return notification;
 }
 

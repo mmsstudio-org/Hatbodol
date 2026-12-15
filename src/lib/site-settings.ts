@@ -294,6 +294,7 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   smtp_user: "",
   smtp_password: "",
   smtp_from: "",
+  email_notifications_enabled: false,
   // Storage — a dynamic list of S3-compatible providers (fix
   // batch 5), stored as one JSON setting (storage_providers) and
   // edited through its own API, not the generic settings PATCH, so

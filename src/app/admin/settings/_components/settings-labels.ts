@@ -96,6 +96,7 @@ export const LABELS: Record<string, [string, string]> = {
   telegram_channel_enabled: ["চ্যানেলে লিস্টিং পোস্ট করুন", "Post listings to the channel"],
   telegram_webhook_url: ["ওয়েবহুক URL", "Webhook URL"],
   telegram_webhook_secret: ["টেলিগ্রাম ওয়েবহুক সিক্রেট", "Telegram webhook secret"],
+  email_notifications_enabled: ["ইমেইল নোটিফিকেশন চালু করুন", "Enable email notifications"],
   smtp_host: ["SMTP হোস্ট", "SMTP host"],
   smtp_port: ["SMTP পোর্ট", "SMTP port"],
   smtp_user: ["SMTP ব্যবহারকারী", "SMTP user"],
@@ -252,6 +253,10 @@ export const HELP: Record<string, [string, string]> = {
   payment_verify_bearer_key: [
     "সার্ভিসের Bearer key লাগলে দিন, না লাগলে খালি রাখুন। এনক্রিপ্ট করে রাখা হয়।",
     "Add the service bearer key only if it needs one. Stored encrypted.",
+  ],
+  email_notifications_enabled: [
+    "চালু থাকলে গুরুত্বপূর্ণ ঘটনায় (নতুন প্রস্তাব, প্রস্তাব গ্রহণ, টিউটর যোগাযোগ, মিলে যাওয়া টিউটর, লিস্টিং অনুমোদন/প্রত্যাখ্যান) ব্যবহারকারীর নিবন্ধিত ইমেইলে নোটিফিকেশন যাবে। SMTP সেটআপ না থাকলে ইমেইল যাবে না। ব্যবহারকারী প্রোফাইল থেকে নিজের ইমেইল নোটিফিকেশন বন্ধ করতে পারবেন।",
+    "When on, key events (new proposal, proposal accepted, tutor contact, tutor match, listing approved/rejected) email the user's registered address. No email is sent until SMTP is configured. Users can opt out in their profile.",
   ],
   payment_verify_note: [
     "পেমেন্ট ভেরিফিকেশনের সাথে পাঠানো note লেখাটি বাড়াতে এই লেখা ব্যবহার হয়। দাতা নাম জানালে নাম ও ইমেইলের পরে এটি যোগ হয়। নাম ছাড়া পেমেন্টে এটিই note হিসেবে যায়। অতিরিক্ত কোনো লেখা পাঠাতে না চাইলে খালি রাখুন।",

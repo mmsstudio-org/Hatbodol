@@ -75,6 +75,7 @@ export async function GET(request: Request) {
         notifyProposal: true,
         notifyReserve: true,
         notifyReport: true,
+        notifyEmail: true,
         area: {
           select: {
             id: true,
@@ -151,6 +152,7 @@ export async function GET(request: Request) {
     notifyProposal: boolean;
     notifyReserve: boolean;
     notifyReport: boolean;
+    notifyEmail: boolean;
     area: AreaNodeRow | null;
   } | null;
   // Ancestor ids from division down to the saved area.
@@ -205,6 +207,7 @@ export async function GET(request: Request) {
       proposal: e?.notifyProposal ?? true,
       reserve: e?.notifyReserve ?? true,
       report: e?.notifyReport ?? false,
+      email: e?.notifyEmail ?? true,
     },
     weeklyPosts: posts,
     favoritesTotal: profile.favoritesTotal,
@@ -215,6 +218,7 @@ const NOTIFY_FIELDS = {
   proposal: "notifyProposal",
   reserve: "notifyReserve",
   report: "notifyReport",
+  email: "notifyEmail",
 } as const;
 
 export async function PATCH(request: Request) {
@@ -314,17 +318,20 @@ export async function PATCH(request: Request) {
       notifyProposal: true,
       notifyReserve: true,
       notifyReport: true,
+      notifyEmail: true,
     },
   })) as {
     notifyProposal: boolean;
     notifyReserve: boolean;
     notifyReport: boolean;
+    notifyEmail: boolean;
   };
   return Response.json({
     notify: {
       proposal: updated.notifyProposal,
       reserve: updated.notifyReserve,
       report: updated.notifyReport,
+      email: updated.notifyEmail,
     },
   });
 }

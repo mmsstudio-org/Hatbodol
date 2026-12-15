@@ -203,6 +203,8 @@ model User {
   notifyProposal Boolean  @default(true)
   notifyReserve  Boolean  @default(true)
   notifyReport   Boolean  @default(false)
+  // Email notifications opt-out (admin toggle + SMTP also gate).
+  notifyEmail    Boolean  @default(true)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   lastActiveAt  DateTime?

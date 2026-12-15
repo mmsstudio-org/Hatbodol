@@ -5,6 +5,7 @@ export interface NotifyPrefs {
   proposal: boolean;
   reserve: boolean;
   report: boolean;
+  email: boolean;
 }
 
 export interface ProfileResponse {

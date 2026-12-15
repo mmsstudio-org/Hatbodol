@@ -60,6 +60,11 @@ export default function SettingsField({
 }: SettingsFieldProps) {
     const id = `${row.segment}:${row.key}`;
     const v = valueOf(row);
+    const help = HELP[row.key] ? (
+      <span className="text-[12px] text-muted">
+        {x(HELP[row.key][0], HELP[row.key][1])}
+      </span>
+    ) : null;
     if (row.key === "donation_payment_methods") {
       return (
         <div key={row.key}>
@@ -145,8 +150,11 @@ export default function SettingsField({
     }
     if (typeof row.value === "boolean" || row.key === "phone_verification_required" || row.key === "telegram_channel_enabled") {
       return (
-        <div key={row.key} className="flex items-center justify-between gap-3 py-1">
-          <span className="text-[14px] font-medium">{fieldLabel(row.key, x)}</span>
+        <div key={row.key} className="flex items-start justify-between gap-3 py-1">
+          <span className="grid gap-0.5">
+            <span className="text-[14px] font-medium">{fieldLabel(row.key, x)}</span>
+            {help}
+          </span>
           <Switch
             on={v === true || v === "true"}
             onChange={(val) => setEdits((prev) => ({ ...prev, [id]: val }))}
@@ -172,6 +180,7 @@ export default function SettingsField({
               className="flex-1 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
             />
           </span>
+          {help}
         </label>
       );
     }
@@ -186,11 +195,7 @@ export default function SettingsField({
             rows={3}
             className="w-full px-3 py-2 rounded-lg bg-surface border border-line outline-none text-[14px] focus:border-accent"
           />
-          {HELP[row.key] && (
-            <span className="text-[12px] text-muted">
-              {x(HELP[row.key][0], HELP[row.key][1])}
-            </span>
-          )}
+          {help}
         </label>
       );
     }
@@ -292,11 +297,7 @@ export default function SettingsField({
             </button>
           )}
         </span>
-        {HELP[row.key] && (
-          <span className="text-[12px] text-muted">
-            {x(HELP[row.key][0], HELP[row.key][1])}
-          </span>
-        )}
+        {help}
         {(() => {
           const msg = validateTelegramSetting(row.key, secretValue);
           return msg ? (

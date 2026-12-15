@@ -53,6 +53,13 @@ export default function GuardianDashboard() {
     queryKey: ["guardian-me"],
     queryFn: () => apiGet<{ posts: MyPost[] }>("/api/guardian-requests/me"),
   });
+  const { data: siteInfo } = useQuery({
+    queryKey: ["site-info"],
+    queryFn: () =>
+      apiGet<{ emailNotificationsEnabled?: boolean }>("/api/site-info").catch(
+        () => null,
+      ),
+  });
   const { data: areasData } = useQuery({
     queryKey: ["areas"],
     queryFn: () => apiGet<{ areas: AreaOpt[] }>("/api/areas"),
@@ -193,8 +200,12 @@ export default function GuardianDashboard() {
         </h1>
         <p className="text-muted text-[15px]">
           {x(
-            "পোস্ট আগে পর্যালোচনা হবে, অনুমোদনের পর প্রকাশিত হবে। মিলে যাওয়া টিউটরকে জানানো হবে।",
-            "Posts are reviewed first and go public after approval. Matching tutors are notified.",
+            siteInfo?.emailNotificationsEnabled
+              ? "পোস্ট আগে পর্যালোচনা হবে, অনুমোদনের পর প্রকাশিত হবে। মিলে যাওয়া টিউটরকে নোটিফিকেশন ও নিবন্ধিত ইমেইলে জানানো হবে।"
+              : "পোস্ট আগে পর্যালোচনা হবে, অনুমোদনের পর প্রকাশিত হবে। মিলে যাওয়া টিউটরকে নোটিফিকেশন পাঠানো হবে।",
+            siteInfo?.emailNotificationsEnabled
+              ? "Posts are reviewed first and go public after approval. Matching tutors are notified in-app and by email to their registered address."
+              : "Posts are reviewed first and go public after approval. Matching tutors get a notification.",
           )}
         </p>
       </header>

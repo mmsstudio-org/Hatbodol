@@ -226,7 +226,7 @@ export const SECTIONS: SettingsSection[] = [
     titleEn: "SMTP",
     descBn: "ইমেইল পাঠানোর সার্ভার সেটিংস",
     descEn: "Mail server settings for outgoing email",
-    keys: ["smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from"],
+    keys: ["email_notifications_enabled", "smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_from"],
   },
   {
     id: "storage",

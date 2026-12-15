@@ -65,6 +65,14 @@ export interface SmtpSendResult {
 
 const TIMEOUT_MS = 15_000;
 
+/** RFC 2047 encoded-word for non-ASCII (Bangla) subjects so mail
+ *  clients render them instead of mojibake. */
+function encodeSubject(subject: string): string {
+  const clean = subject.replace(/[\r\n]+/g, " ").trim();
+  if (/^[\x20-\x7e]*$/.test(clean)) return clean;
+  return `=?UTF-8?B?${Buffer.from(clean, "utf8").toString("base64")}?=`;
+}
+
 function extractEmail(value: string): string {
   const match = value.match(/<([^<>@\s]+@[^<>@\s]+)>/);
   return (match ? match[1] : value).trim();
@@ -229,7 +237,7 @@ export async function sendSmtpMail(input: {
     const headers = [
       `From: ${cfg.from}`,
       `To: ${toEmail}`,
-      `Subject: ${input.subject.replace(/[\r\n]+/g, " ")}`,
+      `Subject: ${encodeSubject(input.subject)}`,
       `Date: ${new Date().toUTCString()}`,
       "MIME-Version: 1.0",
       'Content-Type: text/plain; charset="utf-8"',

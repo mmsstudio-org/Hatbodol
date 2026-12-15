@@ -39,6 +39,13 @@ export default function TutorsClient() {
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
 
+  const { data: siteInfo } = useQuery({
+    queryKey: ["site-info"],
+    queryFn: () =>
+      apiGet<{ emailNotificationsEnabled?: boolean }>("/api/site-info").catch(
+        () => null,
+      ),
+  });
   const { data: areasData } = useQuery({
     queryKey: ["areas"],
     queryFn: () => apiGet<{ areas: AreaOpt[] }>("/api/areas"),
@@ -201,8 +208,12 @@ export default function TutorsClient() {
           icon="GraduationCap"
           title={x("কোনো টিউটর পাওয়া যায়নি", "No tutors found")}
           text={x(
-            "ফিল্টার বদলে দেখুন, অথবা টিউটর চেয়ে পোস্ট করুন, মিলে যাওয়া টিউটরকে জানানো হবে।",
-            "Try different filters, or post tutor wanted and matching tutors will be notified.",
+            siteInfo?.emailNotificationsEnabled
+              ? "ফিল্টার বদলে দেখুন, অথবা টিউটর চেয়ে পোস্ট করুন, মিলে যাওয়া টিউটরকে নোটিফিকেশন ও নিবন্ধিত ইমেইলে জানানো হবে।"
+              : "ফিল্টার বদলে দেখুন, অথবা টিউটর চেয়ে পোস্ট করুন, মিলে যাওয়া টিউটরকে নোটিফিকেশন পাঠানো হবে।",
+            siteInfo?.emailNotificationsEnabled
+              ? "Try different filters, or post tutor wanted and matching tutors will be notified in-app and by email to their registered address."
+              : "Try different filters, or post tutor wanted and matching tutors will get a notification.",
           )}
           action={
             <Link href="/profile/guardian" className="text-accent font-semibold">

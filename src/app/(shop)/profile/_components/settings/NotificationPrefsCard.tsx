@@ -59,17 +59,25 @@ export function NotificationPrefsCard({ initial }: { initial: NotifyPrefs }) {
   const rows: [keyof NotifyPrefs, string, string][] = [
     [
       "proposal",
-      x("প্রস্তাবের পুশ", "Proposal pushes"),
+      x("প্রস্তাবের নোটিফিকেশন", "Proposal notifications"),
       x("নতুন প্রস্তাব ও প্রস্তাবের সিদ্ধান্ত", "New proposals and proposal decisions"),
     ],
     [
       "reserve",
-      x("রিজার্ভ ও বিক্রির পুশ", "Reserve and sale pushes"),
+      x("রিজার্ভ ও বিক্রির নোটিফিকেশন", "Reserve and sale notifications"),
       x("গ্রহণ, রিজার্ভ, স্মরণিকা, মেয়াদ ও বিক্রি", "Accept, reserve, reminders, expiry and sold"),
     ],
     [
+      "email",
+      x("ইমেইল নোটিফিকেশন", "Email notifications"),
+      x(
+        "গুরুত্বপূর্ণ ঘটনায় নিবন্ধিত ইমেইলে জানানো হবে",
+        "Key events emailed to your registered address",
+      ),
+    ],
+    [
       "report",
-      x("রিপোর্টের পুশ", "Report pushes"),
+      x("রিপোর্টের নোটিফিকেশন", "Report notifications"),
       x("আপনার রিপোর্টের ফলাফল", "Outcomes of your reports"),
     ],
   ];
@@ -81,8 +89,8 @@ export function NotificationPrefsCard({ initial }: { initial: NotifyPrefs }) {
       </h3>
       <p className="text-[13px] text-muted">
         {x(
-          "এই সুইচগুলো ফোন/ব্রাউজারের পুশ নিয়ন্ত্রণ করে। অ্যাপের ভিতরের নোটিফিকেশন (ঘণ্টা) সবসময়ই থাকবে, যাতে ইতিহাস হারিয়ে না যায়।",
-          "These switches control phone/browser pushes. In-app notifications (the bell) always stay, so your history is never lost.",
+          "এই সুইচগুলো ফোন/ব্রাউজারের নোটিফিকেশন নিয়ন্ত্রণ করে। অ্যাপের ভিতরের নোটিফিকেশন (ঘণ্টা) সবসময়ই থাকবে, যাতে ইতিহাস হারিয়ে না যায়।",
+          "These switches control phone/browser notifications. In-app notifications (the bell) always stay, so your history is never lost.",
         )}
       </p>
       <div>
