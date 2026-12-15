@@ -82,7 +82,7 @@ export function DisplayNameCard({
       <h3 id="settings-name-title" className="font-bold">
         {x("প্রদর্শিত নাম", "Display name")}
       </h3>
-      <p className="text-[13px] text-muted">
+      <p className="text-[13px] text-muted break-words min-w-0">
         {user.displayName
           ? x(
               `সব জায়গায় এই নামটাই দেখাবে। Google নাম: ${user.googleName ?? ""}`,
@@ -93,7 +93,7 @@ export function DisplayNameCard({
               "Your Google name shows everywhere. Fix it here if it is slightly off; later Google logins will not overwrite it.",
             )}
       </p>
-      <div className="flex gap-2">
+      <div className="grid gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_auto]">
         <input
           value={value}
           maxLength={60}
@@ -131,7 +131,7 @@ export function DisplayNameCard({
         </button>
       )}
       {locked && lockedUntil && (
-        <p className="text-[13px] text-muted">
+        <p className="text-[13px] text-muted break-words min-w-0">
           {x(
             `নাম আবার বদলানো যাবে ${formatNextAllowed(lockedUntil, lang)} থেকে।`,
             `You can change your name again from ${formatNextAllowed(lockedUntil, lang)}.`,

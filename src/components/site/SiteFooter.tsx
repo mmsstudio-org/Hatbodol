@@ -115,7 +115,7 @@ export default function SiteFooter() {
       <div className="container py-12 grid gap-10">
         <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.7fr_1.4fr_0.8fr]">
           <div className="order-0 grid gap-3 content-start sm:col-span-2 lg:order-1 lg:col-span-1">
-            <div className="font-semibold text-[14px]">{c("home_about_org_value")}</div>
+            <div className="font-serif text-3xl font-bold leading-tight">{c("home_about_org_value")}</div>
             <BrandLogo size={56} className="mb-1" />
             <p className="text-[14px] text-muted">
               {c("footer_tagline")}
