@@ -280,7 +280,7 @@ export function PhoneCard() {
           )}
         </span>
       </div>
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label htmlFor="profile-otp" className="sr-only">
           {x("SMS কোড", "SMS code")}
         </label>
@@ -355,7 +355,7 @@ export function PhoneCard() {
             >
               {x("মোবাইল নম্বর", "Mobile number")}
             </label>
-            <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
               <input
                 id="profile-phone"
                 name="phone"

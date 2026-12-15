@@ -18,7 +18,7 @@ export function StatusMsg({ msg }: { msg: Status }) {
   );
 }
 
-export const cardClass = "bg-surface border border-line rounded-lg p-4 grid gap-3 min-w-0";
+export const cardClass = "bg-surface border border-line rounded-lg p-4 grid gap-3 min-w-0 w-full max-w-full";
 
 /** Next-allowed date in the UI language; bn-BD gives Bangla digits. */
 export function formatNextAllowed(iso: string, lang: string): string {
@@ -30,4 +30,4 @@ export function formatNextAllowed(iso: string, lang: string): string {
 }
 
 export const inputClass =
-  "flex-1 min-w-0 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:opacity-60";
+  "w-full flex-1 min-w-0 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:opacity-60";
