@@ -17,13 +17,13 @@ export function ModulesCard() {
   return (
     <section className={cardClass} aria-labelledby="settings-modules">
       <h3 id="settings-modules" className="font-bold">
-        {x("মডিউল", "Modules")}
+        {x("আরও সেবা", "More services")}
       </h3>
       {isPending ? (
         <div
           className="grid gap-2"
           aria-busy="true"
-          aria-label={x("মডিউল লোড হচ্ছে", "Loading modules")}
+          aria-label={x("সেবার তালিকা লোড হচ্ছে", "Loading services")}
         >
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="flex items-center justify-between gap-3" aria-hidden>
@@ -36,8 +36,8 @@ export function ModulesCard() {
         <div className="grid gap-2 justify-items-start">
           <p className="text-[13px] text-bad" role="alert">
             {x(
-              "মডিউলের তালিকা লোড করা যায়নি।",
-              "The module list could not be loaded.",
+              "সেবার তালিকা লোড করা যায়নি।",
+              "The service list could not be loaded.",
             )}
           </p>
           <Btn v="secondary" size="sm" onClick={() => void refetch()}>
@@ -46,7 +46,7 @@ export function ModulesCard() {
         </div>
       ) : modules.length === 0 ? (
         <p className="text-[13px] text-muted">
-          {x("এখনো কোনো মডিউল নেই।", "No modules yet.")}
+          {x("এখনো কোনো সেবা নেই।", "No services yet.")}
         </p>
       ) : (
         <div className="grid gap-2">
@@ -69,8 +69,8 @@ export function ModulesCard() {
       )}
       <p className="text-[12px] text-muted">
         {x(
-          "শুধু প্রশাসক চালু করা মডিউল এখানে দেখা যায়।",
-          "Only admin-enabled modules appear here.",
+          "শুধু চালু থাকা সেবাগুলো এখানে দেখা যায়।",
+          "Only services that are switched on appear here.",
         )}
       </p>
     </section>

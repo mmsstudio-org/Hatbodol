@@ -6,6 +6,7 @@
 // active-proposal limits in src/lib/limits.ts.
 
 import db from "@/lib/db";
+import { AREA_CHAIN_SELECT } from "@/lib/location-display";
 import { notifyUser, sendPushToUser } from "@/lib/push";
 import {
   ACTIVE_PROPOSAL_STATUSES,
@@ -376,7 +377,7 @@ export async function getProposalsPaged(
             },
             listingBlocks: { select: { buyerId: true } },
             category: { select: { key: true } },
-            area: { select: { slug: true } },
+            area: { select: AREA_CHAIN_SELECT },
           },
         },
         buyer: {

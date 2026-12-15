@@ -430,7 +430,7 @@ export default function PostFlow() {
                   )}
             </p>
             <Link
-              href="/profile#settings"
+              href="/profile#settings-phone"
               className="inline-flex w-fit items-center h-10 px-4 rounded-[6px] bg-accent text-accent-c font-semibold text-[14px]"
             >
               {x("ফোন যাচাই করুন", "Verify phone")}
@@ -447,7 +447,7 @@ export default function PostFlow() {
             </div>
             <SkeletonChips
               count={5}
-              label={x("মডিউল লোড হচ্ছে", "Loading modules")}
+              label={x("তালিকা লোড হচ্ছে", "Loading options")}
             />
           </div>
         ) : modules.length > 1 && (

@@ -5,9 +5,9 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "গৃহস্থালি জিনিস",
   titleEn: "Household Items",
   description:
-    "ময়মনসিংহে ছাত্রদের গৃহস্থালি জিনিস, আসবাব ও প্রয়োজনীয় সামগ্রী কেনা-বেচা বা বিনামূল্যে দেওয়া।",
+    "ছাত্রদের গৃহস্থালি জিনিস, আসবাব ও প্রয়োজনীয় সামগ্রী কেনা-বেচা বা বিনামূল্যে দেওয়া।",
   path: "/household",
-  moduleKeywords: ["household items Mymensingh", "ময়মনসিংহ গৃহস্থালি জিনিস"],
+  moduleKeywords: ["household items Bangladesh", "বাংলাদেশ গৃহস্থালি জিনিস"],
 });
 
 import ModuleGate from "@/components/site/ModuleGate";

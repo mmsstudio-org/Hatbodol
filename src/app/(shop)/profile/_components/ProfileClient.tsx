@@ -9,6 +9,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { formatLocation } from "@/lib/location-display";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { logoutToHome } from "@/lib/logout";
@@ -109,8 +110,20 @@ export default function ProfileClient() {
 
   const u = data.user;
   const display = u.name ?? u.firstName ?? x("ব্যবহারকারী", "User");
-  const areaName =
-    lang === "bn" ? (u.areaBn ?? u.areaEn) : (u.areaEn ?? u.areaBn);
+  const areaName = u.areaBn
+    ? formatLocation(
+        {
+          areaBn: u.areaBn,
+          areaEn: u.areaEn ?? u.areaBn,
+          upazilaBn: u.upazilaBn ?? null,
+          upazilaEn: u.upazilaEn ?? null,
+          districtBn: u.districtBn ?? null,
+          districtEn: u.districtEn ?? null,
+        },
+        lang,
+        true,
+      )
+    : null;
   const memberSince = new Intl.DateTimeFormat(
     lang === "bn" ? "bn-BD" : "en-GB",
     { month: "long", year: "numeric" },
@@ -132,17 +145,35 @@ export default function ProfileClient() {
         ? ["সম্পন্ন", "Done"]
         : ["ইমেইল পাওয়া যায়নি", "No email on account"],
     },
-    {
-      key: "phone",
-      label: ["ফোন যাচাই", "Phone verification"],
-      done: u.phoneVerified,
-      hint: u.phoneVerified
-        ? ["সম্পন্ন", "Done"]
-        : u.phone
-          ? ["SMS কোড দিয়ে যাচাই করুন", "Verify with an SMS code"]
-          : ["ফোন নম্বর যোগ করুন", "Add a phone number"],
-      href: u.phoneVerified ? undefined : "#settings-phone",
-    },
+    // Toggle OFF: a saved number is complete, no OTP is asked for.
+    // Toggle ON: only a verified number counts as done.
+    u.phoneVerificationRequired
+      ? {
+          key: "phone",
+          label: ["ফোন যাচাই", "Phone verification"] as [string, string],
+          done: u.phoneVerified,
+          hint: (u.phoneVerified
+            ? ["সম্পন্ন", "Done"]
+            : u.phone
+              ? ["SMS কোড দিয়ে যাচাই করুন", "Verify with an SMS code"]
+              : ["ফোন নম্বর যোগ করুন", "Add a phone number"]) as [
+            string,
+            string,
+          ],
+          href: u.phoneVerified ? undefined : "#settings-phone",
+        }
+      : {
+          key: "phone",
+          label: ["ফোন নম্বর", "Phone number"] as [string, string],
+          done: Boolean(u.phone),
+          hint: (u.phone
+            ? ["সম্পন্ন", "Done"]
+            : ["ফোন নম্বর যোগ করুন", "Add a phone number"]) as [
+            string,
+            string,
+          ],
+          href: u.phone ? undefined : "#settings-phone",
+        },
   ];
   const verifiedCount = verification.filter((v) => v.done).length;
 
@@ -162,7 +193,7 @@ export default function ProfileClient() {
 
   return (
     <div className="container py-4 md:py-6">
-      <div className="grid gap-5">
+      <div className="grid gap-5 min-w-0">
         {u.suspended && (
           <section
             className="rounded-lg border border-bad-b bg-bad-s p-4 grid gap-1"
@@ -187,7 +218,7 @@ export default function ProfileClient() {
           </section>
         )}
         {/* Identity header */}
-        <section className="bg-surface border border-line rounded-lg p-4 sm:p-5">
+        <section className="bg-surface border border-line rounded-lg p-4 sm:p-5 min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-start gap-4">
             <Avatar n={display} s={72} img={u.image} />
             <div className="flex-1 min-w-0">
@@ -228,67 +259,67 @@ export default function ProfileClient() {
             <div className="grid w-full grid-cols-3 gap-2 lg:w-auto lg:shrink-0">
               <Link
                 href="/favorites"
-                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold whitespace-nowrap hover:bg-surface2"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold hover:bg-surface2"
               >
                 <Icon n="Heart" s={18} />
-                {x("প্রিয় তালিকা", "Favorites")}
+                <span className="truncate">{x("প্রিয় তালিকা", "Favorites")}</span>
                 <span className="text-muted">({num(data.favoritesTotal, lang)})</span>
               </Link>
               <Link
                 href="#settings"
-                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold whitespace-nowrap hover:bg-surface2"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold hover:bg-surface2"
               >
                 <Icon n="Settings" s={18} />
-                {x("সেটিংস", "Settings")}
+                <span className="truncate">{x("সেটিংস", "Settings")}</span>
               </Link>
               <button
                 type="button"
                 onClick={() => void logoutToHome()}
-                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-bad text-[13px] sm:text-[15px] font-semibold whitespace-nowrap hover:bg-surface2 cursor-pointer"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-bad text-[13px] sm:text-[15px] font-semibold hover:bg-surface2 cursor-pointer"
               >
                 <Icon n="LogOut" s={18} />
-                {x("লগআউট", "Log out")}
+                <span className="truncate">{x("লগআউট", "Log out")}</span>
               </button>
             </div>
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 min-w-0">
             {stats.map(([label, value]) => (
-              <div key={label} className="rounded-lg bg-surface2 p-3 text-center">
+              <div key={label} className="rounded-lg bg-surface2 p-3 text-center min-w-0">
                 <div className="font-serif font-bold text-[24px]">
                   {num(value, lang)}
                 </div>
-                <div className="text-[12px] text-muted">{label}</div>
+                <div className="text-[12px] text-muted break-words">{label}</div>
               </div>
             ))}
           </div>
         </section>
 
         {/* Verification and quick links */}
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch min-w-0">
           <section
-            className="bg-surface border border-line rounded-lg p-4 grid gap-3 content-start h-full"
+            className="bg-surface border border-line rounded-lg p-4 grid gap-3 content-start h-full min-w-0"
             aria-labelledby="profile-verification"
           >
             <h2 id="profile-verification" className="font-bold">
               {x("যাচাই", "Verification")}
             </h2>
             {verification.map((v) => (
-              <div key={v.key} className="flex items-center gap-2 text-[14px]">
+              <div key={v.key} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] min-w-0">
                 <Icon
                   n={v.done ? "CircleCheck" : "Circle"}
                   c={v.done ? "text-accent" : "text-muted"}
                 />
-                <span className="flex-1 min-w-0 truncate">
+                <span className="flex-1 min-w-0 break-words">
                   {x(v.label[0], v.label[1])}
                 </span>
                 {v.done || !v.href ? (
-                  <span className="text-muted shrink-0">
+                  <span className="text-muted shrink-0 ml-auto">
                     {x(v.hint[0], v.hint[1])}
                   </span>
                 ) : (
                   <Link
                     href={v.href}
-                    className="inline-flex items-center h-9 px-3 rounded-[6px] border border-line bg-surface text-[13px] font-semibold hover:bg-surface2 shrink-0"
+                    className="inline-flex items-center min-h-9 px-3 py-1 rounded-[6px] border border-line bg-surface text-[13px] font-semibold hover:bg-surface2 shrink-0 ml-auto text-center"
                   >
                     {x(v.hint[0], v.hint[1])}
                   </Link>
@@ -313,7 +344,7 @@ export default function ProfileClient() {
           </section>
 
           <nav
-            className="bg-surface border border-line rounded-lg p-4 grid gap-1 content-start h-full"
+            className="bg-surface border border-line rounded-lg p-4 grid gap-1 content-start h-full min-w-0"
             aria-labelledby="profile-quick-links"
           >
             <h2 id="profile-quick-links" className="font-bold mb-1">
@@ -326,7 +357,7 @@ export default function ProfileClient() {
                 className="min-h-11 px-2 rounded-[6px] flex items-center gap-3 text-[15px] hover:bg-surface2"
               >
                 <Icon n={l.icon} s={18} c="text-accent" />
-                <span className="flex-1">{x(l.label[0], l.label[1])}</span>
+                <span className="flex-1 min-w-0 break-words">{x(l.label[0], l.label[1])}</span>
                 <Icon n="ChevronRight" s={16} c="text-muted" />
               </Link>
             ))}
@@ -344,7 +375,7 @@ export default function ProfileClient() {
         </h2>
         {/* Masonry: cards pack by natural height, so neither
             column ends with a void under its last card. */}
-        <div className="columns-1 lg:columns-2 gap-5">
+        <div className="columns-1 lg:columns-2 gap-5 min-w-0">
           {[
             <DisplayNameCard key="name" user={u} />,
             <AreaCard key="area" user={u} />,
@@ -356,7 +387,7 @@ export default function ProfileClient() {
             <PushSettingsCard key="push" />,
             <DangerZoneCard key="danger" />,
           ].map((card) => (
-            <div key={card.key} className="mb-5 break-inside-avoid empty:hidden">
+            <div key={card.key} className="mb-5 break-inside-avoid empty:hidden min-w-0">
               {card}
             </div>
           ))}

@@ -33,7 +33,7 @@ export default function TutorProfileCard() {
   ];
   return (
     <section
-      className="bg-surface border border-line rounded-lg p-4 grid gap-1"
+      className="bg-surface border border-line rounded-lg p-4 grid gap-1 min-w-0"
       aria-labelledby="profile-tutors"
     >
       <h2 id="profile-tutors" className="font-bold mb-1">

@@ -3,6 +3,7 @@
 //   Admin / Super Admin. Search covers name, email and phone.
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
+import { locationParts, type AreaChainNode } from "@/lib/location-display";
 import { searchUsers, type UserFilter } from "@/lib/users";
 import { isTrustedSeller } from "@/lib/trust";
 import db from "@/lib/db";
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
         suspendedAt: Date | null;
         areaId: string | null;
         createdAt: Date;
-        area: { nameBn: string; nameEn: string } | null;
+        area: AreaChainNode | null;
         _count: { listings: number; proposals: number };
       }[]
     ).map((u) => ({
@@ -86,6 +87,10 @@ export async function GET(request: Request) {
       createdAt: u.createdAt.toISOString(),
       areaBn: u.area?.nameBn ?? null,
       areaEn: u.area?.nameEn ?? null,
+      upazilaBn: locationParts(u.area)?.upazilaBn ?? null,
+      upazilaEn: locationParts(u.area)?.upazilaEn ?? null,
+      districtBn: locationParts(u.area)?.districtBn ?? null,
+      districtEn: locationParts(u.area)?.districtEn ?? null,
       postsCount: u._count.listings,
       proposalsCount: u._count.proposals,
     })),

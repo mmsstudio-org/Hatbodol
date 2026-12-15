@@ -18,6 +18,7 @@ import {
   type GuardianRow,
 } from "@/lib/tutors";
 import { notifyGuardianReviewTelegram } from "@/lib/tutor-telegram";
+import { phonePostingBlocked } from "@/lib/phone";
 
 export async function GET(request: Request) {
   const gate = await tutorModuleGate();
@@ -64,6 +65,10 @@ export async function POST(request: Request) {
   if (limited) return limited;
   let body: Record<string, unknown>;
   try { body = (await request.json()) as Record<string, unknown>; } catch { return tutorErr("Invalid JSON", 400); }
+  // Same posting gate as listings: required + unverified blocks.
+  if (await phonePostingBlocked(user.id)) {
+    return tutorErr("পোস্ট করতে আগে ফোন নম্বর যাচাই করুন। প্রোফাইলের ফোন কার্ড থেকে SMS কোড দিয়ে যাচাই করা যাবে। / Verify your phone number before posting. You can verify with an SMS code from the phone card on your profile.", 403);
+  }
   const parsed = parseGuardianInput(body);
   if (!parsed.ok) return tutorErr(parsed.error, 400);
   if (parsed.data.areaId) {

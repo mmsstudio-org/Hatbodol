@@ -135,7 +135,7 @@ export default function MobileDrawer({
 
           <div className="border-t border-line pt-2 grid gap-0.5">
             <div className="px-3 text-[12px] font-semibold text-muted uppercase tracking-wide">
-              {x("মডিউল", "Modules")}
+              {x("আরও", "More")}
             </div>
             {visibleModules.map((m) => (
               <Link

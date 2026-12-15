@@ -18,6 +18,7 @@ import {
   type ApiListingCard,
   type ApiProposalMini,
 } from "@/lib/shop";
+import { formatLocation } from "@/lib/location-display";
 import FramedImage, { ImageFrame } from "@/components/FramedImage";
 import { ModuleCover } from "@/components/ui/BookCover";
 import ContactCard from "@/components/proposals/ContactCard";
@@ -88,7 +89,7 @@ export default function MyListingCard({
           </Link>
           <div className="text-[13px] text-muted">
             <Money v={item.price} /> ·{" "}
-            {x(item.areaBn, item.areaEn)}
+            {formatLocation(item, lang)}
           </div>
         </div>
         <Status k={tab === "assumed_sold" ? "expired" : tab} />

@@ -167,8 +167,8 @@ export default function LoginClient() {
             </h1>
             <p className="text-[15px] text-muted max-w-md">
               {x(
-                "সারাদেশের ছাত্রছাত্রীদের পুরনো বই কেনাবেচা ও টিউটর খোঁজার বোর্ড। অগ্রিম নয়, সামনে দেখে, নগদে।",
-                "The board for students across Bangladesh to trade used books and find tutors. No advance, inspect and pay cash.",
+                "ছাত্রছাত্রীদের পুরনো বই কেনাবেচা ও টিউটর খোঁজার বোর্ড। অগ্রিম নয়, সামনে দেখে, নগদে।",
+                "A Bangladesh-based board for students to trade used books and find tutors. No advance, inspect and pay cash.",
               )}
             </p>
             <ul className="grid gap-3">

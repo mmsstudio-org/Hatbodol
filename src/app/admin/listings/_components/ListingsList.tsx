@@ -3,6 +3,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatLocation } from "@/lib/location-display";
 import { num } from "@/lib/i18n";
 import {
   Badge, Btn, Money, Status, SkeletonList,
@@ -41,7 +42,7 @@ loading ? (
                 <span aria-hidden>·</span>
               </>
             )}
-            <span>{x(l.areaBn, l.areaEn)}</span>
+            <span>{formatLocation(l, lang)}</span>
             <span aria-hidden>·</span>
             <span className="tabular-nums"><Money v={l.price} /></span>
             <span aria-hidden>·</span>

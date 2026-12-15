@@ -4,6 +4,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatLocation } from "@/lib/location-display";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
@@ -101,7 +102,20 @@ export default function PublicProfileClient({ id }: { id: string }) {
           <div className="flex-1 min-w-0">
             <div className="font-serif font-bold text-[20px]">{display}</div>
             <div className="text-[13px] text-muted">
-              {u.areaBn ? x(u.areaBn, u.areaEn ?? "") : x("এলাকা ঠিক করা হয়নি", "Area not set yet")}
+              {u.areaBn
+                ? formatLocation(
+                    {
+                      areaBn: u.areaBn,
+                      areaEn: u.areaEn ?? u.areaBn,
+                      upazilaBn: u.upazilaBn ?? null,
+                      upazilaEn: u.upazilaEn ?? null,
+                      districtBn: u.districtBn ?? null,
+                      districtEn: u.districtEn ?? null,
+                    },
+                    lang,
+                    true,
+                  )
+                : x("এলাকা ঠিক করা হয়নি", "Area not set yet")}
               {" · "}
               {x("সদস্য", "Member since")} {memberSince}
             </div>

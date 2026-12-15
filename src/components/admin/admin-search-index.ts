@@ -21,7 +21,7 @@ export const SETTINGS_SEARCH_ENTRIES: {
   { id: "proposals", page: "site-info", titleBn: "প্রস্তাব", titleEn: "Proposals", segment: "BASIC", keywords: "meetup প্রস্তাব সাক্ষাৎ" },
   { id: "sold-rules", page: "technical", titleBn: "বিক্রির নিয়ম", titleEn: "Sold rules", segment: "TECHNICAL", keywords: "sold delay revert window বিক্রি ফেরত" },
   { id: "donation-methods", page: "technical", titleBn: "অনুদানের মাধ্যম", titleEn: "Donation payment methods", segment: "TECHNICAL", keywords: "bkash nagad payment methods support অনুদান মাধ্যম" },
-  { id: "tutors", page: "technical", titleBn: "টিউটর ফি প্যাকেজ", titleEn: "Tutor fee packages", segment: "TECHNICAL", keywords: "tutor fee package টিউটর প্যাকেজ" },
+  { id: "tutors", page: "technical", titleBn: "টিউটর নিয়ম", titleEn: "Tutor rules", segment: "TECHNICAL", keywords: "tutor review sensitive verified টিউটর যাচাই নিয়ম" },
   { id: "donations", page: "site-info", titleBn: "ডোনেশন", titleEn: "Donations", segment: "BASIC", keywords: "bkash nagad payment methods support অনুদান" },
   { id: "payment-verification", page: "technical", titleBn: "পেমেন্ট ভেরিফিকেশন", titleEn: "Payment Verification", segment: "TECHNICAL", keywords: "trxid verify mms payment" },
   { id: "sms-gateway", page: "technical", titleBn: "SMS গেটওয়ে", titleEn: "SMS Gateway", segment: "TECHNICAL", keywords: "sms relay otp gateway" },
@@ -44,4 +44,31 @@ export const SETTINGS_SEARCH_ENTRIES: {
   { id: "copy-safety_home", page: "texts", titleBn: "হোমপেজ: নিরাপত্তা", titleEn: "Homepage: safety", segment: "BASIC", keywords: "safety নিরাপত্তা" },
   { id: "copy-promos", page: "texts", titleBn: "হোমপেজ: নতুন বই ও সহায়তা", titleEn: "Homepage: new books & support", segment: "BASIC", keywords: "promo new books support সহায়তা" },
   { id: "copy-footer", page: "texts", titleBn: "ফুটার", titleEn: "Footer", segment: "BASIC", keywords: "footer tagline copyright ফুটার" },
+];
+
+/** Admin sections outside Site Settings that global search should
+ *  still find by their own name. Fee packages are edited only in
+ *  the Tutors admin, never in Technical settings. */
+export const EXTRA_SEARCH_ENTRIES: {
+  id: string;
+  href: string;
+  titleBn: string;
+  titleEn: string;
+  hintBn: string;
+  hintEn: string;
+  icon: string;
+  permission: string;
+  keywords: string;
+}[] = [
+  {
+    id: "tutor-fee-packages",
+    href: "/admin/tutors?tab=packages",
+    titleBn: "টিউটর ফি প্যাকেজ",
+    titleEn: "Tutor fee packages",
+    hintBn: "টিউটর অ্যাডমিন",
+    hintEn: "Tutors admin",
+    icon: "GraduationCap",
+    permission: "admin.tutors",
+    keywords: "tutor fee package packages টিউটর ফি প্যাকেজ",
+  },
 ];

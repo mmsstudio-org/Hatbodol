@@ -34,9 +34,10 @@ export async function getPhoneStatus(userId: string): Promise<PhoneStatus> {
     phone: user?.phone ?? null,
     verified: Boolean(user?.phoneVerifiedAt),
     verificationRequired,
-    // OTP is offered whenever SMS works: required when the toggle
-    // is on, optional after saving when it is off.
-    otpAvailable: await isSmsConfigured(),
+    // OTP exists only when the admin requires verification. With
+    // the toggle OFF the user just saves the number: no OTP option
+    // is offered anywhere, and posting is not blocked.
+    otpAvailable: verificationRequired && (await isSmsConfigured()),
   };
 }
 
@@ -45,6 +46,18 @@ export async function getPhoneStatus(userId: string): Promise<PhoneStatus> {
  * is required and SMS works, a direct save is refused: the number
  * must go through the pending OTP flow so a wrong number is never
  * stored. The already-verified same number may re-save as a no-op. */
+/** Posting gate: true when verification is required and this user
+ *  has no verified phone yet (no number, or a saved unverified
+ *  one). Toggle OFF never blocks posting. */
+export async function phonePostingBlocked(userId: string): Promise<boolean> {
+  if (!(await isPhoneVerificationRequired())) return false;
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { phoneVerifiedAt: true },
+  });
+  return !user?.phoneVerifiedAt;
+}
+
 export async function setUserPhone(
   userId: string,
   rawPhone: string,

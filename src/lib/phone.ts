@@ -2,7 +2,7 @@
 // One phone binds to exactly one account (User.phone is @unique).
 // Verification is an admin toggle (Site Setting
 // phone_verification_required, default OFF). Toggle OFF: a saved phone
-// just works, and SMS verification is optional after saving. Toggle
+// just works, no OTP is offered, and posting is not blocked. Toggle
 // ON with SMS configured: a new number is pending only, it is saved
 // and verified together when the OTP confirms, so a wrong number is
 // never stored. Toggle ON without SMS: the number saves unverified
@@ -18,6 +18,7 @@ export {
   markPhoneVerified,
   maskPhone,
   normalizePhone,
+  phonePostingBlocked,
   removeUserPhone,
   reportPhoneMisuse,
   setUserPhone,

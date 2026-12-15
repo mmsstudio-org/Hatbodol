@@ -5,7 +5,7 @@
 // behaviour unchanged.
 
 import { num } from "@/lib/i18n";
-import { Btn, Icon, Switch } from "@/components/ui";
+import { Btn, Icon } from "@/components/ui";
 import {
   STORAGE_PROVIDER_TYPES,
   type StorageProviderType,
@@ -114,7 +114,7 @@ export default function StorageProviderCard({
 }) {
   const {
     x, lang, providers, setProviders, savedIds, isSuperAdmin, busy, results, setWarn,
-    setField, setActive, move, test, realUsage,
+    setField, move, test, realUsage,
   } = state;
   return (
         <div
@@ -159,8 +159,8 @@ export default function StorageProviderCard({
                   title={
                     p.active
                       ? x(
-                          "সক্রিয় প্রোভাইডার মুছা যাবে না। আগে অন্য একটা সক্রিয় করুন।",
-                          "The active provider cannot be deleted. Activate another provider first.",
+                          "সক্রিয় প্রোভাইডার মুছা যাবে না। আগে উপরের ড্রপডাউন থেকে অন্য একটা সক্রিয় করুন।",
+                          "The active provider cannot be deleted. Choose another in the Active storage dropdown above first.",
                         )
                       : undefined
                   }
@@ -188,18 +188,11 @@ export default function StorageProviderCard({
           {p.active && isSuperAdmin && savedIds.has(p.id) && (
             <p className="text-[12px] text-muted">
               {x(
-                "সক্রিয় প্রোভাইডার মুছা যাবে না। মুছতে হলে আগে অন্য একটা প্রোভাইডার সক্রিয় করুন।",
-                "The active provider cannot be deleted. To delete it, activate another provider first.",
+                "সক্রিয় প্রোভাইডার মুছা যাবে না। মুছতে হলে আগে উপরের ড্রপডাউন থেকে অন্য একটা প্রোভাইডার সক্রিয় করুন।",
+                "The active provider cannot be deleted. To delete it, choose another provider in the Active storage dropdown above first.",
               )}
             </p>
           )}
-
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[14px] font-medium">
-              {x("নতুন আপলোডের জন্য সক্রিয়", "Active for new uploads")}
-            </span>
-            <Switch on={p.active} onChange={(v) => setActive(p.id, v)} />
-          </div>
 
           <UsageBar state={state} p={p} />
 

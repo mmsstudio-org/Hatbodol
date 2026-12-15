@@ -19,11 +19,17 @@ export interface ProfileResponse {
     image: string | null;
     phone: string | null;
     phoneVerified: boolean;
+    /** Admin toggle: false = save-only, no OTP, posting open. */
+    phoneVerificationRequired: boolean;
     role: string;
     supporter: boolean;
     confirmedDeals: number;
     createdAt: string;
     areaBn: string | null;
+  upazilaBn: string | null;
+  upazilaEn: string | null;
+  districtBn: string | null;
+  districtEn: string | null;
     areaEn: string | null;
     areaSlug: string | null;
     areaPath: string[];

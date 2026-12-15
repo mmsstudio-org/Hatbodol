@@ -5,6 +5,7 @@
 //   approve, used by the queue's bulk button.
 
 import { after } from "next/server";
+import { AREA_CHAIN_SELECT, locationParts, type AreaChainNode } from "@/lib/location-display";
 import { effectiveDisplayName } from "@/lib/display-name";
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
@@ -39,7 +40,7 @@ function toQueueItem(row: {
   resubmitCount: number;
   createdAt: Date;
   category: { key: string; labelBn: string; labelEn: string };
-  area: { nameBn: string; nameEn: string };
+  area: AreaChainNode;
   seller: {
     id: string;
     firstName: string | null;
@@ -69,6 +70,10 @@ function toQueueItem(row: {
     categoryEn: row.category.labelEn,
     areaBn: row.area.nameBn,
     areaEn: row.area.nameEn,
+    upazilaBn: locationParts(row.area)?.upazilaBn ?? null,
+    upazilaEn: locationParts(row.area)?.upazilaEn ?? null,
+    districtBn: locationParts(row.area)?.districtBn ?? null,
+    districtEn: locationParts(row.area)?.districtEn ?? null,
     sellerId: row.seller.id,
     sellerName: effectiveDisplayName(row.seller) || "",
     sellerPhoneVerified: Boolean(row.seller.phoneVerifiedAt),
@@ -139,7 +144,7 @@ export async function GET(request: Request) {
       where,
       include: {
         category: true,
-        area: true,
+        area: { select: AREA_CHAIN_SELECT },
         seller: { select: sellerSelect },
         images: { orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }], take: 1 },
       },

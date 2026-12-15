@@ -156,9 +156,9 @@ export function ListingCard({
         </div>
         {!hidePrice && <Price p={d.p} o={d.o} />}
         <div className="flex items-center justify-between text-[12px] text-muted mt-auto pt-1.5 border-t border-dashed border-line">
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 min-w-0">
             <Icon n="MapPin" s={13} />
-            {bi(d.area)}
+            <span className="truncate">{bi(d.area)}</span>
           </span>
           <span>{bi(d.ago)}</span>
         </div>

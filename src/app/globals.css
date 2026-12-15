@@ -142,8 +142,12 @@ html {
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    /* No page may scroll sideways on mobile; wide content wraps
+       or shrinks inside its card instead of clipping at the edge. */
+    overflow-x: clip;
   }
   body {
+    overflow-x: clip;
     font-family: var(--font-sans);
     background: var(--bg);
     color: var(--text);
@@ -211,6 +215,14 @@ html {
  * fixed light palette, so success/error/warning/info stay readable
  * in Light, Gray and Dark.
  */
+/* Bottom-right toasts sit above the mobile bottom nav (4rem +
+   safe area) and its raised centre button; desktop keeps the
+   library offset. */
+@media (max-width: 1023px) {
+  .Toastify__toast-container--bottom-right {
+    bottom: calc(4rem + env(safe-area-inset-bottom) + 1.75rem);
+  }
+}
 .Toastify__toast {
   background: var(--surface);
   color: var(--text);

@@ -236,11 +236,13 @@ export function PhoneCard() {
   const isSavedNumber = normalized !== null && normalized === savedPhone;
   const verifiedCurrent = Boolean(phoneStatus?.verified) && isSavedNumber;
   // Required + SMS: one smart flow, send code first, verify saves.
+  // Not required: plain save only. No OTP option is shown at all.
   const verifyFirst = required && otpAvailable;
-  // Not required: plain save, then optional verify of the saved number.
-  const optionalVerify =
-    !required && otpAvailable && isSavedNumber && !verifiedCurrent;
-  const showCodeBox = otpPhone !== null && (verifyFirst || optionalVerify);
+  const showCodeBox = otpPhone !== null && verifyFirst;
+  // Saved earlier (toggle was off, or SMS was unavailable) and now
+  // required: this exact number must verify before posting.
+  const savedUnverifiedRequired =
+    required && Boolean(savedPhone) && !phoneStatus?.verified;
   const busy =
     savingPhone || requestOtpMutation.isPending || confirmOtpMutation.isPending;
 
@@ -464,34 +466,24 @@ export function PhoneCard() {
             </div>
           )}
 
-          {verifyFirst && codeBox}
-
-          {optionalVerify && (
-            <div className="grid gap-2">
-              {!otpPhone && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface2 border border-line p-3">
-                  <span className="text-[13px] text-muted leading-relaxed">
-                    {x(
-                      "চাইলে SMS কোড দিয়ে নম্বরটি যাচাই করে রাখতে পারেন। এটি ঐচ্ছিক।",
-                      "You can also verify this number with an SMS code. This is optional.",
-                    )}
-                  </span>
-                  <Btn
-                    v="secondary"
-                    st={
-                      requestOtpMutation.isPending || resendIn > 0
-                        ? "disabled"
-                        : "default"
-                    }
-                    onClick={sendCode}
-                  >
-                    {sendCodeLabel}
-                  </Btn>
-                </div>
-              )}
-              {codeBox}
-            </div>
+          {savedUnverifiedRequired && !otpPhone && (
+            <p
+              className="rounded-lg bg-warn-s border border-warn-b px-3 py-2 text-[13px] leading-relaxed"
+              role="status"
+            >
+              {otpAvailable
+                ? x(
+                    "এই নম্বরটি সংরক্ষিত আছে, কিন্তু যাচাই করা হয়নি। পোস্ট করতে আগে এই নম্বরেই কোড পাঠিয়ে যাচাই করুন।",
+                    "This number is saved but not verified. Before posting, send a code to this number and verify it.",
+                  )
+                : x(
+                    "এই নম্বরটি সংরক্ষিত আছে, কিন্তু যাচাই করা হয়নি। SMS যাচাই এখন চালু নেই, প্রশাসক যাচাই করলে পোস্ট করা যাবে।",
+                    "This number is saved but not verified. SMS verification is not available right now; posting opens once an admin verifies it.",
+                  )}
+            </p>
           )}
+
+          {verifyFirst && codeBox}
 
           {!showCodeBox && <StatusMsg msg={otpMsg} />}
           <StatusMsg msg={phoneMsg} />

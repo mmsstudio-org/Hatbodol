@@ -4,7 +4,7 @@
 import { adminSession, pageParams } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { effectiveDisplayName } from "@/lib/display-name";
-import { getTutorPackages, tutorDto, guardianDto } from "@/lib/tutors";
+import { areaNames, getTutorPackages, tutorDto, guardianDto } from "@/lib/tutors";
 
 export async function GET(request: Request) {
   const gate = await adminSession({ permission: "admin.tutors" });
@@ -124,10 +124,7 @@ export async function GET(request: Request) {
     db.tutorProfile.count({ where }),
   ]);
   const areaIds = [...new Set((rows as { areaIds: string[] }[]).flatMap((r) => r.areaIds))];
-  const areas = areaIds.length
-    ? await db.addressNode.findMany({ where: { id: { in: areaIds } }, select: { id: true, nameBn: true, nameEn: true } })
-    : [];
-  const areaMap = new Map((areas as { id: string; nameBn: string; nameEn: string }[]).map((a) => [a.id, a]));
+  const areaMap = await areaNames(areaIds);
   const items = (rows as unknown as Record<string, unknown>[]).map((r) => {
     const dto = tutorDto(r as never, areaMap, true);
     return {

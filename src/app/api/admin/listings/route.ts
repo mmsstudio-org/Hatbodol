@@ -5,6 +5,7 @@
 //   search text but not the selected status tab.
 
 import { adminSession, pageParams } from "@/lib/admin-guard";
+import { AREA_CHAIN_SELECT, locationParts, type AreaChainNode } from "@/lib/location-display";
 import { effectiveDisplayName } from "@/lib/display-name";
 import db from "@/lib/db";
 import { soldRevertDeadline } from "@/lib/listings";
@@ -81,7 +82,7 @@ export async function GET(request: Request) {
       where,
       include: {
         category: { select: { labelBn: true, labelEn: true } },
-        area: { select: { nameBn: true, nameEn: true } },
+        area: { select: AREA_CHAIN_SELECT },
         seller: {
           select: { id: true, firstName: true, displayName: true, name: true },
         },
@@ -136,7 +137,7 @@ export async function GET(request: Request) {
         module: string;
         createdAt: Date;
         category: { labelBn: string; labelEn: string };
-        area: { nameBn: string; nameEn: string };
+        area: AreaChainNode;
         seller: { id: string; firstName: string | null; name: string | null };
         images: { url: string }[];
         soldMarkedById: string | null;
@@ -157,6 +158,10 @@ export async function GET(request: Request) {
       categoryEn: l.category.labelEn,
       areaBn: l.area.nameBn,
       areaEn: l.area.nameEn,
+      upazilaBn: locationParts(l.area)?.upazilaBn ?? null,
+      upazilaEn: locationParts(l.area)?.upazilaEn ?? null,
+      districtBn: locationParts(l.area)?.districtBn ?? null,
+      districtEn: locationParts(l.area)?.districtEn ?? null,
       sellerId: l.seller.id,
       sellerName: effectiveDisplayName(l.seller) || "",
       coverUrl: l.images[0]?.url ?? null,

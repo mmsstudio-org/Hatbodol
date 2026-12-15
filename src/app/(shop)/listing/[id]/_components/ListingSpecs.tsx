@@ -12,16 +12,15 @@ export default function ListingSpecs({
   categoryEn,
   edition,
   condition,
-  areaBn,
-  areaEn,
+  location,
   createdAt,
 }: {
   categoryBn: string;
   categoryEn: string;
   edition: string | null;
   condition: "NEW" | "GOOD" | "FAIR";
-  areaBn: string;
-  areaEn: string;
+  /** Area, upazila, district in both languages. */
+  location: [string, string];
   createdAt: string;
 }) {
   const x = useT2();
@@ -38,10 +37,10 @@ export default function ListingSpecs({
       />,
     ],
     [
-      x("এলাকা", "Area"),
+      x("এলাকা", "Location"),
       <span key="a" className="inline-flex items-center gap-1">
         <Icon n="MapPin" s={14} />
-        {x(areaBn, areaEn)}
+        {x(location[0], location[1])}
       </span>,
     ],
     [x("পোস্ট", "Posted"), relativeTime(createdAt, lang)],

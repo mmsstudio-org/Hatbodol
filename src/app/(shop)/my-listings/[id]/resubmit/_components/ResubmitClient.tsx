@@ -8,6 +8,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { locationPair } from "@/lib/location-display";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -418,8 +419,8 @@ export default function ResubmitClient({ id }: { id: string }) {
               <b>{x("এলাকা", "Area")}</b>
               <p className="text-[13px] text-muted">
                 {x(
-                  `এখনকার এলাকা: ${detail.areaBn}`,
-                  `Current area: ${detail.areaEn}`,
+                  `এখনকার এলাকা: ${locationPair(detail, true)[0]}`,
+                  `Current area: ${locationPair(detail, true)[1]}`,
                 )}
               </p>
             </div>

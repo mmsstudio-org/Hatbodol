@@ -4,7 +4,8 @@
 "use client";
 
 import Link from "next/link";
-import { useT2, num } from "@/lib/i18n";
+import { formatLocation } from "@/lib/location-display";
+import { useT2, useLang, num } from "@/lib/i18n";
 import { Badge, Btn, Money, PhoneVerifiedBadge, SellerTrustBadge } from "@/components/ui";
 import { ListingThumb } from "@/components/ui/BookCover";
 import { Card, openListing, openListingFromCard } from "@/app/admin/_components/AdminUI";
@@ -24,6 +25,7 @@ export default function ReviewCard({
   onReject: (id: string) => void;
 }) {
   const x = useT2();
+  const lang = useLang();
 
   return (
     <Card className="grid gap-3" onClick={(e) => openListingFromCard(e, item.slug)}>
@@ -43,7 +45,7 @@ export default function ReviewCard({
             <span aria-hidden>·</span>
             <span className="tabular-nums"><Money v={item.price} /></span>
             <span aria-hidden>·</span>
-            <span>{x(item.areaBn, item.areaEn)}</span>
+            <span>{formatLocation(item, lang)}</span>
           </div>
           <div className="flex gap-1.5 mt-1 flex-wrap">
             <PhoneVerifiedBadge verified={item.sellerPhoneVerified} showUnverified />

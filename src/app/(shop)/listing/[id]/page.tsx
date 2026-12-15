@@ -67,7 +67,6 @@ export async function generateMetadata(props: {
   }
   if (listing?.title) {
     const description = listing.description.trim().slice(0, 300);
-    const cover = listing.images[0]?.url;
     return {
       title: `${listing.title} · হাতবদল`,
       ...(description ? { description } : {}),
@@ -77,13 +76,11 @@ export async function generateMetadata(props: {
         title: `${listing.title} · হাতবদল`,
         ...(description ? { description } : {}),
         url: `/listing/${listing.slug}`,
-        ...(cover ? { images: [{ url: cover, alt: listing.title }] } : {}),
       },
       twitter: {
         card: "summary_large_image",
         title: `${listing.title} · হাতবদল`,
         ...(description ? { description } : {}),
-        ...(cover ? { images: [cover] } : {}),
       },
     };
   }

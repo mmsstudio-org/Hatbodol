@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "আমার বিজ্ঞাপন",
   titleEn: "My Listings",
   description:
-    "HatBodol · হাতবদল: ময়মনসিংহ ও বাংলাদেশের শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
+    "HatBodol · হাতবদল: শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
   path: "/my-listings",
   noindex: true,
 });

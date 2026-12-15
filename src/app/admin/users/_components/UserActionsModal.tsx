@@ -8,6 +8,7 @@
 "use client";
 
 import { useModalA11y } from "@/components/ui/use-modal-a11y";
+import { formatLocation } from "@/lib/location-display";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -46,6 +47,10 @@ export interface AdminUserRow {
   createdAt: string;
   areaBn: string | null;
   areaEn: string | null;
+  upazilaBn: string | null;
+  upazilaEn: string | null;
+  districtBn: string | null;
+  districtEn: string | null;
   postsCount: number;
   proposalsCount: number;
 }
@@ -167,7 +172,7 @@ export default function UserActionsModal({
                 {user.googleName && user.displayName
                   ? `${x("গুগল নাম", "Google name")}: ${user.googleName} · `
                   : ""}
-                {user.areaBn ? `${x(user.areaBn, user.areaEn ?? "")} · ` : ""}
+                {user.areaBn ? `${formatLocation({ areaBn: user.areaBn, areaEn: user.areaEn ?? user.areaBn, upazilaBn: user.upazilaBn ?? null, upazilaEn: user.upazilaEn ?? null, districtBn: user.districtBn ?? null, districtEn: user.districtEn ?? null }, lang, true)} · ` : ""}
                 {x(`যোগ দিয়েছেন ${joined}`, `Joined ${joined}`)}
               </span>
               <span className="text-[12px] text-muted tabular-nums">

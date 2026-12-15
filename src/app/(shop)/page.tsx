@@ -11,17 +11,19 @@ import { getHomeCopy } from "@/lib/home-copy-server";
 // time (cached, see docs/cache.md); metadata stays static so
 // the build never needs the database.
 export const metadata: Metadata = pageMetadata({
-  titleBn: "হাতবদল — ময়মনসিংহে পুরনো বই কেনা-বেচা",
-  titleEn: "HatBodol — Used Books Mymensingh",
+  titleBn: "হাতবদল — বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়",
+  titleEn: "HatBodol — Books, tutors and everything for study in one place",
   description:
-    "HatBodol (হাতবদল) একটি অলাভজনক (non-profit, volunteer-run) উদ্যোগ — ময়মনসিংহ ও বাংলাদেশের শিক্ষার্থীদের পুরনো বই কেনা-বেচার বোর্ড। কমিশন ছাড়া, সরাসরি সাক্ষাতে।",
+    "HatBodol (হাতবদল) — বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়। বাংলাদেশভিত্তিক অলাভজনক বোর্ড, শিক্ষার্থীদের পুরনো বই কেনা-বেচা আর টিউটর খোঁজার জন্য। কমিশন ছাড়া, সরাসরি সাক্ষাতে।",
   path: "/",
   moduleKeywords: [
-    "used books Mymensingh",
-    "buy used books Mymensingh",
-    "sell used books Mymensingh",
-    "HSC SSC books Mymensingh",
-    "ময়মনসিংহ পুরনো বই বাজার",
+    "used books Bangladesh",
+    "buy used books Bangladesh",
+    "sell used books Bangladesh",
+    "HSC SSC books Bangladesh",
+    "tutor Bangladesh",
+    "পুরনো বই বাজার বাংলাদেশ",
+    "টিউটর খুঁজুন",
   ],
 });
 

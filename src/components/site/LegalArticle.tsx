@@ -20,8 +20,8 @@ const CONTENT: Record<
   privacy: {
     title: ["গোপনীয়তা নীতি", "Privacy Policy"],
     intro: [
-      "হাতবদল ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি স্থানীয় বই কেনাবেচার বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কাদের সঙ্গে শেয়ার করি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে।",
-      "HatBodol is a local book exchange board for the students of Mymensingh. This policy explains what information we collect, why, who we share it with, and how you can control it.",
+      "হাতবদল বাংলাদেশভিত্তিক ছাত্রছাত্রীদের বই কেনাবেচার বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কাদের সঙ্গে শেয়ার করি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে।",
+      "HatBodol is a Bangladesh-based book exchange board for students. This policy explains what information we collect, why, who we share it with, and how you can control it.",
     ],
     sections: [
       [
@@ -49,8 +49,8 @@ const CONTENT: Record<
             "Automatic data: server logs may keep basic usage records (such as which pages were opened and when) for security and troubleshooting. Your data is never sold for advertising.",
           ],
           [
-            "অ্যানালিটিক্স ও কুকি: সাইট কতজন ব্যবহার করেন, কোন পেজ বেশি দেখা হয়, কত পোস্ট, প্রস্তাব, বিক্রি ও অনুদান হয়, তা বুঝতে আমরা Firebase Analytics (Google) ব্যবহার করতে পারি। এতে পেজ ও মডিউল দেখা, ব্লগ, গ্যালারি, সহায়তা ও নিরাপত্তা পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য, আনুমানিক এলাকা এবং _ga কুকি থাকতে পারে। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না। বিজ্ঞাপনের জন্য ব্যক্তিগতকরণ চালু করা হয় না।",
-            "Analytics and cookies: we may use Firebase Analytics (Google) to understand visits, page and module views, blog, gallery, support and safety views, posts, proposals, sales and verified donation amounts, together with general device and browser information, approximate location and _ga cookies. Your name, email, phone number, address and TrxID are never sent to Analytics. Ad personalization is not enabled.",
+            "অ্যানালিটিক্স ও কুকি: সাইট কতজন ব্যবহার করেন, কোন পেজ বেশি দেখা হয়, কত পোস্ট, প্রস্তাব, বিক্রি ও অনুদান হয়, তা বুঝতে আমরা Firebase Analytics (Google) ব্যবহার করতে পারি। এতে পেজ ও বিভাগ দেখা, ব্লগ, গ্যালারি, সহায়তা ও নিরাপত্তা পেজ দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য, আনুমানিক এলাকা এবং _ga কুকি থাকতে পারে। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না। বিজ্ঞাপনের জন্য ব্যক্তিগতকরণ চালু করা হয় না।",
+            "Analytics and cookies: we may use Firebase Analytics (Google) to understand visits, page and section views, blog, gallery, support and safety views, posts, proposals, sales and verified donation amounts, together with general device and browser information, approximate location and _ga cookies. Your name, email, phone number, address and TrxID are never sent to Analytics. Ad personalization is not enabled.",
           ],
         ],
       ],
@@ -139,8 +139,8 @@ const CONTENT: Record<
   terms: {
     title: ["শর্তাবলি", "Terms & Conditions"],
     intro: [
-      "হাতবদল ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি ময়মনসিংহের ছাত্রছাত্রীদের জন্য একটি বিনামূল্যের স্থানীয় বোর্ড; লেনদেন হয় সামনাসামনি, আর কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন।",
-      "By using HatBodol you accept the terms below. It is a free local board for the students of Mymensingh; deals happen face to face, with no advance payment. Please read carefully.",
+      "হাতবদল ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি বাংলাদেশভিত্তিক ছাত্রছাত্রীদের জন্য একটি বিনামূল্যের বোর্ড; লেনদেন হয় সামনাসামনি, আর কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন।",
+      "By using HatBodol you accept the terms below. It is a free Bangladesh-based board for students; deals happen face to face, with no advance payment. Please read carefully.",
     ],
     sections: [
       [
@@ -220,8 +220,8 @@ const CONTENT: Record<
         ["নিষিদ্ধ কাজ", "Prohibited conduct"],
         [
           [
-            "প্রতারণা, হয়রানি, হুমকি, ভুয়া তথ্য, অন্যের ছবি বা তথ্য ব্যবহার, আর সাইটের নিয়ম ফাঁকি দিয়ে বাইরে লেনদেনের চেষ্টা নিষিদ্ধ। মেস সিট বা অন্য মডিউলে বাড়তি নিয়ম (যেমন সিটের ক্ষেত্রে লিঙ্গের তথ্য) থাকলে তা মেনে চলতে হবে।",
-            "Fraud, harassment, threats, false information, using someone else's photos or data, and trying to bypass the site's rules are prohibited. Extra rules for other modules (such as gender details for mess seats) must also be followed.",
+            "প্রতারণা, হয়রানি, হুমকি, ভুয়া তথ্য, অন্যের ছবি বা তথ্য ব্যবহার, আর সাইটের নিয়ম ফাঁকি দিয়ে বাইরে লেনদেনের চেষ্টা নিষিদ্ধ। মেস সিট বা অন্য বিভাগে বাড়তি নিয়ম (যেমন সিটের ক্ষেত্রে লিঙ্গের তথ্য) থাকলে তা মেনে চলতে হবে।",
+            "Fraud, harassment, threats, false information, using someone else's photos or data, and trying to bypass the site's rules are prohibited. Extra rules for other sections (such as gender details for mess seats) must also be followed.",
           ],
         ],
       ],

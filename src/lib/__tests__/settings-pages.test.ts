@@ -6,7 +6,10 @@ import {
   SECTION_ORDER,
   settingsAnchorHref,
 } from "@/app/admin/settings/_components/settings-sections";
-import { SETTINGS_SEARCH_ENTRIES } from "@/components/admin/admin-search-index";
+import {
+  EXTRA_SEARCH_ENTRIES,
+  SETTINGS_SEARCH_ENTRIES,
+} from "@/components/admin/admin-search-index";
 import {
   settingsLandingPage,
   visibleSettingsPages,
@@ -117,4 +120,21 @@ test("admin search entries match the section registry", () => {
   for (const section of SECTIONS) {
     assert.ok(searchable.has(section.id), `${section.id} not in search`);
   }
+});
+
+test("fee packages are searched in Tutors admin, not in settings", () => {
+  const packages = EXTRA_SEARCH_ENTRIES.find(
+    (e) => e.id === "tutor-fee-packages",
+  );
+  assert.equal(packages?.href, "/admin/tutors?tab=packages");
+  assert.equal(packages?.permission, "admin.tutors");
+  // No settings search entry advertises fee packages any more,
+  // and the tutor review rule key stays in Technical settings.
+  for (const entry of SETTINGS_SEARCH_ENTRIES) {
+    assert.ok(!entry.keywords.includes("fee package"), entry.id);
+  }
+  const tutors = SECTIONS.find((section) => section.id === "tutors");
+  assert.deepEqual(tutors?.keys, [
+    "tutor_sensitive_change_requires_review",
+  ]);
 });

@@ -111,7 +111,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Providers>
           <LoginTotpGate />
           {children}
-          <ToastContainer position="top-right" />
+          <ToastContainer position="bottom-right" />
         </Providers>
       </body>
     </html>

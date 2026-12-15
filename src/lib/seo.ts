@@ -7,9 +7,17 @@
 
 export const SITE_NAME = "HatBodol";
 export const SITE_NAME_BN = "হাতবদল";
-export const SITE_TITLE = "হাতবদল · HatBodol";
+export const SITE_TAGLINE_BN =
+  "বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়";
+export const SITE_TAGLINE_EN =
+  "Books, tutors and everything for study in one place";
+export const SITE_TITLE_BN = `হাতবদল — ${SITE_TAGLINE_BN}`;
+export const SITE_TITLE_EN = `HatBodol — ${SITE_TAGLINE_EN}`;
+// Root-layout browser title (Bangla first, like the site itself).
+// The landing page carries both language titles in its metadata.
+export const SITE_TITLE = SITE_TITLE_BN;
 export const SITE_DESCRIPTION =
-  "HatBodol (হাতবদল) is a non-profit, volunteer-run marketplace for students in Bangladesh to buy and sell used books, find tutors and more, face to face, with no commission.";
+  "HatBodol (হাতবদল) — books, tutors and everything for study in one place. A non-profit, volunteer-run Bangladesh-based marketplace for students to buy and sell used books and find tutors, face to face, with no commission.";
 
 /** Normalise a configured site address to a bare origin such as
  *  "https://hatbodol.example.com". Accepts a bare domain (https is
@@ -132,18 +140,15 @@ export function siteJsonLd(base: string): Record<string, unknown> {
     name: SITE_NAME,
     alternateName: SITE_NAME_BN,
     description: SITE_DESCRIPTION,
-    slogan: "পুরনো বই হাতবদল করো, কমিশন ছাড়া",
+    slogan: SITE_TAGLINE_BN,
     knowsAbout: [
       "used books Bangladesh",
       "book exchange",
       "student marketplace",
       "tutor finding",
-      "Mymensingh",
+      "Bangladesh students",
     ],
-    areaServed: [
-      { "@type": "Country", name: "Bangladesh" },
-      { "@type": "City", name: "Mymensingh" },
-    ],
+    areaServed: [{ "@type": "Country", name: "Bangladesh" }],
   };
   const website: Record<string, unknown> = {
     "@type": "WebSite",
@@ -154,7 +159,10 @@ export function siteJsonLd(base: string): Record<string, unknown> {
   if (base) {
     organization.url = `${base}/`;
     organization.logo = `${base}/api/brand/logo`;
+    // Same 1200x630 card social platforms show for the homepage.
+    organization.image = `${base}/opengraph-image`;
     website.url = `${base}/`;
+    website.image = `${base}/opengraph-image`;
     website.publisher = { "@type": "Organization", name: SITE_NAME };
     website.potentialAction = {
       "@type": "SearchAction",
@@ -198,10 +206,15 @@ export function listingJsonLd(
         ? "https://schema.org/LimitedAvailability"
         : "https://schema.org/SoldOut";
   const description = listing.description.trim().slice(0, 5000);
-  const images = listing.imageUrls
-    .filter(Boolean)
-    .slice(0, 8)
-    .map((u) => absoluteAssetUrl(base, u));
+  // The generated share card first (the exact image Facebook,
+  // WhatsApp and X show), then the listing photos themselves.
+  const images = [
+    absoluteUrl(base, `/listing/${listing.slug}/opengraph-image`),
+    ...listing.imageUrls
+      .filter(Boolean)
+      .slice(0, 8)
+      .map((u) => absoluteAssetUrl(base, u)),
+  ];
   const product: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",

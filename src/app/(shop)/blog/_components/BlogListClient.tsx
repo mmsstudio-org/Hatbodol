@@ -112,8 +112,8 @@ export default function BlogListClient() {
         </h1>
         <p className="text-[14px] text-muted mt-1">
           {x(
-            "নিরাপদে বই কেনাবেচার গাইড, পরীক্ষার বইয়ের খবর আর সারাদেশের ছাত্রছাত্রীদের কাজের লেখা।",
-            "Guides to buying and selling books safely, exam book notes, and useful reads for students across Bangladesh.",
+            "নিরাপদে বই কেনাবেচার গাইড, পরীক্ষার বইয়ের খবর আর ছাত্রছাত্রীদের কাজের লেখা।",
+            "Guides to buying and selling books safely, exam book notes, and useful reads for students.",
           )}
         </p>
       </div>

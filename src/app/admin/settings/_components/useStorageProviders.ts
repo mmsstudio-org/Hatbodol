@@ -20,6 +20,8 @@ export function useStorageProviders(
   const x = useT2();
   const lang = useLang();
   const [providers, setProviders] = useState<ProviderRow[]>([]);
+  // Last server-known list, for the unsaved-changes warning.
+  const [savedProviders, setSavedProviders] = useState<ProviderRow[]>([]);
   const [trash, setTrash] = useState<ProviderRow[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -50,6 +52,7 @@ export function useStorageProviders(
         }) => {
           if (cancelled) return;
           setProviders(d.providers);
+          setSavedProviders(d.providers);
           setTrash(d.trash);
           setSavedIds(new Set(d.providers.map((p) => p.id)));
           setTrashDays(d.trashDays);
@@ -75,16 +78,27 @@ export function useStorageProviders(
     );
   };
 
-  const setActive = (id: string, on: boolean) => {
+  // Exactly one provider is active for new uploads; picking one
+  // in the dropdown turns the rest off. Local edit only, saved
+  // with the Save storage providers button like every other
+  // field here.
+  const setActive = (id: string) => {
     setProviders((list) =>
-      list.map((p) => ({
-        ...p,
-        // Turning one on turns the rest off. Turning the active
-        // one off is ignored: exactly one stays active.
-        active: on ? p.id === id : p.active,
-      })),
+      list.map((p) => ({ ...p, active: p.id === id })),
     );
   };
+
+  const dirty =
+    JSON.stringify(providers) !== JSON.stringify(savedProviders);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
@@ -136,6 +150,7 @@ export function useStorageProviders(
         } | null;
         if (!res.ok) throw new Error(d?.error ?? "save failed");
         setSavedIds(new Set(providers.map((p) => p.id)));
+        setSavedProviders(providers);
         toast.success(x("স্টোরেজ সংরক্ষিত", "Storage saved"));
       })
       .catch((e: unknown) =>
@@ -253,6 +268,7 @@ export function useStorageProviders(
         setWarn(null);
         if (action === "delete") {
           setProviders((list) => list.filter((q) => q.id !== p.id));
+          setSavedProviders((list) => list.filter((q) => q.id !== p.id));
           setTrash((list) => [
             {
               ...p,
@@ -271,6 +287,10 @@ export function useStorageProviders(
         } else if (action === "restore") {
           setTrash((list) => list.filter((q) => q.id !== p.id));
           setProviders((list) => [
+            ...list,
+            { ...p, active: false, deletedAt: null, daysLeft: undefined },
+          ]);
+          setSavedProviders((list) => [
             ...list,
             { ...p, active: false, deletedAt: null, daysLeft: undefined },
           ]);
@@ -300,7 +320,7 @@ export function useStorageProviders(
   };
 
   return {
-    x, lang, providers, setProviders, trash, savedIds, isSuperAdmin, trashDays, loading,
+    x, lang, providers, setProviders, trash, savedIds, isSuperAdmin, trashDays, loading, dirty,
     saving, showSecrets, setShowSecrets, busy, results, warn, setWarn,
     setField, setActive, move, add, save, test, realUsage, providerAction,
   };

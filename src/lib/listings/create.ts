@@ -2,6 +2,7 @@
 // Split out of src/lib/listings.ts; behaviour unchanged.
 
 import { Prisma } from "@prisma/client";
+import { AREA_CHAIN_SELECT } from "@/lib/location-display";
 import db from "@/lib/db";
 import { isTrustedSeller } from "@/lib/trust";
 import { markStoredFilesAttached } from "@/lib/storage";
@@ -98,7 +99,7 @@ export async function createListing(input: CreateListingInput) {
         })),
       },
     },
-    include: { category: true, area: true },
+    include: { category: true, area: { select: AREA_CHAIN_SELECT } },
   });
   // Orphan tracking: the uploaded photos this listing now uses
   // are attached, so cleanup never deletes them. Drive images

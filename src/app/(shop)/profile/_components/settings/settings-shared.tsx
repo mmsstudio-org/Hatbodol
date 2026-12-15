@@ -18,7 +18,7 @@ export function StatusMsg({ msg }: { msg: Status }) {
   );
 }
 
-export const cardClass = "bg-surface border border-line rounded-lg p-4 grid gap-3";
+export const cardClass = "bg-surface border border-line rounded-lg p-4 grid gap-3 min-w-0";
 
 /** Next-allowed date in the UI language; bn-BD gives Bangla digits. */
 export function formatNextAllowed(iso: string, lang: string): string {

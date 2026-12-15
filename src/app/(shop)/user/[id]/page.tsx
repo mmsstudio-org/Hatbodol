@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import db from "@/lib/db";
 import { effectiveFullName } from "@/lib/display-name";
+import {
+  AREA_CHAIN_SELECT,
+  formatLocation,
+  locationParts,
+  type AreaChainNode,
+} from "@/lib/location-display";
 
 export async function generateMetadata(props: {
   params: Promise<{ id: string }>;
@@ -13,20 +19,20 @@ export async function generateMetadata(props: {
         name: true,
         firstName: true, displayName: true,
         image: true,
-        area: { select: { nameBn: true } },
+        area: { select: AREA_CHAIN_SELECT },
       },
     })) as {
       name: string | null;
       firstName: string | null;
       displayName: string | null;
       image: string | null;
-      area: { nameBn: string } | null;
+      area: AreaChainNode | null;
     } | null;
     const displayName = user ? effectiveFullName(user) : null;
     if (user && displayName) {
       const title = `${displayName} · হাতবদল`;
       const description = user.area?.nameBn
-        ? `${displayName} (${user.area.nameBn}) এর বিজ্ঞাপন ও বিক্রির ইতিহাস হাতবদলে দেখুন।`
+        ? `${displayName} (${formatLocation(locationParts(user.area), "bn", true)}) এর বিজ্ঞাপন ও বিক্রির ইতিহাস হাতবদলে দেখুন।`
         : `${displayName} এর বিজ্ঞাপন ও বিক্রির ইতিহাস হাতবদলে দেখুন।`;
       const image = user.image || "/api/brand/logo";
       return {

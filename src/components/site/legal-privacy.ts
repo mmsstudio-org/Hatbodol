@@ -7,9 +7,9 @@ export const PRIVACY: LegalDoc = {
   bnTitle: "গোপনীয়তা নীতি",
   enTitle: "Privacy Policy",
   bnIntro:
-    "হাতবদল (HatBodol) সারাদেশের ছাত্রছাত্রীদের জন্য একটি পিয়ার-টু-পিয়ার বই, টিউটর ও জিনিসপত্রের বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কার সঙ্গে শেয়ার করি, কতদিন রাখি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
+    "হাতবদল (HatBodol) ছাত্রছাত্রীদের জন্য একটি পিয়ার-টু-পিয়ার বই, টিউটর ও জিনিসপত্রের বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কার সঙ্গে শেয়ার করি, কতদিন রাখি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
   enIntro:
-    "HatBodol (হাতবদল) is a local peer-to-peer board where students across Bangladesh list used books, tutor profiles and other items and arrange deals directly with each other. This policy explains what information we collect, why we collect it, who we share it with, how long we keep it, and how you can control it. This page is public and does not require sign-in.",
+    "HatBodol (হাতবদল) is a Bangladesh-based peer-to-peer board where students list used books, tutor profiles and other items and arrange deals directly with each other. This policy explains what information we collect, why we collect it, who we share it with, how long we keep it, and how you can control it. This page is public and does not require sign-in.",
   bnSummary: [
     "লগইন শুধু Google দিয়ে। আমরা আপনার Google নাম, ইমেইল ও প্রোফাইল ছবি পাই, পাসওয়ার্ড কখনো দেখি না।",
     "ফোন নম্বর সার্বজনীন বিজ্ঞাপনে দেখানো হয় না। প্রস্তাব গৃহীত বা রিজার্ভ হলেই কেবল লেনদেনের অপর পক্ষ যোগাযোগের তথ্য দেখতে পারেন।",
@@ -65,7 +65,7 @@ export const PRIVACY: LegalDoc = {
         "সেবা ব্যবহারের সময় আপনি যা দেন, তা আমরা সংরক্ষণ করি। এর মধ্যে থাকতে পারে:",
         [
           "প্রোফাইলের তথ্য: আপনার এলাকা, ভাষা ও থিম পছন্দ, বিজ্ঞপ্তির পছন্দ এবং ফোন নম্বর, যদি আপনি যোগ করেন।",
-          "বিজ্ঞাপনের তথ্য: মডিউল ও ক্যাটাগরি, শিরোনাম, লেখক বা জিনিসের বিবরণ, দাম, অবস্থা, এলাকা, বিবরণ, আপলোড করা ছবি, Google Drive ছবির লিংক এবং YouTube ভিডিও লিংক, যদি আপনি দেন। মেস সিটের মতো কিছু মডিউলে বাড়তি ক্ষেত্র থাকতে পারে, যেমন সিটের ক্ষেত্রে লিঙ্গের তথ্য।",
+          "বিজ্ঞাপনের তথ্য: বিভাগ ও ক্যাটাগরি, শিরোনাম, লেখক বা জিনিসের বিবরণ, দাম, অবস্থা, এলাকা, বিবরণ, আপলোড করা ছবি, Google Drive ছবির লিংক এবং YouTube ভিডিও লিংক, যদি আপনি দেন। মেস সিটের মতো কিছু বিভাগে বাড়তি ক্ষেত্র থাকতে পারে, যেমন সিটের ক্ষেত্রে লিঙ্গের তথ্য।",
           "প্রস্তাবের তথ্য: প্রস্তাবিত দাম, দেখা করার জায়গা, পছন্দের সময়, বার্তা এবং যোগাযোগের তথ্য, যদি আপনি প্রস্তাবে দেন।",
           "রিপোর্টের তথ্য: রিপোর্টের কারণ ও বিবরণ, এবং কোন বিজ্ঞাপন বা ব্যবহারকারী সম্পর্কে রিপোর্ট করা হয়েছে।",
           "আপনার কার্যকলাপ: পছন্দের তালিকা, ব্লক, অপেক্ষার তালিকা, বিজ্ঞপ্তি এবং লেনদেনের অগ্রগতির রেকর্ড।",
@@ -76,7 +76,7 @@ export const PRIVACY: LegalDoc = {
         "We store what you provide while using the service. This can include:",
         [
           "Profile information: your area, language and theme preferences, notification preferences, and your phone number if you add one.",
-          "Listing information: module and category, title, author or item details, price, condition, area, description, uploaded photos, Google Drive photo links and a YouTube video link if you add one. Some modules have extra fields, such as gender details for mess seats.",
+          "Listing information: section and category, title, author or item details, price, condition, area, description, uploaded photos, Google Drive photo links and a YouTube video link if you add one. Some sections have extra fields, such as gender details for mess seats.",
           "Proposal information: the offered price, meetup point, preferred time, message, and contact details if you include them in the proposal.",
           "Report information: the report reason and details, and which listing or user was reported.",
           "Your activity: favourites, blocks, waitlists, notifications and records of how a deal progressed.",
@@ -106,7 +106,7 @@ export const PRIVACY: LegalDoc = {
         [
           "সার্ভার ও নিরাপত্তা লগ: কোন পেজ বা কাজ কখন হয়েছে, তার সাধারণ রেকর্ড এবং প্রশাসনিক কাজের অডিট লগ।",
           "পুশ বিজ্ঞপ্তি: আপনি অনুমতি দিলে Firebase Cloud Messaging পুশ টোকেন, তার সঙ্গে ব্রাউজার বা ডিভাইসের সাধারণ তথ্য (user agent ও platform) এবং শেষ কখন দেখা গেছে, সেই সময়।",
-          "Firebase Analytics, চালু থাকলে: পেজ ও মডিউল দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য এবং আনুমানিক এলাকা। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না।",
+          "Firebase Analytics, চালু থাকলে: পেজ ও বিভাগ দেখা, পোস্ট, প্রস্তাব, বিক্রি এবং যাচাই হওয়া অনুদানের পরিমাণের মতো ঘটনা, ডিভাইস ও ব্রাউজারের সাধারণ তথ্য এবং আনুমানিক এলাকা। আপনার নাম, ইমেইল, ফোন নম্বর, ঠিকানা বা TrxID Analytics-এ পাঠানো হয় না।",
           "Firebase Performance Monitoring, চালু থাকলে: পেজ লোড ও নেটওয়ার্কের সময় এবং পোস্ট বা প্রস্তাবের মতো কাজের পারফরম্যান্স ট্রেস।",
           "Firebase Remote Config: রক্ষণাবেক্ষণ মোডের মতো সাইট কনফিগারেশন পড়ার জন্য Firebase প্রয়োজনীয় অ্যাপ বা ডিভাইস শনাক্তকারী প্রক্রিয়া করতে পারে।",
         ],
@@ -116,7 +116,7 @@ export const PRIVACY: LegalDoc = {
         [
           "Server and security logs: basic records of which pages or actions happened and when, plus audit logs of admin actions.",
           "Push notifications: if you allow them, a Firebase Cloud Messaging push token together with general browser or device information (user agent and platform) and when it was last seen.",
-          "Firebase Analytics, when enabled: events such as page and module views, posts, proposals, sales and verified donation amounts, together with general device and browser information and approximate location. Your name, email, phone number, address and TrxID are never sent to Analytics.",
+          "Firebase Analytics, when enabled: events such as page and section views, posts, proposals, sales and verified donation amounts, together with general device and browser information and approximate location. Your name, email, phone number, address and TrxID are never sent to Analytics.",
           "Firebase Performance Monitoring, when enabled: page load and network timings and performance traces for actions such as posting and sending a proposal.",
           "Firebase Remote Config: Firebase may process the app or device identifiers needed to read site configuration such as maintenance mode.",
         ],

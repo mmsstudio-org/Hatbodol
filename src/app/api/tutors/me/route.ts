@@ -17,6 +17,7 @@ import {
   tutorSessionUser,
 } from "@/lib/tutor-api";
 import { notifyTutorPendingTelegram } from "@/lib/tutor-telegram";
+import { phonePostingBlocked } from "@/lib/phone";
 import {
   GUARDIAN_INCLUDE,
   TUTOR_USER_SELECT,
@@ -200,6 +201,14 @@ export async function PUT(request: Request) {
   // Sensitive changes on a verified profile go back to pending
   // review: subjects, classes, university, department, experience,
   // photo. Salary, areas, note, availability, contact stay live.
+  // Creating a tutor profile is posting: required + unverified
+  // blocks it. Editing an existing profile stays open.
+  if (!existing && (await phonePostingBlocked(user.id))) {
+    return tutorErr(
+      "টিউটর প্রোফাইল খুলতে আগে ফোন নম্বর যাচাই করুন। প্রোফাইলের ফোন কার্ড থেকে SMS কোড দিয়ে যাচাই করা যাবে। / Verify your phone number before creating a tutor profile. You can verify with an SMS code from the phone card on your profile.",
+      403,
+    );
+  }
   const ex = existing as unknown as {
     subjects: string[]; classes: string[]; university: string | null;
     department: string | null; experienceYears: number;

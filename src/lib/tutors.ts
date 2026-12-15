@@ -7,6 +7,12 @@
 // or extend the same expiry clock.
 
 import db from "@/lib/db";
+import {
+  AREA_CHAIN_SELECT,
+  locationParts,
+  type AreaChainNode,
+  type LocationParts,
+} from "@/lib/location-display";
 import { effectiveDisplayName } from "@/lib/display-name";
 import { isModuleEnabled } from "@/lib/modules";
 import {
@@ -168,18 +174,17 @@ export interface TutorProfileRow {
 
 export async function areaNames(
   areaIds: string[],
-): Promise<Map<string, { nameBn: string; nameEn: string }>> {
+): Promise<Map<string, LocationParts>> {
   const ids = [...new Set(areaIds.filter(Boolean))];
   if (ids.length === 0) return new Map();
   const rows = await db.addressNode.findMany({
     where: { id: { in: ids } },
-    select: { id: true, nameBn: true, nameEn: true },
+    select: { id: true, ...AREA_CHAIN_SELECT },
   });
   return new Map(
-    (rows as { id: string; nameBn: string; nameEn: string }[]).map((r) => [
-      r.id,
-      { nameBn: r.nameBn, nameEn: r.nameEn },
-    ]),
+    (rows as ({ id: string } & AreaChainNode)[])
+      .map((r) => [r.id, locationParts(r)] as const)
+      .filter((e): e is [string, LocationParts] => e[1] !== null),
   );
 }
 
@@ -187,7 +192,7 @@ export async function areaNames(
  *  is true (public toggle, owner/admin, or accepted request). */
 export function tutorDto(
   row: TutorProfileRow,
-  areas: Map<string, { nameBn: string; nameEn: string }>,
+  areas: Map<string, LocationParts>,
   revealContact: boolean,
 ) {
   return {
@@ -200,7 +205,17 @@ export function tutorDto(
     areas: row.areaIds
       .map((id) => {
         const a = areas.get(id);
-        return a ? { id, nameBn: a.nameBn, nameEn: a.nameEn } : null;
+        return a
+          ? {
+              id,
+              nameBn: a.areaBn,
+              nameEn: a.areaEn,
+              upazilaBn: a.upazilaBn,
+              upazilaEn: a.upazilaEn,
+              districtBn: a.districtBn,
+              districtEn: a.districtEn,
+            }
+          : null;
       })
       .filter(Boolean),
     online: row.online,
@@ -344,7 +359,7 @@ export interface GuardianRow {
   expiresAt: Date | null;
   createdAt: Date;
   guardian: TutorUserLite;
-  area: { id: string; nameBn: string; nameEn: string } | null;
+  area: ({ id: string } & AreaChainNode) | null;
 }
 
 export function guardianDto(row: GuardianRow, revealContact: boolean) {
@@ -356,7 +371,17 @@ export function guardianDto(row: GuardianRow, revealContact: boolean) {
     guardianPhone: revealContact ? row.guardian.phone : null,
     classLevel: row.classLevel,
     subjects: row.subjects,
-    area: row.area,
+    area: row.area
+      ? {
+          id: row.area.id,
+          nameBn: row.area.nameBn,
+          nameEn: row.area.nameEn,
+          upazilaBn: locationParts(row.area)?.upazilaBn ?? null,
+          upazilaEn: locationParts(row.area)?.upazilaEn ?? null,
+          districtBn: locationParts(row.area)?.districtBn ?? null,
+          districtEn: locationParts(row.area)?.districtEn ?? null,
+        }
+      : null,
     online: row.online,
     salaryMin: row.salaryMin,
     salaryMax: row.salaryMax,
@@ -370,7 +395,7 @@ export function guardianDto(row: GuardianRow, revealContact: boolean) {
 
 export const GUARDIAN_INCLUDE = {
   guardian: { select: TUTOR_USER_SELECT },
-  area: { select: { id: true, nameBn: true, nameEn: true } },
+  area: { select: { id: true, ...AREA_CHAIN_SELECT } },
 } as const;
 
 /** Matching tutors for one guardian post, best score first. */
