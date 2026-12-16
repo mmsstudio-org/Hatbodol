@@ -57,7 +57,7 @@ export default function TotpConfirmModal({
           onSuccess={onVerified}
         />
         <Btn v="secondary" onClick={() => requestClose()}>
-          {x("বাতিল", "Cancel")}
+          {x("ক্যানসেল", "Cancel")}
         </Btn>
         </>
       )}

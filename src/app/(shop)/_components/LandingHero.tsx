@@ -27,6 +27,12 @@ export default function LandingHero({ copy }: { copy: HomeCopy }) {
   const n = (v: number) => num(v, lang);
 
   const modules = useModules();
+  const { data: siteInfo } = useQuery({
+    queryKey: ["site-info"],
+    queryFn: () =>
+      apiGet<{ showHomeStats?: boolean }>("/api/site-info").catch(() => null),
+  });
+  const showStats = siteInfo?.showHomeStats !== false;
   const newBooksOn = isModuleOn(modules, "new_books");
   const { data: stats, isPending: statsLoading } = useQuery({
     queryKey: ["home-stats"],
@@ -174,7 +180,7 @@ export default function LandingHero({ copy }: { copy: HomeCopy }) {
       </section>
 
       {/* ------------------------------ Stats ------------------------------- */}
-      {(statsLoading || statRows.some((s) => s.value > 0)) && (
+      {showStats && (statsLoading || statRows.some((s) => s.value > 0)) && (
         <section className="bg-bg border-b border-line" aria-busy={statsLoading}>
           <div className="container py-6 grid grid-cols-2 md:grid-cols-4">
             {statsLoading

@@ -336,7 +336,7 @@ export default function GuardianDashboard() {
           </Btn>
           {editingId && (
             <Btn v="secondary" onClick={resetForm}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
           )}
         </span>

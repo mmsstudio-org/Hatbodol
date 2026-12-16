@@ -302,7 +302,7 @@ export default function TutorDetailClient({ id }: { id: string }) {
                 {report.isPending ? x("পাঠানো হচ্ছে…", "Sending…") : x("রিপোর্ট পাঠান", "Send report")}
               </Btn>
               <Btn v="secondary" onClick={() => setReportOpen(false)}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
             </span>
           </div>

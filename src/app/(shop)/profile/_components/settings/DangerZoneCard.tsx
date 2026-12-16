@@ -177,7 +177,7 @@ export function DangerZoneCard() {
                 onClick={() => requestClose()}
                 className="inline-flex items-center h-11 px-4 rounded-[6px] border border-line font-semibold hover:bg-surface2 cursor-pointer disabled:opacity-60"
               >
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </button>
               <Btn
                 v="danger"

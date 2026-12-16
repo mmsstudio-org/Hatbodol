@@ -37,7 +37,7 @@ form && (
         foot={
           <>
             <Btn v="ghost" onClick={() => setForm(null)}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             <Btn
               st={
@@ -244,7 +244,7 @@ deleteTarget && (
         foot={
           <>
             <Btn v="ghost" onClick={() => setDeleteTarget(null)}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             <Btn
               v="danger"

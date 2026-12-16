@@ -478,7 +478,7 @@ export default function McpKeysClient({
                             <button type="button" aria-label={x("বন্ধ", "Close")} className="fixed inset-0 z-10 cursor-default" onClick={() => setOpenMenuId(null)} />
                             <div role="menu" className="absolute right-0 top-full mt-1 z-20 w-52 rounded-lg border border-line bg-surface shadow-lg p-1 grid">
                               {[
-                                { icon: "Pencil", label: x("সম্পাদনা", "Edit"), run: () => openEdit(k) },
+                                { icon: "Pencil", label: x("এডিট", "Edit"), run: () => openEdit(k) },
                                 { icon: "Eye", label: revealingId === k.id ? x("যাচাই হচ্ছে…", "Verifying…") : x("Key দেখুন", "Reveal"), run: () => void reveal(k) },
                                 { icon: "RefreshCw", label: rotatingId === k.id ? x("বদল হচ্ছে…", "Rotating…") : "Rotate", run: () => void rotate(k) },
                               ].map((item) => (
@@ -487,7 +487,7 @@ export default function McpKeysClient({
                                 </button>
                               ))}
                               <button type="button" role="menuitem" onClick={() => { setOpenMenuId(null); setConfirmDelete(k); }} className="flex items-center gap-2.5 px-3 min-h-11 rounded-md text-left text-[14px] text-bad hover:bg-surface2">
-                                <Icon n="Trash2" s={16} />{x("মুছুন", "Delete")}
+                                <Icon n="Trash2" s={16} />{x("ডিলিট", "Delete")}
                               </button>
                             </div>
                           </>
@@ -579,7 +579,7 @@ export default function McpKeysClient({
               foot={
                 <>
                   <Btn v="secondary" onClick={() => setConfirmDelete(null)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn v="danger" icon="Trash2" onClick={() => void remove()}>
                     {x("মুছে ফেলুন", "Delete")}

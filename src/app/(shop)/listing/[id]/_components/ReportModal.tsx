@@ -46,7 +46,7 @@ export default function ReportModal({
           foot={
             <>
               <Btn v="ghost" onClick={onClose}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
               <Btn v="danger" onClick={onSubmit}>
                 {x("রিপোর্ট", "Report")}

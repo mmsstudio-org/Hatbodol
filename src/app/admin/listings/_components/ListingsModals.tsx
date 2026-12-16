@@ -46,7 +46,7 @@ export default function ListingsModals({
         foot={
           <>
             <Btn v="ghost" onClick={() => setConfirmDelete(null)}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             <Btn
               v="danger"
@@ -86,7 +86,7 @@ export default function ListingsModals({
         foot={
           <>
             <Btn v="ghost" onClick={() => setRejectRow(null)}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             <Btn
               v="danger"

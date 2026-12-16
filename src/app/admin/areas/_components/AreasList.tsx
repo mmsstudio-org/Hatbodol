@@ -58,7 +58,7 @@ export default function AreasList({
     onClick={submitSearch}
     className="text-[14px] font-semibold text-accent cursor-pointer"
   >
-    {x("খুঁজুন", "Search")}
+    {x("সার্চ", "Search")}
   </button>
 </div>
 

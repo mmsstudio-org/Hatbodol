@@ -53,7 +53,7 @@ export default function PublicMeter({
         {pct}% {x("সংগৃহীত", "raised")}
       </div>
       <Btn onClick={onPublish}>
-        {x("প্রকাশ করুন", "Publish")}
+        {x("পাবলিশ করুন", "Publish")}
       </Btn>
     </Card>
   );

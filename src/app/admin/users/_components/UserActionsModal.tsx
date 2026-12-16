@@ -394,7 +394,7 @@ export default function UserActionsModal({
                         v="ghost"
                         onClick={() => setConfirmRemovePhone(false)}
                       >
-                        {x("বাতিল", "Cancel")}
+                        {x("ক্যানসেল", "Cancel")}
                       </Btn>
                     </>
                   ) : (

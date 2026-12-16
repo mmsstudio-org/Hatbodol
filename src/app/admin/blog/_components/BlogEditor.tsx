@@ -350,7 +350,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
           </label>
           <div className="grid sm:grid-cols-2 gap-3 items-start">
             <label className="grid gap-1 content-start">
-              {labelWithCounter(x("বিভাগ", "Category") + " *", category, BLOG_LIMITS.category)}
+              {labelWithCounter(x("ক্যাটাগরি", "Category") + " *", category, BLOG_LIMITS.category)}
               <input
                 value={category}
                 maxLength={BLOG_LIMITS.category}
@@ -414,7 +414,8 @@ export default function BlogEditor({ postId }: { postId?: string }) {
               </div>
               <Btn
                 size="sm"
-                v="ghost"
+                v="secondary"
+                icon="Trash2"
                 onClick={() => {
                   setCoverUrl("");
                   setCoverMeta(null);
@@ -474,7 +475,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
               });
             }}
           >
-            {saving ? x("সংরক্ষণ হচ্ছে…", "Saving…") : x("খসড়া সংরক্ষণ করুন", "Save draft")}
+            {saving ? x("সংরক্ষণ হচ্ছে…", "Saving…") : x("ড্রাফট সেভ করুন", "Save draft")}
           </Btn>
           <Btn
             v="secondary"
@@ -484,7 +485,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
             {publishing ? x("প্রকাশ হচ্ছে…", "Publishing…") : x("প্রকাশ করুন", "Publish")}
           </Btn>
           <Btn v="ghost" onClick={() => router.push("/admin/blog")}>
-            {x("বাতিল", "Cancel")}
+            {x("ক্যানসেল", "Cancel")}
           </Btn>
         </div>
       </div>

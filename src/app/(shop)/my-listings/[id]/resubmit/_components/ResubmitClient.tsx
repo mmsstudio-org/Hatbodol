@@ -476,7 +476,7 @@ export default function ResubmitClient({ id }: { id: string }) {
             foot={
               <span className="flex gap-2 flex-wrap">
                 <Btn v="secondary" onClick={() => setConfirmEdit(false)}>
-                  {x("বাতিল", "Cancel")}
+                  {x("ক্যানসেল", "Cancel")}
                 </Btn>
                 <Btn
                   st={submitMutation.isPending ? "disabled" : "default"}

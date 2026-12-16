@@ -354,7 +354,7 @@ export function TwoFactorCard() {
                     {x("হ্যাঁ, নতুন কোড দিন", "Yes, get new codes")}
                   </Btn>
                   <Btn v="secondary" onClick={() => setConfirmRotate(false)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                 </div>
               </div>

@@ -14,6 +14,7 @@ export const CLEANUP_TOKEN_BATCH = 200;
 export const CLEANUP_LISTING_BATCH = 50;
 export const CLEANUP_ORPHAN_BATCH = 100;
 export const CLEANUP_NOTIFICATION_BATCH = 500;
+export const CLEANUP_SESSION_BATCH = 500;
 
 export async function getCleanupRetention() {
   const [tokenDays, soldDays, orphanHours, notificationDays] =

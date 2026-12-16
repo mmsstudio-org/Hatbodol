@@ -60,7 +60,7 @@ export function AreaFormModal({ a }: { a: Areas }) {
       )}
       <div className="flex gap-2 justify-end">
         <Btn v="secondary" onClick={() => requestClose()}>
-          {x("বাতিল", "Cancel")}
+          {x("ক্যানসেল", "Cancel")}
         </Btn>
         <Btn
           st={formBusy ? "disabled" : "default"}
@@ -121,7 +121,7 @@ export function AreaDeleteModal({ a }: { a: Areas }) {
       )}
       <div className="flex gap-2 justify-end">
         <Btn v="secondary" onClick={() => requestClose()}>
-          {x("বাতিল", "Cancel")}
+          {x("ক্যানসেল", "Cancel")}
         </Btn>
         <Btn
           v="danger"
@@ -171,7 +171,7 @@ export function AreaConfirmModal({ a }: { a: Areas }) {
       </p>
       <div className="flex gap-2 justify-end">
         <Btn v="secondary" onClick={() => requestClose()}>
-          {x("বাতিল", "Cancel")}
+          {x("ক্যানসেল", "Cancel")}
         </Btn>
         <Btn
           v={confirm.next ? "primary" : "danger"}

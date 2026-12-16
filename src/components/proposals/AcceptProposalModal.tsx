@@ -120,7 +120,7 @@ export default function AcceptProposalModal({
               st={acting ? "disabled" : "default"}
               onClick={() => requestClose()}
             >
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             <Btn
               full

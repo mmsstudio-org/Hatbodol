@@ -64,7 +64,7 @@ export default function McpKeyModal({
           foot={
             <>
               <Btn v="secondary" onClick={onCancel}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
               <Btn
                 icon={mode === "create" ? "KeyRound" : "Check"}

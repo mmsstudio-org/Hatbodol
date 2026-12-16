@@ -626,7 +626,7 @@ export default function AdminTutors() {
           foot={
             <>
               <Btn v="secondary" onClick={() => setReasonFor(null)}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
               <Btn onClick={submitReason}>{x("নিশ্চিত করুন", "Confirm")}</Btn>
             </>
@@ -745,7 +745,7 @@ export default function AdminTutors() {
                 {x("ফ্রি অ্যাক্সেস দিন", "Grant free access")}
               </Btn>
               <Btn v="secondary" onClick={() => setGrantFor(null)}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
             </span>
           </div>
@@ -991,10 +991,10 @@ export function PackagesEditor({
                 />
               </span>
               <Btn size="sm" v="secondary" icon="Pencil" onClick={() => editPackage(pkg)}>
-                {x("সম্পাদনা", "Edit")}
+                {x("এডিট", "Edit")}
               </Btn>
               <Btn size="sm" v="ghost" onClick={() => pkg.id && remove.mutate(pkg.id)}>
-                {x("মুছুন", "Delete")}
+                {x("ডিলিট", "Delete")}
               </Btn>
             </article>
           ))}
@@ -1071,7 +1071,7 @@ function PackageFormModal({
         foot={
           <>
             <Btn v="secondary" onClick={onClose}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate()}>
               {editing ? x("সেভ করুন", "Save") : x("প্যাকেজ বানান", "Create package")}

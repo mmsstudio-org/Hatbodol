@@ -766,7 +766,7 @@ export default function TutorDashboard() {
             </Btn>
             {profile && (
               <Btn v="secondary" onClick={() => setEditing(false)}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
             )}
           </div>
@@ -778,7 +778,7 @@ export default function TutorDashboard() {
               foot={
                 <span className="flex gap-2 flex-wrap">
                   <Btn v="secondary" onClick={() => setConfirmSensitive(false)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn st={save.isPending ? "disabled" : "default"} onClick={() => save.mutate(true)}>
                     {x("বুঝেছি, সেভ করুন", "I understand, save")}

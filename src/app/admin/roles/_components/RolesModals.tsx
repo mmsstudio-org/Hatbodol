@@ -58,7 +58,7 @@ export default function RolesModals({ state }: { state: RolesState }) {
                         )}
                   </span>
                   <Btn v="secondary" onClick={() => setEditing(null)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn
                     icon={editing === "new" ? "Plus" : "Check"}
@@ -348,7 +348,7 @@ export default function RolesModals({ state }: { state: RolesState }) {
               foot={
                 <>
                   <Btn v="secondary" onClick={() => setDeleteTarget(null)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn
                     v="danger"

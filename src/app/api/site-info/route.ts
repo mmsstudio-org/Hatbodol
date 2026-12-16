@@ -11,9 +11,10 @@ import {
 
 export async function GET() {
   await connection();
-  const [contactEmail, analyticsEnabled, performanceEnabled, listingEditReview, tutorSensitiveReview, emailNotifications, smtpConfig, footerCopy, marquee, ...socialValues] =
+  const [contactEmail, showHomeStats, analyticsEnabled, performanceEnabled, listingEditReview, tutorSensitiveReview, emailNotifications, smtpConfig, footerCopy, marquee, ...socialValues] =
     await Promise.all([
       getSetting<string>("BASIC", "contact_email", ""),
+      getSetting<unknown>("BASIC", "show_home_stats", true),
       getSetting<unknown>("TECHNICAL", "analytics_enabled", true),
       getSetting<unknown>("TECHNICAL", "performance_enabled", true),
       getSetting<unknown>("TECHNICAL", "listing_edit_requires_review", true),
@@ -30,6 +31,7 @@ export async function GET() {
   });
   return Response.json({
     contactEmail: contactEmail.trim() || null,
+    showHomeStats: toBool(showHomeStats),
     analyticsEnabled: toBool(analyticsEnabled),
     performanceEnabled: toBool(performanceEnabled),
     listingEditRequiresReview: toBool(listingEditReview),

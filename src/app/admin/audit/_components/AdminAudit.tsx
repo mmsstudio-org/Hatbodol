@@ -256,7 +256,7 @@ export default function AdminAudit() {
               foot={
                 <>
                   <Btn v="ghost" onClick={() => setCleanOpen(false)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn
                     v="danger"
@@ -266,7 +266,7 @@ export default function AdminAudit() {
                   >
                     {cleaning
                       ? x("মোছা হচ্ছে…", "Cleaning…")
-                      : x("মুছুন", "Delete")}
+                      : x("ডিলিট", "Delete")}
                   </Btn>
                 </>
               }

@@ -396,7 +396,7 @@ export default function AdminNotifications() {
                 )}
                 <div className="flex gap-2 flex-wrap">
                   <Btn size="sm" v="secondary" icon="Pencil" onClick={() => setEditing(notice)}>
-                    {x("সম্পাদনা", "Edit")}
+                    {x("এডিট", "Edit")}
                   </Btn>
                   <Btn
                     size="sm"
@@ -414,7 +414,7 @@ export default function AdminNotifications() {
                     icon="Trash2"
                     onClick={() => setConfirmDelete(notice)}
                   >
-                    {x("মুছুন", "Delete")}
+                    {x("ডিলিট", "Delete")}
                   </Btn>
                 </div>
               </Card>
@@ -456,7 +456,7 @@ export default function AdminNotifications() {
               onSubmit={(input) => saveEdit(editing, input)}
             />
             <Btn v="secondary" onClick={() => requestClose()}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             </>
           )}
@@ -482,7 +482,7 @@ export default function AdminNotifications() {
             </p>
             <div className="flex gap-2">
               <Btn full v="secondary" onClick={() => requestClose()}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
               <Btn
                 full
@@ -490,7 +490,7 @@ export default function AdminNotifications() {
                 st={deleting ? "disabled" : "default"}
                 onClick={() => deleteNotice(confirmDelete)}
               >
-                {deleting ? x("মোছা হচ্ছে", "Deleting") : x("মুছুন", "Delete")}
+                {deleting ? x("মোছা হচ্ছে", "Deleting") : x("ডিলিট", "Delete")}
               </Btn>
             </div>
             </>

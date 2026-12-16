@@ -53,6 +53,7 @@ export const LABELS: Record<string, [string, string]> = {
   ...RATE_LIMIT_LABELS,
   site_title_bn: ["সাইটের নাম (বাংলা)", "Site title (Bangla)"],
   site_title_en: ["সাইটের নাম (English)", "Site title (English)"],
+  show_home_stats: ["হোমপেজে পরিসংখ্যান দেখান", "Show homepage stats"],
   tagline_bn: ["ট্যাগলাইন (বাংলা)", "Tagline (Bangla)"],
   tagline_en: ["ট্যাগলাইন (English)", "Tagline (English)"],
   hero_headline_bn: ["হিরো শিরোনাম (বাংলা)", "Hero headline (Bangla)"],
@@ -141,6 +142,10 @@ const HOME_COPY_HELP: Record<string, [string, string]> = Object.fromEntries(
 
 export const HELP: Record<string, [string, string]> = {
   ...HOME_COPY_HELP,
+  show_home_stats: [
+    "হোমপেজের hero-র নিচে লিস্টিং, শিক্ষার্থী, এলাকা ও সম্পন্ন হাতবদলের সংখ্যা দেখাবে। সংখ্যা এখনো কম থাকলে বন্ধ করে রাখতে পারেন।",
+    "Shows listing, student, area and completed exchange counts under the homepage hero. Turn it off while the numbers are still small.",
+  ],
   ...RATE_LIMIT_HELP,
   profile_change_cooldown_days: [
     "নাম বদলানোর পর আবার নাম বদলাতে এত দিন অপেক্ষা করতে হবে। এলাকার জন্যও আলাদাভাবে একই নিয়ম। প্রথমবার বসানো সবসময় ফ্রি। ০ দিলে অপেক্ষা বন্ধ থাকবে। অ্যাডমিন বদলে দিলে এই নিয়ম প্রযোজ্য নয়।",

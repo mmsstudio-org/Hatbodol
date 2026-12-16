@@ -104,7 +104,7 @@ export default function RolesClient() {
                   </span>
                   <span className="flex gap-1.5 flex-wrap">
                     <Btn v="secondary" size="sm" icon="Pencil" onClick={() => openEdit(role)}>
-                      {x("সম্পাদনা", "Edit")}
+                      {x("এডিট", "Edit")}
                     </Btn>
                     <Btn
                       v="secondary"
@@ -121,7 +121,7 @@ export default function RolesClient() {
                     </Btn>
                     {!role.isSystem && (
                       <Btn v="danger" size="sm" icon="Trash2" onClick={() => setDeleteTarget(role)}>
-                        {x("মুছুন", "Delete")}
+                        {x("ডিলিট", "Delete")}
                       </Btn>
                     )}
                   </span>

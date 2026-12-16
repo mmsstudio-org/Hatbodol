@@ -238,7 +238,20 @@ export async function PATCH(
     const cleanup = oldCover.key
       ? deleteObject(oldCover.key, oldCover.providerId)
       : deleteObjectByUrl(oldCover.url ?? "", oldCover.providerId);
-    await cleanup.catch(() => undefined);
+    const removed = await cleanup.then(() => true).catch(() => false);
+    // Keep StoredFile tracking truthful: deleted file drops its
+    // row; a failed delete goes back to pending so orphan
+    // cleanup retries it instead of leaving an attached ghost.
+    const where = oldCover.key
+      ? { key: oldCover.key }
+      : { url: oldCover.url ?? "" };
+    if (removed) {
+      await db.storedFile.deleteMany({ where }).catch(() => undefined);
+    } else {
+      await db.storedFile
+        .updateMany({ where, data: { status: "PENDING" } })
+        .catch(() => undefined);
+    }
   }
   await db.auditLog.create({
     data: {

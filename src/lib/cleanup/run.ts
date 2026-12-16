@@ -6,6 +6,7 @@ import { soldImageDue, staleCutoff } from "@/lib/cleanup-shared";
 import {
   CLEANUP_LISTING_BATCH,
   CLEANUP_NOTIFICATION_BATCH,
+  CLEANUP_SESSION_BATCH,
   CLEANUP_TOKEN_BATCH,
   getCleanupRetention,
 } from "./retention";
@@ -34,6 +35,7 @@ export interface CleanupResult {
   orphanRescuedIds: string[];
   accountDeletionGraceDays: number;
   accountsPurged: number;
+  expiredSessionsDeleted: number;
 }
 
 /**
@@ -164,6 +166,21 @@ export async function runCleanup(
       ? await purgeDueAccounts(now, accountDeletionGraceDays)
       : 0;
 
+  // Expired login sessions: rows past expiry are dead weight.
+  const expiredSessions = (await db.session.findMany({
+    where: { expires: { lt: now } },
+    select: { id: true },
+    orderBy: { expires: "asc" },
+    take: CLEANUP_SESSION_BATCH,
+  })) as { id: string }[];
+  let expiredSessionsDeleted = 0;
+  if (expiredSessions.length > 0) {
+    const deleted = await db.session.deleteMany({
+      where: { id: { in: expiredSessions.map((x) => x.id) } },
+    });
+    expiredSessionsDeleted = deleted.count;
+  }
+
   const orphans = await cleanupOrphanUploads(
     now,
     retention.orphanUploadHours,
@@ -187,6 +204,7 @@ export async function runCleanup(
     orphanRescuedIds: orphans.rescuedIds,
     accountDeletionGraceDays,
     accountsPurged,
+    expiredSessionsDeleted,
   };
   await db.auditLog.create({
     data: {

@@ -122,7 +122,7 @@ export default function RevertSoldModal({
           )}
           <div className="flex gap-2 justify-end">
             <Btn v="secondary" onClick={() => requestClose()}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             <Btn
               st={acting ? "disabled" : "default"}

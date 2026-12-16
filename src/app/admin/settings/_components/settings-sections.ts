@@ -25,7 +25,7 @@ export const SECTIONS: SettingsSection[] = [
     titleEn: "Site identity",
     descBn: "সাইটের নাম: ব্রাউজার ট্যাব, ফুটার ও হোমপেজের তথ্যের কার্ডে দেখায়",
     descEn: "Site name, shown in the browser tab, footer and the homepage information card",
-    keys: ["site_title_bn", "site_title_en"],
+    keys: ["site_title_bn", "site_title_en", "show_home_stats"],
   },
   {
     id: "social",

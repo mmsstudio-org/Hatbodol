@@ -249,7 +249,7 @@ export default function StorageProvidersEditor({
             </div>
             <div className="px-5 py-4 border-t border-line shrink-0 flex gap-2 justify-end">
               <Btn v="secondary" size="sm" onClick={() => requestClose()}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
               <Btn
                 size="sm"

@@ -361,7 +361,7 @@ export default function AdminReviewBar({
                     st={busy ? "disabled" : "default"}
                     onClick={() => setConfirm(null)}
                   >
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn
                     v={confirmCopy[confirm].danger ? "danger" : "primary"}

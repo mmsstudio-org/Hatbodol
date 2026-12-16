@@ -319,7 +319,7 @@ export default function AdminReports() {
               foot={
                 <>
                   <Btn v="ghost" onClick={() => setResolveId(null)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn
                     st={busy ? "disabled" : "default"}
@@ -383,7 +383,7 @@ export default function AdminReports() {
               foot={
                 <>
                   <Btn v="ghost" onClick={() => setActionModal(null)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn
                     v={

@@ -103,7 +103,7 @@ export default function DeclineProposalModal({
           </div>
           <div className="flex gap-2">
             <Btn full v="secondary" onClick={() => requestClose()}>
-              {x("বাতিল", "Cancel")}
+              {x("ক্যানসেল", "Cancel")}
             </Btn>
             <Btn
               full

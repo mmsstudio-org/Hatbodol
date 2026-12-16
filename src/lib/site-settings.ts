@@ -242,6 +242,9 @@ export const DEFAULT_BASIC_SETTINGS: Record<string, unknown> = {
   // modal then offers only the custom place input.
   proposal_meetup_points: meetupPointsJson(DEFAULT_MEETUP_POINTS),
   // Top marquee notice bar (admin Notifications panel).
+  // Homepage hero stats row. Default ON; admin can hide it
+  // while user/listing counts are still small.
+  show_home_stats: true,
   marquee_enabled: false,
   marquee_text_bn: "",
   marquee_text_en: "",

@@ -258,7 +258,7 @@ export default function UserNotificationsTab({
                     icon="Trash2"
                     onClick={() => setConfirmDelete(n)}
                   >
-                    {x("মুছুন", "Delete")}
+                    {x("ডিলিট", "Delete")}
                   </Btn>
                 </div>
               ))}
@@ -293,7 +293,7 @@ export default function UserNotificationsTab({
             </p>
             <div className="flex gap-2">
               <Btn full v="secondary" onClick={() => requestClose()}>
-                {x("বাতিল", "Cancel")}
+                {x("ক্যানসেল", "Cancel")}
               </Btn>
               <Btn
                 full
@@ -301,7 +301,7 @@ export default function UserNotificationsTab({
                 st={deleting ? "disabled" : "default"}
                 onClick={() => deleteNotification(confirmDelete)}
               >
-                {deleting ? x("মোছা হচ্ছে", "Deleting") : x("মুছুন", "Delete")}
+                {deleting ? x("মোছা হচ্ছে", "Deleting") : x("ডিলিট", "Delete")}
               </Btn>
             </div>
             </>

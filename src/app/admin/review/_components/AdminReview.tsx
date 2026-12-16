@@ -369,7 +369,7 @@ export default function AdminReview() {
               foot={
                 <>
                   <Btn v="ghost" onClick={() => setRejectId(null)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn
                     v="danger"

@@ -98,7 +98,7 @@ loading ? (
             </Btn>
           )}
           <Btn size="sm" v="danger" st={busyId === l.id ? "disabled" : "default"} onClick={() => setConfirmDelete(l)}>
-            {x("মুছুন", "Delete")}
+            {x("ডিলিট", "Delete")}
           </Btn>
         </div>
       </Card>

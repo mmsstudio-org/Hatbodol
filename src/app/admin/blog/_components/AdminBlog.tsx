@@ -25,8 +25,8 @@ const PER_PAGE = 10;
 
 const FILTERS: [string, [string, string]][] = [
   ["all", ["সব", "All"]],
-  ["DRAFT", ["খসড়া", "Draft"]],
-  ["PUBLISHED", ["প্রকাশিত", "Published"]],
+  ["DRAFT", ["ড্রাফট", "Draft"]],
+  ["PUBLISHED", ["পাবলিশড", "Published"]],
 ];
 
 export default function AdminBlog() {
@@ -171,7 +171,7 @@ export default function AdminBlog() {
             className="h-11 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent w-64"
           />
           <Btn size="sm" onClick={search} icon="Search">
-            {x("খুঁজুন", "Search")}
+            {x("সার্চ", "Search")}
           </Btn>
         </span>
       </div>
@@ -212,8 +212,9 @@ export default function AdminBlog() {
             return (
               <article
                 key={p.id}
-                className="grid h-full gap-4 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[200px_1fr]"
+                className="flex h-full flex-col gap-4 rounded-lg border border-line bg-surface p-3"
               >
+                <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
                 <Link
                   href={`/admin/blog/${p.id}`}
                   className="relative block w-full"
@@ -241,10 +242,10 @@ export default function AdminBlog() {
                   <div className="flex items-center justify-between gap-2">
                     {published ? (
                       <Badge t="ok" icon="Check">
-                        {x("প্রকাশিত", "Published")}
+                        {x("পাবলিশড", "Published")}
                       </Badge>
                     ) : (
-                      <Badge t="mute">{x("খসড়া", "Draft")}</Badge>
+                      <Badge t="mute">{x("ড্রাফট", "Draft")}</Badge>
                     )}
                     <span className="shrink-0 text-[12.5px] text-muted">
                       {fmt(published ? p.publishedAt : p.createdAt)}
@@ -265,13 +266,14 @@ export default function AdminBlog() {
                     {num(p.readingMinutes, lang)}{" "}
                     {x("মিনিটে পড়া যায়", "min read")}
                   </p>
-                  <div className="min-h-3 flex-1" aria-hidden />
-                  <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                </div>
+                </div>
+                <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
                     <Link
                       href={`/admin/blog/${p.id}`}
                       className="inline-flex h-9 items-center rounded-[6px] border border-line px-3 text-[13px] font-semibold hover:bg-surface2"
                     >
-                      {x("সম্পাদনা", "Edit")}
+                      {x("এডিট", "Edit")}
                     </Link>
                     {published ? (
                       <a
@@ -300,7 +302,7 @@ export default function AdminBlog() {
                         v="secondary"
                         onClick={() => void act(p.id, "unpublish")}
                       >
-                        {x("খসড়ায় নিন", "Unpublish")}
+                        {x("আনপাবলিশ করুন", "Unpublish")}
                       </Btn>
                     ) : (
                       <Btn size="sm" onClick={() => void act(p.id, "publish")}>
@@ -314,9 +316,8 @@ export default function AdminBlog() {
                       icon="Trash2"
                       onClick={() => setDeleteTarget(p)}
                     >
-                      {x("মুছুন", "Delete")}
+                      {x("ডিলিট", "Delete")}
                     </Btn>
-                  </div>
                 </div>
               </article>
             );
@@ -350,7 +351,7 @@ export default function AdminBlog() {
               foot={
                 <>
                   <Btn v="ghost" onClick={() => setDeleteTarget(null)}>
-                    {x("বাতিল", "Cancel")}
+                    {x("ক্যানসেল", "Cancel")}
                   </Btn>
                   <Btn v="danger" st={deleting ? "disabled" : "default"} onClick={() => void doDelete()}>
                     {x("মুছে ফেলুন", "Delete")}

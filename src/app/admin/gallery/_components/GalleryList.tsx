@@ -151,7 +151,7 @@ loading ? (
                   setForm(formFrom(item));
                 }}
               >
-                {x("সম্পাদনা", "Edit")}
+                {x("এডিট", "Edit")}
               </Btn>
               <Btn
                 v="danger"
@@ -159,7 +159,7 @@ loading ? (
                 icon="Trash2"
                 onClick={() => setDeleteTarget(item)}
               >
-                {x("মুছুন", "Delete")}
+                {x("ডিলিট", "Delete")}
               </Btn>
             </div>
           </div>
