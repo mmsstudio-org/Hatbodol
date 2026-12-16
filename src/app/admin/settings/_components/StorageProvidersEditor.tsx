@@ -13,6 +13,8 @@
 
 "use client";
 
+import { useEffect } from "react";
+
 import { num } from "@/lib/i18n";
 import { AnimatedOverlay, Btn, Icon, SkeletonForm } from "@/components/ui";
 import { MAX_PROVIDERS } from "./storage-shared";
@@ -21,8 +23,10 @@ import StorageProviderCard from "./StorageProviderCard";
 
 export default function StorageProvidersEditor({
   onNeedTwoFactor,
+  onSaveState,
 }: {
   onNeedTwoFactor: (retry: () => void) => void;
+  onSaveState?: (dirty: boolean, saving: boolean, save: () => void) => void;
 }) {
   const state = useStorageProviders(onNeedTwoFactor);
   const {
@@ -30,6 +34,9 @@ export default function StorageProvidersEditor({
     dirty, setWarn, add, save, setActive, providerAction,
   } = state;
   const activeId = providers.find((p) => p.active)?.id ?? "";
+  useEffect(() => {
+    onSaveState?.(dirty, saving, save);
+  }, [dirty, saving, save, onSaveState]);
 
   if (loading) {
     return (
@@ -119,15 +126,6 @@ export default function StorageProvidersEditor({
       </button>
 
       <div className="flex items-center gap-2 flex-wrap">
-        <Btn
-          size="sm"
-          st={saving ? "disabled" : "default"}
-          onClick={save}
-        >
-          {saving
-            ? x("সংরক্ষণ হচ্ছে…", "Saving…")
-            : x("স্টোরেজ প্রোভাইডার সংরক্ষণ করুন", "Save storage providers")}
-        </Btn>
         {dirty && (
           <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">
             <span className="h-2 w-2 rounded-full bg-current opacity-80" />

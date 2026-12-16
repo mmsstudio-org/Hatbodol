@@ -8,7 +8,7 @@
 // then retries the same save. Section cards pack in two masonry
 // columns on desktop (natural height, no stretched empty space),
 // stacked on mobile, with a sticky section index on top that
-// smooth-scrolls to each card. Save is per section. Secrets show
+// smooth-scrolls to each card. Saving is one floating button for the whole page. Secrets show
 // masked and stay unchanged when left empty. Logo / favicon
 // upload replaces the old file. Purge Cache clears the 7-day
 // settings cache. Character limits come from the central map in
@@ -34,7 +34,7 @@ import {
   type SettingsPageId,
 } from "@/lib/settings-pages";
 import SettingsTabs from "./SettingsTabs";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAdminSettings } from "./useAdminSettings";
@@ -53,9 +53,18 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
     smtpTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
     webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
     activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
-    maxLengthOf, saveSection, savePage, soldTimeConflict, webhookUrlValue,
+    maxLengthOf, savePage, soldTimeConflict, webhookUrlValue,
     isDirty, dirtySectionIds,
   } = useAdminSettings(page);
+  const [storageDirty, setStorageDirty] = useState(false);
+  const [storageSaving, setStorageSaving] = useState(false);
+  const storageSaveRef = useRef<(() => void) | null>(null);
+  const anyDirty = isDirty || storageDirty;
+  const anySaving = saving || storageSaving;
+  const saveAll = () => {
+    if (isDirty) savePage();
+    if (storageDirty) storageSaveRef.current?.();
+  };
 
   // Direct-URL guard: basic opens Site Info + Texts, technical
   // opens Technical. A caller on the wrong page is sent to the
@@ -206,16 +215,11 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
                     {x(section.descBn, section.descEn)}
                   </span>
                 </span>
-                {section.keys.length > 0 && (
-                  <Btn size="sm" st={saving ? "disabled" : "default"} onClick={() => saveSection(section)}>
-                    {dirtySectionIds.has(section.id) && (
-                      <span
-                        aria-label={x("সংরক্ষণ হয়নি", "Unsaved changes")}
-                        className="h-2 w-2 rounded-full bg-current opacity-80"
-                      />
-                    )}
-                    {x("সংরক্ষণ", "Save")}
-                  </Btn>
+                {dirtySectionIds.has(section.id) && (
+                  <span
+                    aria-label={x("সংরক্ষণ হয়নি", "Unsaved changes")}
+                    className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent"
+                  />
                 )}
               </div>
               {section.id === "payment-verification" && (
@@ -337,6 +341,11 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
               {section.id === "storage" && (
                 <StorageProvidersEditor
                   onNeedTwoFactor={(retry) => setTotpRetry(() => retry)}
+                  onSaveState={(dirty, savingNow, save) => {
+                    setStorageDirty(dirty);
+                    setStorageSaving(savingNow);
+                    storageSaveRef.current = save;
+                  }}
                 />
               )}
               {section.id === "telegram" && (
@@ -496,16 +505,16 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
       {/* Floating save: only while this page has unsaved changes.
           Saves every changed section on the page at once. Sits
           above the mobile bottom nav and the safe area. */}
-      {isDirty &&
+      {anyDirty &&
         createPortal(
         <div className="fixed right-4 z-50 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6 lg:right-6 rounded-[6px] shadow-lg">
           <Btn
             size="lg"
             icon="Save"
-            st={saving ? "disabled" : "default"}
-            onClick={savePage}
+            st={anySaving ? "disabled" : "default"}
+            onClick={saveAll}
           >
-            {saving
+            {anySaving
               ? x("সেভ হচ্ছে…", "Saving…")
               : x("সেভ করুন", "Save all")}
           </Btn>

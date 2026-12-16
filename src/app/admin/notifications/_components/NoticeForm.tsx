@@ -79,8 +79,8 @@ export default function NoticeForm({
 
   return (
     <div className="grid gap-3">
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1">
+      <div className="grid gap-3 md:grid-cols-2 items-start">
+        <label className="grid gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("শিরোনাম (বাংলা)", "Title (Bangla)")}
           </span>
@@ -91,7 +91,7 @@ export default function NoticeForm({
             className={inputCls}
           />
         </label>
-        <label className="grid gap-1">
+        <label className="grid gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("শিরোনাম (English)", "Title (English)")}
           </span>
@@ -102,7 +102,7 @@ export default function NoticeForm({
             className={inputCls}
           />
         </label>
-        <label className="grid gap-1">
+        <label className="grid gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("বার্তা (বাংলা)", "Message (Bangla)")}
           </span>
@@ -114,7 +114,7 @@ export default function NoticeForm({
             className={areaCls}
           />
         </label>
-        <label className="grid gap-1">
+        <label className="grid gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("বার্তা (English)", "Message (English)")}
           </span>
@@ -127,8 +127,8 @@ export default function NoticeForm({
           />
         </label>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1">
+      <div className="grid gap-3 md:grid-cols-2 items-start">
+        <label className="grid gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("লিংক (ঐচ্ছিক)", "Link (optional)")}
           </span>
@@ -146,7 +146,7 @@ export default function NoticeForm({
             )}
           </span>
         </label>
-        <label className="grid gap-1">
+        <label className="grid gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("কাদের জন্য", "Audience")}
           </span>
@@ -173,7 +173,7 @@ export default function NoticeForm({
             )}
           </span>
         </label>
-        <label className="grid gap-1">
+        <label className="grid gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("মেয়াদ (দিন)", "Expiry (days)")}
           </span>
