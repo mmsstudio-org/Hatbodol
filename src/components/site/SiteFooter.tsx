@@ -79,8 +79,9 @@ export default function SiteFooter() {
     },
     {
       title: ["হাতবদল", "HatBodol"],
-      // Eight links: rendered as two balanced columns of four so
-      // the footer is no taller than the four-link columns beside it.
+      // Nine links: rendered as two columns (four and five) so the
+      // footer stays close in height to the four-link columns beside
+      // it.
       wide: true,
       links: [
         { href: "/#about", label: ["আমাদের সম্পর্কে", "About us"] },
@@ -91,6 +92,7 @@ export default function SiteFooter() {
         { href: "/gallery", label: ["গ্যালারি", "Gallery"] },
         { href: "/privacy", label: ["গোপনীয়তা নীতি", "Privacy Policy"] },
         { href: "/terms", label: ["শর্তাবলি", "Terms & Conditions"] },
+        { href: "/delete-account", label: ["অ্যাকাউন্ট ডিলিট", "Delete account"] },
       ],
     },
     {

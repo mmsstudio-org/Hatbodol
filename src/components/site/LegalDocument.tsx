@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useLang, useSetLang, type Lang } from "@/lib/i18n";
+import { num, useLang, useSetLang, type Lang } from "@/lib/i18n";
 import { Segmented } from "@/components/ui/tabs";
 
 // Shared legal document for the public Privacy Policy and Terms
@@ -20,6 +20,7 @@ import {
 } from "./legal-types";
 import { PRIVACY } from "./legal-privacy";
 import { TERMS } from "./legal-terms";
+import { ACCOUNT_DELETION } from "./legal-account-deletion";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 
@@ -110,17 +111,43 @@ export default function LegalDocument({
   kind,
   contactEmail,
   initialLang,
+  graceDays,
 }: {
-  kind: "privacy" | "terms";
+  kind: "privacy" | "terms" | "delete-account";
   contactEmail?: string | null;
   initialLang?: Lang | null;
+  graceDays?: number;
 }) {
-  const doc = kind === "privacy" ? PRIVACY : TERMS;
-  const otherHref = kind === "privacy" ? "/terms" : "/privacy";
+  const doc =
+    kind === "privacy"
+      ? PRIVACY
+      : kind === "terms"
+        ? TERMS
+        : ACCOUNT_DELETION;
   const email = contactEmail?.trim() ? contactEmail.trim() : null;
   const lang = useLang();
   const setLang = useSetLang();
   const isBn = lang === "bn";
+
+  // Waiting period for the account-deletion page only, from Site
+  // Settings. A null here means the setting could not be read, so a
+  // neutral sentence without a number is shown instead.
+  const grace =
+    typeof graceDays === "number" && Number.isFinite(graceDays)
+      ? Math.max(0, Math.round(graceDays))
+      : null;
+
+  // Bottom links: Privacy and Terms cross-link to each other, the
+  // account-deletion page links to both.
+  const otherLinks =
+    kind === "privacy"
+      ? [{ href: "/terms", bn: "শর্তাবলি", en: "Terms & Conditions" }]
+      : kind === "terms"
+        ? [{ href: "/privacy", bn: "গোপনীয়তা নীতি", en: "Privacy Policy" }]
+        : [
+            { href: "/privacy", bn: "গোপনীয়তা নীতি", en: "Privacy Policy" },
+            { href: "/terms", bn: "শর্তাবলি", en: "Terms & Conditions" },
+          ];
 
   // A ?lang= link (hreflang, reviewer, shared link) opens that
   // version and syncs the site language to match.
@@ -162,6 +189,12 @@ export default function LegalDocument({
         <Link href="/terms" className="hover:text-accent">
           {isBn ? "শর্তাবলি" : "Terms & Conditions"}
         </Link>
+        {kind === "delete-account" && (
+          <>
+            <span aria-hidden>/</span>
+            <span>{isBn ? "অ্যাকাউন্ট ডিলিট" : "Delete account"}</span>
+          </>
+        )}
       </nav>
 
       <header className="mt-6">
@@ -206,6 +239,30 @@ export default function LegalDocument({
         </ul>
       </section>
 
+      {kind === "delete-account" && (
+        <section
+          aria-label={isBn ? "অপেক্ষার সময়" : "Waiting period"}
+          className="mt-6 rounded-lg border border-info/30 bg-info-s/40 p-5 md:p-6"
+        >
+          <h2 className="text-[16px] font-bold">
+            {isBn ? "অপেক্ষার সময়" : "Waiting period"}
+          </h2>
+          <p className="mt-3 text-[15px] leading-relaxed text-muted">
+            {grace === null
+              ? isBn
+                ? "ডিলিট করার অনুরোধ করার পর অ্যাকাউন্টটি কিছুদিন অপেক্ষা করে স্থায়ীভাবে মুছে যায়। এই সময়ের মধ্যে আবার লগইন করলে অ্যাকাউন্টটি ফিরে আসে, আর আপনার লিস্টিংগুলো আবার চালু হয়।"
+                : "After you request deletion, the account is permanently removed after a short waiting period. Signing in again during this period restores the account and switches your listings back on."
+              : grace === 0
+                ? isBn
+                  ? "ডিলিট করার অনুরোধ করার সাথে সাথেই অ্যাকাউন্টটি স্থায়ীভাবে মুছে যায়, তাই ফিরিয়ে আনার কোনো সময় থাকে না।"
+                  : "The account is permanently removed right after you request deletion, so there is no window to restore it."
+                : isBn
+                  ? `ডিলিট করার অনুরোধ করার পর ${num(grace, lang)} দিন অপেক্ষা করে অ্যাকাউন্টটি স্থায়ীভাবে মুছে যায়। এই সময়ের মধ্যে আবার লগইন করলে অ্যাকাউন্টটি ফিরে আসে, আর আপনার লিস্টিংগুলো আবার চালু হয়।`
+                  : `After you request deletion, the account is permanently removed ${grace} day(s) later. Signing in again during this period restores the account and switches your listings back on.`}
+          </p>
+        </section>
+      )}
+
       <div className="mt-10">
         <LanguagePart doc={doc} lang={lang} />
       </div>
@@ -233,15 +290,11 @@ export default function LegalDocument({
           <Link href="/" className={linkClass}>
             {isBn ? "হোম" : "Home"}
           </Link>
-          <Link href={otherHref} className={linkClass}>
-            {kind === "privacy"
-              ? isBn
-                ? "শর্তাবলি"
-                : "Terms & Conditions"
-              : isBn
-                ? "গোপনীয়তা নীতি"
-                : "Privacy Policy"}
-          </Link>
+          {otherLinks.map((l) => (
+            <Link key={l.href} href={l.href} className={linkClass}>
+              {isBn ? l.bn : l.en}
+            </Link>
+          ))}
           <Link href="/support" className={linkClass}>
             {isBn ? "সহায়তা" : "Support"}
           </Link>

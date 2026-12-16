@@ -31,6 +31,7 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { path: "/support", changeFrequency: "monthly", priority: "0.6" },
   { path: "/privacy", changeFrequency: "yearly", priority: "0.3" },
   { path: "/terms", changeFrequency: "yearly", priority: "0.3" },
+  { path: "/delete-account", changeFrequency: "yearly", priority: "0.3" },
 ];
 
 function escapeXml(value: string): string {
