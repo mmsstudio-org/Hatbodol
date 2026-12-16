@@ -32,6 +32,8 @@ import {
   type SettingSegment,
 } from "@/lib/site-settings";
 import {
+  BLOG_UPLOAD_DIMENSION_RANGE,
+  BLOG_UPLOAD_SIZE_KB_RANGE,
   TUTOR_PHOTO_DIMENSION_RANGE,
   TUTOR_PHOTO_SIZE_KB_RANGE,
   UPLOAD_DIMENSION_RANGE,
@@ -63,6 +65,8 @@ const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
   upload_max_size_kb: UPLOAD_SIZE_KB_RANGE,
   tutor_photo_dimension: TUTOR_PHOTO_DIMENSION_RANGE,
   tutor_photo_max_size_kb: TUTOR_PHOTO_SIZE_KB_RANGE,
+  blog_upload_max_dimension: BLOG_UPLOAD_DIMENSION_RANGE,
+  blog_upload_max_size_kb: BLOG_UPLOAD_SIZE_KB_RANGE,
 };
 
 export async function GET() {

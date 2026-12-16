@@ -18,7 +18,7 @@ export function sanitizeHexColor(raw: unknown): string | null {
 }
 
 export const IMAGE_WIDTH_PRESETS = [25, 50, 75, 100] as const;
-export type ImageAlign = "left" | "center" | "right";
+export type ImageAlign = "left" | "center" | "right" | "float-left" | "float-right";
 
 export function sanitizeImageWidthPercent(raw: unknown): number | null {
   const n = typeof raw === "number" ? raw : Number(raw);
@@ -28,7 +28,7 @@ export function sanitizeImageWidthPercent(raw: unknown): number | null {
 }
 
 export function sanitizeImageAlign(raw: unknown): ImageAlign | null {
-  return raw === "left" || raw === "center" || raw === "right"
+  return raw === "left" || raw === "center" || raw === "right" || raw === "float-left" || raw === "float-right"
     ? raw
     : null;
 }
@@ -64,6 +64,12 @@ export function imageStyle(
   } else if (a === "left") {
     style.marginLeft = "0";
     style.marginRight = "auto";
+  } else if (a === "float-left") {
+    style.float = "left";
+    style.margin = "0.25rem 1rem 0.75rem 0";
+  } else if (a === "float-right") {
+    style.float = "right";
+    style.margin = "0.25rem 0 0.75rem 1rem";
   }
   return style;
 }
@@ -79,4 +85,28 @@ export function imageStyleText(
         `${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}: ${value}`,
     )
     .join("; ");
+}
+
+/** Only a bare 11-char YouTube video id is stored; embed URL is
+ *  always rebuilt on youtube-nocookie, never taken from input. */
+export function sanitizeYoutubeId(raw: unknown): string | null {
+  return typeof raw === "string" && /^[A-Za-z0-9_-]{11}$/.test(raw)
+    ? raw
+    : null;
+}
+export function youtubeEmbedUrl(raw: unknown): string | null {
+  const id = sanitizeYoutubeId(raw);
+  return id ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+}
+
+export function mediaWrapperStyle(widthPercent: unknown, align: unknown): Record<string,string> {
+  const s = imageStyle(widthPercent, align);
+  delete s.objectFit; delete s.background;
+  if (!s.width) s.width = "100%";
+  if (!s.margin && !s.marginLeft) s.margin = "1rem 0";
+  return s;
+}
+export function mediaFloatClass(align: unknown): string {
+  const a = sanitizeImageAlign(align);
+  return a === "float-left" || a === "float-right" ? "media-float" : "";
 }

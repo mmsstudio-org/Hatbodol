@@ -110,6 +110,8 @@ export const LABELS: Record<string, [string, string]> = {
   upload_drive_enabled: ["Google Drive ছবির অপশন", "Google Drive image option"],
   tutor_photo_dimension: ["টিউটর ছবির মাপ (বর্গ, পিক্সেল)", "Tutor photo size (square, px)"],
   tutor_photo_max_size_kb: ["টিউটর ছবির সর্বোচ্চ সাইজ (KB)", "Tutor photo max size (KB)"],
+  blog_upload_max_dimension: ["Blog ছবির সর্বোচ্চ pixel", "Blog image max pixel"],
+  blog_upload_max_size_kb: ["Blog ছবির সর্বোচ্চ size (KB)", "Blog image max size (KB)"],
   listing_edit_requires_review: ["লিস্টিং সম্পাদনায় আবার পর্যালোচনা", "Listing edit requires review"],
   tutor_sensitive_change_requires_review: ["টিউটরের গুরুত্বপূর্ণ পরিবর্তনে আবার যাচাই", "Tutor sensitive change requires review"],
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
@@ -251,6 +253,14 @@ export const HELP: Record<string, [string, string]> = {
     "প্রতিটা ছবির ফাইল সাইজ সর্বোচ্চ এত KB হবে। বড় হলে কোয়ালিটি কমিয়ে এই সীমার মধ্যে আনা হবে।",
     "Each image file will be at most this many KB. Quality steps down until it fits.",
   ],
+  blog_upload_max_dimension: [
+    "শুধু blog-এর cover ও ভেতরের ছবির জন্য। ছবি এই pixel-এর বেশি বড় হবে না, অনুপাত ঠিক রেখে ছোট করা হবে, কাটা হবে না। বড় মান দিলে ছবি ভারী হবে ও পেজ ধীর হতে পারে।",
+    "Blog cover and inline images only. Images will not exceed this many pixels; shrunk with ratio kept, never cropped. A large value makes images heavier and pages slower.",
+  ],
+  blog_upload_max_size_kb: [
+    "শুধু blog ছবির file size সর্বোচ্চ এত KB হবে। বড় হলে কোয়ালিটি কমিয়ে এই সীমার মধ্যে আনা হবে।",
+    "Blog image files will be at most this many KB. Quality steps down until they fit.",
+  ],
   payment_verify_enabled: [
     "চালু থাকলে সাপোর্ট পাতায় TrxID-এর সাথে টাকার পরিমাণও লাগবে এবং যাচাই সার্ভার থেকে হবে।",
     "When on, the support page also asks for the amount and verification runs server-side.",
@@ -333,6 +343,8 @@ export const NUMBER_RANGES: Record<string, [number, number]> = {
   upload_max_size_kb: [20, 5000],
   tutor_photo_dimension: [100, 1000],
   tutor_photo_max_size_kb: [5, 200],
+  blog_upload_max_dimension: [200, 6000],
+  blog_upload_max_size_kb: [20, 5000],
   upload_max_photos: [1, 20],
   upload_quality: [1, 100],
 };

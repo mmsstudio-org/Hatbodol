@@ -55,6 +55,8 @@ export {
   type ProviderActionResult,
 } from "./storage-providers/trash";
 export {
+  BLOG_UPLOAD_DIMENSION_RANGE,
+  BLOG_UPLOAD_SIZE_KB_RANGE,
   DEFAULT_UPLOAD_LIMITS,
   TUTOR_PHOTO_DIMENSION_RANGE,
   TUTOR_PHOTO_SIZE_KB_RANGE,

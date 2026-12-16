@@ -24,18 +24,23 @@ import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
+import { Node } from "@tiptap/core";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import {
   IMAGE_WIDTH_PRESETS,
   imageStyleText,
+  mediaFloatClass,
+  mediaWrapperStyle,
   sanitizeHexColor,
   sanitizeImageAlign,
   sanitizeImageWidthPercent,
+  sanitizeYoutubeId,
+  youtubeEmbedUrl,
   type ImageAlign,
 } from "@/lib/rich-text-shared";
 import { Icon } from "@/components/icons";
 import { SkeletonBlock, SkeletonText } from "@/components/ui";
-import { driveDirectUrl, optimiseImageFile } from "@/lib/media";
+import { driveDirectUrl, optimiseImageFile, youtubeVideoId } from "@/lib/media";
 import { isValidTiptapDoc } from "@/lib/blog";
 
 const EMPTY_DOC = {
@@ -87,11 +92,53 @@ const EditorImage = Image.extend({
       "img",
       {
         ...HTMLAttributes,
+        class: mediaFloatClass(HTMLAttributes["data-align"]),
         style: imageStyleText(
           HTMLAttributes["data-width-percent"],
           HTMLAttributes["data-align"],
         ),
       },
+    ];
+  },
+});
+
+const EditorYoutube = Node.create({
+  name: "youtube",
+  group: "block",
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      videoId: {
+        default: null,
+        parseHTML: (el: HTMLElement) =>
+          sanitizeYoutubeId(el.getAttribute("data-video-id")),
+        renderHTML: (attrs: Record<string, unknown>) =>
+          sanitizeYoutubeId(attrs.videoId)
+            ? { "data-video-id": attrs.videoId }
+            : {},
+      },
+      widthPercent: {
+        default: 100,
+        parseHTML: (el: HTMLElement) => sanitizeImageWidthPercent(el.getAttribute("data-width-percent")) ?? 100,
+        renderHTML: (attrs: Record<string, unknown>) => attrs.widthPercent ? { "data-width-percent": attrs.widthPercent } : {},
+      },
+      align: {
+        default: "center",
+        parseHTML: (el: HTMLElement) => sanitizeImageAlign(el.getAttribute("data-align")) ?? "center",
+        renderHTML: (attrs: Record<string, unknown>) => attrs.align ? { "data-align": attrs.align } : {},
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-youtube]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    const src = youtubeEmbedUrl(HTMLAttributes["data-video-id"]);
+    return [
+      "div",
+      { "data-youtube": "", ...HTMLAttributes, class: mediaFloatClass(HTMLAttributes["data-align"]), style: Object.entries(mediaWrapperStyle(HTMLAttributes["data-width-percent"], HTMLAttributes["data-align"])).map(([k,v])=>`${k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())}: ${v}`).join("; ") },
+      ["iframe", { src: src ?? "", title: "YouTube video", loading: "lazy", allowfullscreen: "true", referrerpolicy: "strict-origin-when-cross-origin", style: "width: 100%; height: 100%; border: 0; border-radius: 8px" }],
     ];
   },
 });
@@ -138,7 +185,7 @@ export default function RichTextEditor({
 }) {
   const x = useT2();
   const lang = useLang();
-  const [urlBar, setUrlBar] = useState<"link" | "image" | null>(null);
+  const [urlBar, setUrlBar] = useState<"link" | "image" | "youtube" | null>(null);
   const [colorBar, setColorBar] = useState(false);
   const [customColor, setCustomColor] = useState("#1f5a44");
   const [colorError, setColorError] = useState<string | null>(null);
@@ -157,6 +204,7 @@ export default function RichTextEditor({
       StarterKit.configure({ link: false }),
       Link.configure({ openOnClick: false, autolink: true }),
       EditorImage.configure({ inline: false }),
+      EditorYoutube,
       TextStyle,
       Color,
     ],
@@ -198,6 +246,13 @@ export default function RichTextEditor({
         return;
       }
       editor.chain().focus().extendMarkRange("link").setLink({ href: raw }).run();
+    } else if (urlBar === "youtube") {
+      const videoId = youtubeVideoId(raw);
+      if (!videoId) {
+        setUrlError(x("সঠিক YouTube লিংক দিন", "Enter a valid YouTube link"));
+        return;
+      }
+      editor.chain().focus().insertContent({ type: "youtube", attrs: { videoId, widthPercent: 100, align: "center" } }).run();
     } else if (urlBar === "image") {
       const direct = driveDirectUrl(raw) ?? (/^https?:\/\//.test(raw) ? raw : null);
       if (!direct) {
@@ -221,7 +276,7 @@ export default function RichTextEditor({
     setUploading(true);
     setUrlError(null);
     try {
-      const optimised = await optimiseImageFile(file);
+      const optimised = await optimiseImageFile(file, "blog");
       const form = new FormData();
       form.append("file", optimised);
       form.append("kind", "blog-inline");
@@ -299,10 +354,13 @@ export default function RichTextEditor({
       node?: { type: { name: string }; attrs: Record<string, unknown> };
     }
   ).node;
-  const selectedImage =
-    selectionNode?.type.name === "image" ? selectionNode.attrs : null;
+  const selectedMediaType =
+    selectionNode?.type.name === "image" || selectionNode?.type.name === "youtube"
+      ? selectionNode.type.name
+      : null;
+  const selectedImage = selectedMediaType ? selectionNode!.attrs : null;
   const setImageAttr = (attrs: Record<string, unknown>) => {
-    ed.chain().focus().updateAttributes("image", attrs).run();
+    if (selectedMediaType) ed.chain().focus().updateAttributes(selectedMediaType, attrs).run();
   };
 
   return (
@@ -330,6 +388,7 @@ export default function RichTextEditor({
         <span className="w-px h-6 bg-line mx-1" />
         <ToolBtn label={x("লিংক", "Link")} icon="Link2" active={ed.isActive("link")} onClick={() => { setUrlBar(urlBar === "link" ? null : "link"); setUrlValue(""); setUrlError(null); }} />
         <ToolBtn label={x("ছবি", "Image")} icon="ImagePlus" onClick={() => { setUrlBar(urlBar === "image" ? null : "image"); setUrlValue(""); setUrlError(null); }} />
+        <ToolBtn label={x("YouTube ভিডিও", "YouTube video")} icon="Play" onClick={() => { setUrlBar(urlBar === "youtube" ? null : "youtube"); setUrlValue(""); setUrlError(null); }} />
         <ToolBtn label={x("ছবি আপলোড", "Upload image")} icon="Upload" disabled={uploading} onClick={() => fileRef.current?.click()} />
         <input
           ref={fileRef}
@@ -414,7 +473,7 @@ export default function RichTextEditor({
       {selectedImage && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-surface2 p-2">
           <span className="text-[12.5px] font-semibold text-muted">
-            {x("ছবির সাইজ", "Image size")}
+            {selectedMediaType === "youtube" ? x("ভিডিওর সাইজ", "Video size") : x("ছবির সাইজ", "Image size")}
           </span>
           {IMAGE_WIDTH_PRESETS.map((preset) => (
             <button
@@ -442,6 +501,8 @@ export default function RichTextEditor({
               ["left", "AlignLeft", "বামে", "Align left"],
               ["center", "AlignCenter", "মাঝে", "Align centre"],
               ["right", "AlignRight", "ডানে", "Align right"],
+              ["float-left", "WrapText", "বামে float, লেখা পাশে", "Float left, text wraps"],
+              ["float-right", "WrapText", "ডানে float, লেখা পাশে", "Float right, text wraps"],
             ] as [ImageAlign, string, string, string][]
           ).map(([align, icon, bn, en]) => (
             <ToolBtn
@@ -454,7 +515,7 @@ export default function RichTextEditor({
           ))}
           <span className="mx-1 h-6 w-px bg-line" />
           <ToolBtn
-            label={x("ছবি সরান", "Remove image")}
+            label={selectedMediaType === "youtube" ? x("ভিডিও সরান", "Remove video") : x("ছবি সরান", "Remove image")}
             icon="Trash2"
             onClick={() => ed.chain().focus().deleteSelection().run()}
           />
@@ -472,7 +533,9 @@ export default function RichTextEditor({
             placeholder={
               urlBar === "link"
                 ? "https://…"
-                : x("ছবির URL বা Google Drive লিংক", "Image URL or Google Drive link")
+                : urlBar === "youtube"
+                  ? x("YouTube ভিডিওর লিংক paste করুন", "Paste a YouTube video link")
+                  : x("ছবির URL বা Google Drive লিংক", "Image URL or Google Drive link")
             }
             className="flex-1 min-w-0 h-10 px-3 rounded-[6px] bg-surface border border-line outline-none text-[14px] focus:border-accent"
           />

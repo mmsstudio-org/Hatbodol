@@ -243,6 +243,8 @@ export const SECTIONS: SettingsSection[] = [
       "upload_drive_enabled",
       "tutor_photo_dimension",
       "tutor_photo_max_size_kb",
+      "blog_upload_max_dimension",
+      "blog_upload_max_size_kb",
     ],
   },
   {

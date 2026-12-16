@@ -33,6 +33,7 @@ import {
   type GatedTool,
   type McpCtx,
 } from "@/lib/mcp-toolkit";
+import { deleteBlogImages } from "@/lib/blog-images";
 
 async function loadBlog(idOrSlug: string): Promise<BlogPostRow | null> {
   const include = {
@@ -225,7 +226,7 @@ export function registerContentTools(tool: GatedTool, ctx: McpCtx): void {
         const post = await loadBlog(slug);
         if (!post) return err(`No blog post '${slug}'`);
         await db.blogPost.delete({ where: { id: post.id } });
-        await deleteCover(post);
+        await deleteBlogImages(post);
         await auditMcp(ctx.keyName, "blog.delete", "BlogPost", post.id, {
           slug: post.slug,
           titleBn: post.titleBn,

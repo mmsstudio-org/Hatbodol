@@ -27,6 +27,8 @@ export interface UploadLimits {
   /** Tutor photo exact square side, px. */
   tutorPhotoDimension: number;
   tutorPhotoMaxSizeKb: number;
+  blogMaxDimension: number;
+  blogMaxSizeKb: number;
 }
 
 export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
@@ -37,12 +39,16 @@ export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
   driveEnabled: true,
   tutorPhotoDimension: 300,
   tutorPhotoMaxSizeKb: 15,
+  blogMaxDimension: 2048,
+  blogMaxSizeKb: 200,
 };
 
 /** Allowed ranges for the two numeric limits (settings UI + API). */
 export const UPLOAD_DIMENSION_RANGE = { min: 200, max: 4000 } as const;
 export const UPLOAD_SIZE_KB_RANGE = { min: 20, max: 5000 } as const;
 export const TUTOR_PHOTO_DIMENSION_RANGE = { min: 100, max: 1000 } as const;
+export const BLOG_UPLOAD_DIMENSION_RANGE = { min: 200, max: 6000 } as const;
+export const BLOG_UPLOAD_SIZE_KB_RANGE = { min: 20, max: 5000 } as const;
 export const TUTOR_PHOTO_SIZE_KB_RANGE = { min: 5, max: 200 } as const;
 
 function positiveInt(v: unknown, fallback: number): number {
@@ -62,7 +68,7 @@ function clamp(v: number, range: { min: number; max: number }): number {
 }
 
 export async function getUploadLimits(): Promise<UploadLimits> {
-  const [dim, sizeKb, photos, quality, driveEnabled, tutorDim, tutorSizeKb] = await Promise.all([
+  const [dim, sizeKb, photos, quality, driveEnabled, tutorDim, tutorSizeKb, blogDim, blogSizeKb] = await Promise.all([
     getSetting<unknown>("TECHNICAL", "upload_max_dimension", null),
     getSetting<unknown>("TECHNICAL", "upload_max_size_kb", null),
     getSetting<unknown>("TECHNICAL", "upload_max_photos", 4),
@@ -70,6 +76,8 @@ export async function getUploadLimits(): Promise<UploadLimits> {
     getSetting<unknown>("TECHNICAL", "upload_drive_enabled", true),
     getSetting<unknown>("TECHNICAL", "tutor_photo_dimension", null),
     getSetting<unknown>("TECHNICAL", "tutor_photo_max_size_kb", null),
+    getSetting<unknown>("TECHNICAL", "blog_upload_max_dimension", null),
+    getSetting<unknown>("TECHNICAL", "blog_upload_max_size_kb", null),
   ]);
 
   const maxDimension = clamp(
@@ -99,6 +107,14 @@ export async function getUploadLimits(): Promise<UploadLimits> {
     tutorPhotoMaxSizeKb: clamp(
       storedInt(tutorSizeKb) ?? DEFAULT_UPLOAD_LIMITS.tutorPhotoMaxSizeKb,
       TUTOR_PHOTO_SIZE_KB_RANGE,
+    ),
+    blogMaxDimension: clamp(
+      storedInt(blogDim) ?? DEFAULT_UPLOAD_LIMITS.blogMaxDimension,
+      BLOG_UPLOAD_DIMENSION_RANGE,
+    ),
+    blogMaxSizeKb: clamp(
+      storedInt(blogSizeKb) ?? DEFAULT_UPLOAD_LIMITS.blogMaxSizeKb,
+      BLOG_UPLOAD_SIZE_KB_RANGE,
     ),
   };
 }

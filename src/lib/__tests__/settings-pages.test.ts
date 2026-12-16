@@ -42,7 +42,7 @@ test("no setting key is lost; only payment methods appear twice", () => {
   // Site Info Donations card, plus a Technical card that renders
   // only for a technical-only grant. Every other key is unique.
   assert.deepEqual(duplicated, ["donation_payment_methods"]);
-  assert.equal(new Set(keys).size, 328);
+  assert.equal(new Set(keys).size, 330);
 });
 
 test("texts holds homepage copy only, site-info holds no copy", () => {

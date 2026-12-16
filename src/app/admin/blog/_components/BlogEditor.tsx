@@ -223,7 +223,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
     setUploading(true);
     setError(null);
     try {
-      const optimised = await optimiseImageFile(file);
+      const optimised = await optimiseImageFile(file, "blog");
       const form = new FormData();
       form.append("file", optimised);
       form.append("kind", "blog-cover");

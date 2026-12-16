@@ -6,6 +6,9 @@ import type { ReactNode } from "react";
 import {
   imageStyle,
   sanitizeHexColor,
+  mediaFloatClass,
+  mediaWrapperStyle,
+  youtubeEmbedUrl,
 } from "@/lib/rich-text-shared";
 
 type TiptapNode = {
@@ -76,8 +79,26 @@ function renderNode(node: TiptapNode, key: string): ReactNode {
           src={src}
           alt={alt}
           loading="lazy"
+          className={mediaFloatClass(node.attrs?.align)}
           style={imageStyle(node.attrs?.widthPercent, node.attrs?.align)}
         />
+      );
+    }
+    case "youtube": {
+      const src = youtubeEmbedUrl(node.attrs?.videoId);
+      if (!src) return null;
+      return (
+        <div key={key} className={mediaFloatClass(node.attrs?.align)} style={mediaWrapperStyle(node.attrs?.widthPercent, node.attrs?.align)}>
+          <iframe
+            src={src}
+            title="YouTube video"
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            style={{ width: "100%", height: "100%", border: 0, borderRadius: 8 }}
+          />
+        </div>
       );
     }
     default:

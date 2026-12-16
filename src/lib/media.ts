@@ -22,6 +22,8 @@ export interface ClientUploadLimits {
   driveEnabled: boolean;
   tutorPhotoDimension: number;
   tutorPhotoMaxSizeKb: number;
+  blogMaxDimension: number;
+  blogMaxSizeKb: number;
 }
 
 /** Fallback limits, used until the settings fetch lands (and if it
@@ -35,6 +37,8 @@ export const UPLOAD_LIMITS: ClientUploadLimits = {
   driveEnabled: true,
   tutorPhotoDimension: 300,
   tutorPhotoMaxSizeKb: 15,
+  blogMaxDimension: 2048,
+  blogMaxSizeKb: 200,
 };
 
 let limitsPromise: Promise<ClientUploadLimits> | null = null;
@@ -55,6 +59,8 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
         driveEnabled: d.driveEnabled ?? UPLOAD_LIMITS.driveEnabled,
         tutorPhotoDimension: d.tutorPhotoDimension ?? UPLOAD_LIMITS.tutorPhotoDimension,
         tutorPhotoMaxSizeKb: d.tutorPhotoMaxSizeKb ?? UPLOAD_LIMITS.tutorPhotoMaxSizeKb,
+        blogMaxDimension: d.blogMaxDimension ?? UPLOAD_LIMITS.blogMaxDimension,
+        blogMaxSizeKb: d.blogMaxSizeKb ?? UPLOAD_LIMITS.blogMaxSizeKb,
       }))
       .catch(() => UPLOAD_LIMITS);
   }
@@ -69,16 +75,22 @@ export function fetchUploadLimits(): Promise<ClientUploadLimits> {
  *  the browser cannot encode WebP. Throws if the file is not an
  *  image. Never runs on the server; Drive links never go through
  *  this. */
-export async function optimiseImageFile(file: File): Promise<File> {
+export async function optimiseImageFile(
+  file: File,
+  profile: "default" | "blog" = "default",
+): Promise<File> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Not an image file");
   }
   const limits = await fetchUploadLimits();
-  const maxBytes = limits.maxSizeKb * 1024;
+  const maxBytes =
+    (profile === "blog" ? limits.blogMaxSizeKb : limits.maxSizeKb) * 1024;
+  const maxDimension =
+    profile === "blog" ? limits.blogMaxDimension : limits.maxDimension;
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(
     1,
-    limits.maxDimension / Math.max(bitmap.width, bitmap.height),
+    maxDimension / Math.max(bitmap.width, bitmap.height),
   );
   const outW = Math.max(1, Math.round(bitmap.width * scale));
   const outH = Math.max(1, Math.round(bitmap.height * scale));

@@ -14,6 +14,7 @@ import {
   markStoredFilesAttached,
 } from "@/lib/storage";
 import { requireTotpWindow } from "@/lib/totp";
+import { deleteBlogImages } from "@/lib/blog-images";
 import {
   blogSlug,
   isValidTiptapDoc,
@@ -282,17 +283,9 @@ export async function DELETE(
   const post = await load(id);
   if (!post) return err("post not found", 404);
   await db.blogPost.delete({ where: { id } });
-  // Remove the cover file from the storage it lives on (fix batch
-  // 5). Best-effort: the post is already gone.
-  if (post.coverStorageKey) {
-    await deleteObject(post.coverStorageKey, post.coverProviderId).catch(
-      () => undefined,
-    );
-  } else if (post.coverImageUrl) {
-    await deleteObjectByUrl(post.coverImageUrl, post.coverProviderId).catch(
-      () => undefined,
-    );
-  }
+  // Remove cover + inline uploaded images from their storage.
+  // Best-effort: the post is already gone.
+  await deleteBlogImages(post);
   await db.auditLog.create({
     data: {
       actorId: gate.session.user.id,

@@ -320,6 +320,9 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // the exact square side in px; size cap in KB.
   tutor_photo_dimension: 300,
   tutor_photo_max_size_kb: 15,
+  // Blog cover/inline images: wider default for 2:1 covers.
+  blog_upload_max_dimension: 2048,
+  blog_upload_max_size_kb: 200,
   listing_edit_requires_review: true,
   tutor_sensitive_change_requires_review: true,
   // MMS payment verification. Everything is configured by the

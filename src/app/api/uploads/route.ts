@@ -121,7 +121,16 @@ export async function POST(request: Request) {
             limits.tutorPhotoMaxSizeKb,
             limits.quality,
           )
-        : await optimiseImageBuffer(raw, limits);
+        : await optimiseImageBuffer(
+            raw,
+            kind === "blog-cover" || kind === "blog-inline"
+              ? {
+                  ...limits,
+                  maxDimension: limits.blogMaxDimension,
+                  maxSizeKb: limits.blogMaxSizeKb,
+                }
+              : limits,
+          );
   } catch (e) {
     if (e instanceof ImageProcessingUnavailable) {
       return Response.json({ error: e.message }, { status: 500 });
@@ -132,7 +141,11 @@ export async function POST(request: Request) {
     );
   }
   const capKb =
-    kind === "tutor-photo" ? limits.tutorPhotoMaxSizeKb : limits.maxSizeKb;
+    kind === "tutor-photo"
+      ? limits.tutorPhotoMaxSizeKb
+      : kind === "blog-cover" || kind === "blog-inline"
+        ? limits.blogMaxSizeKb
+        : limits.maxSizeKb;
   if (optimised.sizeBytes > capKb * 1024) {
     return Response.json(
       {
