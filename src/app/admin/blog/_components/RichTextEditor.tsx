@@ -372,7 +372,7 @@ export default function RichTextEditor({
     // --editor-toolbar-top[-lg] to 0px to stick to its own top.
     // z-20 keeps it above editor content, below headers/modals.
     <div className="border border-line rounded-lg bg-surface">
-      <div className="sticky top-[var(--editor-toolbar-top,3.5rem)] lg:top-[var(--editor-toolbar-top-lg,4rem)] z-20 rounded-t-lg bg-surface2 shadow-sm">
+      <div className="sticky top-[var(--editor-toolbar-top,3.5rem)] lg:top-[var(--editor-toolbar-top-lg,4rem)] z-20 rounded-t-lg bg-surface2 shadow-sm before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-[var(--editor-toolbar-cover,transparent)] before:content-['']">
       <div className="flex flex-wrap items-center gap-0.5 p-2 border-b border-line bg-surface2 rounded-t-lg">
         <ToolBtn label={x("মোটা", "Bold")} icon="Bold" active={ed.isActive("bold")} onClick={() => ed.chain().focus().toggleBold().run()} />
         <ToolBtn label={x("বাঁকা", "Italic")} icon="Italic" active={ed.isActive("italic")} onClick={() => ed.chain().focus().toggleItalic().run()} />

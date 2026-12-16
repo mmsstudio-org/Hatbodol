@@ -180,7 +180,7 @@ form && (
 
         {/* Inside a modal the editor toolbar sticks to the modal
             body's top, not under the page header. */}
-        <div className="[--editor-toolbar-top:0px] [--editor-toolbar-top-lg:0px]">
+        <div className="[--editor-toolbar-top:0px] [--editor-toolbar-top-lg:0px] [--editor-toolbar-cover:var(--surface)]">
           <div className="flex items-center gap-2 mb-1.5">
             <p className={labelCls}>{x("বিবরণ", "Description")}</p>
             <Chip on={descLang === "bn"} onClick={() => setDescLang("bn")}>

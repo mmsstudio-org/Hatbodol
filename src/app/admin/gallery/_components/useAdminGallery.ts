@@ -26,7 +26,7 @@ export function useAdminGallery() {
   const [totpRetry, setTotpRetry] = useState<(() => void) | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const { data, isFetching: loading } = useQuery({
+  const { data, isLoading: loading } = useQuery({
     queryKey: ["admin", "gallery", page],
     queryFn: () =>
       apiGet<{
@@ -86,9 +86,40 @@ export function useAdminGallery() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(args.body),
       }),
-    onSuccess: invalidate,
-    onError: () =>
-      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again.")),
+    // Visible toggle is optimistic: flip the cached row at once,
+    // no refetch flash; roll back on error. Move still refetches.
+    onMutate: async (args) => {
+      if (typeof args.body.isPublished !== "boolean") return undefined;
+      const key = ["admin", "gallery", page];
+      await queryClient.cancelQueries({ queryKey: key });
+      const prev = queryClient.getQueryData<{
+        items: AdminGalleryItem[];
+        total: number;
+        totalPages: number;
+      }>(key);
+      if (prev) {
+        queryClient.setQueryData(key, {
+          ...prev,
+          items: prev.items.map((it) =>
+            it.id === args.id
+              ? { ...it, isPublished: args.body.isPublished as boolean }
+              : it,
+          ),
+        });
+      }
+      return { prev, key };
+    },
+    onSuccess: (_d, args) => {
+      if (typeof args.body.isPublished === "boolean") {
+        void queryClient.invalidateQueries({ queryKey: ["gallery"] });
+      } else {
+        invalidate();
+      }
+    },
+    onError: (_e, _args, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(ctx.key, ctx.prev);
+      toast.error(x("হয়নি। আবার চেষ্টা করুন।", "Failed. Try again."));
+    },
   });
 
   const uploadPhoto = async (file: File) => {

@@ -61,15 +61,16 @@ loading ? (
       return (
         <article
           key={item.id}
-          className="grid h-full gap-4 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[200px_1fr]"
+          className="flex h-full flex-col gap-3 rounded-lg border border-line bg-surface p-3"
         >
+         <div className="grid flex-1 gap-4 sm:grid-cols-[200px_1fr]">
           <button
             type="button"
             onClick={() => {
               setDescLang("bn");
               setForm(formFrom(item));
             }}
-            className="block w-full cursor-pointer overflow-hidden rounded-md border border-line text-left"
+            className="block w-full self-start cursor-pointer overflow-hidden rounded-md border border-line text-left"
             aria-label={item.titleBn}
           >
             <GalleryThumb item={item} playSize={16} />
@@ -99,8 +100,9 @@ loading ? (
                 {description}
               </p>
             )}
-            <div className="min-h-3 flex-1" aria-hidden />
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+            </div>
+         </div>
+            <div className="flex flex-nowrap items-center gap-1.5 border-t border-line pt-3">
               <Btn
                 v="ghost"
                 size="sm"
@@ -162,7 +164,6 @@ loading ? (
                 {x("ডিলিট", "Delete")}
               </Btn>
             </div>
-          </div>
         </article>
       );
     })}
