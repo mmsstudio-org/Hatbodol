@@ -34,7 +34,7 @@ export default function AddBookForm({
         {x("নতুন বই যোগ করুন", "Add a new book")}
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1">
+        <label className="grid min-w-0 gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("বইয়ের নাম", "Title")}
           </span>
@@ -42,20 +42,20 @@ export default function AddBookForm({
             value={form.t}
             onChange={(e) => setForm((f) => ({ ...f, t: e.target.value }))}
             placeholder={x("যেমন: HSC পদার্থবিজ্ঞান ১ম পত্র", "e.g. HSC Physics 1st Paper")}
-            className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+            className="h-11 w-full min-w-0 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
           />
         </label>
-        <label className="grid gap-1">
+        <label className="grid min-w-0 gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("লেখক", "Author")}
           </span>
           <input
             value={form.a}
             onChange={(e) => setForm((f) => ({ ...f, a: e.target.value }))}
-            className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+            className="h-11 w-full min-w-0 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
           />
         </label>
-        <label className="grid gap-1">
+        <label className="grid min-w-0 gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("প্রকাশনী", "Publisher")}
           </span>
@@ -64,10 +64,10 @@ export default function AddBookForm({
             onChange={(e) =>
               setForm((f) => ({ ...f, publisher: e.target.value }))
             }
-            className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+            className="h-11 w-full min-w-0 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
           />
         </label>
-        <label className="grid gap-1">
+        <label className="grid min-w-0 gap-1 content-start">
           <span className="text-[13px] font-medium">
             {x("সেকশন", "Section")}
           </span>
@@ -80,8 +80,8 @@ export default function AddBookForm({
             }))}
           />
         </label>
-        <div className="grid grid-cols-3 gap-3">
-          <label className="grid gap-1">
+        <div className="grid grid-cols-3 gap-3 md:col-span-2">
+          <label className="grid min-w-0 gap-1 content-start">
             <span className="text-[13px] font-medium">
               {x("মূল দাম", "MRP")}
             </span>
@@ -90,10 +90,10 @@ export default function AddBookForm({
               inputMode="numeric"
               onChange={(e) => setForm((f) => ({ ...f, mrp: e.target.value }))}
               placeholder="BDT"
-              className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+              className="h-11 w-full min-w-0 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
             />
           </label>
-          <label className="grid gap-1">
+          <label className="grid min-w-0 gap-1 content-start">
             <span className="text-[13px] font-medium">
               {x("বিক্রয় দাম", "Price")}
             </span>
@@ -104,10 +104,10 @@ export default function AddBookForm({
                 setForm((f) => ({ ...f, price: e.target.value }))
               }
               placeholder="BDT"
-              className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+              className="h-11 w-full min-w-0 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
             />
           </label>
-          <label className="grid gap-1">
+          <label className="grid min-w-0 gap-1 content-start">
             <span className="text-[13px] font-medium">
               {x("স্টক", "Stock")}
             </span>
@@ -117,7 +117,7 @@ export default function AddBookForm({
               onChange={(e) =>
                 setForm((f) => ({ ...f, stock: e.target.value }))
               }
-              className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+              className="h-11 w-full min-w-0 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
             />
           </label>
         </div>
