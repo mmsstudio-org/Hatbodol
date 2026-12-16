@@ -19,6 +19,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { Secret, TOTP } from "otpauth";
 import db from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/encryption";
+import { getTotpWindowMinutes } from "@/lib/site-settings";
 
 /** How long a successful TOTP check stays valid (sensitive actions). */
 export const TOTP_WINDOW_MS = 15 * 60 * 1000;
@@ -156,7 +157,8 @@ export async function markTotpVerified(userId: string): Promise<void> {
   });
 }
 
-/** Is the user's last successful TOTP check still inside 15 minutes? */
+/** Is the user's last successful TOTP check still inside the
+ *  admin-configured window (default 15 minutes)? */
 export async function isTotpWindowValid(userId: string): Promise<boolean> {
   const { findUnique } = twoFactorCheckDelegate();
   const row = (await findUnique({
@@ -164,7 +166,8 @@ export async function isTotpWindowValid(userId: string): Promise<boolean> {
     select: { verifiedAt: true },
   })) as TwoFactorCheckRow | null;
   if (!row) return false;
-  return Date.now() - new Date(row.verifiedAt).getTime() < TOTP_WINDOW_MS;
+  const minutes = await getTotpWindowMinutes();
+  return Date.now() - new Date(row.verifiedAt).getTime() < minutes * 60 * 1000;
 }
 
 /** For API routes (Step 3 sensitive actions): { ok: true } when the

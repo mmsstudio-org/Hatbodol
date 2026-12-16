@@ -52,6 +52,7 @@ import {
 // Numeric settings with an allowed range. Out-of-range saves are
 // rejected with a clear error; the form sets the same min/max.
 const NUMBER_RANGES: Record<string, { min: number; max: number }> = {
+  totp_window_minutes: { min: 5, max: 480 },
   buyer_sold_delay_hours: { min: 0, max: 24 },
   sold_revert_window_days: { min: 0, max: 30 },
   profile_change_cooldown_days: { min: 0, max: 90 },

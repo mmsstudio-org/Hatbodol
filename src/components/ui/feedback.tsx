@@ -207,7 +207,7 @@ export const Modal = ({
         ref={ref}
         {...dialogProps}
         className={cx(
-          "relative z-10 w-full bg-surface border border-line rounded-xl shadow-xl",
+          "relative z-10 mx-auto w-full bg-surface border border-line rounded-xl shadow-xl",
         "flex flex-col max-h-[calc(100dvh-2rem)]",
         closing ? "panel-exit" : "panel-enter",
         w,

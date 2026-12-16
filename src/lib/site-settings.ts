@@ -355,6 +355,9 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // two_factor_users_required: users MUST set it up (no Skip).
   two_factor_for_users: false,
   two_factor_users_required: false,
+  // Sensitive-action window after a successful TOTP check,
+  // in minutes (default 15, admin range 5..480).
+  totp_window_minutes: 15,
   // Garbage cleanup retention (see src/lib/cleanup.ts). Push
   // tokens not seen for this many days are deleted; sold listing
   // images are deleted this many days after the sale.
@@ -406,6 +409,15 @@ export async function getBuyerSoldDelayHours(): Promise<number> {
   const n = Number(raw);
   if (!Number.isFinite(n)) return 2;
   return Math.min(24, Math.max(0, Math.round(n)));
+}
+
+/** TOTP sensitive-action window in whole minutes (TECHNICAL,
+ *  default 15, clamped 5..480). */
+export async function getTotpWindowMinutes(): Promise<number> {
+  const raw = await getSetting<unknown>("TECHNICAL", "totp_window_minutes", 15);
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 15;
+  return Math.min(480, Math.max(5, Math.round(n)));
 }
 
 /** Sold-revert window in whole days (TECHNICAL, default 3,

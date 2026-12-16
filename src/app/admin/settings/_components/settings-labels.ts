@@ -117,6 +117,7 @@ export const LABELS: Record<string, [string, string]> = {
   phone_verification_required: ["ফোন যাচাই বাধ্যতামূলক", "Phone verification required"],
   two_factor_for_users: ["ব্যবহারকারীদের জন্য দুই ধাপের যাচাইকরণ", "Two-step verification for users"],
   two_factor_users_required: ["ব্যবহারকারীদের জন্য বাধ্যতামূলক", "Required for users"],
+  totp_window_minutes: ["সংবেদনশীল কাজের যাচাইয়ের মেয়াদ (মিনিট)", "Sensitive-action verification window (minutes)"],
   analytics_enabled: ["Firebase Analytics চালু করুন", "Enable Firebase Analytics"],
   performance_enabled: ["Firebase Performance চালু করুন", "Enable Firebase Performance"],
   cleanup_push_token_stale_days: ["পুরনো পুশ টোকেন মোছা (দিন)", "Delete stale push tokens after (days)"],
@@ -152,6 +153,10 @@ export const HELP: Record<string, [string, string]> = {
   profile_change_cooldown_days: [
     "নাম বদলানোর পর আবার নাম বদলাতে এত দিন অপেক্ষা করতে হবে। এলাকার জন্যও আলাদাভাবে একই নিয়ম। প্রথমবার বসানো সবসময় ফ্রি। ০ দিলে অপেক্ষা বন্ধ থাকবে। অ্যাডমিন বদলে দিলে এই নিয়ম প্রযোজ্য নয়।",
     "After changing their display name, a user waits this many days before changing it again. The same rule applies separately to area changes. The first set is always free. 0 turns the cooldown off. Admin edits bypass it.",
+  ],
+  totp_window_minutes: [
+    "একবার TOTP code দিলে এত মিনিট সংবেদনশীল কাজ (settings save, delete, key দেখা) code ছাড়াই করা যাবে। Default ১৫ মিনিট। বেশি বাড়ালে ঝুঁকি: অন্য কেউ login করা browser পেলে অনেকক্ষণ code ছাড়াই সংবেদনশীল কাজ করতে পারবে। সর্বনিম্ন ৫, সর্বোচ্চ ৪৮০ মিনিট (৮ ঘণ্টা)।",
+    "After entering a TOTP code once, sensitive actions (settings save, deletes, key reveal) work without a code for this many minutes. Default 15. Warning: a larger value means anyone who gets the signed-in browser can do sensitive actions without a code for longer. Minimum 5, maximum 480 minutes (8 hours).",
   ],
   buyer_sold_delay_hours: [
     "বিক্রেতা প্রস্তাব গ্রহণ করার পর ক্রেতা এত ঘণ্টা পরে বিক্রি সম্পন্ন করতে পারবেন। বিক্রেতার কোনো অপেক্ষা নেই। ০ দিলে অপেক্ষা বন্ধ থাকবে। সর্বোচ্চ ২৪ ঘণ্টা।",
@@ -330,6 +335,7 @@ export const PLACEHOLDERS: Record<string, string> = {
 
 // Allowed ranges for number inputs (the API enforces the same).
 export const NUMBER_RANGES: Record<string, [number, number]> = {
+  totp_window_minutes: [5, 480],
   buyer_sold_delay_hours: [0, 24],
   sold_revert_window_days: [0, 30],
   profile_change_cooldown_days: [0, 90],

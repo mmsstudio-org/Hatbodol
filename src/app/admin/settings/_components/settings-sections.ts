@@ -266,7 +266,7 @@ export const SECTIONS: SettingsSection[] = [
     titleEn: "Two-step verification",
     descBn: "দুই ধাপের যাচাইকরণ: ব্যবহারকারীদের জন্য",
     descEn: "Two-step verification for users",
-    keys: ["two_factor_for_users", "two_factor_users_required"],
+    keys: ["two_factor_for_users", "two_factor_users_required", "totp_window_minutes"],
   },
   {
     id: "profile-rules",
