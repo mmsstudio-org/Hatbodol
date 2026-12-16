@@ -98,12 +98,15 @@ SOLD / ASSUMED_SOLD listings past the sold retention
 `assumedSoldAt`), and deletes orphan uploads: photos uploaded
 but never saved into a listing, blog post, gallery item or the
 logo/favicon, once they are older than
-`cleanup_orphan_upload_hours` (default 24, 0 turns it off). A
-referenced file is never deleted; the run double-checks listing
+`cleanup_orphan_upload_hours` (default 24, 0 turns it off), and
+expired login sessions (`Session` rows past their `expires` time,
+oldest first, batch 500, counted as `expiredSessionsDeleted`;
+live sessions are never touched and there is no admin setting for
+this). A referenced file is never deleted; the run double-checks listing
 images, blog cover and content, gallery items and site settings
 first and marks a used file attached instead. Listing records
-stay; the page falls back to the generated cover. Both batches are limited and idempotent, and each
-run audit-logs counts as `cleanup.run`. Admins can also run it now
+stay; the page falls back to the generated cover. All batches
+are limited and idempotent, and each run audit-logs counts as `cleanup.run`. Admins can also run it now
 from Site Settings > Cleanup (permission `site_settings.technical`,
 TOTP window required). The route requires
 `Authorization: Bearer <CRON_SECRET>`; Vercel Cron sends its own
