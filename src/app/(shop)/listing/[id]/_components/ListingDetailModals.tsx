@@ -69,7 +69,7 @@ export default function ListingDetailModals({
           onStatusChange={(nextStatus) => {
             if (nextStatus !== "deleted") {
               queryClient.setQueryData<ApiListingDetail>(
-                ["listings", id],
+                ["listing", id],
                 (old) => (old ? { ...old, status: nextStatus } : old),
               );
               invalidateDetail();

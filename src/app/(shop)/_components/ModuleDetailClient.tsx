@@ -25,14 +25,14 @@ export default function ModuleDetailClient({
   id: string;
 }) {
   const x = useT2();
-  // Shared ["listings", id] key with ListingDetail below, so the
+  // Shared ["listing", id] key with ListingDetail below, so the
   // detail fetch happens once for both.
   const {
     data: detailData,
     isPending: loading,
     isError,
   } = useQuery({
-    queryKey: ["listings", id],
+    queryKey: ["listing", id],
     queryFn: () =>
       apiGet<{ listing: ApiListingDetail }>(
         `/api/listings/${encodeURIComponent(id)}`,

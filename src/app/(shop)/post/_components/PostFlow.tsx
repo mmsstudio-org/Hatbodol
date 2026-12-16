@@ -103,7 +103,7 @@ export default function PostFlow() {
       apiGet<{
         weeklyPosts?: { used: number; limit: number; left: number };
         user?: { phoneVerified?: boolean };
-      }>("/api/profile").catch(() => null),
+      }>("/api/profile"),
   });
   const postsLeft = profileData?.weeklyPosts ?? null;
   const { data: phoneStatus, isPending: phoneLoading } = useQuery({
@@ -113,7 +113,7 @@ export default function PostFlow() {
         verified: boolean;
         verificationRequired: boolean;
         otpAvailable: boolean;
-      }>("/api/profile/phone").catch(() => null),
+      }>("/api/profile/phone"),
   });
   const { data: uploadLimits, isPending: uploadLimitsLoading } = useQuery({
     queryKey: ["upload-limits"],

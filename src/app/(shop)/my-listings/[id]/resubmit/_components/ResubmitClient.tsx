@@ -80,7 +80,7 @@ export default function ResubmitClient({ id }: { id: string }) {
   const [error, setError] = useState("");
 
   const { data: detail, isPending } = useQuery({
-    queryKey: ["listings", id],
+    queryKey: ["listing", id],
     queryFn: () =>
       apiGet<{ listing: ApiListingDetail }>(
         `/api/listings/${encodeURIComponent(id)}`,
@@ -176,7 +176,7 @@ export default function ResubmitClient({ id }: { id: string }) {
         ),
       );
       void queryClient.invalidateQueries({ queryKey: ["my-listings"] });
-      void queryClient.invalidateQueries({ queryKey: ["listings", id] });
+      void queryClient.invalidateQueries({ queryKey: ["listing", id] });
       router.push("/my-listings?tab=review");
     },
     onError: (e) =>

@@ -41,7 +41,7 @@ export default function PushManager() {
 
   const { data: pushStatus } = useQuery({
     queryKey: ["push", "status"],
-    queryFn: () => apiGet<PushStatus>("/api/push/status").catch(() => null),
+    queryFn: () => apiGet<PushStatus>("/api/push/status"),
     enabled: signedIn,
     staleTime: 5 * 60 * 1000,
   });

@@ -119,7 +119,7 @@ export default function ListingsClient() {
     queryFn: () =>
       apiGet<{ weeklyPosts?: { used: number; limit: number; left: number } }>(
         "/api/profile",
-      ).catch(() => null),
+      ),
   });
   const postsLeft = profileData?.weeklyPosts ?? null;
 

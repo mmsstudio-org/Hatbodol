@@ -45,14 +45,14 @@ export function useListingDetail(id: string) {
   const [revertOpen, setRevertOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
-  // Shared ["listings", id] key with ModuleDetailClient, so the
+  // Shared ["listing", id] key with ModuleDetailClient, so the
   // detail fetch happens once for both.
   const {
     data: detail,
     isPending: loading,
     isError,
   } = useQuery({
-    queryKey: ["listings", id],
+    queryKey: ["listing", id],
     queryFn: () =>
       apiGet<{ listing: ApiListingDetail }>(
         `/api/listings/${encodeURIComponent(id)}`,
@@ -91,6 +91,7 @@ export function useListingDetail(id: string) {
 
   const invalidateDetail = () => {
     void queryClient.invalidateQueries({ queryKey: ["listings"] });
+    void queryClient.invalidateQueries({ queryKey: ["listing", id] });
   };
 
   const sendProposalMutation = useMutation({
