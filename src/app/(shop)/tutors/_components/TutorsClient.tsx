@@ -16,6 +16,7 @@ import {
 import {
   Btn,
   Empty,
+  Icon,
   NativeSelect,
   Pagination,
   SkeletonCardGrid,
@@ -38,6 +39,14 @@ export default function TutorsClient() {
   const [salaryMax, setSalaryMax] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilterCount =
+    (subject ? 1 : 0) +
+    (classLevel ? 1 : 0) +
+    (area ? 1 : 0) +
+    (salaryMax ? 1 : 0) +
+    (online ? 1 : 0) +
+    (!available ? 1 : 0);
 
   const { data: siteInfo } = useQuery({
     queryKey: ["site-info"],
@@ -102,8 +111,33 @@ export default function TutorsClient() {
         </span>
       </header>
 
-      <div className="sticky top-14 z-20 bg-bg/95 backdrop-blur border border-line rounded-lg p-3 grid gap-3">
-        <div className="grid gap-2 grid-cols-2 lg:grid-cols-5">
+      <div className="sticky top-14 z-20 bg-bg/95 backdrop-blur border border-line rounded-lg p-2.5 lg:p-3 grid gap-2.5 lg:gap-3">
+        <div className="flex items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg border border-line bg-surface text-[14px] font-semibold cursor-pointer shrink-0"
+          >
+            <Icon n="SlidersHorizontal" s={15} />
+            {x("ফিল্টার", "Filter")}
+            {activeFilterCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-accent text-accent-c text-[12px] font-bold">
+                {num(activeFilterCount, lang)}
+              </span>
+            )}
+            <Icon
+              n="ChevronDown"
+              s={15}
+              c={`transition-transform ${filtersOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+          <span className="flex items-center gap-2 text-[14px] ml-auto">
+            {x("এখন নিচ্ছেন", "Available now")}
+            <Switch on={available} ariaLabel={x("উপলব্ধ", "Available")} onChange={resetPage(setAvailable)} />
+          </span>
+        </div>
+        <div className={`${filtersOpen ? "grid" : "hidden"} lg:grid gap-2 grid-cols-2 lg:grid-cols-5`}>
           <NativeSelect
             value={subject}
             onChange={resetPage(setSubject)}
@@ -178,12 +212,12 @@ export default function TutorsClient() {
             ]}
           />
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-1">
+        <div className={`${filtersOpen ? "flex" : "hidden"} lg:flex flex-wrap gap-x-6 gap-y-1`}>
           <span className="flex items-center gap-2 text-[14px]">
             {x("শুধু অনলাইন", "Online only")}
             <Switch on={online} ariaLabel={x("অনলাইন", "Online")} onChange={resetPage(setOnline)} />
           </span>
-          <span className="flex items-center gap-2 text-[14px]">
+          <span className="hidden lg:flex items-center gap-2 text-[14px]">
             {x("এখন নিচ্ছেন", "Available now")}
             <Switch on={available} ariaLabel={x("উপলব্ধ", "Available")} onChange={resetPage(setAvailable)} />
           </span>

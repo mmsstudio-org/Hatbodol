@@ -24,7 +24,7 @@ import {
   ContactPhone,
   SalaryLine,
   SubjectChips,
-  areaLabel,
+  groupedAreasLabel,
   type TutorCardData,
 } from "@/components/tutors/tutor-ui";
 
@@ -192,7 +192,7 @@ export default function TutorDetailClient({ id }: { id: string }) {
               <span className="min-w-0 break-words">
                 {t.online
                   ? x("অনলাইনে পড়ান", "Teaches online")
-                  : t.areas.map((a) => areaLabel(a, lang, true)).join(" · ")}
+                  : groupedAreasLabel(t.areas, lang)}
               </span>
             </dd>
           </div>

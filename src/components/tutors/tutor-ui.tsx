@@ -115,6 +115,34 @@ export function areaLabel(
   );
 }
 
+/** Areas grouped by upazila + district:
+ *  "কাচিঝুলি, চরপাড়া (ময়মনসিংহ সদর, ময়মনসিংহ) · মাসকান্দা (…)"
+ *  Duplicate upazila/district names shown once. */
+export function groupedAreasLabel(
+  areas: TutorCardData["areas"],
+  lang: "bn" | "en",
+): string {
+  const groups = new Map<string, { names: string[]; suffix: string }>();
+  for (const a of areas) {
+    const name = lang === "bn" ? a.nameBn : a.nameEn;
+    const upazila = lang === "bn" ? a.upazilaBn : a.upazilaEn;
+    const district = lang === "bn" ? a.districtBn : a.districtEn;
+    const suffixParts = [upazila, district].filter(
+      (v, i, arr): v is string => Boolean(v) && arr.indexOf(v) === i && v !== name,
+    );
+    const key = suffixParts.join("|");
+    const group = groups.get(key) ?? {
+      names: [],
+      suffix: suffixParts.join(", "),
+    };
+    if (!group.names.includes(name)) group.names.push(name);
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map((g) => (g.suffix ? `${g.names.join(", ")} (${g.suffix})` : g.names.join(", ")))
+    .join(" · ");
+}
+
 export function SalaryLine({ min, max }: { min: number; max: number }) {
   const x = useT2();
   if (max <= 0 && min <= 0)
@@ -221,7 +249,7 @@ export function TutorCard({ tutor }: { tutor: TutorCardData }) {
           <Icon n={tutor.online ? "Monitor" : "MapPin"} s={14} />
           {tutor.online
             ? x("অনলাইন", "Online")
-            : tutor.areas.map((a) => areaLabel(a, lang)).join(" · ") ||
+            : groupedAreasLabel(tutor.areas, lang) ||
               x("এলাকা দেওয়া নেই", "No area set")}
         </span>
       </p>
