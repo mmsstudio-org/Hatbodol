@@ -4,6 +4,7 @@
 "use client";
 
 import Link from "next/link";
+import { useId } from "react";
 import { formatLocation } from "@/lib/location-display";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import {
@@ -18,7 +19,6 @@ import {
   Field,
   Icon,
   Money,
-  NativeSelect,
   Switch,
 } from "@/components/ui";
 
@@ -397,9 +397,9 @@ export function UploadButton({
   );
 }
 
-/** Salary input with presets up to 30,000 and a typed custom
- *  amount up to 100,000 (server-validated). One language at a
- *  time, Bangla digits in BN mode. */
+/** Salary single input with preset suggestions (datalist).
+ *  Custom amounts allowed: below 1,000 is fine, outside the
+ *  1,000-30,000 preset range only warns, max 100,000 hard. */
 export function SalaryField({
   label,
   value,
@@ -413,42 +413,55 @@ export function SalaryField({
 }) {
   const x = useT2();
   const lang = useLang();
-  const preset = SALARY_PRESETS_BDT.some((v) => String(v) === value)
-    ? value
-    : "";
+  const listId = useId();
   const fmt = (v: number) => num(v.toLocaleString("en-US"), lang);
+  const amount = Number(value);
+  const outside =
+    value.trim() !== "" &&
+    Number.isFinite(amount) &&
+    amount > 0 &&
+    (amount < 1000 || amount > 30000);
+  const overMax = Number.isFinite(amount) && amount > SALARY_MAX_BDT;
   return (
     <Field
       label={label}
       hint={x(
-        `Preset থেকে বেছে নিন অথবা নিজে লিখুন। নিজে লিখলে সর্বোচ্চ ${fmt(SALARY_MAX_BDT)} টাকা।`,
-        `Pick a preset or type your own. Typed amounts can go up to ${fmt(SALARY_MAX_BDT)} BDT.`,
+        `Preset থেকে বেছে নিন অথবা নিজে লিখুন। সর্বোচ্চ ${fmt(SALARY_MAX_BDT)} টাকা।`,
+        `Pick a preset or type your own. Maximum ${fmt(SALARY_MAX_BDT)} BDT.`,
       )}
     >
       <span className="grid gap-2">
-        <NativeSelect
-          value={preset}
-          onChange={onChange}
-          ariaLabel={label}
-          placeholder={x(
-            `Preset বেছে নিন (${fmt(30000)} টাকা পর্যন্ত)`,
-            `Choose a preset (up to ${fmt(30000)} BDT)`,
-          )}
-          options={SALARY_PRESETS_BDT.map((v) => ({
-            value: String(v),
-            label: x(`${fmt(v)} টাকা`, `${fmt(v)} BDT`),
-          }))}
-        />
         <input
           className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-[15px] outline-none focus:border-accent"
           inputMode="numeric"
           min={0}
           max={SALARY_MAX_BDT}
+          list={listId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           aria-label={label}
         />
+        <datalist id={listId}>
+          {SALARY_PRESETS_BDT.map((v) => (
+            <option key={v} value={v} label={x(`${fmt(v)} টাকা`, `${fmt(v)} BDT`)} />
+          ))}
+        </datalist>
+        {overMax ? (
+          <span className="rounded-lg border border-bad-b bg-bad-s px-3 py-2 text-[13px] text-bad" role="alert">
+            {x(
+              `বেতন সর্বোচ্চ ${fmt(SALARY_MAX_BDT)} টাকা হতে পারে।`,
+              `Salary can be at most ${fmt(SALARY_MAX_BDT)} BDT.`,
+            )}
+          </span>
+        ) : outside ? (
+          <span className="rounded-lg border border-warn-b bg-warn-s px-3 py-2 text-[13px] text-warn" role="status">
+            {x(
+              `এই পরিমাণটা সাধারণ ${fmt(1000)}-${fmt(30000)} টাকার বাইরে। আপনি কি নিশ্চিত? এভাবেই সেভ করা যাবে।`,
+              `This is outside the usual ${fmt(1000)}-${fmt(30000)} BDT range. Are you sure? It can still be saved.`,
+            )}
+          </span>
+        ) : null}
       </span>
     </Field>
   );

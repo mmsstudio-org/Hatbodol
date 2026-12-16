@@ -601,8 +601,12 @@ export async function tutorOgImage(id: string): Promise<Response> {
   const { bg, contentWidth } = shell(photo);
   const salary =
     row.salaryMax > 0
-      ? `৳${bnNumber(row.salaryMin)}–৳${bnNumber(row.salaryMax)} / মাস`
-      : "";
+      ? row.salaryMax > row.salaryMin
+        ? `৳${bnNumber(row.salaryMin)}–৳${bnNumber(row.salaryMax)} / মাস`
+        : `৳${bnNumber(row.salaryMax)} / মাস`
+      : row.salaryMin > 0
+        ? `৳${bnNumber(row.salaryMin)} / মাস`
+        : "";
   const nameBlock = textBlock(name, {
     x: 64,
     y: 292,

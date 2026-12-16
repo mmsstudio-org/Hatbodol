@@ -205,7 +205,7 @@ export function daysLeft(expiresAt: Date | string | null): number {
  *  up to 30,000 BDT/month. A custom amount can still be typed,
  *  validated to SALARY_MAX_BDT on the server. */
 export const SALARY_PRESETS_BDT = [
-  2000, 3000, 5000, 8000, 10000, 15000, 20000, 25000, 30000,
+  1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000, 25000, 30000,
 ] as const;
 export const SALARY_MAX_BDT = 100000;
 /** Public filter band: tutors expecting more than this. */

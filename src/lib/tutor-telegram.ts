@@ -106,7 +106,7 @@ export async function notifyTutorPendingTelegram(
     `Classes: ${t.classes.map((c) => tutorClassLabel(c, "en")).join(", ")}`,
     t.university ? `University: ${t.university}${t.department ? `, ${t.department}` : ""}` : "",
     `Experience: ${t.experienceYears} year(s)`,
-    t.salaryMax > 0 ? `Expected salary: ${t.salaryMin}-${t.salaryMax} BDT` : "",
+    t.salaryMax > t.salaryMin ? `Expected salary: ${t.salaryMin}-${t.salaryMax} BDT` : t.salaryMax > 0 ? `Expected salary: ${t.salaryMax} BDT` : t.salaryMin > 0 ? `Expected salary: ${t.salaryMin} BDT` : "",
     t.note ? `Note: ${t.note}` : "",
     "Open Admin > Tutors > Pending verification to view the document before deciding.",
   ].filter(Boolean);
@@ -164,7 +164,7 @@ export async function notifyGuardianReviewTelegram(
     `Class: ${tutorClassLabel(g.classLevel, "en")}`,
     `Subjects: ${g.subjects.map((s) => tutorSubjectLabel(s, "en")).join(", ")}`,
     g.online ? "Mode: Online" : g.area ? `Area: ${g.area.nameEn}` : "",
-    g.salaryMax > 0 ? `Salary: ${g.salaryMin}-${g.salaryMax} BDT` : "",
+    g.salaryMax > g.salaryMin ? `Salary: ${g.salaryMin}-${g.salaryMax} BDT` : g.salaryMax > 0 ? `Salary: ${g.salaryMax} BDT` : g.salaryMin > 0 ? `Salary: ${g.salaryMin} BDT` : "",
     `Days per week: ${g.daysPerWeek}`,
     g.note ? `Note: ${g.note}` : "",
   ].filter(Boolean);

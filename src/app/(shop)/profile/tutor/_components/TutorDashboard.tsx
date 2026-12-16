@@ -488,7 +488,7 @@ export default function TutorDashboard() {
             </div>
             <div className="flex flex-wrap gap-2">
             <Btn size="sm" v="secondary" icon="Pencil" onClick={startEdit}>
-              {x("সম্পাদনা", "Edit")}
+              {x("এডিট করুন", "Edit")}
             </Btn>
             <Link
               href={`/tutors/${profile.id}`}
@@ -548,7 +548,7 @@ export default function TutorDashboard() {
       {showForm && (
         <section className="bg-surface border border-line rounded-lg p-4 grid gap-4">
           <h2 className="font-bold text-[17px]">
-            {profile ? x("প্রোফাইল সম্পাদনা", "Edit profile") : x("টিউটর প্রোফাইল তৈরি করুন", "Create tutor profile")}
+            {profile ? x("প্রোফাইল এডিট করুন", "Edit profile") : x("টিউটর প্রোফাইল তৈরি করুন", "Create tutor profile")}
           </h2>
           <Field label={x("বিষয়", "Subjects")}>
             <span className="flex flex-wrap gap-2">
