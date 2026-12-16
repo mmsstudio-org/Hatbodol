@@ -27,7 +27,7 @@ export default function LandingAbout({ copy }: { copy: HomeCopy }) {
   return (
     <section id="about" className="container py-12 md:py-16">
       <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-stretch">
-        <div className="flex flex-col">
+        <div className="flex flex-col min-w-0">
           <SectionHead
             eyebrow={c("home_about_eyebrow")}
             title={c("home_about_title")}
@@ -54,7 +54,7 @@ export default function LandingAbout({ copy }: { copy: HomeCopy }) {
           </ul>
         </div>
 
-        <div className="bg-surface border border-line rounded-lg p-5 flex flex-col gap-3 h-full">
+        <div className="bg-surface border border-line rounded-lg p-5 flex flex-col gap-3 h-full min-w-0">
           <div className="flex items-center gap-2 font-semibold">
             <Icon n="Info" s={18} c="text-accent" />
             {c("home_about_info_title")}
@@ -101,7 +101,7 @@ export default function LandingAbout({ copy }: { copy: HomeCopy }) {
               <span className="text-[13px] text-muted w-24 shrink-0">
                 {label}
               </span>
-              <span className="text-[14px] font-medium min-w-0 truncate">
+              <span className="text-[14px] font-medium min-w-0 break-words">
                 {value}
               </span>
             </div>

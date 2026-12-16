@@ -71,7 +71,7 @@ export default function LandingHero({ copy }: { copy: HomeCopy }) {
       {/* ------------------------------- Hero ------------------------------- */}
       <section className="relative overflow-hidden border-b border-line bg-surface">
         <div className="relative container py-8 md:py-12 grid gap-6 lg:gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center">
-          <div className="grid gap-5 content-start">
+          <div className="grid gap-5 content-start min-w-0">
             {modules !== null && (
               <Badge t="acc" icon="Sparkles">
                 {newBooksOn ? c("home_hero_badge_live") : c("home_hero_badge_soon")}
@@ -109,7 +109,7 @@ export default function LandingHero({ copy }: { copy: HomeCopy }) {
               up and down on a staggered delay so they drift out of
               phase, and links to the listings feed for that
               category. */}
-          <div className="relative mx-auto w-full sm:w-3/4 lg:w-full">
+          <div className="relative mx-auto w-full min-w-0 sm:w-3/4 lg:w-full">
             <div className="absolute -inset-3 rounded-2xl bg-accent-s/60 blur-2xl" aria-hidden />
             <div className="relative grid gap-3">
               <div className="grid grid-cols-2 gap-3">
@@ -170,7 +170,7 @@ export default function LandingHero({ copy }: { copy: HomeCopy }) {
                   </div>
                 ))}
               </div>
-              <div className="mt-1 flex items-center justify-center gap-1.5 bg-black text-white text-[13px] font-semibold px-3 h-9 rounded-full shadow-lg whitespace-nowrap w-fit mx-auto">
+              <div className="mt-1 flex items-center justify-center gap-1.5 bg-black text-white text-[13px] font-semibold px-3 h-9 rounded-full shadow-lg max-w-full text-center w-fit mx-auto">
                 <Icon n="Flame" s={14} />
                 {c("home_hero_popular")}
               </div>
