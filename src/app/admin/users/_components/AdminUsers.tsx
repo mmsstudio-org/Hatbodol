@@ -176,6 +176,22 @@ export default function AdminUsers() {
       .finally(() => setBusyId(null));
   };
 
+  const reset2fa = (u: AdminUserRow) => {
+    setBusyId(u.id);
+    fetch(`/api/admin/users/${u.id}/reset-2fa`, { method: "POST" })
+      .then(async (res) => {
+        if (await responseNeedsTotp(res)) {
+          setTotpRetry(() => () => reset2fa(u));
+          return;
+        }
+        if (!res.ok) throw new Error("reset failed");
+        toast.success(x("2FA রিসেট হয়েছে", "2FA reset done"));
+        reload();
+      })
+      .catch(fail)
+      .finally(() => setBusyId(null));
+  };
+
   const hidePostMutation = useMutation({
     mutationFn: (values: { userId: string; listingId: string }) =>
       apiSend(`/api/admin/users/${values.userId}/listings/${values.listingId}`, {
@@ -375,6 +391,7 @@ export default function AdminUsers() {
           onClose={() => setActionsUser(null)}
           onPatch={(body, okMsg) => patchUser(actionsUser.id, body, okMsg)}
           onPhoneAction={(method) => phoneAction(actionsUser, method)}
+          onReset2fa={() => reset2fa(actionsUser)}
           onViewPosts={() => {
             setActionsUser(null);
             setExpandedId(actionsUser.id);

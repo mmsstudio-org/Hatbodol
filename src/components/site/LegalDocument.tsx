@@ -21,6 +21,7 @@ import {
 import { PRIVACY } from "./legal-privacy";
 import { TERMS } from "./legal-terms";
 import { ACCOUNT_DELETION } from "./legal-account-deletion";
+import { openSupport } from "./SupportModal";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 
@@ -298,6 +299,11 @@ export default function LegalDocument({
           <Link href="/support" className={linkClass}>
             {isBn ? "সহায়তা" : "Support"}
           </Link>
+          {kind === "delete-account" && (
+            <button type="button" onClick={openSupport} className={linkClass + " cursor-pointer"}>
+              {isBn ? "সাহায্য চাই" : "Need help"}
+            </button>
+          )}
         </div>
       </section>
     </div>

@@ -73,7 +73,8 @@ export async function GET(request: Request) {
       actionTaken: string | null;
       createdAt: Date;
       resolvedAt: Date | null;
-      reporter: { id: string; firstName: string | null; name: string | null; email: string | null };
+      reporter: { id: string; firstName: string | null; name: string | null; email: string | null } | null;
+      contactName: string | null; contactEmail: string | null; contactPhone: string | null;
       listing: { id: string; slug: string; title: string; author: string | null; module: string; images: { url: string }[] } | null;
       targetUser: { id: string; firstName: string | null; name: string | null; email: string | null; phone: string | null } | null;
       resolvedBy: { firstName: string | null; name: string | null } | null;
@@ -86,8 +87,9 @@ export async function GET(request: Request) {
       actionTaken: r.actionTaken,
       createdAt: r.createdAt.toISOString(),
       resolvedAt: r.resolvedAt?.toISOString() ?? null,
-      reporterName: effectiveDisplayName(r.reporter) || r.reporter.email,
-      reporterId: r.reporter.id,
+      reporterName: r.reporter ? effectiveDisplayName(r.reporter) || r.reporter.email : r.contactName || r.contactEmail || r.contactPhone || "Guest",
+      reporterId: r.reporter?.id ?? null,
+      contactEmail: r.contactEmail, contactPhone: r.contactPhone,
       listingId: r.listing?.id ?? null,
       listingSlug: r.listing?.slug ?? null,
       listingTitle: r.listing?.title ?? null,

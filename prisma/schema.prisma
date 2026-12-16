@@ -103,6 +103,7 @@ enum NotificationType {
   DONATION_VERIFIED
   LISTING_APPROVED
   LISTING_REJECTED
+  SYSTEM_NOTICE
 }
 
 enum ReportStatus {
@@ -656,8 +657,11 @@ model PushToken {
 
 model Report {
   id           String         @id @default(cuid())
-  reporterId   String
-  reporter     User           @relation("ReporterReports", fields: [reporterId], references: [id])
+  reporterId   String?
+  reporter     User?          @relation("ReporterReports", fields: [reporterId], references: [id])
+  contactName  String?
+  contactEmail String?
+  contactPhone String?
   listingId    String?
   listing      Listing?       @relation(fields: [listingId], references: [id])
   targetUserId String?

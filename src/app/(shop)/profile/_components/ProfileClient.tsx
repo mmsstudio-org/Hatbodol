@@ -13,6 +13,7 @@ import { formatLocation } from "@/lib/location-display";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { logoutToHome } from "@/lib/logout";
+import { openSupport } from "@/components/site/SupportModal";
 import { ApiError, apiGet } from "@/lib/api";
 import SignInRequired from "@/components/auth/SignInRequired";
 import { num, useLang, useT2 } from "@/lib/i18n";
@@ -256,7 +257,7 @@ export default function ProfileClient() {
                 )}
               </div>
             </div>
-            <div className="grid w-full grid-cols-3 gap-2 lg:w-auto lg:shrink-0">
+            <div className="grid w-full grid-cols-2 sm:grid-cols-4 gap-2 lg:w-auto lg:shrink-0">
               <Link
                 href="/favorites"
                 className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold hover:bg-surface2"
@@ -272,6 +273,10 @@ export default function ProfileClient() {
                 <Icon n="Settings" s={18} />
                 <span className="truncate">{x("সেটিংস", "Settings")}</span>
               </Link>
+              <button type="button" onClick={openSupport}
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold hover:bg-surface2 cursor-pointer">
+                <span className="truncate">{x("সাহায্য চাই", "Need help")}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => void logoutToHome()}

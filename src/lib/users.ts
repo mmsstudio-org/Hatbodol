@@ -61,6 +61,7 @@ export async function searchUsers(
         email: true,
         phone: true,
         phoneVerifiedAt: true,
+        totpEnabled: true,
         role: true,
         confirmedDeals: true,
         suspended: true,

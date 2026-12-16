@@ -35,6 +35,7 @@ export interface AdminUserRow {
   email: string | null;
   phone: string | null;
   phoneVerified: boolean;
+  totpEnabled: boolean;
   role: string;
   isEnvSuperAdmin?: boolean;
   confirmedDeals: number;
@@ -85,6 +86,7 @@ export default function UserActionsModal({
   onClose,
   onPatch,
   onPhoneAction,
+  onReset2fa,
   onViewPosts,
 }: {
   user: AdminUserRow;
@@ -94,6 +96,7 @@ export default function UserActionsModal({
   onClose: () => void;
   onPatch: (body: Record<string, unknown>, okMsg: string) => void;
   onPhoneAction: (method: "PATCH" | "DELETE") => void;
+  onReset2fa: () => void;
   onViewPosts: () => void;
 }) {
   const { ref, onKeyDown } = useModalA11y(onClose);
@@ -103,6 +106,7 @@ export default function UserActionsModal({
   const [editName, setEditName] = useState(user.displayName ?? "");
   const [editAreaId, setEditAreaId] = useState(user.areaId ?? "");
   const [confirmRemovePhone, setConfirmRemovePhone] = useState(false);
+  const [confirmReset2fa, setConfirmReset2fa] = useState(false);
 
   const { data: historyData, isPending: historyLoading } = useQuery({
     queryKey: ["admin", "users", user.id, "history"],
@@ -405,6 +409,23 @@ export default function UserActionsModal({
                       onClick={() => setConfirmRemovePhone(true)}
                     >
                       {x("ফোন সরান", "Remove phone")}
+                    </Btn>
+                  ))}
+                {user.totpEnabled && !isSelf && !user.isEnvSuperAdmin &&
+                  (confirmReset2fa ? (
+                    <>
+                      <Btn size="sm" v="danger" st={busy ? "disabled" : "default"}
+                        onClick={() => { setConfirmReset2fa(false); onReset2fa(); }}>
+                        {x("নিশ্চিত, 2FA রিসেট করুন", "Confirm reset 2FA")}
+                      </Btn>
+                      <Btn size="sm" v="ghost" onClick={() => setConfirmReset2fa(false)}>
+                        {x("ক্যানসেল", "Cancel")}
+                      </Btn>
+                    </>
+                  ) : (
+                    <Btn size="sm" v="danger" st={busy ? "disabled" : "default"}
+                      onClick={() => setConfirmReset2fa(true)}>
+                      {x("2FA রিসেট করুন", "Reset 2FA")}
                     </Btn>
                   ))}
                 <NativeSelect

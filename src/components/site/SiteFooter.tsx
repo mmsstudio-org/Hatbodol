@@ -9,6 +9,7 @@ import { useLang, useT2, num } from "@/lib/i18n";
 import { useHomeCopy, type HomeCopy } from "@/lib/home-copy-client";
 import { Icon } from "@/components/ui";
 import BrandLogo from "./BrandLogo";
+import { openSupport } from "./SupportModal";
 import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
 const START_YEAR = 2026;
@@ -65,7 +66,6 @@ export default function SiteFooter() {
 
   const columns: {
     title: [string, string];
-    wide?: boolean;
     links: { href: string; label: [string, string] }[];
   }[] = [
     {
@@ -79,15 +79,16 @@ export default function SiteFooter() {
     },
     {
       title: ["হাতবদল", "HatBodol"],
-      // Nine links: rendered as two columns (four and five) so the
-      // footer stays close in height to the four-link columns beside
-      // it.
-      wide: true,
       links: [
         { href: "/#about", label: ["আমাদের সম্পর্কে", "About us"] },
         { href: "/#how", label: ["কীভাবে কাজ করে", "How it works"] },
         { href: "/safety", label: ["নিরাপত্তা", "Safety"] },
         { href: "/support", label: ["সহায়তা করুন", "Support us"] },
+      ],
+    },
+    {
+      title: ["আরও", "More"],
+      links: [
         { href: "/blog", label: ["ব্লগ", "Blog"] },
         { href: "/gallery", label: ["গ্যালারি", "Gallery"] },
         { href: "/privacy", label: ["গোপনীয়তা নীতি", "Privacy Policy"] },
@@ -99,9 +100,12 @@ export default function SiteFooter() {
       title: ["শিক্ষার্থীদের জন্য", "For students"],
       links: [
         { href: "/proposals", label: ["প্রস্তাব", "Proposals"] },
-        { href: "/profile#settings", label: ["ভাষা ও থিম", "Language & theme"] },
-        { href: "/admin", label: ["অ্যাডমিন", "Admin"] },
-        { href: "/login", label: ["লগইন", "Log in"] },
+        session
+          ? { href: "/profile", label: ["প্রোফাইল", "Profile"] }
+          : { href: "/login", label: ["লগইন", "Log in"] },
+        ...(isAdmin
+          ? [{ href: "/admin", label: ["অ্যাডমিন", "Admin"] as [string, string] }]
+          : []),
       ],
     },
   ];
@@ -115,8 +119,8 @@ export default function SiteFooter() {
   return (
     <footer className="mt-12 border-t border-line bg-surface">
       <div className="container py-12 grid gap-10">
-        <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.7fr_1.4fr_0.8fr]">
-          <div className="order-0 grid gap-3 content-start sm:col-span-2 lg:order-1 lg:col-span-1">
+        <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.25fr_repeat(4,minmax(0,0.65fr))]">
+          <div className="grid gap-3 content-start sm:col-span-2 lg:col-span-1">
             <div className="font-serif text-3xl font-bold leading-tight">{c("home_about_org_value")}</div>
             <BrandLogo size={56} className="mb-1" />
             <p className="text-[14px] text-muted">
@@ -156,56 +160,31 @@ export default function SiteFooter() {
             )}
           </div>
 
-          {columns.map((col, index) => (
-            <div
-              key={col.title[0]}
-              className={`grid gap-2.5 content-start ${
-                col.wide
-                  ? "order-3 sm:col-span-2 lg:order-3 lg:col-span-1"
-                  : index === 0
-                    ? "order-1 lg:order-2"
-                    : "order-2 lg:order-4"
-              }`}
-            >
+          {columns.map((col) => (
+            <div key={col.title[0]} className="grid gap-2.5 content-start">
               <div className="font-semibold text-[14px]">
                 {x(col.title[0], col.title[1])}
               </div>
-              {col.wide ? (
-                <div className="grid grid-cols-2 gap-x-6">
-                  {[col.links.slice(0, 4), col.links.slice(4)].map((subLinks, subIndex) => (
-                    <div key={subIndex} className="grid gap-2.5 content-start">
-                      {subLinks.map((l) => (
-                        <Link
-                          key={l.href + l.label[0]}
-                          href={l.href}
-                          className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
-                        >
-                          {x(l.label[0], l.label[1])}
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid gap-2.5">
-                  {col.links
-                    .filter((l) => (l.href !== "/admin" || isAdmin) && (l.href !== "/login" || !session))
-                    .map((l) => (
-                      <Link
-                        key={l.href + l.label[0]}
-                        href={l.href}
-                        className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
-                      >
-                        {x(l.label[0], l.label[1])}
-                      </Link>
-                    ))}
-                </div>
-              )}
+              <div className="grid gap-2.5">
+                {col.links.map((l) => (
+                  <Link
+                    key={l.href + l.label[0]}
+                    href={l.href}
+                    className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
+                  >
+                    {x(l.label[0], l.label[1])}
+                  </Link>
+                ))}
+              </div>
             </div>
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 items-center">
+          <button type="button" onClick={openSupport}
+            className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-s px-3 h-8 text-[12.5px] font-medium text-accent cursor-pointer">
+            <Icon n="CircleHelp" s={14} /> {x("সাহায্য চাই", "Need help")}
+          </button>
           {trust.map((t) => (
             <span
               key={t.icon}

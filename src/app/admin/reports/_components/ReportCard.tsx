@@ -19,6 +19,12 @@ export const REASON_LABELS: Record<string, [string, string]> = {
   safety_issue: ["নিরাপত্তা সমস্যা", "Safety issue"],
   phone_misuse: ["অন্যের ফোন নম্বর ব্যবহার", "Using someone else's phone"],
   other: ["অন্যান্য", "Other"],
+  support_account: ["সাহায্য: অ্যাকাউন্ট", "Support: account"],
+  support_listing: ["সাহায্য: লিস্টিং", "Support: listing"],
+  support_tutor: ["সাহায্য: টিউটর", "Support: tutor"],
+  support_payment: ["সাহায্য: পেমেন্ট", "Support: payment"],
+  support_bug: ["সাহায্য: বাগ", "Support: bug"],
+  support_other: ["সাহায্য: অন্যান্য", "Support: other"],
 };
 
 export default function ReportCard({
@@ -91,6 +97,11 @@ export default function ReportCard({
         </div>
       </div>
 
+      {(report.contactEmail || report.contactPhone) && (
+        <div className="text-[13px] text-muted">
+          {[report.contactEmail, report.contactPhone].filter(Boolean).join(" · ")}
+        </div>
+      )}
       {report.details && (
         <div className="text-[14px] bg-surface2 rounded p-2">
           {x("বিবরণ", "Details")}: “{report.details}”

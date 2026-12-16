@@ -30,7 +30,9 @@ export interface ReportItem {
   createdAt: string;
   resolvedAt: string | null;
   reporterName: string;
-  reporterId: string;
+  reporterId: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
   listingId: string | null;
   listingSlug: string | null;
   listingTitle: string | null;

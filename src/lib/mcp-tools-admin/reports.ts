@@ -66,7 +66,7 @@ export function registerReportTools(tool: GatedTool, ctx: McpCtx): void {
           actionTaken: string | null;
           createdAt: Date;
           resolvedAt: Date | null;
-          reporter: { id: string; firstName: string | null; name: string | null; email: string | null };
+          reporter: { id: string; firstName: string | null; name: string | null; email: string | null } | null;
           listing: { id: string; slug: string; title: string; status: string } | null;
           targetUser: { id: string; firstName: string | null; name: string | null; email: string | null; phone: string | null } | null;
           resolvedBy: { firstName: string | null; name: string | null } | null;
@@ -82,9 +82,9 @@ export function registerReportTools(tool: GatedTool, ctx: McpCtx): void {
               actionTaken: r.actionTaken,
               createdAt: iso(r.createdAt),
               resolvedAt: iso(r.resolvedAt),
-              reporterId: r.reporter.id,
+              reporterId: r.reporter?.id ?? null,
               reporterName:
-                effectiveDisplayName(r.reporter) || r.reporter.email,
+                r.reporter ? effectiveDisplayName(r.reporter) || r.reporter.email : null,
               listingId: r.listing?.id ?? null,
               listingSlug: r.listing?.slug ?? null,
               listingTitle: r.listing?.title ?? null,
@@ -120,7 +120,7 @@ export function registerReportTools(tool: GatedTool, ctx: McpCtx): void {
         const report = (await db.report.findUnique({
           where: { id },
           select: { id: true, reporterId: true, listingId: true },
-        })) as { id: string; reporterId: string; listingId: string | null } | null;
+        })) as { id: string; reporterId: string | null; listingId: string | null } | null;
         if (!report) return err(`No report '${id}'`);
         const note = actionTaken?.trim() || null;
         const resolved = status !== "ESCALATED";
@@ -133,7 +133,7 @@ export function registerReportTools(tool: GatedTool, ctx: McpCtx): void {
             resolvedById: null,
           },
         });
-        if (resolved) {
+        if (resolved && report.reporterId) {
           await notifyUser({
             userId: report.reporterId,
             type: "REPORT_UPDATE",

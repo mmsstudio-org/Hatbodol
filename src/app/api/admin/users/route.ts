@@ -55,6 +55,7 @@ export async function GET(request: Request) {
         email: string | null;
         phone: string | null;
         phoneVerifiedAt: Date | null;
+        totpEnabled: boolean;
         role: string;
         confirmedDeals: number;
         suspended: boolean;
@@ -74,6 +75,7 @@ export async function GET(request: Request) {
       email: u.email,
       phone: u.phone,
       phoneVerified: Boolean(u.phoneVerifiedAt),
+      totpEnabled: Boolean(u.totpEnabled),
       role: u.role,
       // Boolean only: the env email itself never leaves the server.
       isEnvSuperAdmin: isEnvSuperAdminEmail(u.email),

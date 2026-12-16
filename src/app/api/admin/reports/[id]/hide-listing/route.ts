@@ -41,7 +41,7 @@ export async function POST(
       resolvedById: gate.session.user.id,
     },
   });
-  await notifyUser({
+  if (r.reporterId) await notifyUser({
     userId: r.reporterId,
     type: "REPORT_UPDATE",
     titleBn: "আপনার রিপোর্টের ব্যবস্থা নেওয়া হয়েছে",

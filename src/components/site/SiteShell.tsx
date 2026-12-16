@@ -19,6 +19,7 @@ import BrandLogo from "./BrandLogo";
 import MarqueeBar from "./MarqueeBar";
 import DeletionRestoreBanner from "./DeletionRestoreBanner";
 import CookieNotice from "./CookieNotice";
+import SupportModal from "./SupportModal";
 import TotpAccountGate from "@/components/auth/TotpAccountGate";
 import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
@@ -147,6 +148,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       </div>
 
       <CookieNotice />
+      <SupportModal />
 
       <TotpAccountGate />
 

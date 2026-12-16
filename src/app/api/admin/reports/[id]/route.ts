@@ -45,7 +45,7 @@ export async function PATCH(
   if (!report) {
     return Response.json({ error: "report not found" }, { status: 404 });
   }
-  const r = report as { id: string; reporterId: string; listingId: string | null };
+  const r = report as { id: string; reporterId: string | null; listingId: string | null };
   const resolved = status !== "ESCALATED";
   await db.report.update({
     where: { id },
@@ -56,7 +56,7 @@ export async function PATCH(
       resolvedById: resolved ? gate.session.user.id : null,
     },
   });
-  if (resolved) {
+  if (resolved && r.reporterId) {
     await notifyUser({
           userId: r.reporterId,
           type: "REPORT_UPDATE",

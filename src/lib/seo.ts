@@ -17,7 +17,7 @@ export const SITE_TITLE_EN = `HatBodol — ${SITE_TAGLINE_EN}`;
 // The landing page carries both language titles in its metadata.
 export const SITE_TITLE = SITE_TITLE_BN;
 export const SITE_DESCRIPTION =
-  "HatBodol (হাতবদল) — books, tutors and everything for study in one place. A non-profit, volunteer-run Bangladesh-based marketplace for students to buy and sell used books and find tutors, face to face, with no commission.";
+  "HatBodol (হাতবদল) — books, tutors and everything for study in one place. A free community platform, volunteer-run and Bangladesh-based, a marketplace for students to buy and sell used books and find tutors, face to face, with no commission.";
 
 /** Normalise a configured site address to a bare origin such as
  *  "https://hatbodol.example.com". Accepts a bare domain (https is
@@ -134,9 +134,7 @@ export function jsonLdScript(value: unknown): string {
  *  /listings, which is "q" (see ListingsClient). */
 export function siteJsonLd(base: string): Record<string, unknown> {
   const organization: Record<string, unknown> = {
-    // NGO is a subtype of Organization in schema.org. HatBodol is a
-    // non-profit, volunteer-run community project, not a company.
-    "@type": ["Organization", "NGO"],
+    "@type": "Organization",
     name: SITE_NAME,
     alternateName: SITE_NAME_BN,
     description: SITE_DESCRIPTION,

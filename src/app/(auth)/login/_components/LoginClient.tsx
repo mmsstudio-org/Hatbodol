@@ -305,8 +305,8 @@ export default function LoginClient() {
         <div className="mt-8 flex items-center justify-center gap-1.5 text-[12px] text-muted">
           <Icon n="ShieldCheck" s={14} />
           {x(
-            "অলাভজনক · স্বেচ্ছাসেবী পরিচালিত · কোনো অগ্রিম পেমেন্ট নেই",
-            "Non-profit · volunteer-run · no advance payment",
+            "ফ্রি কমিউনিটি প্ল্যাটফর্ম · স্বেচ্ছাসেবী পরিচালিত · কোনো অগ্রিম পেমেন্ট নেই",
+            "Free community platform · volunteer-run · no advance payment",
           )}
         </div>
       </div>

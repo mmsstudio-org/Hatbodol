@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const u = (path: string) => absoluteUrl(base, path);
   const body = `# HatBodol (হাতবদল)
 
-> HatBodol (হাতবদল) is a non-profit, volunteer-run used-books, tutor and student marketplace for Bangladesh: books, tutors and everything for study in one place. Students buy and sell used textbooks, find tutors and other student essentials face to face, with no commission, and the platform is free to use, funded by voluntary donations. The site is bilingual: Bangla first, English second.
+> HatBodol (হাতবদল) is a free community platform, volunteer-run used-books, tutor and student marketplace for Bangladesh: books, tutors and everything for study in one place. Students buy and sell used textbooks, find tutors and other student essentials face to face, with no commission, and the platform is free to use, funded by voluntary donations. The site is bilingual: Bangla first, English second.
 
 ## What it is
 
