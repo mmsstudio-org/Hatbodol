@@ -66,7 +66,7 @@ export default function SiteFooter() {
 
   const columns: {
     title: [string, string];
-    links: { href: string; label: [string, string] }[];
+    links: { href?: string; label: [string, string]; action?: () => void }[];
   }[] = [
     {
       title: ["মার্কেটপ্লেস", "Marketplace"],
@@ -75,6 +75,7 @@ export default function SiteFooter() {
         { href: "/post", label: ["বই পোস্ট করুন", "Post a book"] },
         { href: "/new-books", label: ["নতুন বই", "New books"] },
         { href: "/my-listings", label: ["আমার লিস্টিং", "My listings"] },
+        { href: "/tutors", label: ["টিউটর", "Tutors"] },
       ],
     },
     {
@@ -84,6 +85,7 @@ export default function SiteFooter() {
         { href: "/#how", label: ["কীভাবে কাজ করে", "How it works"] },
         { href: "/safety", label: ["নিরাপত্তা", "Safety"] },
         { href: "/support", label: ["সহায়তা করুন", "Support us"] },
+        { label: ["সাহায্য চাই", "Need help"], action: openSupport },
       ],
     },
     {
@@ -103,6 +105,8 @@ export default function SiteFooter() {
         session
           ? { href: "/profile", label: ["প্রোফাইল", "Profile"] }
           : { href: "/login", label: ["লগইন", "Log in"] },
+        { href: "/favorites", label: ["পছন্দের তালিকা", "Favorites"] },
+        { href: "/notifications", label: ["নোটিফিকেশন", "Notifications"] },
         ...(isAdmin
           ? [{ href: "/admin", label: ["অ্যাডমিন", "Admin"] as [string, string] }]
           : []),
@@ -166,25 +170,32 @@ export default function SiteFooter() {
                 {x(col.title[0], col.title[1])}
               </div>
               <div className="grid gap-2.5">
-                {col.links.map((l) => (
-                  <Link
-                    key={l.href + l.label[0]}
-                    href={l.href}
-                    className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
-                  >
-                    {x(l.label[0], l.label[1])}
-                  </Link>
-                ))}
+                {col.links.map((l) =>
+                  l.action ? (
+                    <button
+                      key={l.label[0]}
+                      type="button"
+                      onClick={l.action}
+                      className="text-[14px] text-muted hover:text-accent w-fit text-left transition-colors cursor-pointer"
+                    >
+                      {x(l.label[0], l.label[1])}
+                    </button>
+                  ) : (
+                    <Link
+                      key={(l.href ?? "") + l.label[0]}
+                      href={l.href ?? "#"}
+                      className="text-[14px] text-muted hover:text-accent w-fit transition-colors"
+                    >
+                      {x(l.label[0], l.label[1])}
+                    </Link>
+                  ),
+                )}
               </div>
             </div>
           ))}
         </div>
 
         <div className="flex flex-wrap gap-2 items-center">
-          <button type="button" onClick={openSupport}
-            className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-s px-3 h-8 text-[12.5px] font-medium text-accent cursor-pointer">
-            <Icon n="CircleHelp" s={14} /> {x("সাহায্য চাই", "Need help")}
-          </button>
           {trust.map((t) => (
             <span
               key={t.icon}
