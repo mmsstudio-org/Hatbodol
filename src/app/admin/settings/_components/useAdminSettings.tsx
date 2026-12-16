@@ -231,6 +231,28 @@ export function useAdminSettings(page: SettingsPageId) {
     const rows = [...basic, ...technical].filter((row) =>
       section.keys.includes(row.key),
     );
+    saveRows(rows, () => saveSection(section));
+  };
+
+  /** Floating save: every changed row on this page, all sections. */
+  const savePage = () => {
+    const pageKeys = new Set(
+      SECTIONS.filter((section) => section.page === page).flatMap(
+        (section) => section.keys,
+      ),
+    );
+    const seen = new Set<string>();
+    const rows = [...basic, ...technical].filter((row) => {
+      if (!pageKeys.has(row.key)) return false;
+      const id = `${row.segment}:${row.key}`;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+    saveRows(rows, () => savePage());
+  };
+
+  const saveRows = (rows: SettingRow[], retry: () => void) => {
     const changed = rows.filter((row) => {
       const edit = edits[`${row.segment}:${row.key}`];
       if (edit === undefined) return false;
@@ -274,7 +296,7 @@ export function useAdminSettings(page: SettingsPageId) {
     run()
       .then((done) => {
         if (!done) {
-          setTotpRetry(() => () => saveSection(section));
+          setTotpRetry(() => retry);
           return;
         }
         toast.success(x("সংরক্ষিত", "Saved"));
@@ -570,6 +592,6 @@ export function useAdminSettings(page: SettingsPageId) {
     smtpTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
     webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
     activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
-    maxLengthOf, saveSection, soldTimeConflict, webhookUrlValue,
+    maxLengthOf, saveSection, savePage, soldTimeConflict, webhookUrlValue,
   };
 }

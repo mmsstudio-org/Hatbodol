@@ -46,11 +46,18 @@ export function parseDonationMethods(raw: unknown): DonationMethod[] {
 
 export function donationMethodsJson(methods: DonationMethod[]): string {
   return JSON.stringify(
-    methods.slice(0, MAX_METHODS).map((m) => ({
-      label: m.label.trim(),
-      number: m.number.trim(),
-      ...(m.name?.trim() ? { name: m.name.trim() } : {}),
-    })),
+    methods
+      .slice(0, MAX_METHODS)
+      // A brand-new row the admin added but has not filled in yet
+      // is editor-only state: it must not dirty the settings form
+      // or reach the saved value. Trimming also happens here, on
+      // save, so trailing spaces survive while typing.
+      .filter((m) => m.label.trim() || m.number.trim() || m.name?.trim())
+      .map((m) => ({
+        label: m.label.trim(),
+        number: m.number.trim(),
+        ...(m.name?.trim() ? { name: m.name.trim() } : {}),
+      })),
   );
 }
 

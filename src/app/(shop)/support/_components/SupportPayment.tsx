@@ -43,43 +43,37 @@ export function PaymentSection({ s }: { s: Support }) {
         {[0, 1].map((i) => (
           <div
             key={i}
-            className="flex items-center gap-3 rounded-lg border border-line bg-surface2 px-3 py-2.5"
+            className="grid gap-2 rounded-lg border border-line bg-surface2 px-3 py-3"
             aria-hidden
           >
-            <SkeletonBlock className="h-7 w-20 rounded-full" />
-            <div className="grid flex-1 gap-2">
-              <SkeletonBlock className="h-4 w-40" />
-              <SkeletonBlock className="h-3.5 w-28" />
-            </div>
+            <SkeletonBlock className="h-7 w-32 rounded-full" />
+            <SkeletonBlock className="h-4 w-40" />
+            <SkeletonBlock className="h-3.5 w-28" />
             <SkeletonBlock className="h-9 w-20 rounded-md" />
           </div>
         ))}
       </div>
     ) : methods.length > 0 ? (
       <ul className="grid gap-2">
-        {methods.map((m) => (
+        {methods.map((m, i) => (
           <li
-            key={m.label}
-            className="flex items-center gap-3 rounded-lg bg-surface2 border border-line px-3 py-2.5"
+            key={`${m.label}-${i}`}
+            className="grid gap-1.5 rounded-lg bg-surface2 border border-line px-3 py-3"
           >
-            <span className="rounded-full bg-accent-s text-accent text-[12.5px] font-semibold px-2.5 h-7 grid place-items-center shrink-0">
+            <span className="justify-self-start rounded-full bg-accent-s text-accent text-[12.5px] font-semibold px-2.5 min-h-7 inline-flex items-center">
               {m.label}
             </span>
-            <span className="flex-1 min-w-0">
-              <span className="font-mono font-semibold text-[15px] block truncate">
-                {m.number}
-              </span>
-              {m.name ? (
-                <span className="text-muted text-[12.5px] block truncate">
-                  {m.name}
-                </span>
-              ) : null}
+            <span className="font-mono font-semibold text-[17px] leading-snug break-all">
+              {m.number}
             </span>
+            {m.name ? (
+              <span className="text-muted text-[13px]">{m.name}</span>
+            ) : null}
             <button
               type="button"
               onClick={() => copyNumber(m.label, m.number)}
               aria-label={x("নম্বর কপি করুন", "Copy number")}
-              className="h-9 px-3 rounded-[6px] border border-line bg-surface inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-surface2 shrink-0 cursor-pointer"
+              className="mt-1 h-9 px-3 rounded-[6px] border border-line bg-surface inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-surface2 justify-self-start cursor-pointer"
             >
               <Icon n={copied === m.label ? "Check" : "Copy"} s={15} />
               {copied === m.label

@@ -52,7 +52,7 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
     smtpTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
     webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
     activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
-    maxLengthOf, saveSection, soldTimeConflict, webhookUrlValue,
+    maxLengthOf, saveSection, savePage, soldTimeConflict, webhookUrlValue,
     isDirty, dirtySectionIds,
   } = useAdminSettings(page);
 
@@ -491,6 +491,24 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
       </div>
 
       {page === "technical" && access.technical && <RemoteConfigInfoCard />}
+
+      {/* Floating save: only while this page has unsaved changes.
+          Saves every changed section on the page at once. Sits
+          above the mobile bottom nav and the safe area. */}
+      {isDirty && (
+        <div className="fixed right-4 z-40 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6 lg:right-6 rounded-[6px] shadow-lg">
+          <Btn
+            size="lg"
+            icon="Save"
+            st={saving ? "disabled" : "default"}
+            onClick={savePage}
+          >
+            {saving
+              ? x("সংরক্ষণ হচ্ছে…", "Saving…")
+              : x("সব সংরক্ষণ করুন", "Save all changes")}
+          </Btn>
+        </div>
+      )}
 
       {totpRetry && (
         <TotpConfirmModal

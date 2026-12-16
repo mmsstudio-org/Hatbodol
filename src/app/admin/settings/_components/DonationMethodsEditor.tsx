@@ -6,6 +6,7 @@
 
 "use client";
 
+import { useState } from "react";
 import { num, useLang, useT2 } from "@/lib/i18n";
 import { Icon } from "@/components/ui";
 import {
@@ -26,11 +27,33 @@ export default function DonationMethodsEditor({
 }) {
   const x = useT2();
   const lang = useLang();
-  const parsed = parseDonationMethods(value);
-  const list = parsed.length > 0 ? parsed : DEFAULT_DONATION_METHODS;
+  // Local list state, so raw typing survives: a trailing space
+  // while writing "বিকাশ / নগদ" and a brand-new empty row both
+  // stay on screen. The emitted JSON is trimmed (donationMethodsJson),
+  // so trimming happens for the saved value only, never mid-typing.
+  // Resyncs only when the stored value changes from outside this
+  // editor, for example after a save reload. Same pattern as
+  // MeetupPointsEditor.
+  const initial = (raw: string): DonationMethod[] => {
+    const parsed = parseDonationMethods(raw);
+    return parsed.length > 0 ? parsed : DEFAULT_DONATION_METHODS;
+  };
+  const [list, setList] = useState<DonationMethod[]>(() => initial(value));
+  const [lastEmitted, setLastEmitted] = useState<string | null>(null);
+  const [syncedValue, setSyncedValue] = useState(value);
+  if (value !== syncedValue) {
+    setSyncedValue(value);
+    if (value !== lastEmitted) {
+      setList(initial(value));
+    }
+  }
 
-  const update = (next: DonationMethod[]) =>
-    onChange(donationMethodsJson(next));
+  const update = (next: DonationMethod[]) => {
+    setList(next);
+    const json = donationMethodsJson(next);
+    setLastEmitted(json);
+    onChange(json);
+  };
   const setField = (
     i: number,
     field: "label" | "number" | "name",
@@ -59,6 +82,14 @@ export default function DonationMethodsEditor({
       <span className="text-[13px] font-medium">
         {x("পেমেন্ট মাধ্যম", "Payment methods")}
       </span>
+      {list.length === 0 && (
+        <p className="rounded-lg border border-dashed border-line bg-surface2 px-3 py-2 text-[13px] text-muted">
+          {x(
+            "কোনো মাধ্যম নেই। নিচের বাটনে নতুন মাধ্যম যোগ করুন।",
+            "No methods yet. Add one with the button below.",
+          )}
+        </p>
+      )}
       {list.map((m, i) => (
         <div
           key={i}
