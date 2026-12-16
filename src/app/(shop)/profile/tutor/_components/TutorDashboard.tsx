@@ -484,13 +484,13 @@ export default function TutorDashboard() {
                     {x("লুকানো", "Hidden")}
                   </span>
                 )}
-                {profile.verified && (
-                  <span className="inline-flex items-center gap-1 text-accent text-[13px]">
-                    <Icon n="BadgeCheck" s={15} />
-                    {x("যাচাইকৃত টিউটর", "Verified tutor")}
-                  </span>
-                )}
               </div>
+              {profile.verified && (
+                <span className="inline-flex items-center gap-1 text-accent text-[13px] font-semibold mt-0.5">
+                  <Icon n="BadgeCheck" s={15} />
+                  {x("যাচাইকৃত টিউটর", "Verified tutor")}
+                </span>
+              )}
             </div>
             </div>
             <div className="grid gap-1 min-w-0">

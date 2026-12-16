@@ -203,17 +203,19 @@ export function TutorCard({ tutor }: { tutor: TutorCardData }) {
           experience and the rest run full width below. */}
       <div className="flex items-center gap-3 min-w-0">
         <Avatar n={tutor.name} s={56} img={tutor.image} />
-        <h3 className="flex-1 min-w-0 font-bold leading-snug flex items-center gap-1.5 flex-wrap">
-          <Link href={`/tutors/${tutor.id}`} className="hover:text-accent break-words min-w-0">
-            {tutor.name}
-          </Link>
+        <div className="flex-1 min-w-0 grid gap-0.5">
+          <h3 className="font-bold leading-snug">
+            <Link href={`/tutors/${tutor.id}`} className="hover:text-accent break-words">
+              {tutor.name}
+            </Link>
+          </h3>
           {tutor.verified && (
             <span className="inline-flex items-center gap-1 text-accent text-[12px] font-semibold">
               <Icon n="BadgeCheck" s={15} />
               {x("যাচাইকৃত", "Verified")}
             </span>
           )}
-        </h3>
+        </div>
         {typeof tutor.score === "number" && (
           <Badge t="acc">
             {x(`মিল ${n(tutor.score)}%`, `${tutor.score}% match`)}

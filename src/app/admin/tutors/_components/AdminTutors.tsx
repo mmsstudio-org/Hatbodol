@@ -476,13 +476,9 @@ export default function AdminTutors() {
                       narrow column beside the photo on mobile. */}
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar n={t.name} s={52} img={t.image} />
-                    <p className="flex-1 min-w-0 font-bold flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div className="flex-1 min-w-0 grid gap-0.5">
+                    <p className="font-bold flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="min-w-0 break-words">{t.name}</span>
-                      {t.verified && (
-                        <span className="text-accent text-[13px]">
-                          {x("যাচাইকৃত", "Verified")}
-                        </span>
-                      )}
                       <TutorStatusBadge status={t.status} />
                       {!t.isPublic && (
                         <span className="text-[13px] text-muted">
@@ -490,6 +486,12 @@ export default function AdminTutors() {
                         </span>
                       )}
                     </p>
+                    {t.verified && (
+                      <span className="inline-flex items-center gap-1 text-accent text-[13px] font-semibold">
+                        {x("যাচাইকৃত", "Verified")}
+                      </span>
+                    )}
+                    </div>
                   </div>
                   <div className="grid gap-1.5 min-w-0">
                       <p className="text-[13px] text-muted break-words">
