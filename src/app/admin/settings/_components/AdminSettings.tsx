@@ -35,6 +35,7 @@ import {
 } from "@/lib/settings-pages";
 import SettingsTabs from "./SettingsTabs";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAdminSettings } from "./useAdminSettings";
 import SettingsField from "./SettingsField";
@@ -495,8 +496,9 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
       {/* Floating save: only while this page has unsaved changes.
           Saves every changed section on the page at once. Sits
           above the mobile bottom nav and the safe area. */}
-      {isDirty && (
-        <div className="fixed right-4 z-40 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6 lg:right-6 rounded-[6px] shadow-lg">
+      {isDirty &&
+        createPortal(
+        <div className="fixed right-4 z-50 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6 lg:right-6 rounded-[6px] shadow-lg">
           <Btn
             size="lg"
             icon="Save"
@@ -504,11 +506,12 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
             onClick={savePage}
           >
             {saving
-              ? x("সংরক্ষণ হচ্ছে…", "Saving…")
-              : x("সব সংরক্ষণ করুন", "Save all changes")}
+              ? x("সেভ হচ্ছে…", "Saving…")
+              : x("সেভ করুন", "Save all")}
           </Btn>
-        </div>
-      )}
+        </div>,
+        document.body,
+        )}
 
       {totpRetry && (
         <TotpConfirmModal
