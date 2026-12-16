@@ -349,13 +349,9 @@ html {
   max-width: 100%;
   height: auto;
   /* Inline images keep their editor width/align (inline style)
-     inside a 16:9 frame; contain means never cropped. */
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  background: var(--surface-2);
+     and their natural ratio, no frame or background. */
   border-radius: 8px;
   margin: 0.5rem 0 1rem;
-  border: 1px solid var(--border);
 }
 .blog-article hr {
   border: none;

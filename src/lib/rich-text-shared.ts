@@ -35,11 +35,10 @@ export function sanitizeImageAlign(raw: unknown): ImageAlign | null {
 
 /** Inline style for an editor image, identical in the editor and
  *  on the public page. Width is a percent of the article column;
- *  alignment uses auto margins on a block image. The box is a
- *  16:9 frame (aspect-ratio) and the image itself is
- *  object-contain on the theme surface, so inline images are
- *  never cropped while the editor width/align controls keep
- *  working exactly as before. */
+ *  alignment uses auto margins on a block image. Inline images
+ *  keep their natural ratio (height auto) with no frame,
+ *  background or border, so a portrait or square image shows
+ *  exactly as it is. */
 export function imageStyle(
   widthPercent: unknown,
   align: unknown,
@@ -50,9 +49,7 @@ export function imageStyle(
     display: "block",
     maxWidth: "100%",
     height: "auto",
-    aspectRatio: "16 / 9",
-    objectFit: "contain",
-    background: "var(--surface-2)",
+    borderRadius: "8px",
   };
   if (width !== null) style.width = `${width}%`;
   if (a === "center") {
@@ -101,7 +98,8 @@ export function youtubeEmbedUrl(raw: unknown): string | null {
 
 export function mediaWrapperStyle(widthPercent: unknown, align: unknown): Record<string,string> {
   const s = imageStyle(widthPercent, align);
-  delete s.objectFit; delete s.background;
+  delete s.borderRadius;
+  s.aspectRatio = "16 / 9";
   if (!s.width) s.width = "100%";
   if (!s.margin && !s.marginLeft) s.margin = "1rem 0";
   return s;
