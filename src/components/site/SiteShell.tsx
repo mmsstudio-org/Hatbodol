@@ -18,6 +18,7 @@ import PushManager from "@/components/push/PushManager";
 import BrandLogo from "./BrandLogo";
 import MarqueeBar from "./MarqueeBar";
 import DeletionRestoreBanner from "./DeletionRestoreBanner";
+import CookieNotice from "./CookieNotice";
 import TotpAccountGate from "@/components/auth/TotpAccountGate";
 import { useAdminAccess } from "@/components/auth/useAdminAccess";
 
@@ -144,6 +145,8 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <SiteFooter />
       </div>
+
+      <CookieNotice />
 
       <TotpAccountGate />
 
