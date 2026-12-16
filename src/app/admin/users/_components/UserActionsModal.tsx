@@ -116,9 +116,9 @@ export default function UserActionsModal({
     queryFn: () =>
       apiGet<{
         areas: { id: string; nameBn: string; nameEn: string }[];
-      }>("/api/areas").then((d) => d.areas),
+      }>("/api/areas").then((d) => (Array.isArray(d?.areas) ? d.areas : [])),
   });
-  const areas = areasData ?? [];
+  const areas = Array.isArray(areasData) ? areasData : [];
 
   const joined = new Date(user.createdAt).toLocaleDateString(
     lang === "bn" ? "bn-BD" : "en-GB",

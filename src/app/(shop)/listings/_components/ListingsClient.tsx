@@ -72,10 +72,10 @@ export default function ListingsClient() {
     queryKey: ["categories"],
     queryFn: () =>
       apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
-        (d) => d.categories,
+        (d) => (Array.isArray(d?.categories) ? d.categories : []),
       ),
   });
-  const categories = categoriesData ?? [];
+  const categories = Array.isArray(categoriesData) ? categoriesData : [];
 
   // Keep the filters in sync when navigation changes the URL
   // from outside this page (home category cards, drawer search):
@@ -110,9 +110,9 @@ export default function ListingsClient() {
   const { data: areasData, isPending: areasLoading } = useQuery({
     queryKey: ["areas"],
     queryFn: () =>
-      apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => d.areas),
+      apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => (Array.isArray(d?.areas) ? d.areas : [])),
   });
-  const areas = areasData ?? [];
+  const areas = Array.isArray(areasData) ? areasData : [];
   // Weekly posts left is a nice-to-have; signed-out users get 401.
   const { data: profileData } = useQuery({
     queryKey: ["profile"],

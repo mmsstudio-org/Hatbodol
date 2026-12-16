@@ -90,7 +90,7 @@ export default function ResubmitClient({ id }: { id: string }) {
     queryKey: ["categories"],
     queryFn: () =>
       apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
-        (d) => d.categories,
+        (d) => (Array.isArray(d?.categories) ? d.categories : []),
       ),
   });
 
@@ -305,7 +305,7 @@ export default function ResubmitClient({ id }: { id: string }) {
               <NativeSelect
                 value={category}
                 onChange={setCategory}
-                options={(categories ?? []).map((c) => ({
+                options={(Array.isArray(categories) ? categories : []).map((c) => ({
                   value: c.key,
                   label: lang === "bn" ? c.labelBn : c.labelEn,
                 }))}

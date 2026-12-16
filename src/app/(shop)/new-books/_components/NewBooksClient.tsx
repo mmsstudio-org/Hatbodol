@@ -60,10 +60,10 @@ export default function NewBooksClient() {
     queryKey: ["categories"],
     queryFn: () =>
       apiGet<{ categories: SectionOpt[] }>("/api/categories").then(
-        (d) => d.categories,
+        (d) => (Array.isArray(d?.categories) ? d.categories : []),
       ),
   });
-  const sectionOpts = categoriesData ?? [];
+  const sectionOpts = Array.isArray(categoriesData) ? categoriesData : [];
   const sections = sectionOpts.map((c) => c.key);
 
   const booksParams = new URLSearchParams({ page: String(page) });

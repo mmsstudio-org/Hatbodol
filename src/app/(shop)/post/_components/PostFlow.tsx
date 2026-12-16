@@ -84,10 +84,10 @@ export default function PostFlow() {
     queryKey: ["categories"],
     queryFn: () =>
       apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
-        (d) => d.categories,
+        (d) => (Array.isArray(d?.categories) ? d.categories : []),
       ),
   });
-  const categories = categoriesData ?? [];
+  const categories = Array.isArray(categoriesData) ? categoriesData : [];
   // No prefill: the select shows its placeholder until the user
   // chooses, so a wrong category is never submitted by default.
   const { data: areasData } = useQuery({
@@ -95,7 +95,7 @@ export default function PostFlow() {
     queryFn: () =>
       apiGet<{
         areas: { slug: string; nameBn: string; nameEn: string }[];
-      }>("/api/areas").then((d) => d.areas),
+      }>("/api/areas").then((d) => (Array.isArray(d?.areas) ? d.areas : [])),
   });
   const { data: profileData, isPending: profileLoading } = useQuery({
     queryKey: ["profile"],
@@ -149,7 +149,7 @@ export default function PostFlow() {
 
   const phoneDetected = /\d{5,}/.test(desc.replace(/[০-৯]+/g, ""));
 
-  const selectedArea = (areasData ?? []).find((a) => a.slug === areaSlug);
+  const selectedArea = (Array.isArray(areasData) ? areasData : []).find((a) => a.slug === areaSlug);
   const areaLabel: [string, string] = selectedArea
     ? [selectedArea.nameBn, selectedArea.nameEn]
     : [areaSlug, areaSlug];

@@ -29,9 +29,9 @@ export default function LandingPromos({ copy }: { copy: HomeCopy }) {
     queryFn: () =>
       apiGet<{ categories: { key: string; labelBn: string; labelEn: string }[] }>(
         "/api/categories",
-      ).then((d) => d.categories),
+      ).then((d) => (Array.isArray(d?.categories) ? d.categories : [])),
   });
-  const chips = (categories ?? []).filter((cat) => cat.key !== "general");
+  const chips = (Array.isArray(categories) ? categories : []).filter((cat) => cat.key !== "general");
 
   return (
     <>

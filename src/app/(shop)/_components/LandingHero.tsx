@@ -59,7 +59,7 @@ export default function LandingHero({ copy }: { copy: HomeCopy }) {
     queryFn: () =>
       apiGet<{ categories: { key: string; labelBn: string; labelEn: string }[] }>(
         "/api/categories",
-      ).then((d) => d.categories),
+      ).then((d) => (Array.isArray(d?.categories) ? d.categories : [])),
   });
   const categories = HERO_CATEGORIES.map((h) => {
     const row = categoryRows?.find((r) => r.key === h.key);

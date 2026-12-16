@@ -106,9 +106,9 @@ export default function TutorDashboard() {
   });
   const { data: areasData } = useQuery({
     queryKey: ["areas"],
-    queryFn: () => apiGet<{ areas: AreaOpt[] }>("/api/areas"),
+    queryFn: () => apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => (Array.isArray(d?.areas) ? d.areas : [])),
   });
-  const areas = areasData?.areas ?? [];
+  const areas = Array.isArray(areasData) ? areasData : [];
 
   const profile = data?.profile ?? null;
   const [editing, setEditing] = useState(false);

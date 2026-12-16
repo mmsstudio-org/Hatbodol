@@ -29,7 +29,7 @@ export default function WantedClient() {
   const [page, setPage] = useState(1);
   const { data: areasData } = useQuery({
     queryKey: ["areas"],
-    queryFn: () => apiGet<{ areas: AreaOpt[] }>("/api/areas"),
+    queryFn: () => apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => (Array.isArray(d?.areas) ? d.areas : [])),
   });
   const params = new URLSearchParams({ page: String(page) });
   if (subject) params.set("subject", subject);
@@ -99,7 +99,7 @@ export default function WantedClient() {
             placeholder={x("সব এলাকা", "All areas")}
             options={[
               { value: "", label: x("সব এলাকা", "All areas") },
-              ...(areasData?.areas ?? []).map((a) => ({
+              ...(Array.isArray(areasData) ? areasData : []).map((a) => ({
                 value: a.id,
                 label: lang === "bn" ? a.nameBn : a.nameEn,
               })),

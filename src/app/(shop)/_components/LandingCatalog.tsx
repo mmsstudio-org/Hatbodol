@@ -264,10 +264,10 @@ export default function LandingCatalog({ copy }: { copy: HomeCopy }) {
     queryKey: ["categories"],
     queryFn: () =>
       apiGet<{ categories: CategoryOpt[] }>("/api/categories").then(
-        (d) => d.categories,
+        (d) => (Array.isArray(d?.categories) ? d.categories : []),
       ),
   });
-  const categories = categoriesData ?? [];
+  const categories = Array.isArray(categoriesData) ? categoriesData : [];
 
   const {
     data: fresh,

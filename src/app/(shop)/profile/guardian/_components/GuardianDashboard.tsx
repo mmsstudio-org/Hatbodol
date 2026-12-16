@@ -62,7 +62,7 @@ export default function GuardianDashboard() {
   });
   const { data: areasData } = useQuery({
     queryKey: ["areas"],
-    queryFn: () => apiGet<{ areas: AreaOpt[] }>("/api/areas"),
+    queryFn: () => apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => (Array.isArray(d?.areas) ? d.areas : [])),
   });
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -271,7 +271,7 @@ export default function GuardianDashboard() {
         <Field
           label={x("এলাকা", "Area")}
           hint={
-            (areasData?.areas.length ?? 0) === 0
+            (Array.isArray(areasData) ? areasData.length : 0) === 0
               ? x("এখনো কোনো এলাকা চালু হয়নি। অনলাইন চালু করে এগিয়ে যান।", "No areas are live yet. Turn on online to continue.")
               : undefined
           }
@@ -282,7 +282,7 @@ export default function GuardianDashboard() {
             placeholder={x("এলাকা বেছে নিন", "Choose an area")}
             options={[
               { value: "", label: x("এলাকা বেছে নিন", "Choose an area") },
-              ...(areasData?.areas ?? []).map((a) => ({
+              ...(Array.isArray(areasData) ? areasData : []).map((a) => ({
                 value: a.id,
                 label: lang === "bn" ? a.nameBn : a.nameEn,
               })),

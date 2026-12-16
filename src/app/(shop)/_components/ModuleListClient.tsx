@@ -74,9 +74,9 @@ export default function ModuleListClient({
   const { data: areasData, isPending: areasLoading } = useQuery({
     queryKey: ["areas"],
     queryFn: () =>
-      apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => d.areas),
+      apiGet<{ areas: AreaOpt[] }>("/api/areas").then((d) => (Array.isArray(d?.areas) ? d.areas : [])),
   });
-  const areas = areasData ?? [];
+  const areas = Array.isArray(areasData) ? areasData : [];
 
   const feedParams = new URLSearchParams({
     module: moduleKey,
