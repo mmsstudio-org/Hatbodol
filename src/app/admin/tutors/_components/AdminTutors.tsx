@@ -129,6 +129,8 @@ export default function AdminTutors() {
         ),
   );
   const [grantAnyOpen, setGrantAnyOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkDays, setBulkDays] = useState("30");
   const [packageForm, setPackageForm] = useState<{
     editing: TutorFeePackage | null;
   } | null>(null);
@@ -276,6 +278,32 @@ export default function AdminTutors() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const { data: bulkCount } = useQuery({
+    queryKey: ["admin-tutors-bulk-eligible"],
+    queryFn: () => apiGet<{ eligible: number }>("/api/admin/tutors/grant-all"),
+    enabled: bulkOpen,
+  });
+  const bulkGrant = useMutation({
+    mutationFn: () =>
+      apiSend("/api/admin/tutors/grant-all", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days: Number(bulkDays) }),
+      }),
+    onSuccess: (res: unknown) => {
+      const granted = (res as { granted?: number })?.granted ?? 0;
+      toast.success(
+        x(
+          `${n(granted)} জন টিউটর ${n(Number(bulkDays))} দিন ফ্রি পেয়েছেন`,
+          `${granted} tutor(s) received ${bulkDays} free days`,
+        ),
+      );
+      setBulkOpen(false);
+      refresh();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const viewDocument = async (id: string, slot: number) => {
     try {
       const res = await fetch(`/api/admin/tutors/${id}/document?slot=${slot}`);
@@ -405,6 +433,11 @@ export default function AdminTutors() {
         {(tab === "packages" || tab === "all") && (
           <Btn v="secondary" icon="Gift" onClick={() => setGrantAnyOpen(true)}>
             {x("ফ্রি অ্যাক্সেস দিন", "Grant free access")}
+          </Btn>
+        )}
+        {(tab === "packages" || tab === "all") && (
+          <Btn v="secondary" icon="Users" onClick={() => setBulkOpen(true)}>
+            {x("সবাইকে ফ্রি দিন", "Grant all free")}
           </Btn>
         )}
       </div>
@@ -599,6 +632,80 @@ export default function AdminTutors() {
       )}
 
 
+      {bulkOpen && (
+        <ModalOverlay
+          onClose={() => setBulkOpen(false)}
+          closeLabel={x("বন্ধ", "Close")}
+          width="w-full sm:w-2/3 lg:w-1/2"
+        >
+          <Modal
+            onClose={() => setBulkOpen(false)}
+            closeLabel={x("বন্ধ", "Close")}
+            title={x("সব টিউটরকে ফ্রি অ্যাক্সেস", "Free access for all tutors")}
+            w="w-full"
+            foot={
+              <>
+                <Btn v="secondary" onClick={() => setBulkOpen(false)}>
+                  {x("ক্যানসেল", "Cancel")}
+                </Btn>
+                <Btn
+                  st={
+                    bulkGrant.isPending ||
+                    !Number.isInteger(Number(bulkDays)) ||
+                    Number(bulkDays) < 1 ||
+                    Number(bulkDays) > 365 ||
+                    (bulkCount?.eligible ?? 0) === 0
+                      ? "disabled"
+                      : "default"
+                  }
+                  onClick={() => bulkGrant.mutate()}
+                >
+                  {bulkGrant.isPending
+                    ? x("দেওয়া হচ্ছে…", "Granting…")
+                    : x("নিশ্চিত করে দিন", "Confirm grant")}
+                </Btn>
+              </>
+            }
+          >
+            <div className="grid gap-4">
+              <Field
+                label={x("কত দিন ফ্রি দেবেন?", "How many free days?")}
+                hint={x(
+                  "১ থেকে ৩৬৫ দিন। চলমান মেয়াদের সাথে যোগ হবে, মেয়াদ শেষ হলে আজ থেকে শুরু হবে।",
+                  "1 to 365 days. Added to a running expiry, or starts today if already expired.",
+                )}
+              >
+                <span className="flex flex-wrap items-center gap-2">
+                  <input
+                    className={inputCls + " w-32"}
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={bulkDays}
+                    onChange={(e) => setBulkDays(e.target.value)}
+                    aria-label={x("দিন", "Days")}
+                  />
+                  {[30, 90, 180].map((d) => (
+                    <Chip
+                      key={d}
+                      on={Number(bulkDays) === d}
+                      onClick={() => setBulkDays(String(d))}
+                    >
+                      {x(`${n(d)} দিন`, `${d} days`)}
+                    </Chip>
+                  ))}
+                </span>
+              </Field>
+              <p className="rounded-lg border border-warn-b bg-warn-s px-3 py-2.5 text-[14px] leading-relaxed text-warn">
+                {x(
+                  `সতর্কতা: প্রত্যেক যাচাইকৃত চালু বা মেয়াদ-শেষ টিউটর (এখন ${n(bulkCount?.eligible ?? 0)} জন) ${n(Number(bulkDays) || 0)} দিন করে ফ্রি পাবেন এবং notification যাবে। বন্ধ, প্রত্যাখ্যাত আর যাচাই বাকি প্রোফাইল বাদ থাকবে। এটা ফেরত নেওয়া যাবে না। টিউটরের নিজের একবারের ফ্রি প্যাকেজের সুযোগ আগের মতোই থাকবে।`,
+                  `Warning: every verified active or expired tutor (${bulkCount?.eligible ?? 0} right now) will get ${Number(bulkDays) || 0} free days and a notification. Suspended, rejected and unverified profiles are excluded. This cannot be undone. Each tutor keeps their own one-time free package.`,
+                )}
+              </p>
+            </div>
+          </Modal>
+        </ModalOverlay>
+      )}
       {grantAnyOpen && (
         <ModalOverlay
           onClose={() => setGrantAnyOpen(false)}

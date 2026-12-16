@@ -339,6 +339,106 @@ export async function grantTutorFreeAccess(input: {
   return { ok: true, expiresAt, appliedNow };
 }
 
+
+/** Bulk free access for every eligible tutor: verified profiles
+ *  that are ACTIVE or EXPIRED. Suspended, rejected and unverified
+ *  profiles are excluded. Each tutor gets a grant record, a
+ *  FREE_GRANT payment record, an extended expiry (from max(now,
+ *  current expiry)) and a notification. Their own one-time free
+ *  package stays untouched. */
+export async function countBulkGrantEligible(): Promise<number> {
+  return db.tutorProfile.count({
+    where: { verified: true, status: { in: ["ACTIVE", "EXPIRED"] } },
+  });
+}
+
+export async function grantAllTutorsFreeAccess(input: {
+  days: number;
+  reason?: string;
+  actorId: string | null;
+}): Promise<
+  | { ok: true; granted: number }
+  | { ok: false; error: string }
+> {
+  const days = Math.floor(input.days);
+  if (!Number.isFinite(days) || days < 1 || days > 365)
+    return { ok: false, error: "Days must be between 1 and 365" };
+  const profiles = (await db.tutorProfile.findMany({
+    where: { verified: true, status: { in: ["ACTIVE", "EXPIRED"] } },
+    select: { id: true, userId: true, expiresAt: true },
+    orderBy: { createdAt: "asc" },
+  })) as { id: string; userId: string; expiresAt: Date | null }[];
+  if (profiles.length === 0)
+    return { ok: false, error: "No eligible tutor found" };
+  const now = new Date();
+  const reason = input.reason?.trim() || "Bulk free grant";
+  await db.tutorFreeGrant.createMany({
+    data: profiles.map((t) => ({
+      userId: t.userId,
+      days,
+      grantedById: input.actorId,
+      reason,
+      consumedAt: now,
+    })),
+  });
+  await db.tutorPayment.createMany({
+    data: profiles.map((t) => ({
+      userId: t.userId,
+      tutorProfileId: t.id,
+      amount: 0,
+      packageDays: days,
+      packagePrice: 0,
+      kind: "FREE_GRANT" as const,
+      verifiedAt: now,
+    })),
+  });
+  // Expiry differs per tutor, so update in small parallel chunks.
+  for (let i = 0; i < profiles.length; i += 50) {
+    await Promise.all(
+      profiles.slice(i, i + 50).map((t) => {
+        const base =
+          t.expiresAt && t.expiresAt.getTime() > now.getTime()
+            ? t.expiresAt.getTime()
+            : now.getTime();
+        return db.tutorProfile.update({
+          where: { id: t.id },
+          data: {
+            expiresAt: new Date(base + days * 86400000),
+            status: "ACTIVE",
+          },
+        });
+      }),
+    );
+  }
+  await auditTutor(input.actorId, "tutor.free_grant_bulk", "TutorProfile", null, {
+    days,
+    granted: profiles.length,
+    reason,
+  });
+  // Notify in chunks so a large tutor base does not burst push.
+  for (let i = 0; i < profiles.length; i += 50) {
+    await Promise.all(
+      profiles.slice(i, i + 50).map((t) => {
+        const base =
+          t.expiresAt && t.expiresAt.getTime() > now.getTime()
+            ? t.expiresAt.getTime()
+            : now.getTime();
+        const expiresAt = new Date(base + days * 86400000);
+        return notifyUser({
+          userId: t.userId,
+          type: "TUTOR_VERIFIED",
+          titleBn: `আপনি ${days} দিন ফ্রি টিউটর অ্যাক্সেস পেয়েছেন`,
+          titleEn: `You received ${days} days of free tutor access`,
+          bodyBn: `মেয়াদ: ${expiresAt.toLocaleDateString("bn-BD")}`,
+          bodyEn: `Valid until ${expiresAt.toLocaleDateString("en-GB")}`,
+          url: "/profile/tutor",
+        }).catch(() => undefined);
+      }),
+    );
+  }
+  return { ok: true, granted: profiles.length };
+}
+
 export async function decideGuardianPost(
   requestId: string,
   approved: boolean,

@@ -330,9 +330,10 @@ export function ContactPhone({ phone }: { phone: string }) {
   );
 }
 
-/** Label and switch sit side by side in one tidy row, never at
- *  opposite ends of a wide card. Switch first, text right after
- *  it, optional hint under the label. */
+/** Setting card: icon chip and label with a live on/off pill on
+ *  top, switch at the right of the same row, hint below. The
+ *  border and chip tint follow the state so on/off reads at a
+ *  glance, in every theme. */
 export function ToggleRow({
   label,
   hint,
@@ -340,6 +341,7 @@ export function ToggleRow({
   onChange,
   ariaLabel,
   loading,
+  icon,
 }: {
   label: string;
   hint?: string;
@@ -347,14 +349,42 @@ export function ToggleRow({
   onChange: (v: boolean) => void;
   ariaLabel: string;
   loading?: boolean;
+  icon?: string;
 }) {
+  const x = useT2();
   return (
-    <div className="flex h-full items-start gap-2 rounded-lg border border-line bg-surface2 px-3 py-2.5 transition-colors">
-      <Switch on={on} loading={loading} ariaLabel={ariaLabel} onChange={onChange} />
-      <span className="grid min-w-0 gap-0.5 pt-2">
-        <span className="text-[14px] font-semibold leading-snug">{label}</span>
-        {hint && <span className="text-[13px] text-muted leading-relaxed">{hint}</span>}
+    <div
+      className={`flex h-full flex-col gap-2 rounded-lg border px-3.5 py-3 transition-colors ${
+        on ? "border-accent/50 bg-accent-s/40" : "border-line bg-surface2"
+      }`}
+    >
+      <span className="flex items-center gap-2.5">
+        {icon && (
+          <span
+            className={`grid size-9 shrink-0 place-items-center rounded-full border ${
+              on
+                ? "border-accent/40 bg-surface text-accent"
+                : "border-line bg-surface text-muted"
+            }`}
+          >
+            <Icon n={icon} s={17} />
+          </span>
+        )}
+        <span className="min-w-0 flex-1 text-[14px] font-semibold leading-snug">
+          {label}
+        </span>
+        <span
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[13px] font-semibold ${
+            on ? "bg-accent text-accent-c" : "bg-surface text-muted border border-line"
+          }`}
+        >
+          {on ? x("চালু", "On") : x("বন্ধ", "Off")}
+        </span>
+        <Switch on={on} loading={loading} ariaLabel={ariaLabel} onChange={onChange} />
       </span>
+      {hint && (
+        <span className="text-[13px] text-muted leading-relaxed">{hint}</span>
+      )}
     </div>
   );
 }

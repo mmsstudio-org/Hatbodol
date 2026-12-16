@@ -522,6 +522,7 @@ export default function TutorDashboard() {
             </div>
           <div className="border-t border-line pt-3 grid items-stretch gap-2 md:grid-cols-2">
             <ToggleRow
+              icon="CalendarCheck"
               label={x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
               hint={x(
                 "বন্ধ থাকলে প্রোফাইলে ব্যস্ত দেখাবে, তবে প্রোফাইল সবাই দেখতে পাবে।",
@@ -533,6 +534,7 @@ export default function TutorDashboard() {
               onChange={(v) => toggleAvailable.mutate({ isAvailable: v })}
             />
             <ToggleRow
+              icon="Eye"
               label={x("প্রোফাইল সবার জন্য চালু", "Profile visible to everyone")}
               hint={x(
                 "বন্ধ করলে প্রোফাইল পুরোপুরি লুকিয়ে যাবে: তালিকা, খোঁজ আর matching এ আসবে না, কেউ যোগাযোগও করতে পারবে না। আপনি নিজে সম্পাদনা করে যেকোনো সময় আবার চালু করতে পারবেন।",
@@ -745,6 +747,7 @@ export default function TutorDashboard() {
           </section>
           <div className="grid gap-2 md:grid-cols-2">
             <ToggleRow
+              icon="Phone"
               label={x("যোগাযোগের নম্বর সবার জন্য খোলা", "Contact number public")}
               hint={
                 data.accountPhone
@@ -762,6 +765,7 @@ export default function TutorDashboard() {
               onChange={setContactPublic}
             />
             <ToggleRow
+              icon="CalendarCheck"
               label={x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
               hint={x(
                 "বন্ধ থাকলে প্রোফাইলে ব্যস্ত দেখাবে, তবে প্রোফাইল সবাই দেখতে পাবে।",
@@ -772,6 +776,7 @@ export default function TutorDashboard() {
               onChange={setAvailable}
             />
             <ToggleRow
+              icon="Eye"
               label={x("প্রোফাইল সবার জন্য চালু", "Profile visible to everyone")}
               hint={x(
                 "বন্ধ করলে প্রোফাইল পুরোপুরি লুকিয়ে যাবে: তালিকা, খোঁজ আর matching এ আসবে না, কেউ যোগাযোগও করতে পারবে না। এটি উপলব্ধতা থেকে আলাদা।",
