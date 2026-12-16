@@ -381,14 +381,36 @@ export default function TutorDashboard() {
           isPublic: next.isPublic ?? profile?.isPublic ?? true,
         }),
       }),
+    onMutate: async (next) => {
+      await queryClient.cancelQueries({ queryKey: ["tutor-me"] });
+      const prev = queryClient.getQueryData<Dashboard>(["tutor-me"]);
+      queryClient.setQueryData<Dashboard>(["tutor-me"], (old) =>
+        old?.profile
+          ? {
+              ...old,
+              profile: {
+                ...old.profile,
+                isAvailable: next.isAvailable ?? old.profile.isAvailable,
+                isPublic: next.isPublic ?? old.profile.isPublic,
+              },
+            }
+          : old,
+      );
+      return { prev };
+    },
     onSuccess: (_d, next) => {
       if (next.isPublic === false)
         toast.success(x("প্রোফাইল লুকানো হয়েছে, এখন কেউ দেখতে পাবে না", "Profile hidden; nobody can see it now"));
       else if (next.isPublic === true)
         toast.success(x("প্রোফাইল আবার সবার জন্য চালু হয়েছে", "Profile is public again"));
+    },
+    onError: (e: Error, _next, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(["tutor-me"], ctx.prev);
+      toast.error(e.message);
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["tutor-me"] });
     },
-    onError: (e: Error) => toast.error(e.message),
   });
 
   if (isPending) {
@@ -498,7 +520,7 @@ export default function TutorDashboard() {
             </Link>
           </div>
             </div>
-          <div className="border-t border-line pt-3 grid gap-2 md:grid-cols-2">
+          <div className="border-t border-line pt-3 grid items-stretch gap-2 md:grid-cols-2">
             <ToggleRow
               label={x("এখন নতুন টিউশন নিচ্ছি", "Taking new tuition now")}
               hint={x(
@@ -506,7 +528,7 @@ export default function TutorDashboard() {
                 "When off, your profile shows as busy, but everyone can still see it.",
               )}
               on={profile.isAvailable}
-              loading={toggleAvailable.isPending}
+              loading={toggleAvailable.isPending && toggleAvailable.variables?.isAvailable !== undefined}
               ariaLabel={x("উপলব্ধতা", "Availability")}
               onChange={(v) => toggleAvailable.mutate({ isAvailable: v })}
             />
@@ -517,7 +539,7 @@ export default function TutorDashboard() {
                 "Turn off to hide your profile completely: it leaves the list, search and matching, and nobody can contact you. You can still edit it and turn it back on anytime.",
               )}
               on={profile.isPublic}
-              loading={toggleAvailable.isPending}
+              loading={toggleAvailable.isPending && toggleAvailable.variables?.isPublic !== undefined}
               ariaLabel={x("প্রোফাইল দৃশ্যমানতা", "Profile visibility")}
               onChange={(v) => toggleAvailable.mutate({ isPublic: v })}
             />

@@ -68,7 +68,7 @@ export const Switch = ({
       type="button"
       role="switch"
       aria-label={ariaLabel}
-      aria-checked={loading ? undefined : v}
+      aria-checked={v}
       aria-busy={loading || undefined}
       disabled={loading || st === "disabled"}
       onClick={() => {
@@ -76,20 +76,21 @@ export const Switch = ({
         onChange?.(!v);
       }}
       className={cx(
-        "grid min-w-11 min-h-11 shrink-0 place-items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+        "grid min-w-11 min-h-11 shrink-0 place-items-center cursor-pointer disabled:cursor-not-allowed",
+        loading && "opacity-70",
         ring(st),
       )}
     >
       <span
         className={cx(
           "flex w-11 h-6 items-center justify-start rounded-full p-0.5 transition-colors",
-          loading ? "skeleton-shimmer bg-line" : v ? "bg-accent" : "bg-line",
+          v ? "bg-accent" : "bg-line",
         )}
       >
         <span
           className={cx(
             "block w-5 h-5 shrink-0 rounded-full bg-surface ring-1 ring-ink/25 transition-transform",
-            loading ? "opacity-0" : v ? "translate-x-5" : "translate-x-0",
+            v ? "translate-x-5" : "translate-x-0",
           )}
         />
       </span>
