@@ -102,7 +102,10 @@ logo/favicon, once they are older than
 expired login sessions (`Session` rows past their `expires` time,
 oldest first, batch 500, counted as `expiredSessionsDeleted`;
 live sessions are never touched and there is no admin setting for
-this). A referenced file is never deleted; the run double-checks listing
+this), and resolved or dismissed reports older than
+`cleanup_report_resolved_days` (default 90, range 0 to 365, 0
+turns it off, batch 500, counted as `resolvedReportsDeleted`;
+open and escalated reports are never auto-deleted). A referenced file is never deleted; the run double-checks listing
 images, blog cover and content, gallery items and site settings
 first and marks a used file attached instead. Listing records
 stay; the page falls back to the generated cover. All batches

@@ -394,6 +394,9 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   // by the cleanup cron, read or unread (0 turns it off). System
   // notices are never auto-deleted; expiry only hides them.
   cleanup_notification_read_days: 90,
+  // Resolved/dismissed reports deleted after this many days
+  // (0 turns it off). Open reports are never auto-deleted.
+  cleanup_report_resolved_days: 90,
   // Soft account deletion grace period in days (0 = purge at once).
   account_deletion_grace_days: 7,
 };

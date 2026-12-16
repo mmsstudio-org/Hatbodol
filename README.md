@@ -1,6 +1,6 @@
 # হাতবদল · HatBodol
 
-Bangladesh-based, non-profit peer-to-peer marketplace for students. Buy and sell
+Bangladesh-based free community platform: a peer-to-peer marketplace for students. Buy and sell
 used books commission-free, meet face to face, and find tutors. The platform is
 only a connector: deals happen in person, and no advance payment is ever
 needed.

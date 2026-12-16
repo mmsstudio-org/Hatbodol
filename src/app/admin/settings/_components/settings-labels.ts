@@ -124,6 +124,7 @@ export const LABELS: Record<string, [string, string]> = {
   cleanup_sold_image_days: ["বিক্রির পর ছবি মোছা (দিন)", "Delete sold listing images after (days)"],
   cleanup_orphan_upload_hours: ["সেভ না করা আপলোড মোছা (ঘণ্টা)", "Delete unsaved uploads after (hours)"],
   cleanup_notification_read_days: ["ব্যক্তিগত নোটিফিকেশন মোছা (দিন)", "Delete personal notifications after (days)"],
+  cleanup_report_resolved_days: ["সমাধান হওয়া রিপোর্ট মোছা (দিন)", "Delete resolved reports after (days)"],
   account_deletion_grace_days: ["অ্যাকাউন্ট মোছার অপেক্ষা (দিন)", "Account deletion grace period (days)"],
 };
 
@@ -246,6 +247,10 @@ export const HELP: Record<string, [string, string]> = {
     "ব্যক্তিগত নোটিফিকেশন পড়া হোক বা অপঠিত, এত দিন পর দুটোই মুছে যাবে। সিস্টেম নোটিশ কখনো নিজে নিজে মোছা হয় না, মেয়াদ শেষ হলে শুধু ব্যবহারকারীর কাছ থেকে লুকিয়ে থাকে, ইতিহাসে থেকে যায়। ০ দিলে এই পরিষ্কার বন্ধ থাকবে।",
     "Personal notifications are deleted after this many days, whether read or unread. System notices are never auto-deleted; expiry only hides them from users and they stay in history. Set 0 to turn this cleanup off.",
   ],
+  cleanup_report_resolved_days: [
+    "সমাধান হওয়া বা বাতিল করা রিপোর্ট এত দিন পর মুছে যাবে, যাতে ডাটাবেস পরিষ্কার থাকে। খোলা রিপোর্ট কখনো নিজে নিজে মোছা হয় না। ০ দিলে এই পরিষ্কার বন্ধ থাকবে, তখন রিপোর্ট আজীবন থেকে যাবে।",
+    "Resolved or dismissed reports are deleted after this many days, keeping the database clean. Open reports are never auto-deleted. Set 0 to turn this cleanup off, keeping reports forever.",
+  ],
   account_deletion_grace_days: [
     "অ্যাকাউন্ট মোছার অনুরোধের পর এত দিন অপেক্ষা করে স্থায়ীভাবে মোছা হবে। এই সময়ে লগইন করলে অ্যাকাউন্ট ফিরিয়ে আনা যাবে, আর লিস্টিংগুলো লুকানো থাকবে। ০ দিলে সাথে সাথে মুছে যাবে। বেশি দিন রাখলে মোছা অ্যাকাউন্টের তথ্য বেশি দিন থেকে যাবে।",
     "After a deletion request, the account is permanently purged this many days later. Signing in during this period offers restore, and listings stay hidden meanwhile. Set 0 to purge immediately. A large value keeps deleted-account data around longer.",
@@ -344,6 +349,7 @@ export const NUMBER_RANGES: Record<string, [number, number]> = {
   cleanup_sold_image_days: [1, 365],
   cleanup_orphan_upload_hours: [0, 720],
   cleanup_notification_read_days: [0, 365],
+  cleanup_report_resolved_days: [0, 365],
   account_deletion_grace_days: [0, 90],
   upload_max_dimension: [200, 4000],
   upload_max_size_kb: [20, 5000],

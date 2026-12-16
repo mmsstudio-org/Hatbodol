@@ -4,6 +4,14 @@
 export const DEFAULT_PUSH_TOKEN_STALE_DAYS = 90;
 export const DEFAULT_SOLD_IMAGE_DAYS = 30;
 export const DEFAULT_NOTIFICATION_READ_DAYS = 90;
+export const DEFAULT_REPORT_RESOLVED_DAYS = 90;
+
+/** Resolved-report retention: 0 off, else clamp 7..365. */
+export function clampReportResolvedDays(raw: unknown): number {
+  const n = typeof raw === "string" ? Number(raw) : (raw as number);
+  if (n === 0) return 0;
+  return clampRetentionDays(n, DEFAULT_REPORT_RESOLVED_DAYS, 7, 365);
+}
 
 /** Personal-notification retention (setting key keeps its
  *  historical cleanup_notification_read_days name): 0 turns it

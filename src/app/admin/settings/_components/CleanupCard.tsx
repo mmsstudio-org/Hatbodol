@@ -20,6 +20,7 @@ interface CleanupResult {
   orphanUploadFailures: number;
   readNotificationsDeleted: number;
   expiredSessionsDeleted?: number;
+  resolvedReportsDeleted?: number;
 }
 
 export default function CleanupCard({
@@ -48,8 +49,8 @@ export default function CleanupCard({
         const failures = d.soldImageFailures + d.orphanUploadFailures;
         setResult(
           x(
-            `পুরনো টোকেন মোছা: ${num(d.staleTokensDeleted, lang)}, বিক্রি হওয়া লিস্টিং পরিষ্কার: ${num(d.soldListingsCleaned, lang)}, ছবি মোছা: ${num(d.soldImagesDeleted, lang)}, সেভ না করা আপলোড মোছা: ${num(d.orphanUploadsDeleted, lang)}, ব্যক্তিগত নোটিফিকেশন মোছা: ${num(d.readNotificationsDeleted ?? 0, lang)}, মেয়াদ শেষ সেশন মোছা: ${num(d.expiredSessionsDeleted ?? 0, lang)}${d.orphanUploadsRescued ? `, ব্যবহারে থাকায় রাখা হয়েছে: ${num(d.orphanUploadsRescued, lang)}` : ""}${failures ? `, ব্যর্থ: ${num(failures, lang)} (পরের বার আবার চেষ্টা হবে)` : ""}`,
-            `Stale tokens deleted: ${d.staleTokensDeleted}, sold listings cleaned: ${d.soldListingsCleaned}, images deleted: ${d.soldImagesDeleted}, unsaved uploads deleted: ${d.orphanUploadsDeleted}, personal notifications deleted: ${d.readNotificationsDeleted ?? 0}, expired sessions deleted: ${d.expiredSessionsDeleted ?? 0}${d.orphanUploadsRescued ? `, kept because still in use: ${d.orphanUploadsRescued}` : ""}${failures ? `, failed: ${failures} (retried next run)` : ""}`,
+            `পুরনো টোকেন মোছা: ${num(d.staleTokensDeleted, lang)}, বিক্রি হওয়া লিস্টিং পরিষ্কার: ${num(d.soldListingsCleaned, lang)}, ছবি মোছা: ${num(d.soldImagesDeleted, lang)}, সেভ না করা আপলোড মোছা: ${num(d.orphanUploadsDeleted, lang)}, ব্যক্তিগত নোটিফিকেশন মোছা: ${num(d.readNotificationsDeleted ?? 0, lang)}, মেয়াদ শেষ সেশন মোছা: ${num(d.expiredSessionsDeleted ?? 0, lang)}, সমাধান হওয়া রিপোর্ট মোছা: ${num(d.resolvedReportsDeleted ?? 0, lang)}${d.orphanUploadsRescued ? `, ব্যবহারে থাকায় রাখা হয়েছে: ${num(d.orphanUploadsRescued, lang)}` : ""}${failures ? `, ব্যর্থ: ${num(failures, lang)} (পরের বার আবার চেষ্টা হবে)` : ""}`,
+            `Stale tokens deleted: ${d.staleTokensDeleted}, sold listings cleaned: ${d.soldListingsCleaned}, images deleted: ${d.soldImagesDeleted}, unsaved uploads deleted: ${d.orphanUploadsDeleted}, personal notifications deleted: ${d.readNotificationsDeleted ?? 0}, expired sessions deleted: ${d.expiredSessionsDeleted ?? 0}, resolved reports deleted: ${d.resolvedReportsDeleted ?? 0}${d.orphanUploadsRescued ? `, kept because still in use: ${d.orphanUploadsRescued}` : ""}${failures ? `, failed: ${failures} (retried next run)` : ""}`,
           ),
         );
         toast.success(x("পরিষ্কার শেষ হয়েছে।", "Cleanup finished."));

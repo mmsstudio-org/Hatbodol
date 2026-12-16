@@ -6,6 +6,7 @@ import { soldImageDue, staleCutoff } from "@/lib/cleanup-shared";
 import {
   CLEANUP_LISTING_BATCH,
   CLEANUP_NOTIFICATION_BATCH,
+  CLEANUP_REPORT_BATCH,
   CLEANUP_SESSION_BATCH,
   CLEANUP_TOKEN_BATCH,
   getCleanupRetention,
@@ -36,6 +37,8 @@ export interface CleanupResult {
   accountDeletionGraceDays: number;
   accountsPurged: number;
   expiredSessionsDeleted: number;
+  reportResolvedDays: number;
+  resolvedReportsDeleted: number;
 }
 
 /**
@@ -181,6 +184,29 @@ export async function runCleanup(
     expiredSessionsDeleted = deleted.count;
   }
 
+  // Resolved/dismissed reports past retention. Open and
+  // escalated reports are never auto-deleted.
+  let resolvedReportsDeleted = 0;
+  if (retention.reportResolvedDays > 0) {
+    const staleReports = (await db.report.findMany({
+      where: {
+        status: { in: ["ACTION_TAKEN", "DISMISSED"] },
+        resolvedAt: {
+          lt: staleCutoff(now, retention.reportResolvedDays),
+        },
+      },
+      select: { id: true },
+      orderBy: { resolvedAt: "asc" },
+      take: CLEANUP_REPORT_BATCH,
+    })) as { id: string }[];
+    if (staleReports.length > 0) {
+      const deleted = await db.report.deleteMany({
+        where: { id: { in: staleReports.map((r) => r.id) } },
+      });
+      resolvedReportsDeleted = deleted.count;
+    }
+  }
+
   const orphans = await cleanupOrphanUploads(
     now,
     retention.orphanUploadHours,
@@ -205,6 +231,8 @@ export async function runCleanup(
     accountDeletionGraceDays,
     accountsPurged,
     expiredSessionsDeleted,
+    reportResolvedDays: retention.reportResolvedDays,
+    resolvedReportsDeleted,
   };
   await db.auditLog.create({
     data: {

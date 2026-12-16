@@ -4,8 +4,10 @@ import { getSetting } from "@/lib/site-settings";
 import {
   DEFAULT_NOTIFICATION_READ_DAYS,
   DEFAULT_PUSH_TOKEN_STALE_DAYS,
+  DEFAULT_REPORT_RESOLVED_DAYS,
   DEFAULT_SOLD_IMAGE_DAYS,
   clampNotificationReadDays,
+  clampReportResolvedDays,
   clampRetentionDays,
 } from "@/lib/cleanup-shared";
 import { clampOrphanUploadHours } from "@/lib/stored-file-shared";
@@ -15,9 +17,10 @@ export const CLEANUP_LISTING_BATCH = 50;
 export const CLEANUP_ORPHAN_BATCH = 100;
 export const CLEANUP_NOTIFICATION_BATCH = 500;
 export const CLEANUP_SESSION_BATCH = 500;
+export const CLEANUP_REPORT_BATCH = 500;
 
 export async function getCleanupRetention() {
-  const [tokenDays, soldDays, orphanHours, notificationDays] =
+  const [tokenDays, soldDays, orphanHours, notificationDays, reportDays] =
     await Promise.all([
     getSetting<unknown>(
       "TECHNICAL",
@@ -35,6 +38,11 @@ export async function getCleanupRetention() {
       "cleanup_notification_read_days",
       DEFAULT_NOTIFICATION_READ_DAYS,
     ),
+    getSetting<unknown>(
+      "TECHNICAL",
+      "cleanup_report_resolved_days",
+      DEFAULT_REPORT_RESOLVED_DAYS,
+    ),
   ]);
   return {
     pushTokenStaleDays: clampRetentionDays(
@@ -51,5 +59,6 @@ export async function getCleanupRetention() {
     ),
     orphanUploadHours: clampOrphanUploadHours(orphanHours),
     notificationReadDays: clampNotificationReadDays(notificationDays),
+    reportResolvedDays: clampReportResolvedDays(reportDays),
   };
 }
