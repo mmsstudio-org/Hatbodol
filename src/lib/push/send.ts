@@ -1,4 +1,4 @@
-// HatBodol — send a push to one user's registered devices.
+// HatBadal — send a push to one user's registered devices.
 
 import db from "@/lib/db";
 import {

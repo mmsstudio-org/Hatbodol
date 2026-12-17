@@ -1,4 +1,4 @@
-// HatBodol — desktop nav: primary links plus a Modules dropdown.
+// HatBadal — desktop nav: primary links plus a Modules dropdown.
 // The dropdown opens on hover (desktop) and on click (touch /
 // keyboard), and lists Books plus every module whose flag is ON,
 // so it never leaks an OFF module.

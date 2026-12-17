@@ -1,4 +1,4 @@
-// HatBodol — MCP endpoint (Model Context Protocol, Streamable HTTP).
+// HatBadal — MCP endpoint (Model Context Protocol, Streamable HTTP).
 // POST /api/mcp is the MCP endpoint. GET / DELETE are also handled
 // by the transport (SSE stream / session close).
 //

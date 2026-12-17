@@ -1,6 +1,6 @@
-# HatBodol MCP Server
+# HatBadal MCP Server
 
-Model Context Protocol server for HatBodol, built on the official
+Model Context Protocol server for HatBadal, built on the official
 `@modelcontextprotocol/sdk` (1.32.2). There are 38 tools across
 listings, blog, gallery, locations, users, reports, donations,
 modules, categories, BASIC site settings, push broadcast,
@@ -184,8 +184,8 @@ credential are refused by name, even with `settings.write`.
 ```json
 {
   "mcpServers": {
-    "hatbodol": {
-      "url": "https://studio.hatbodol.example/api/mcp?key=hb_mcp_...",
+    "hatbadal": {
+      "url": "https://studio.hatbadal.example/api/mcp?key=hb_mcp_...",
       "transport": { "type": "http" }
     }
   }
@@ -197,8 +197,8 @@ Or with a header (clients that support it):
 ```json
 {
   "mcpServers": {
-    "hatbodol": {
-      "url": "https://studio.hatbodol.example/api/mcp",
+    "hatbadal": {
+      "url": "https://studio.hatbadal.example/api/mcp",
       "transport": { "type": "http" },
       "headers": { "Authorization": "Bearer hb_mcp_..." }
     }
@@ -320,7 +320,7 @@ bold, bullet list, link):
           { "type": "text", "text": "বিস্তারিত পড়ুন " },
           {
             "type": "text",
-            "marks": [{ "type": "link", "attrs": { "href": "https://hatbodol.example/safety" } }],
+            "marks": [{ "type": "link", "attrs": { "href": "https://hatbadal.example/safety" } }],
             "text": "নিরাপত্তা নির্দেশিকায়"
           },
           { "type": "text", "text": "।" }

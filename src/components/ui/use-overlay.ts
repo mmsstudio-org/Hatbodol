@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — shared overlay motion for every drawer, sheet and
+// HatBadal — shared overlay motion for every drawer, sheet and
 // modal. One place owns: slide/fade in AND out, keeping the
 // panel mounted during its exit, backdrop fade, Escape close,
 // body scroll lock without layout jump (scrollbar width is

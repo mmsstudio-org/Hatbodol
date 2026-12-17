@@ -1,4 +1,4 @@
-// HatBodol — email notifications for key events, sent through
+// HatBadal — email notifications for key events, sent through
 // the admin SMTP settings. Gated three ways: the admin toggle
 // (email_notifications_enabled, default OFF), a complete SMTP
 // config, and the user's own opt-out (User.notifyEmail, default
@@ -83,7 +83,7 @@ export async function maybeSendEmailNotification(input: {
       title,
       ...(body ? ["", body] : []),
       "",
-      bn ? `হাতবদলে দেখুন: ${link}` : `View on HatBodol: ${link}`,
+      bn ? `হাতবদলে দেখুন: ${link}` : `View on HatBadal: ${link}`,
       "",
       bn
         ? "এই ইমেইল বন্ধ করতে প্রোফাইলের নোটিফিকেশন পছন্দ থেকে ইমেইল নোটিফিকেশন বন্ধ করুন।"

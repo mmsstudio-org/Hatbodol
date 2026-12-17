@@ -1,4 +1,4 @@
-// HatBodol — shared helpers for MCP tool groups.
+// HatBadal — shared helpers for MCP tool groups.
 // Tool groups live in src/lib/mcp-tools-*.ts and register through
 // the gated tool function from src/lib/mcp-server.ts, so a tool
 // outside a key's scopes is never registered for that key.

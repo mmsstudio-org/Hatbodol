@@ -1,4 +1,4 @@
-// HatBodol — Telegram listing notifications: review ping,
+// HatBadal — Telegram listing notifications: review ping,
 // decision update, channel post, test message.
 // Split out of src/lib/telegram.ts; behaviour unchanged.
 
@@ -298,7 +298,7 @@ export async function sendTelegramTest(): Promise<TelegramSendResult> {
       return { ok: false, messageId: null, description };
     }
     const text = [
-      "🧪 Test Message: HatBodol Telegram Bot",
+      "🧪 Test Message: HatBadal Telegram Bot",
       "",
       "This is a test of the review message format and buttons.",
       "No listing will be changed.",

@@ -1,4 +1,4 @@
-// HatBodol — one full cleanup run (tokens, sold images, orphans).
+// HatBadal — one full cleanup run (tokens, sold images, orphans).
 
 import db from "@/lib/db";
 import { unsubscribeTokensFromTopic } from "@/lib/push";

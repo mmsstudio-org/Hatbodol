@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol - seller accept/reserve modal. The seller may add a
+// HatBadal - seller accept/reserve modal. The seller may add a
 // short note for the buyer and choose whether to share their
 // account phone. Buyer contact is shared back to the seller on
 // accept, so both sides can talk by phone. There is no chat.

@@ -1,4 +1,4 @@
-// HatBodol — push configuration status and Firebase messaging.
+// HatBadal — push configuration status and Firebase messaging.
 
 import {
   PUSH_TOPIC_ALL_USERS,

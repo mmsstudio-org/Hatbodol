@@ -1,4 +1,4 @@
-// HatBodol — SMTP settings test.
+// HatBadal — SMTP settings test.
 // POST /api/admin/settings/smtp-test { email? } — technical
 // permission + 15-minute TOTP window, like a settings save. Sends
 // one real test email server-side with the SAVED SMTP settings to
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
     text: [
       `${siteTitle} থেকে টেস্ট ইমেইল পাঠানো হয়েছে। SMTP সেটিংস ঠিকমতো কাজ করছে।`,
       "",
-      "This is a test email from HatBodol. The saved SMTP settings work.",
+      "This is a test email from HatBadal. The saved SMTP settings work.",
       "",
       `Server: ${cfg.host}:${cfg.port}`,
       `From: ${cfg.from}`,

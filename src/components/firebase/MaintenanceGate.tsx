@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol - Remote Config maintenance gate.
+// HatBadal - Remote Config maintenance gate.
 // Public visitors see a clean maintenance screen when
 // maintenance_enabled is true in Firebase Remote Config.
 // Logged-in Admin / Super Admin always bypass and see the site

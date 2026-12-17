@@ -1,4 +1,4 @@
-// HatBodol — restore a storage provider from trash (fix batch 5).
+// HatBadal — restore a storage provider from trash (fix batch 5).
 // POST /api/admin/settings/storage-providers/restore { id }
 // Super Admin ONLY + 15-minute TOTP window. The entry returns to
 // the live list (not active — activation is a separate choice)

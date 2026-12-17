@@ -1,4 +1,4 @@
-// HatBodol — admin Gallery management.
+// HatBadal — admin Gallery management.
 // GET /api/admin/gallery?page= — every item (visible and
 //   hidden) in manual order, paginated. Permission
 //   admin.gallery (plain Admin included, dynamic roles can

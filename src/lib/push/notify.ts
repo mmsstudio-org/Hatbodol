@@ -1,4 +1,4 @@
-// HatBodol — notifyUser (in-app row + push) and broadcasts.
+// HatBadal — notifyUser (in-app row + push) and broadcasts.
 
 import db from "@/lib/db";
 import {

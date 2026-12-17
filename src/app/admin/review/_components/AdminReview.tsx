@@ -1,4 +1,4 @@
-// HatBodol — admin review queue, wired to the real database.
+// HatBadal — admin review queue, wired to the real database.
 // GET /api/admin/review lists REVIEW listings; approve goes ACTIVE,
 // reject goes REJECTED with a reason. Bulk approve covers the
 // selected cards. Reject asks for a reason in a small modal.

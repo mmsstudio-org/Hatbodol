@@ -1,4 +1,4 @@
-// HatBodol — admin actions on one Gallery item.
+// HatBadal — admin actions on one Gallery item.
 // GET /api/admin/gallery/[id] — one item (for the editor).
 // PATCH — full edit, or { isPublished } visibility toggle, or
 //   { action: "move", direction: "up" | "down" } manual reorder

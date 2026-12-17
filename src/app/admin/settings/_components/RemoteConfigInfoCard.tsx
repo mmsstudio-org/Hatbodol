@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol - read-only Remote Config documentation card at the
+// HatBadal - read-only Remote Config documentation card at the
 // very bottom of Site Settings. Remote Config controls
 // maintenance mode only. Announcements stay in the admin panel.
 
@@ -108,8 +108,8 @@ export default function RemoteConfigInfoCard() {
           <ol className="list-decimal pl-5 grid gap-1 text-muted">
             <li>
               {x(
-                "Firebase Console খুলুন, HatBodol project বেছে নিন, বাম মেনু থেকে Remote Config-এ যান।",
-                "Open Firebase console, choose the HatBodol project, then open Remote Config from the left menu.",
+                "Firebase Console খুলুন, HatBadal project বেছে নিন, বাম মেনু থেকে Remote Config-এ যান।",
+                "Open Firebase console, choose the HatBadal project, then open Remote Config from the left menu.",
               )}
             </li>
             <li>

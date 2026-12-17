@@ -1,4 +1,4 @@
-// HatBodol — public address picker API.
+// HatBadal — public address picker API.
 // GET /api/addresses?parentId=<id> — children of a node, only the
 // effectively-enabled ones (a parent that is OFF hides its whole
 // subtree). No parentId returns the Divisions.

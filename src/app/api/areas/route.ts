@@ -1,4 +1,4 @@
-// HatBodol — public effectively-enabled AREA nodes, for the feed filter.
+// HatBadal — public effectively-enabled AREA nodes, for the feed filter.
 // Reading search params keeps the route dynamic.
 
 import { listAvailableAddresses } from "@/lib/addresses";

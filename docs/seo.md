@@ -1,6 +1,6 @@
 # SEO and public file routes
 
-HatBodol serves the standard public files search engines, ad
+HatBadal serves the standard public files search engines, ad
 networks, AI assistants and security researchers look for. All of
 them are dynamic route handlers, so they follow Site Settings
 without a redeploy. None of them needs login, and none of them
@@ -91,7 +91,7 @@ turn ads on, and no ad code is added by this setting.
 
 ### llms.txt
 
-A short markdown summary of what HatBodol is, the key public
+A short markdown summary of what HatBadal is, the key public
 URLs, the policy pages and the marketplace safety rules (meet in
 public, inspect before paying, never pay in advance, never share
 OTPs or PINs). It contains public information only.

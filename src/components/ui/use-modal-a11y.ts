@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — modal accessibility helper.
+// HatBadal — modal accessibility helper.
 // Gives a dialog Escape-to-close, a body scroll lock while open, and
 // moves focus to the first focusable control. Spread the returned
 // props on the dialog container and read back the heading id for

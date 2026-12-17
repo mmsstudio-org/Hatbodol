@@ -1,4 +1,4 @@
-// HatBodol — TOTP verify (first-time setup).
+// HatBadal — TOTP verify (first-time setup).
 // POST /api/auth/totp/verify { code } — signed-in user only.
 // Checks the code against the stored (encrypted) secret. On success
 // TOTP is enabled, the 15-minute window is marked, and both

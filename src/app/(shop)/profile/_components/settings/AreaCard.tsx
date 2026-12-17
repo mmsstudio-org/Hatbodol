@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — profile settings card. Split out of
+// HatBadal — profile settings card. Split out of
 // SettingsSections.tsx; behaviour unchanged.
 
 import { useState } from "react";

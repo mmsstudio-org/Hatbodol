@@ -1,4 +1,4 @@
-// HatBodol — my listings, paged by tab.
+// HatBadal — my listings, paged by tab.
 // GET /api/my-listings?tab=active|reserved|sold|review|assumed&page=
 
 import { auth } from "@/auth";

@@ -1,4 +1,4 @@
-// HatBodol — cron: garbage cleanup (stale push tokens, old sold
+// HatBadal — cron: garbage cleanup (stale push tokens, old sold
 // listing images). Protected by CRON_SECRET like the other crons:
 //   Authorization: Bearer <CRON_SECRET>
 // Scheduled daily in vercel.json. Batch limited and idempotent.

@@ -1,4 +1,4 @@
-// HatBodol — garbage cleanup: stale push tokens, old sold
+// HatBadal — garbage cleanup: stale push tokens, old sold
 // listing images and orphan uploads, plus the shared
 // listing-delete helper.
 //

@@ -1,4 +1,4 @@
-// HatBodol — real home page counts. No invented statistics.
+// HatBadal — real home page counts. No invented statistics.
 // Cached (docs/cache.md): listing mutations and Purge Cache
 // expire the tag, so counts stay correct without a DB hit
 // per visitor.

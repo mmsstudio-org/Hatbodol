@@ -1,4 +1,4 @@
-// HatBodol — my tutor profile dashboard: create/edit form,
+// HatBadal — my tutor profile dashboard: create/edit form,
 // verification document upload, fee packages + pay/renew,
 // availability, contact requests received, applications sent,
 // matching guardian posts. Module-gated by the page wrapper.

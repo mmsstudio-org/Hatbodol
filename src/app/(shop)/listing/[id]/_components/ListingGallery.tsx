@@ -1,4 +1,4 @@
-// HatBodol — listing gallery. Uploaded photos win; with no photos
+// HatBadal — listing gallery. Uploaded photos win; with no photos
 // a plain "no photo" panel is shown (never a generated product cover,
 // which would look like a real item photo). Every frame here is 16:9
 // and shows the FULL image uncropped (shared FramedImage:

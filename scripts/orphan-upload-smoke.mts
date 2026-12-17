@@ -1,4 +1,4 @@
-// HatBodol — orphan upload tracking helpers smoke test.
+// HatBadal — orphan upload tracking helpers smoke test.
 // Pure functions only; this never calls storage or the database.
 // Run: npx tsx scripts/orphan-upload-smoke.mts
 

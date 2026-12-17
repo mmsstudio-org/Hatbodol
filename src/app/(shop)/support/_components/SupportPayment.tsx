@@ -1,4 +1,4 @@
-// HatBodol — support page payment and verify sections.
+// HatBadal — support page payment and verify sections.
 
 "use client";
 

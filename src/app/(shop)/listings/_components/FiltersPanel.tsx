@@ -1,4 +1,4 @@
-// HatBodol — feed filters. Areas come from the database
+// HatBadal — feed filters. Areas come from the database
 // (effectively-enabled AREA nodes), never from a static list.
 
 "use client";

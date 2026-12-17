@@ -1,4 +1,4 @@
-// HatBodol — NextAuth handlers, with an IP rate limit on sign-in
+// HatBadal — NextAuth handlers, with an IP rate limit on sign-in
 // attempts. Only POSTs to the sign-in / callback paths count;
 // session reads and sign-out are never limited. The limit is the
 // admin-set rate_limit_auth_ip_per_hour (0 turns it off).

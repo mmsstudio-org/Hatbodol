@@ -1,4 +1,4 @@
-// HatBodol — location admin service. One implementation shared by
+// HatBadal — location admin service. One implementation shared by
 // the admin REST API and the MCP tools, so both paths validate,
 // renumber (A-Z) and audit exactly the same way.
 // Hierarchy: Division > District > Upazila > Area (manual).

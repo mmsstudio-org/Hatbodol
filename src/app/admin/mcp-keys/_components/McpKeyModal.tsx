@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — MCP key create/edit modal.
+// HatBadal — MCP key create/edit modal.
 // Split out of McpKeysClient.tsx; behaviour unchanged.
 
 import { num, useLang, useT2 } from "@/lib/i18n";

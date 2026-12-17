@@ -1,4 +1,4 @@
-// HatBodol — rate limit setting definitions, shared by Site
+// HatBadal — rate limit setting definitions, shared by Site
 // Settings defaults, the admin settings form and the server
 // limiter. Every limit is per hour unless the key says daily.
 // A value of 0 turns that one limit OFF (unlimited). That is an

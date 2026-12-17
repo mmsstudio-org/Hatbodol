@@ -1,4 +1,4 @@
-// HatBodol — admin settings section cards and nav groups.
+// HatBadal — admin settings section cards and nav groups.
 // Split out of AdminSettings.tsx; pure data.
 
 import {

@@ -1,4 +1,4 @@
-// HatBodol — constant-time string comparison for secrets.
+// HatBadal — constant-time string comparison for secrets.
 import { timingSafeEqual } from "node:crypto";
 
 export function safeEqual(a: string, b: string): boolean {

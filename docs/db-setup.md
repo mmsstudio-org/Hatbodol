@@ -1,4 +1,4 @@
-# HatBodol — Database setup
+# HatBadal — Database setup
 
 Run these steps on the user's Mac (or any machine where
 `binaries.prisma.sh` is reachable) or on Vercel. They do NOT work in
@@ -8,7 +8,7 @@ the Muse VM right now: the Prisma engine download from
 
 ## 1. Create the Neon database
 
-1. In the Neon console, create a NEW project / database for HatBodol
+1. In the Neon console, create a NEW project / database for HatBadal
    only. Do not share the Trivia World database.
 2. Copy the pooled connection string (the `-pooler` host) and the
    direct connection string (no pooler).

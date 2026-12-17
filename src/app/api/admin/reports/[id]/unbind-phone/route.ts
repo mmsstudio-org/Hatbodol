@@ -1,4 +1,4 @@
-// HatBodol — admin action on a phone_misuse report.
+// HatBadal — admin action on a phone_misuse report.
 // POST /api/admin/reports/[id]/unbind-phone — Super Admin only.
 // Unbinds the reported user's phone (reuse removeUserPhone) and
 // resolves the report with that action noted.

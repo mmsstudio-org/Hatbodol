@@ -1,4 +1,4 @@
-// HatBodol — single Actions modal for one admin user row.
+// HatBadal — single Actions modal for one admin user row.
 // Everything doable for a user lives here instead of scattered
 // buttons: public profile, listings, warn, suspend with a
 // required reason, restore, suspension-note edit, penalty

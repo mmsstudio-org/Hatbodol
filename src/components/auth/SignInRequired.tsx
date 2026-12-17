@@ -1,4 +1,4 @@
-// HatBodol — guest state for auth-required pages.
+// HatBadal — guest state for auth-required pages.
 //
 // When an auth-required page's API answers 401, the page shows
 // this sign-in-first state (like the profile page always did),

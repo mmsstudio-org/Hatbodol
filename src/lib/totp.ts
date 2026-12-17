@@ -1,4 +1,4 @@
-// HatBodol — TOTP / 2FA (Batch 2 Step 2).
+// HatBadal — TOTP / 2FA (Batch 2 Step 2).
 // TOTP via `otpauth`, QR codes via `qrcode` (data URLs only, no files).
 // The base32 secret is stored ENCRYPTED in User.totpSecret with
 // ENCRYPTION_KEY (see src/lib/encryption.ts); it is never sent to
@@ -24,7 +24,7 @@ import { getTotpWindowMinutes } from "@/lib/site-settings";
 /** How long a successful TOTP check stays valid (sensitive actions). */
 export const TOTP_WINDOW_MS = 15 * 60 * 1000;
 
-const ISSUER = "HatBodol";
+const ISSUER = "HatBadal";
 
 /** New random base32 secret (160 bits, the usual authenticator size). */
 export function generateTotpSecret(): string {
@@ -35,7 +35,7 @@ export function generateTotpSecret(): string {
 export function totpAuthUrl(secret: string, email: string): string {
   const totp = new TOTP({
     issuer: ISSUER,
-    label: email || "HatBodol",
+    label: email || "HatBadal",
     secret: Secret.fromBase32(secret),
   });
   return totp.toString();
@@ -49,7 +49,7 @@ export function verifyTotpCode(secret: string, code: string): boolean {
   try {
     const totp = new TOTP({
       issuer: ISSUER,
-      label: "HatBodol",
+      label: "HatBadal",
       secret: Secret.fromBase32(secret),
     });
     return totp.validate({ token: clean, window: 1 }) !== null;

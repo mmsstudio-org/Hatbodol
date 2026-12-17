@@ -1,4 +1,4 @@
-// HatBodol — env-configured Super Admin (server only).
+// HatBadal — env-configured Super Admin (server only).
 //
 // SUPER_ADMIN_EMAIL in the server environment names the one
 // account that is always Super Admin. Signing in with Google
@@ -34,7 +34,7 @@ export function isEnvSuperAdminEmail(
     if (!warnedUnset) {
       warnedUnset = true;
       console.warn(
-        "[hatbodol] SUPER_ADMIN_EMAIL is not set: no account is " +
+        "[hatbadal] SUPER_ADMIN_EMAIL is not set: no account is " +
           "auto-promoted to Super Admin on sign-in. Set it in the " +
           "server environment (see .env.example) and restart.",
       );

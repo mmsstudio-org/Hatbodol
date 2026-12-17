@@ -1,4 +1,4 @@
-// HatBodol — admin settings field labels, help text, placeholders
+// HatBadal — admin settings field labels, help text, placeholders
 // and number ranges. Split out of AdminSettings.tsx; pure data.
 
 import { HOME_COPY_FIELDS, homeCopySettingKey } from "@/lib/home-copy";
@@ -83,7 +83,7 @@ export const LABELS: Record<string, [string, string]> = {
   payment_verify_base_url: ["Base URL", "Base URL"],
   payment_verify_path: ["Endpoint path", "Endpoint path"],
   payment_verify_bearer_key: ["Bearer key (ঐচ্ছিক)", "Bearer key (optional)"],
-  payment_verify_pkg: ["Package / Project name (খালি থাকলে HatBodol)", "Package / Project name (blank = HatBodol)"],
+  payment_verify_pkg: ["Package / Project name (খালি থাকলে HatBadal)", "Package / Project name (blank = HatBadal)"],
   payment_verify_note: ["ভেরিফিকেশন নোট (ঐচ্ছিক)", "Verification note (optional)"],
   sms_base_url: ["Base URL", "Base URL"],
   sms_send_path: ["Single SMS path", "Single SMS path"],
@@ -176,8 +176,8 @@ export const HELP: Record<string, [string, string]> = {
     "Clicking the credit name in the footer opens this address. Use a full https link.",
   ],
   site_public_url: [
-    "ডিপ্লয় করা ডোমেইন বা টানেল URL, যেমন https://hatbodol.example.com। Telegram-এর View Product বাটন, ইমেইলের লিংক, sitemap, robots.txt ও llms.txt-এর ঠিকানা এই URL দিয়ে তৈরি হয়। খালি থাকলে NEXTAUTH_URL ব্যবহার হবে। localhost দিলে লিংক শুধু এই মেশিনেই খুলবে, ফোন থেকে খুলবে না।",
-    "Deployed domain or tunnel URL, e.g. https://hatbodol.example.com. Telegram View Product buttons, email links, and the sitemap, robots.txt and llms.txt addresses are built from this URL. Empty falls back to NEXTAUTH_URL. A localhost address only opens on this machine, not from a phone.",
+    "ডিপ্লয় করা ডোমেইন বা টানেল URL, যেমন https://hatbadal.example.com। Telegram-এর View Product বাটন, ইমেইলের লিংক, sitemap, robots.txt ও llms.txt-এর ঠিকানা এই URL দিয়ে তৈরি হয়। খালি থাকলে NEXTAUTH_URL ব্যবহার হবে। localhost দিলে লিংক শুধু এই মেশিনেই খুলবে, ফোন থেকে খুলবে না।",
+    "Deployed domain or tunnel URL, e.g. https://hatbadal.example.com. Telegram View Product buttons, email links, and the sitemap, robots.txt and llms.txt addresses are built from this URL. Empty falls back to NEXTAUTH_URL. A localhost address only opens on this machine, not from a phone.",
   ],
   adsense_publisher_id: [
     "AdSense অ্যাকাউন্টের Publisher ID, pub- দিয়ে শুরু। শুধু সংখ্যা বা ca-pub- দিয়ে শুরু হলেও চলবে, সেভ করার সময় ঠিক করে নেওয়া হবে। এটি সিক্রেট নয়: /ads.txt ফাইলে সবার জন্য প্রকাশিত হয়, যাতে Google যাচাই করতে পারে বিজ্ঞাপন বিক্রির অনুমতি আছে। খালি রাখলে ads.txt-তে কোনো seller লাইন থাকবে না।",
@@ -330,7 +330,7 @@ export const PLACEHOLDERS: Record<string, string> = {
   payment_verify_base_url: "https://example.com",
   payment_verify_path: "/api/v2/purchase-verify",
   payment_verify_bearer_key: "Bearer key (optional)",
-  payment_verify_pkg: "HatBodol",
+  payment_verify_pkg: "HatBadal",
   payment_verify_note: "Optional extra note text",
   sms_base_url: "https://example.com",
   sms_send_path: "/api/v1/send-sms",

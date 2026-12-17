@@ -1,4 +1,4 @@
-// HatBodol — one proposal row. The direction depends on the box:
+// HatBadal — one proposal row. The direction depends on the box:
 // "sent" shows what I offered and, once accepted, the seller's
 // contact; "received" shows the buyer and lets the seller accept
 // (reserves the buyer for 72h) or decline.

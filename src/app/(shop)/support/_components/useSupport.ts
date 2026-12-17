@@ -1,4 +1,4 @@
-// HatBodol — support page data/actions hook.
+// HatBadal — support page data/actions hook.
 
 "use client";
 

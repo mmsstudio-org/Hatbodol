@@ -1,4 +1,4 @@
-// HatBodol — privacy legal content data.
+// HatBadal — privacy legal content data.
 // Split out of LegalDocument.tsx; pure data.
 
 import type { LegalDoc } from "./legal-types";
@@ -7,9 +7,9 @@ export const PRIVACY: LegalDoc = {
   bnTitle: "গোপনীয়তা নীতি",
   enTitle: "Privacy Policy",
   bnIntro:
-    "হাতবদল (HatBodol) ছাত্রছাত্রীদের জন্য একটি পিয়ার-টু-পিয়ার বই, টিউটর ও জিনিসপত্রের বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কার সঙ্গে শেয়ার করি, কতদিন রাখি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
+    "হাতবদল (HatBadal) ছাত্রছাত্রীদের জন্য একটি পিয়ার-টু-পিয়ার বই, টিউটর ও জিনিসপত্রের বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কার সঙ্গে শেয়ার করি, কতদিন রাখি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
   enIntro:
-    "HatBodol (হাতবদল) is a Bangladesh-based peer-to-peer board where students list used books, tutor profiles and other items and arrange deals directly with each other. This policy explains what information we collect, why we collect it, who we share it with, how long we keep it, and how you can control it. This page is public and does not require sign-in.",
+    "HatBadal (হাতবদল) is a Bangladesh-based peer-to-peer board where students list used books, tutor profiles and other items and arrange deals directly with each other. This policy explains what information we collect, why we collect it, who we share it with, how long we keep it, and how you can control it. This page is public and does not require sign-in.",
   bnSummary: [
     "লগইন শুধু Google দিয়ে। আমরা আপনার Google নাম, ইমেইল ও প্রোফাইল ছবি পাই, পাসওয়ার্ড কখনো দেখি না।",
     "ফোন নম্বর সার্বজনীন লিস্টিংয়ে দেখানো হয় না। প্রস্তাব গৃহীত বা রিজার্ভ হলেই কেবল লেনদেনের অপর পক্ষ যোগাযোগের তথ্য দেখতে পারেন।",
@@ -32,8 +32,8 @@ export const PRIVACY: LegalDoc = {
         "এই নীতি হাতবদল ওয়েবসাইট ও এর ভেতরের সেবাগুলোর ক্ষেত্রে প্রযোজ্য। আপনি যখন কোনো বাইরের সেবায় যান, যেমন Google, YouTube, Telegram বা Google Drive, তখন সেই সেবার নিজস্ব গোপনীয়তা নীতি প্রযোজ্য হয়।",
       ],
       en: [
-        "HatBodol only connects buyers and sellers. Students list their own used books or other items, buyers send proposals, and the deal itself happens face to face. HatBodol does not buy or sell items, does not own them, and is not a party to any deal.",
-        "This policy applies to the HatBodol website and the services inside it. When you move to an outside service, such as Google, YouTube, Telegram or Google Drive, that service's own privacy policy applies.",
+        "HatBadal only connects buyers and sellers. Students list their own used books or other items, buyers send proposals, and the deal itself happens face to face. HatBadal does not buy or sell items, does not own them, and is not a party to any deal.",
+        "This policy applies to the HatBadal website and the services inside it. When you move to an outside service, such as Google, YouTube, Telegram or Google Drive, that service's own privacy policy applies.",
       ],
     },
     {
@@ -139,7 +139,7 @@ export const PRIVACY: LegalDoc = {
         "লিস্টিংয়ের জন্য আপনার তথ্য কোনো তৃতীয় পক্ষের কাছে বিক্রি করা হয় না এবং লিস্টিং ব্যক্তিগতকরণ চালু করা হয় না।",
       ],
       en: [
-        "Your information is used only to run, protect and improve HatBodol:",
+        "Your information is used only to run, protect and improve HatBadal:",
         [
           "Showing listings, delivering proposals and updating you on a deal.",
           "Reviewing listings, checking reports, and acting against fraud and rule breaking.",
@@ -276,7 +276,7 @@ export const PRIVACY: LegalDoc = {
         "১৮ বছরের কম বয়সী ব্যবহারকারীদের লেনদেনের আগে অভিভাবককে জানানো উচিত এবং সবসময় জনসমাগমের জায়গায়, দিনের বেলায় দেখা করা উচিত। কোনো অভিভাবক মনে করলে যে তার সন্তানের তথ্য এখানে আছে এবং তা সরানো দরকার, তিনি সহায়তা পেজের মাধ্যমে যোগাযোগ করতে পারেন, আমরা যাচাই করে ব্যবস্থা নেব।",
       ],
       en: [
-        "HatBodol does not verify age or identity documents, so college students can buy and sell books here. Google's own age rules and terms apply to the use of a Google account.",
+        "HatBadal does not verify age or identity documents, so college students can buy and sell books here. Google's own age rules and terms apply to the use of a Google account.",
         "Users under 18 should tell a guardian before a deal and always meet in a public place during the day. If a guardian believes their child's information is here and should be removed, they can contact us through the Support page and we will check and act.",
       ],
     },

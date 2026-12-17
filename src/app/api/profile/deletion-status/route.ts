@@ -1,4 +1,4 @@
-// HatBodol — pending account deletion status for the restore banner,
+// HatBadal — pending account deletion status for the restore banner,
 // plus what the delete dialog needs (2FA enrolled, grace days).
 
 import { auth } from "@/auth";

@@ -1,4 +1,4 @@
-// HatBodol — homepage/footer copy, server side.
+// HatBadal — homepage/footer copy, server side.
 // Reads the BASIC Site Settings and merges them over the shipped
 // defaults, so the homepage renders the admin copy with no
 // client fetch and no flash of old text.

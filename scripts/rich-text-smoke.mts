@@ -1,4 +1,4 @@
-// HatBodol — rich text shared rules smoke test.
+// HatBadal — rich text shared rules smoke test.
 // Pure functions only. Run: npx tsx scripts/rich-text-smoke.mts
 
 import {

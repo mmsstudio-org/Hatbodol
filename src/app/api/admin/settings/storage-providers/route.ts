@@ -1,4 +1,4 @@
-// HatBodol — storage providers list (fix batch 5).
+// HatBadal — storage providers list (fix batch 5).
 // GET /api/admin/settings/storage-providers
 //   site_settings.technical permission. The live provider list
 //   (secrets decrypted, like other secret settings, so the eye

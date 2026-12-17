@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — the three Site Settings tabs (Site Info / Texts /
+// HatBadal — the three Site Settings tabs (Site Info / Texts /
 // Technical). Only pages the caller's permission opens are shown:
 // basic sees Site Info + Texts, technical sees Technical.
 // Switching away with unsaved edits asks first, so a half-typed

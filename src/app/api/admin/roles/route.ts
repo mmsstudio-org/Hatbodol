@@ -1,4 +1,4 @@
-// HatBodol — dynamic role management API. Super Admin only
+// HatBadal — dynamic role management API. Super Admin only
 // (fix batch 4): role management is never grantable by a role.
 // GET /api/admin/roles — every role with permission keys and
 //   assigned-user counts, plus the full permission catalogue with

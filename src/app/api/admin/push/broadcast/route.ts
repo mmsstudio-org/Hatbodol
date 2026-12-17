@@ -1,4 +1,4 @@
-// HatBodol — admin broadcast to the all_users topic.
+// HatBadal — admin broadcast to the all_users topic.
 // POST /api/admin/push/broadcast { title, body, link? }
 // Permission: admin.notifications or site_settings.technical, plus the 15-minute TOTP
 // sensitive window like a settings save. Audit-logged.

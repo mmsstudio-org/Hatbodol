@@ -1,4 +1,4 @@
-# HatBodol Blog — Plan (not built yet)
+# HatBadal Blog — Plan (not built yet)
 
 A blogging feature with rich text support, planned for after the
 marketplace core is stable. This is a plan only; no BlogPost model
@@ -6,7 +6,7 @@ or editor code exists yet.
 
 ## Goal
 
-- MMS Studio / HatBodol publishes guides and announcements in
+- MMS Studio / HatBadal publishes guides and announcements in
   Bangla (and sometimes English): how to buy/sell safely, exam
   book guides, area guides for Mymensingh students.
 - SEO-friendly, fast, same design system as the marketplace.

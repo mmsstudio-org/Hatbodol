@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — shown site-wide while a soft account deletion is
+// HatBadal — shown site-wide while a soft account deletion is
 // pending: restore within the grace period or it purges.
 
 import { useEffect, useState } from "react";

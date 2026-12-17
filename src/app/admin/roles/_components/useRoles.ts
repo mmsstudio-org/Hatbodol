@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — role management state, queries and mutations
+// HatBadal — role management state, queries and mutations
 // (create/edit/delete roles, assign/unassign users, 2FA retry).
 // Split out of RolesClient.tsx; behaviour unchanged.
 

@@ -202,7 +202,7 @@ export default function LegalDocument({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-[14px] font-bold tracking-wide text-accent">
-              {isBn ? "হাতবদল" : "HatBodol"}
+              {isBn ? "হাতবদল" : "HatBadal"}
             </p>
             <h1 className="mt-2 font-serif text-[30px] font-bold leading-tight md:text-[40px]">
               {isBn ? doc.bnTitle : doc.enTitle}

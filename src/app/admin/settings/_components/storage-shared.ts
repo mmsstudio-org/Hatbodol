@@ -1,4 +1,4 @@
-// HatBodol — storage provider shared types and helpers.
+// HatBadal — storage provider shared types and helpers.
 // Split out of StorageProvidersEditor.tsx; behaviour unchanged.
 
 import { num } from "@/lib/i18n";

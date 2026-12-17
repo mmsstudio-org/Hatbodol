@@ -1,4 +1,4 @@
-// HatBodol — dynamic social share cards (Open Graph / Twitter).
+// HatBadal — dynamic social share cards (Open Graph / Twitter).
 //
 // One 1200x630 card design for every public surface: home, listing
 // detail, module detail/list, blog article and tutor profile. The

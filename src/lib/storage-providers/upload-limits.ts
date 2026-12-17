@@ -1,4 +1,4 @@
-// HatBodol — upload size/dimension limits from Site Settings.
+// HatBadal — upload size/dimension limits from Site Settings.
 
 import { getSetting } from "../site-settings";
 

@@ -1,4 +1,4 @@
-// HatBodol — delete a blog post's uploaded images (cover + inline).
+// HatBadal — delete a blog post's uploaded images (cover + inline).
 // Only files in our own storage are removed: deleteObjectByUrl
 // ignores Drive/external URLs with no provider or StoredFile row.
 import { deleteObject, deleteObjectByUrl } from "@/lib/storage";

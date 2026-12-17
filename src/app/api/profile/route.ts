@@ -1,4 +1,4 @@
-// HatBodol — own profile.
+// HatBadal — own profile.
 // GET /api/profile — signed in. Real user row, deal stats, favourites
 // count (the list lives on /favorites), weekly posts left, notification preferences and
 // the saved area with its ancestor path (so the profile settings

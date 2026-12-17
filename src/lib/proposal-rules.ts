@@ -1,4 +1,4 @@
-// HatBodol — proposal rules shared by server, client and smoke test.
+// HatBadal — proposal rules shared by server, client and smoke test.
 // Pure functions only: re-proposal cap, duplicate guard, per-listing
 // block, and decline-reason validation. The database checks live in
 // src/lib/proposals.ts; this module decides what they mean.

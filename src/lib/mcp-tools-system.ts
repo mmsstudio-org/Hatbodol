@@ -1,4 +1,4 @@
-// HatBodol — MCP system tools: BASIC site settings (never
+// HatBadal — MCP system tools: BASIC site settings (never
 // secrets, never TECHNICAL), push broadcast to the all_users
 // topic, dashboard stats and the audit log. Same validation and
 // audit rules as the admin panel.

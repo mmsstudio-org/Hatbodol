@@ -1,4 +1,4 @@
-// HatBodol — donation payment methods (dynamic list), server side.
+// HatBadal — donation payment methods (dynamic list), server side.
 // The admin edits a list of { label, number, name? } entries (bKash,
 // Nagad, Rocket, anything) in Site Settings > Donations, stored as
 // one TECHNICAL setting (donation_payment_methods, a JSON string).

@@ -1,4 +1,4 @@
-// HatBodol — per-module area picker (Phase 3 deferred, Phase 4).
+// HatBadal — per-module area picker (Phase 3 deferred, Phase 4).
 // Shown inside a ModuleCard when the module's scope is
 // SELECTED_AREAS. Loads the module's selected areas from
 // GET /api/admin/modules/[key]/areas, lets the admin tick AREA

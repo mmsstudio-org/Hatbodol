@@ -1,4 +1,4 @@
-// HatBodol — push notification settings card.
+// HatBadal — push notification settings card.
 // Master toggle, device registration state and a test push to the
 // user's own devices. Turning the toggle off removes every device
 // token server-side; turning it on asks the browser permission and

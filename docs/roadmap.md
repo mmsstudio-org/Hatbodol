@@ -1,4 +1,4 @@
-# HatBodol Roadmap (Draft, approval pending)
+# HatBadal Roadmap (Draft, approval pending)
 
 User asked for a phase-by-phase plan on 9 Dec 2026. Nothing in this doc is
 built yet. Work starts only after the user approves the phases below.
@@ -159,7 +159,7 @@ New Books, Mess Seats, Household Items, Mess-leaving Bundle, Giveaway
   numbers, listings, proposals; no advance payment; face-to-face
   deals; user responsibilities; content rules; admin moderation;
   donations; liability limits; contact via Support page / in-app
-  report). The invented support@hatbodol.app email was removed;
+  report). The invented support@hatbadal.com email was removed;
   no phone number or email is invented anywhere.
 - Safety and Support polished, Bangla first: Safety has meetup
   rules, no-advance-payment rules, what never to share, warning

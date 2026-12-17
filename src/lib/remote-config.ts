@@ -1,4 +1,4 @@
-// HatBodol - Firebase Remote Config, maintenance mode only.
+// HatBadal - Firebase Remote Config, maintenance mode only.
 // Announcements stay in the admin panel. This module only reads
 // the four maintenance parameters. In-code defaults keep the
 // site fully normal when Remote Config is not set up, the web

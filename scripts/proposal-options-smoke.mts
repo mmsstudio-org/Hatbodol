@@ -1,4 +1,4 @@
-// HatBodol — proposal time options + meetup points smoke test.
+// HatBadal — proposal time options + meetup points smoke test.
 // Pure functions only; this never touches the database or network.
 // Run: npx tsx scripts/proposal-options-smoke.mts
 

@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — one storage provider card, with its secret fields
+// HatBadal — one storage provider card, with its secret fields
 // and usage bar. Split out of StorageProvidersEditor.tsx;
 // behaviour unchanged.
 
@@ -249,7 +249,7 @@ export default function StorageProviderCard({
                 value={p.bucket}
                 maxLength={63}
                 onChange={(e) => setField(p.id, "bucket", e.target.value)}
-                placeholder="hatbodol"
+                placeholder="hatbadal"
                 className={inputCls}
               />
             </label>

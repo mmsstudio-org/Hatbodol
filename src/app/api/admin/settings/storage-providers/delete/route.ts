@@ -1,4 +1,4 @@
-// HatBodol — delete a storage provider to trash (fix batch 5).
+// HatBadal — delete a storage provider to trash (fix batch 5).
 // POST /api/admin/settings/storage-providers/delete { id }
 // Super Admin ONLY + 15-minute TOTP window. Soft delete: the
 // entry is marked deletedAt, leaves the live list, receives no

@@ -1,4 +1,4 @@
-// HatBodol — logo / favicon upload for Site Settings.
+// HatBadal — logo / favicon upload for Site Settings.
 // POST /api/admin/settings/asset (multipart FormData: file + key)
 //   key is logo_url or favicon_url (site_settings.basic permission
 //   + 2FA window). The file goes to the ACTIVE storage provider

@@ -1,4 +1,4 @@
-// HatBodol - shared Firebase web config for browser SDKs.
+// HatBadal - shared Firebase web config for browser SDKs.
 // Push, Analytics, Remote Config and Performance all reuse the
 // same public web app config. Every feature checks its own
 // requirements and stays a silent no-op when unconfigured.

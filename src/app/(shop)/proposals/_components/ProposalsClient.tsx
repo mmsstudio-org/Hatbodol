@@ -1,4 +1,4 @@
-// HatBodol — proposals, wired to the real database.
+// HatBadal — proposals, wired to the real database.
 // Two boxes (sent / received) and four status tabs. Accepting a
 // proposal reserves exactly that buyer for 72 hours.
 

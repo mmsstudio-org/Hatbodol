@@ -1,4 +1,4 @@
-// HatBodol — public profile. Anyone can see the user's active
+// HatBadal — public profile. Anyone can see the user's active
 // listings. No email, phone or address is ever shown here.
 
 "use client";

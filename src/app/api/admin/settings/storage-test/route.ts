@@ -1,4 +1,4 @@
-// HatBodol — storage connection test, per provider (fix batch 5).
+// HatBadal — storage connection test, per provider (fix batch 5).
 // POST /api/admin/settings/storage-test
 //   {}                 -> test the ACTIVE provider
 //   { providerId }     -> test that saved entry

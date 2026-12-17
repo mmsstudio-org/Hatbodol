@@ -1,4 +1,4 @@
-// HatBodol — phone numbers.
+// HatBadal — phone numbers.
 // One phone binds to exactly one account (User.phone is @unique).
 // Verification is an admin toggle (Site Setting
 // phone_verification_required, default OFF). Toggle OFF: a saved phone

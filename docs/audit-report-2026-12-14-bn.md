@@ -1,6 +1,6 @@
 # হাতবদল — সম্পূর্ণ অডিট রিপোর্ট (বাংলা সারসংক্ষেপ)
 
-**প্রজেক্ট:** HatBodol
+**প্রজেক্ট:** HatBadal
 **তারিখ:** ১৪ ডিসেম্বর ২০২৬
 **স্ট্যাটাস:** রিপোর্ট فقط — কোনো কোড এখনো পরিবর্তন করা হয়নি
 **ইংরেজি বিস্তারিত রিপোর্ট:** `docs/audit-report-2026-12-14.md`
@@ -202,7 +202,7 @@ if (guard) return guard;
 
 **বাস্তব উদাহরণ**
 
-ধরুন `evil.com`-এ একটি লুকানো form আছে যা স্বয়ংক্রিয়ভাবে `hatbodol.com/api/listings`-এ POST করে। ব্যবহারকারী hatbodol-এ লগইন থাকলে ব্রাউজার cookie পাঠাতে পারে। Guard দেখবে `Origin: https://evil.com`, কিন্তু `Host: hatbodol.com` — তাই **403** দিয়ে আটকে দেবে। একই guard `text/plain` form দিয়ে JSON পাঠানোর চেষ্টাও আটকাবে (শুধু `application/json` গ্রহণ)।
+ধরুন `evil.com`-এ একটি লুকানো form আছে যা স্বয়ংক্রিয়ভাবে `hatbadal.com/api/listings`-এ POST করে। ব্যবহারকারী hatbadal-এ লগইন থাকলে ব্রাউজার cookie পাঠাতে পারে। Guard দেখবে `Origin: https://evil.com`, কিন্তু `Host: hatbadal.com` — তাই **403** দিয়ে আটকে দেবে। একই guard `text/plain` form দিয়ে JSON পাঠানোর চেষ্টাও আটকাবে (শুধু `application/json` গ্রহণ)।
 
 **কেন দরকার:** NextAuth cookie সাধারণত `SameSite=Lax`, তাই অনেক CSRF আগেই আটকায়। কিন্তু এটি **দ্বিতীয় স্তর** — ভবিষ্যতে cookie config বদলালে, পুরোনো ব্রাউজারে, বা কোনো নতুন route-এ ভুল হলে এটি রক্ষা করবে।
 

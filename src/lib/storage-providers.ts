@@ -1,4 +1,4 @@
-// HatBodol — multiple storage providers (fix batch 5).
+// HatBadal — multiple storage providers (fix batch 5).
 // Storage config is a dynamic admin-edited list in Site Settings >
 // Storage, stored as one TECHNICAL setting (storage_providers, a
 // JSON string), like the donation payment methods. Each entry is

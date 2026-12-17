@@ -1,4 +1,4 @@
-// HatBodol — public proposal meetup points.
+// HatBadal — public proposal meetup points.
 // GET /api/meetup-points — the admin-configured Bangla + English
 // label pairs shown as chips in the proposal modal. Only these
 // public labels leave the server; no other setting is exposed. An

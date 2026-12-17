@@ -1,4 +1,4 @@
-// HatBodol — post flow, step 5: review. Shows the real preview card
+// HatBadal — post flow, step 5: review. Shows the real preview card
 // (uploaded photo, or the generated cover when there is no photo),
 // the optional YouTube video field and the rules agreement.
 

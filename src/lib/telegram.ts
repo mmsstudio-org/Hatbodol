@@ -1,4 +1,4 @@
-// HatBodol — Telegram bot (Phase 6).
+// HatBadal — Telegram bot (Phase 6).
 // The bot does NOT exist yet: the user creates it with @BotFather and
 // pastes the token + chat/channel IDs into Site Settings > Technical
 // (see docs/telegram.md). Everything here reads those settings.

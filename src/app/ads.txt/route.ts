@@ -1,4 +1,4 @@
-// HatBodol: ads.txt (authorized digital sellers).
+// HatBadal: ads.txt (authorized digital sellers).
 // The publisher ID comes from Site Settings, Technical,
 // adsense_publisher_id. It is public by design: ads.txt exists so
 // anyone can verify the authorized seller. Empty or invalid means

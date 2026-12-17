@@ -1,4 +1,4 @@
-// HatBodol — Firebase Analytics (GA4), browser side only.
+// HatBadal — Firebase Analytics (GA4), browser side only.
 //
 // Analytics is optional and privacy-first:
 // - It initializes only when the public Firebase web config and a

@@ -1,4 +1,4 @@
-// HatBodol — MCP admin donations tools.
+// HatBadal — MCP admin donations tools.
 
 import { z } from "zod";
 import { effectiveDisplayName } from "@/lib/display-name";

@@ -1,4 +1,4 @@
-// HatBodol — public Gallery list.
+// HatBadal — public Gallery list.
 // GET /api/gallery?type=all|video|photo&sort=manual|newest|
 //   oldest&page=&perPage= — published items only. The home section
 //   asks for perPage=6, the /gallery page paginates 12 at a

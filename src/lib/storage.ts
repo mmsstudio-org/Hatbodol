@@ -1,4 +1,4 @@
-// HatBodol — S3-compatible storage, multiple providers (fix batch 5).
+// HatBadal — S3-compatible storage, multiple providers (fix batch 5).
 // The admin configures a LIST of storage entries in Site Settings >
 // Storage (Cloudflare R2, Neon Storage, AWS S3, any S3-compatible
 // store — see src/lib/storage-providers.ts). Exactly one entry is

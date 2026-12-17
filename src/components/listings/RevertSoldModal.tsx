@@ -1,4 +1,4 @@
-// HatBodol — revert a sold listing back to Active, shared by the
+// HatBadal — revert a sold listing back to Active, shared by the
 // seller (my listings, listing detail) and admin surfaces. Reason
 // is optional and shown to the buyer. When the buyer marked it
 // sold, the block switch shows and defaults ON; the caller can

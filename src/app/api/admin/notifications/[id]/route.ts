@@ -1,4 +1,4 @@
-// HatBodol — one system notice from the admin panel.
+// HatBadal — one system notice from the admin panel.
 // PATCH /api/admin/notifications/[id] — full edit (same payload
 //   as publish, minus push), or { pinned: boolean } to pin/unpin.
 // DELETE /api/admin/notifications/[id] — remove the notice and

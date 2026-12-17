@@ -1,4 +1,4 @@
-// HatBodol — storage provider trash, restore and purge.
+// HatBadal — storage provider trash, restore and purge.
 
 import type { StorageProvider } from "./parse";
 import { getAllStorageProviders, saveStorageProviders } from "./store";

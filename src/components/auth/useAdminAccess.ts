@@ -1,4 +1,4 @@
-// HatBodol — can this user open the admin panel?
+// HatBadal — can this user open the admin panel?
 // ADMIN / SUPER_ADMIN always can. A plain user can when a dynamic
 // role grants a permission (fix batch 4), which the session alone
 // does not know, so this asks /api/auth/totp/status once (TanStack

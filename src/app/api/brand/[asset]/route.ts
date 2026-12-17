@@ -1,4 +1,4 @@
-// HatBodol — brand asset redirect.
+// HatBadal — brand asset redirect.
 // GET /api/brand/logo and GET /api/brand/favicon redirect (307,
 // no-store) to the logo/favicon configured in Site Settings, or
 // to the bundled fallback when nothing is configured. Every logo

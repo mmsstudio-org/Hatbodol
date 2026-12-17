@@ -163,7 +163,7 @@ export default function LoginClient() {
           <div className="hidden lg:grid gap-5 content-start">
             <BrandLogo size={64} href={null} />
             <h1 className="font-serif font-bold text-[34px] leading-tight">
-              {x("হাতবদল-এ স্বাগতম", "Welcome to HatBodol")}
+              {x("হাতবদল-এ স্বাগতম", "Welcome to HatBadal")}
             </h1>
             <p className="text-[15px] text-muted max-w-md">
               {x(

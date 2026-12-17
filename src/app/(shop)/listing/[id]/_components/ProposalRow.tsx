@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — one received-proposal row on the listing detail page.
+// HatBadal — one received-proposal row on the listing detail page.
 // Split out of ListingDetail.tsx; behaviour unchanged.
 
 import { Avatar, Btn, Money } from "@/components/ui";

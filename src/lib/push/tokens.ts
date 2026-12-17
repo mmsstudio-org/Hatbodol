@@ -1,4 +1,4 @@
-// HatBodol — push token registration and topic subscription.
+// HatBadal — push token registration and topic subscription.
 
 import db from "@/lib/db";
 import { PUSH_TOPIC_ALL_USERS } from "@/lib/push-shared";

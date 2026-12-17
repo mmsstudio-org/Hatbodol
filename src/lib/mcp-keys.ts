@@ -1,4 +1,4 @@
-// HatBodol — MCP API keys.
+// HatBadal — MCP API keys.
 // Only a Super Admin creates keys (Admin > MCP Keys). The plain key
 // is shown once at creation; its SHA-256 hash is used for auth and
 // the plain key is also stored encrypted (ENCRYPTION_KEY) so a Super

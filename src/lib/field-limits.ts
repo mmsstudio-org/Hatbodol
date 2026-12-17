@@ -1,4 +1,4 @@
-// HatBodol — central character limits (Batch 2 Step 6).
+// HatBadal — central character limits (Batch 2 Step 6).
 // One map for site settings and one for blog fields. The admin
 // forms use them for maxLength + live counters, and the save APIs
 // (settings PATCH, admin blog POST/PATCH, MCP blog_post_create)

@@ -1,4 +1,4 @@
-// HatBodol — cancel a pending soft account deletion.
+// HatBadal — cancel a pending soft account deletion.
 
 import { guardJsonMutation } from "@/lib/request-guard";
 import { auth } from "@/auth";

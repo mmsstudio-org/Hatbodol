@@ -1,4 +1,4 @@
-// HatBodol — payment verification + Relay SMS response mapping
+// HatBadal — payment verification + Relay SMS response mapping
 // smoke test. Mock payloads only; this never calls the real APIs.
 // Run: npx tsx scripts/integrations-smoke.mts
 
@@ -240,7 +240,7 @@ const shareOn = buildPaymentVerifyBody(
   },
   { pkg: "", note: "" },
 );
-expect(shareOn.pkg, "HatBodol", "pkg defaults to project name");
+expect(shareOn.pkg, "HatBadal", "pkg defaults to project name");
 expect(shareOn.amount, 100, "amount always in body");
 expect(shareOn.note, "Donor: রাফি <rafi@example.com>", "donor note when sharing");
 const shareOnAdminNote = buildPaymentVerifyBody(
@@ -249,7 +249,7 @@ const shareOnAdminNote = buildPaymentVerifyBody(
     amount: 100,
     donorNote: "Donor: রাফি <rafi@example.com>",
   },
-  { pkg: "HatBodol", note: "Support donation" },
+  { pkg: "HatBadal", note: "Support donation" },
 );
 expect(
   shareOnAdminNote.note,
@@ -260,7 +260,7 @@ const shareOff = buildPaymentVerifyBody(
   { txnId: "9H4K2LMQ1A", amount: 100, donorNote: null },
   { pkg: "", note: "" },
 );
-expect(shareOff.pkg, "HatBodol", "pkg sent when anonymous too");
+expect(shareOff.pkg, "HatBadal", "pkg sent when anonymous too");
 expect("note" in shareOff, false, "no note when anonymous and no admin note");
 const shareOffAdminNote = buildPaymentVerifyBody(
   { txnId: "9H4K2LMQ1A", amount: 100, donorNote: null },

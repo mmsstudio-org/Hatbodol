@@ -1,4 +1,4 @@
-// HatBodol — MCP key reveal API (Batch 2 Step 5).
+// HatBadal — MCP key reveal API (Batch 2 Step 5).
 // POST /api/admin/mcp-keys/[id]/reveal — re-view a key's plain text.
 // Super Admin only, and requires the 15-minute TOTP window from
 // Step 2 (403 needTwoFactor when expired). Audit-logged as

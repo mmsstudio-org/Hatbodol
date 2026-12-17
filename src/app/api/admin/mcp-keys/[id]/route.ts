@@ -1,4 +1,4 @@
-// HatBodol — MCP key management API (one key).
+// HatBadal — MCP key management API (one key).
 // PATCH /api/admin/mcp-keys/[id] { name?, permissions?, isEnabled? }
 // Name edits are free; permission changes need the TOTP window.
 // DELETE /api/admin/mcp-keys/[id] — revoke (deletes the hash, so

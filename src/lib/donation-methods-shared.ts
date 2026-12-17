@@ -1,4 +1,4 @@
-// HatBodol — donation payment methods, client-safe parts.
+// HatBadal — donation payment methods, client-safe parts.
 // Split from src/lib/donation-methods.ts so the admin editor can
 // import parsing/serialising without pulling server-only code
 // (site settings, database, next/cache) into the client bundle.

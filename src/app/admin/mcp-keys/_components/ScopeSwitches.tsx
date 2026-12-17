@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — MCP permission scope switches.
+// HatBadal — MCP permission scope switches.
 // Split out of McpKeysClient.tsx; behaviour unchanged.
 
 import { num, useLang, useT2 } from "@/lib/i18n";

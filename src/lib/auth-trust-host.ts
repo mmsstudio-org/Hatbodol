@@ -1,4 +1,4 @@
-// HatBodol — Auth.js trustHost decision (UntrustedHost fix).
+// HatBadal — Auth.js trustHost decision (UntrustedHost fix).
 //
 // Auth.js refuses to serve /api/auth/* in production unless the
 // request host is trusted: [auth][error] UntrustedHost. Its own

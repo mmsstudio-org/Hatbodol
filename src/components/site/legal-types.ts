@@ -1,4 +1,4 @@
-// HatBodol — legal document content types and effective dates.
+// HatBadal — legal document content types and effective dates.
 // Split out of LegalDocument.tsx; pure data.
 
 export type Block = string | string[];

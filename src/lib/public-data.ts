@@ -1,4 +1,4 @@
-// HatBodol — cached public data reads (see docs/cache.md).
+// HatBadal — cached public data reads (see docs/cache.md).
 //
 // Anonymous, public data only: home stats, category counts,
 // module flags, listing feeds, gallery, blog list and the new

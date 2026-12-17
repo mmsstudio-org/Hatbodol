@@ -1,4 +1,4 @@
-// HatBodol — storage provider types, client-safe.
+// HatBadal — storage provider types, client-safe.
 // Split from src/lib/storage-providers.ts so the admin editor can
 // import the type list without pulling server-only code (site
 // settings, database, next/cache) into the client bundle.

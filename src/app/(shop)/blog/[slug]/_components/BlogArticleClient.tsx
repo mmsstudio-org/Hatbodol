@@ -1,4 +1,4 @@
-// HatBodol — public blog article (Phase 5).
+// HatBadal — public blog article (Phase 5).
 // PUBLISHED posts only. Fetches /api/blog/[slug] client-side inside
 // Suspense; the page itself renders on request (instant = false),
 // the same pattern as /listing/[id].

@@ -1,4 +1,4 @@
-// HatBodol — admin report resolution.
+// HatBadal — admin report resolution.
 // PATCH /api/admin/reports/[id]
 //   { status: "ACTION_TAKEN" | "DISMISSED" | "ESCALATED",
 //     actionTaken?: string }

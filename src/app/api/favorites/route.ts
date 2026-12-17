@@ -1,4 +1,4 @@
-// HatBodol — favourites.
+// HatBadal — favourites.
 // GET /api/favorites?page= — signed in. My favourited listings as
 //   cards, newest first, paginated. Sold/hidden listings stay with
 //   their status so they can be seen and removed.

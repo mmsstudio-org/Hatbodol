@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — admin view of one user's personal notifications:
+// HatBadal — admin view of one user's personal notifications:
 // search a user, read their list, delete a row after confirming.
 // Deleting is sensitive (TOTP window) and audit-logged by the API.
 

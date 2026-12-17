@@ -1,4 +1,4 @@
-// HatBodol — public upload limits.
+// HatBadal — public upload limits.
 // GET /api/uploads/limits — the Site Settings upload limits the
 // frontend shrinks images to before upload (max size,
 // WebP quality). Public on purpose: the numbers are not secret,

@@ -1,4 +1,4 @@
-// HatBodol — own profile with settings merged in (13 Dec 2026).
+// HatBadal — own profile with settings merged in (13 Dec 2026).
 // One rich account page: identity header with stats, verification,
 // quick links (favorites live on their own /favorites page), then
 // the settings sections under

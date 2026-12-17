@@ -19,9 +19,9 @@ const TEXT = {
       "হাতবদল গোপনীয়তা নীতি: Google লগইন, ফোন নম্বর, লিস্টিং, প্রস্তাব, Firebase ও Telegram প্রক্রিয়াকরণ, তথ্য সংরক্ষণ ও আপনার অধিকার।",
   },
   en: {
-    title: "Privacy Policy · HatBodol",
+    title: "Privacy Policy · HatBadal",
     description:
-      "HatBodol Privacy Policy: Google sign-in, phone numbers, listings, proposals, Firebase and Telegram processing, retention and your rights.",
+      "HatBadal Privacy Policy: Google sign-in, phone numbers, listings, proposals, Firebase and Telegram processing, retention and your rights.",
   },
 } as const;
 
@@ -55,9 +55,9 @@ export async function generateMetadata({
       title,
       description,
       url,
-      siteName: lang === "bn" ? "হাতবদল" : "HatBodol",
+      siteName: lang === "bn" ? "হাতবদল" : "HatBadal",
       locale: lang === "bn" ? "bn_BD" : "en_US",
-      images: [{ url: "/api/brand/logo", alt: "HatBodol" }],
+      images: [{ url: "/api/brand/logo", alt: "HatBadal" }],
     },
     twitter: {
       card: "summary_large_image",

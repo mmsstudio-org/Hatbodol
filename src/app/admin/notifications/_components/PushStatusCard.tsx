@@ -1,4 +1,4 @@
-// HatBodol — Firebase push status for the admin notifications
+// HatBadal — Firebase push status for the admin notifications
 // panel (moved out of Site Settings, 14 Dec 2026). Booleans and
 // device count only, never secret values.
 

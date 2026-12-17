@@ -1,4 +1,4 @@
-// HatBodol — the one 16:9 content-photo frame used everywhere.
+// HatBadal — the one 16:9 content-photo frame used everywhere.
 //
 // Every content/photo image (listing photos, gallery photos,
 // tutor photos, admin thumbs) renders inside an aspect-video

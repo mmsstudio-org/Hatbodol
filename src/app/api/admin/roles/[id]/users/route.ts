@@ -1,4 +1,4 @@
-// HatBodol — users assigned to one dynamic role. Super Admin only
+// HatBadal — users assigned to one dynamic role. Super Admin only
 // (fix batch 4).
 // GET /api/admin/roles/[id]/users?page=1&perPage=10 — assigned
 //   users, paginated.

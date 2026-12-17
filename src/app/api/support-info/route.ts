@@ -1,4 +1,4 @@
-// HatBodol — public support info.
+// HatBadal — public support info.
 // GET /api/support-info — the admin-configured donation payment
 // instructions (BN + EN, stored as Tiptap JSON) and the dynamic
 // payment methods list (only entries

@@ -1,4 +1,4 @@
-// HatBodol — orphan upload cleanup with reference double-check.
+// HatBadal — orphan upload cleanup with reference double-check.
 
 import db from "@/lib/db";
 import { deleteObject } from "@/lib/storage";

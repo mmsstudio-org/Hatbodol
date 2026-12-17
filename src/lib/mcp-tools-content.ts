@@ -1,4 +1,4 @@
-// HatBodol — MCP content tools: blog update/delete and gallery.
+// HatBadal — MCP content tools: blog update/delete and gallery.
 // Blog create, publish and list live in src/lib/mcp-server.ts;
 // these follow the same admin rules (limits rejected, never
 // truncated; cover and photo files deleted from their original

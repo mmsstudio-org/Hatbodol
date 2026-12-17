@@ -1,4 +1,4 @@
-// HatBodol — Telegram configuration, diagnostics and site-URL
+// HatBadal — Telegram configuration, diagnostics and site-URL
 // helpers.
 // Split out of src/lib/telegram.ts; behaviour unchanged.
 

@@ -1,4 +1,4 @@
-// HatBodol — Telegram Bot API calls (send/edit/answer).
+// HatBadal — Telegram Bot API calls (send/edit/answer).
 // Split out of src/lib/telegram.ts; behaviour unchanged.
 
 import { getTelegramConfig } from "./config";

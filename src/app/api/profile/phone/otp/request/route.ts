@@ -1,4 +1,4 @@
-// HatBodol — request a phone OTP.
+// HatBadal — request a phone OTP.
 // POST /api/profile/phone/otp/request { phone? } — signed-in user.
 // Sends a 6-digit code by Relay SMS when SMS is configured. The
 // number stays pending: nothing is saved on the account until the

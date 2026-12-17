@@ -1,4 +1,4 @@
-// HatBodol — tutor/guardian admin decisions, shared by the
+// HatBadal — tutor/guardian admin decisions, shared by the
 // admin panel API and the Telegram webhook buttons. Every
 // decision is audit-logged and notifies the user (in-app + push
 // via notifyUser). Verification decisions delete the document

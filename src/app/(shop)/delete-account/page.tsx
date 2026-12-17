@@ -25,9 +25,9 @@ const TEXT = {
       "হাতবদলের অ্যাকাউন্ট কীভাবে ডিলিট করবেন, কী কী মুছে যাবে, কতদিন অপেক্ষা করতে হয় এবং আবার লগইন করে অ্যাকাউন্ট ফিরিয়ে আনার নিয়ম।",
   },
   en: {
-    title: "Delete account · HatBodol",
+    title: "Delete account · HatBadal",
     description:
-      "How to delete your HatBodol account, what gets removed, how long the waiting period lasts, and how signing in again restores the account.",
+      "How to delete your HatBadal account, what gets removed, how long the waiting period lasts, and how signing in again restores the account.",
   },
 } as const;
 
@@ -61,9 +61,9 @@ export async function generateMetadata({
       title,
       description,
       url,
-      siteName: lang === "bn" ? "হাতবদল" : "HatBodol",
+      siteName: lang === "bn" ? "হাতবদল" : "HatBadal",
       locale: lang === "bn" ? "bn_BD" : "en_US",
-      images: [{ url: "/api/brand/logo", alt: "HatBodol" }],
+      images: [{ url: "/api/brand/logo", alt: "HatBadal" }],
     },
     twitter: {
       card: "summary_large_image",

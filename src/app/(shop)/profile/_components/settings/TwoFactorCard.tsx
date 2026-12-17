@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — profile settings card. Split out of
+// HatBadal — profile settings card. Split out of
 // SettingsSections.tsx; behaviour unchanged.
 
 import { useState } from "react";
@@ -117,7 +117,7 @@ export function TwoFactorCard() {
   const downloadCodes = () => {
     if (!codes) return;
     const text =
-      "HatBodol backup codes\n" +
+      "HatBadal backup codes\n" +
       codes
         .map((c) => `${c.code ?? "----"}${c.used ? " (used)" : ""}`)
         .join("\n") +
@@ -127,7 +127,7 @@ export function TwoFactorCard() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "hatbodol-backup-codes.txt";
+    a.download = "hatbadal-backup-codes.txt";
     a.click();
     URL.revokeObjectURL(url);
   };

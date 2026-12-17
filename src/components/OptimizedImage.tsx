@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — image rendering with Next Image optimisation for
+// HatBadal — image rendering with Next Image optimisation for
 // Google Drive thumbnails. Storage providers can live on any
 // admin-configured host, so those keep plain <img>; Drive has one
 // known host (drive.google.com, allowed in next.config) and gets

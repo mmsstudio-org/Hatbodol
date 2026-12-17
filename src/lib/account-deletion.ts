@@ -1,4 +1,4 @@
-// HatBodol — soft account deletion. Requesting deletion stamps
+// HatBadal — soft account deletion. Requesting deletion stamps
 // User.deletionRequestedAt and hides ACTIVE listings; logging in
 // during the grace period offers restore. The cleanup cron purges
 // accounts past the admin-set grace days with the full cascade.

@@ -1,4 +1,4 @@
-// HatBodol — public blog list (Phase 5).
+// HatBadal — public blog list (Phase 5).
 // PUBLISHED posts only, newest first, title search,
 // shared Pagination. Cover: the post's uploaded/Drive image when set,
 // otherwise a flat title cover in the BookCover style (deterministic
@@ -108,7 +108,7 @@ export default function BlogListClient() {
     <div className="container py-4 md:py-6 grid gap-4">
       <div>
         <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
-          {x("হাতবদল ব্লগ", "HatBodol Blog")}
+          {x("হাতবদল ব্লগ", "HatBadal Blog")}
         </h1>
         <p className="text-[14px] text-muted mt-1">
           {x(

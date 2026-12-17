@@ -1,4 +1,4 @@
-// HatBodol — profile page skeleton, shaped like the real page:
+// HatBadal — profile page skeleton, shaped like the real page:
 // identity header with stats, verification and quick links row,
 // favorites grid, then the two settings column stacks.
 

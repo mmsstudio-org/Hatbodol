@@ -1,4 +1,4 @@
-// HatBodol — purge the site-settings cache.
+// HatBadal — purge the site-settings cache.
 // POST /api/admin/settings/purge — Super Admin only. Clears the
 // in-memory settings cache (7-day TTL) so the next read hits the
 // database. Audit-logged.

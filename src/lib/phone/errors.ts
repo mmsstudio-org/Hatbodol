@@ -1,4 +1,4 @@
-// HatBodol — phone OTP error type and HTTP response mapping.
+// HatBadal — phone OTP error type and HTTP response mapping.
 
 export type PhoneOtpErrorCode =
   | "invalid_phone"

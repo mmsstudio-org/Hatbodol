@@ -1,4 +1,4 @@
-// HatBodol — global error boundary for failures in the root
+// HatBadal — global error boundary for failures in the root
 // layout itself. It replaces the root layout, so it renders its
 // own html/body, imports the global styles, and applies the
 // saved app theme and language itself. Go back and back to
@@ -37,7 +37,7 @@ export default function GlobalError({
         <title>
           {lang === "bn"
             ? "কিছু একটা ভুল হয়েছে · হাতবদল"
-            : "Something went wrong · HatBodol"}
+            : "Something went wrong · HatBadal"}
         </title>
         <ErrorPage
           lang={lang}

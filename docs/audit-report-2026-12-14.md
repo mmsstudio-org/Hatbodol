@@ -1,6 +1,6 @@
-# HatBodol — Full Site Audit Report
+# HatBadal — Full Site Audit Report
 
-**Project:** HatBodol (`hat-bodol`)
+**Project:** HatBadal (`hat-bodol`)
 **Stack:** Next.js 16.4.6 (App Router, `cacheComponents`), React 19.3, Prisma 6.19, NextAuth 5 beta (database sessions), TanStack Query 5, Tailwind 4, TypeScript strict
 **Audit date:** 14 December 2026
 **Auditor:** Automated deep audit (code + configuration + build)

@@ -1,4 +1,4 @@
-// HatBodol — rotate an MCP key.
+// HatBadal — rotate an MCP key.
 // POST /api/admin/mcp-keys/[id]/rotate { expiresInDays? }
 // Creates a NEW key with the same name and permissions, disables the
 // old key atomically, and returns the new plain key ONCE. Super Admin

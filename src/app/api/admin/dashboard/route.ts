@@ -1,4 +1,4 @@
-// HatBodol — admin dashboard numbers.
+// HatBadal — admin dashboard numbers.
 // GET /api/admin/dashboard?range=7|30 — Admin / Super Admin only.
 // Every number comes from a database query; nothing is invented.
 // range picks the window for proposals / sales / donations.

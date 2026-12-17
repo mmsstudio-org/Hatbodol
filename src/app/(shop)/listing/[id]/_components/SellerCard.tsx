@@ -1,4 +1,4 @@
-// HatBodol — seller card. Public view shows only the first name,
+// HatBadal — seller card. Public view shows only the first name,
 // phone-verified status and confirmed deals. Never a phone or address.
 
 "use client";

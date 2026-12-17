@@ -1,4 +1,4 @@
-// HatBodol — TOTP status for the client.
+// HatBadal — TOTP status for the client.
 // GET /api/auth/totp/status — signed-in user only.
 // The client uses this to decide redirects and sidebar visibility:
 // admins without TOTP go to setup (mandatory), required users go

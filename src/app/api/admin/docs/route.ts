@@ -1,4 +1,4 @@
-// HatBodol — admin API documentation.
+// HatBadal — admin API documentation.
 // GET /api/admin/docs — Super Admin only, unless a dynamic role
 // grants documentation.view. A plain Admin never sees it.
 // Serves ONLY the API reference (docs/api.md), split into sections

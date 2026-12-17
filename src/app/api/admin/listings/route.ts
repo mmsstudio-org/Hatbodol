@@ -1,4 +1,4 @@
-// HatBodol — admin listings list.
+// HatBadal — admin listings list.
 // GET /api/admin/listings?status=all|REVIEW|ACTIVE|...&module=all|BOOKS|...&q=&page=1
 //   Admin / Super Admin. Search covers title, slug, listing ID,
 //   author, and seller name / email / phone. Counts respect the

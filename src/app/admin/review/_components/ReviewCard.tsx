@@ -1,4 +1,4 @@
-// HatBodol — one review queue card, real listing data.
+// HatBadal — one review queue card, real listing data.
 // Cover photo wins; without one, the generated book cover shows.
 
 "use client";

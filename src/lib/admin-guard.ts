@@ -1,4 +1,4 @@
-// HatBodol — shared guard for admin route handlers.
+// HatBadal — shared guard for admin route handlers.
 // Returns the signed-in panel user, or a Response to return early
 // (401 unauthenticated, 403 forbidden). Every admin route uses this
 // so the access rule lives in one place.

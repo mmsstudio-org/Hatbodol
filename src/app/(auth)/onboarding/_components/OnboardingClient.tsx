@@ -1,4 +1,4 @@
-// HatBodol — onboarding, rebuilt professional and minimal.
+// HatBadal — onboarding, rebuilt professional and minimal.
 // Mobile first, responsive, Tailwind `container` for width, no max-w-*
 // anywhere. Three steps: 1 Area, 2 Language & theme, 3 Before you
 // start. Finishing saves area / language / theme to the profile
@@ -261,7 +261,7 @@ export default function OnboardingClient() {
                         )
                       : x(
                           "হাতবদল কীভাবে কাজ করে, এক নজরে দেখে নিন।",
-                          "A quick look at how HatBodol works.",
+                          "A quick look at how HatBadal works.",
                         )}
                 </p>
               </div>
@@ -334,7 +334,7 @@ export default function OnboardingClient() {
                   <p className="text-[13px] text-muted">
                     {x(
                       "শুরু করলে হাতবদল-এর শর্তাবলি ও নিরাপত্তা নির্দেশিকা মেনে নেওয়া হয়।",
-                      "By continuing you accept HatBodol's Terms and Safety Guide.",
+                      "By continuing you accept HatBadal's Terms and Safety Guide.",
                     )}
                   </p>
                 </>

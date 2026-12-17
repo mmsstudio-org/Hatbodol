@@ -1,4 +1,4 @@
-// HatBodol — 404 page. Professional Bangla, links home and to the
+// HatBadal — 404 page. Professional Bangla, links home and to the
 // listings feed. No lorem ipsum, no invented contact details.
 
 import Link from "next/link";

@@ -1,4 +1,4 @@
-// HatBodol — the three Site Settings pages (14 Dec 2026 split).
+// HatBadal — the three Site Settings pages (14 Dec 2026 split).
 // One settings screen grew too long, so it is now three tabbed
 // pages. The permission model is unchanged: site_settings.basic
 // opens Site Info + Texts, site_settings.technical opens

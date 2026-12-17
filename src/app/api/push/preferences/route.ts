@@ -1,4 +1,4 @@
-// HatBodol — master push toggle (signed-in only).
+// HatBadal — master push toggle (signed-in only).
 // PATCH /api/push/preferences { enabled } — turning push off
 // removes every device token and unsubscribes them from the
 // all_users topic, and stops the permission prompt. Turning it on

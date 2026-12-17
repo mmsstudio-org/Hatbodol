@@ -1,4 +1,4 @@
-// HatBodol — phone verification toggle. Site Settings technical
+// HatBadal — phone verification toggle. Site Settings technical
 // permission (Super Admin or a granted role); saving needs the
 // 15-minute TOTP window like every settings save.
 // GET /api/admin/settings/phone-verification — { required: boolean }.

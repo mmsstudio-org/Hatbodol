@@ -1,4 +1,4 @@
-// HatBodol — generated book cover.
+// HatBadal — generated book cover.
 // Used whenever a listing has no uploaded photo (and in the post-flow
 // preview). Flat tinted cover with the book title in serif, a spine
 // strip and a thin rule: the design-system look, no gradients, no

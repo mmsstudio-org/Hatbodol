@@ -1,4 +1,4 @@
-// HatBodol — safe ?next= handling for the sign-in flow.
+// HatBadal — safe ?next= handling for the sign-in flow.
 //
 // Guest states on auth-required pages link to
 // /login?next=<page>. The login screen carries that destination

@@ -1,4 +1,4 @@
-// HatBodol — shared request guard for state-changing API routes.
+// HatBadal — shared request guard for state-changing API routes.
 // NextAuth cookies are SameSite=Lax, which already stops most
 // cross-site POSTs; this is defence in depth. It rejects a request
 // when a browser reports it as cross-site, or when Origin disagrees

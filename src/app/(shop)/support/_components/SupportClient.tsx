@@ -1,4 +1,4 @@
-// HatBodol — support page (TrxID payment verify flow).
+// HatBadal — support page (TrxID payment verify flow).
 // Two columns on desktop: the payment + verify form on the left,
 // motivational info cards on the right. Stacked on mobile. No cost
 // meter. The page shows the admin-configured payment methods
@@ -33,12 +33,12 @@ export default function SupportClient() {
         <div className="grid gap-4 content-start">
           <div>
             <h1 className="font-serif font-bold text-[24px] md:text-[28px]">
-              {x("হাতবদলকে সহায়তা করুন", "Support HatBodol")}
+              {x("হাতবদলকে সহায়তা করুন", "Support HatBadal")}
             </h1>
             <p className="text-[14px] text-muted mt-1 leading-relaxed">
               {x(
                 "হাতবদল সম্পূর্ণ বিনামূল্যে, কোনো কমিশন নেই। সার্ভার ও ডোমেইনের খরচ মেটাতে চাইলে স্বেচ্ছায় অনুদান দিতে পারেন। অনুদান দিলে কোনো বাড়তি সুবিধা পাওয়া যায় না।",
-                "HatBodol is completely free, with no commission. If you like, you can donate voluntarily towards the server and domain costs. A donation buys no extra benefit.",
+                "HatBadal is completely free, with no commission. If you like, you can donate voluntarily towards the server and domain costs. A donation buys no extra benefit.",
               )}
             </p>
           </div>

@@ -1,4 +1,4 @@
-// HatBodol — post flow, step 1: photos.
+// HatBadal — post flow, step 1: photos.
 // Upload (optimised in the browser first, then POST /api/uploads) or,
 // when the admin allows it, a Google Drive share link. Photos are
 // optional: with no photo the

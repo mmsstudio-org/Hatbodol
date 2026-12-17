@@ -1,4 +1,4 @@
-// HatBodol — post flow (5 steps), wired to the real database.
+// HatBadal — post flow (5 steps), wired to the real database.
 // Creates a Listing in REVIEW (trusted users go live at once).
 // Photos are optional: no photo means a generated cover from the
 // title. The weekly post limit is enforced server-side and shown here.

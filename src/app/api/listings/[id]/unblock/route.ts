@@ -1,4 +1,4 @@
-// HatBodol — unblock a buyer on one listing (seller or admin).
+// HatBadal — unblock a buyer on one listing (seller or admin).
 // POST /api/listings/[id]/unblock { buyerId }
 
 import { guardJsonMutation } from "@/lib/request-guard";

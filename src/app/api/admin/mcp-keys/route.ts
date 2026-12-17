@@ -1,4 +1,4 @@
-// HatBodol — MCP key management API. Super Admin only.
+// HatBadal — MCP key management API. Super Admin only.
 // GET /api/admin/mcp-keys — list keys (never the plain key;
 // POST /api/admin/mcp-keys { name } — create a key, returns the
 // plain key ONCE; its SHA-256 hash (for auth) and its encrypted

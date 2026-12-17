@@ -1,4 +1,4 @@
-// HatBodol — cleanup retention rules, pure helpers.
+// HatBadal — cleanup retention rules, pure helpers.
 // Used by src/lib/cleanup.ts and the smoke test.
 
 export const DEFAULT_PUSH_TOKEN_STALE_DAYS = 90;

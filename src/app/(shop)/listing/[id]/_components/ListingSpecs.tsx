@@ -1,4 +1,4 @@
-// HatBodol — listing specs, from the real listing row.
+// HatBadal — listing specs, from the real listing row.
 
 "use client";
 

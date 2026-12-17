@@ -1,4 +1,4 @@
-// HatBodol — one module flag card. Locked modules (books) show a
+// HatBadal — one module flag card. Locked modules (books) show a
 // lock instead of a switch. Scope is ALL_AREAS or SELECTED_AREAS;
 // which areas are selected is picked with the area picker below
 // (ModuleAreaPicker) when the scope is SELECTED_AREAS.

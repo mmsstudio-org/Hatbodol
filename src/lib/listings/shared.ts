@@ -1,4 +1,4 @@
-// HatBodol — listing constants, filters and shared selects.
+// HatBadal — listing constants, filters and shared selects.
 // Split out of src/lib/listings.ts; behaviour unchanged.
 
 import type { ListingSort } from "@/lib/listing-sort";

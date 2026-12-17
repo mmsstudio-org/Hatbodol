@@ -1,4 +1,4 @@
-// HatBodol — public social links, managed in Site Settings (BASIC,
+// HatBadal — public social links, managed in Site Settings (BASIC,
 // Social section). Empty means hidden everywhere. These are public
 // URLs, never secrets, so /api/site-info exposes the filled ones.
 

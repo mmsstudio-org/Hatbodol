@@ -1,4 +1,4 @@
-// HatBodol — listing read queries.
+// HatBadal — listing read queries.
 // Split out of src/lib/listings.ts; behaviour unchanged.
 
 import db from "@/lib/db";

@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — sticky grouped section index for admin settings:
+// HatBadal — sticky grouped section index for admin settings:
 // chips smooth-scroll to each card, scroll-spy highlights the
 // current one. Split out of AdminSettings.tsx.
 

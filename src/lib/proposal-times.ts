@@ -1,4 +1,4 @@
-// HatBodol — dynamic preferred-time options for the proposal modal.
+// HatBadal — dynamic preferred-time options for the proposal modal.
 //
 // Options are generated from the real calendar in Asia/Dhaka, never
 // hardcoded: today next slot (when it is still ahead with a sensible

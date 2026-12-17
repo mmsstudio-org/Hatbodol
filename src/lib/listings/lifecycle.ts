@@ -1,4 +1,4 @@
-// HatBodol — listing lifecycle: reserve, release, sold,
+// HatBadal — listing lifecycle: reserve, release, sold,
 // revert, reactivate, expire.
 // Split out of src/lib/listings.ts; behaviour unchanged.
 

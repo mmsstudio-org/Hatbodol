@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — system notice form, shared by publish (Send tab)
+// HatBadal — system notice form, shared by publish (Send tab)
 // and edit (History tab modal). Title and message in Bangla and
 // English, optional link, audience, pin, expiry days and, on
 // publish only, the push toggle.

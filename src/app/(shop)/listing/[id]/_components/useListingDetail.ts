@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — listing detail state, queries and mutations.
+// HatBadal — listing detail state, queries and mutations.
 // Split out of ListingDetail.tsx; behaviour unchanged.
 
 import { toast } from "react-toastify";

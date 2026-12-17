@@ -1,4 +1,4 @@
-// HatBodol — admin blog management.
+// HatBadal — admin blog management.
 // GET /api/admin/blog?status=DRAFT|PUBLISHED|all&q=&page= — Admin /
 //   q matches title BN/EN, slug, excerpt, category, tag, byline
 //   override and author name/email.

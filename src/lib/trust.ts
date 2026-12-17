@@ -1,4 +1,4 @@
-// HatBodol — trusted seller rule (shared, pure).
+// HatBadal — trusted seller rule (shared, pure).
 //
 // A seller is trusted only with real history:
 //   - at least the admin-set confirmed-deals threshold

@@ -1,4 +1,4 @@
-// HatBodol — API rate limiting (server side).
+// HatBadal — API rate limiting (server side).
 //
 // Design: DB-backed counters. Every allowed attempt writes one
 // RateLimitHit row per subject (user and/or hashed IP); a check

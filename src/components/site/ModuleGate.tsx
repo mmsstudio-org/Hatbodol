@@ -1,4 +1,4 @@
-// HatBodol — gate a whole page or section behind a module flag.
+// HatBadal — gate a whole page or section behind a module flag.
 // Client-side: it reads the shared /api/modules flags, so turning a
 // flag ON or OFF in the admin panel changes every gated page at once
 // without a rebuild. While flags load, a neutral shimmer skeleton

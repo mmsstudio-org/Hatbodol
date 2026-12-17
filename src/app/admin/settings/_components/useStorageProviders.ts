@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — storage providers state and actions (load, save,
+// HatBadal — storage providers state and actions (load, save,
 // test, real usage, delete/restore/purge with 2FA retry).
 // Split out of StorageProvidersEditor.tsx; behaviour unchanged.
 

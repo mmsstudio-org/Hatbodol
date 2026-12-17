@@ -1,4 +1,4 @@
-// HatBodol — admin view of one user's personal notifications.
+// HatBadal — admin view of one user's personal notifications.
 // GET /api/admin/notifications/user-notifications?q= — search
 //   users by name, email or phone (max 20, with counts).
 // GET ...?userId=&page= — that user's personal notifications.

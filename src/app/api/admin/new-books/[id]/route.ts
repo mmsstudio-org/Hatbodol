@@ -1,4 +1,4 @@
-// HatBodol — admin new-books item.
+// HatBadal — admin new-books item.
 // PATCH /api/admin/new-books/[id] — edit price / MRP / stock /
 //   status / section. DELETE — remove the book. Admin / Super Admin.
 

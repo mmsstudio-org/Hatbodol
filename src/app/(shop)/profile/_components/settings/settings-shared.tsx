@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — shared bits for the profile settings cards.
+// HatBadal — shared bits for the profile settings cards.
 // Split out of SettingsSections.tsx.
 
 export type Status = { ok: boolean; text: string } | null;

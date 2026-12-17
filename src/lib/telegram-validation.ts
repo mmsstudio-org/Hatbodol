@@ -1,4 +1,4 @@
-// HatBodol — Telegram setting validation (shared, pure).
+// HatBadal — Telegram setting validation (shared, pure).
 // Used by the admin settings form for inline errors and by the save
 // route as a server-side backstop. Returns the message in both
 // languages as a pair, so the UI shows ONE language following

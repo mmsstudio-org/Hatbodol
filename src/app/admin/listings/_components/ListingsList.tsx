@@ -1,4 +1,4 @@
-// HatBodol — admin listings list.
+// HatBadal — admin listings list.
 
 "use client";
 

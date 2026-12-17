@@ -1,4 +1,4 @@
-// HatBodol - Firebase Performance Monitoring, browser side only.
+// HatBadal - Firebase Performance Monitoring, browser side only.
 // Automatic page-load and network traces come from the SDK.
 // Custom traces wrap post creation and proposal submission.
 // Unconfigured Firebase or the performance_enabled Site Settings

@@ -1,4 +1,4 @@
-// HatBodol — storage providers editor (Site Settings > Storage).
+// HatBadal — storage providers editor (Site Settings > Storage).
 // A dynamic list of S3-compatible buckets (Cloudflare R2, Neon
 // Storage, AWS S3, other S3-compatible). Exactly one is active for
 // new uploads; switching affects only new uploads. Each card shows

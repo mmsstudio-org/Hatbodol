@@ -1,4 +1,4 @@
-// HatBodol — admin new-books inventory, wired to the real database.
+// HatBadal — admin new-books inventory, wired to the real database.
 // GET /api/admin/new-books lists stock; POST adds a book; PATCH
 // restocks / marks out; DELETE removes. The header switch toggles
 // the real new_books module flag (PATCH /api/admin/modules). Section

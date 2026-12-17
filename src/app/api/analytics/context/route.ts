@@ -1,4 +1,4 @@
-// HatBodol — Firebase Analytics user context.
+// HatBadal — Firebase Analytics user context.
 // GET /api/analytics/context — signed in. Returns ONLY the
 // non-PII fields Analytics user properties need: role, saved
 // language/theme, home area slug, phone-verified boolean and

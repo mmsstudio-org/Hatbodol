@@ -1,4 +1,4 @@
-// HatBodol — media helpers.
+// HatBadal — media helpers.
 // Three separate paths, deliberately kept apart:
 //   1. Uploaded images: the FRONTEND optimises them before upload
 //      to the Site Settings upload limits (max dimension + KB cap,

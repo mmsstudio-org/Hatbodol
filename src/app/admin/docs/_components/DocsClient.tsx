@@ -1,4 +1,4 @@
-// HatBodol — API documentation viewer (fix batch 4; sticky TOC +
+// HatBadal — API documentation viewer (fix batch 4; sticky TOC +
 // hash routing 13 Dec 2026).
 // Super Admin only, unless a dynamic role grants
 // documentation.view; the API enforces it server-side and a plain

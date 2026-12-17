@@ -1,26 +1,26 @@
-// HatBodol: SEO helpers (pure, no database).
+// HatBadal: SEO helpers (pure, no database).
 // Shared by the root layout metadata, the public text routes
 // (robots.txt, sitemap.xml, ads.txt, llms.txt, security.txt) and
 // the listing detail JSON-LD. Database-backed canonical base
 // resolution lives in src/lib/seo-server.ts so the root layout
 // never has to read Site Settings while rendering.
 
-export const SITE_NAME = "HatBodol";
+export const SITE_NAME = "HatBadal";
 export const SITE_NAME_BN = "হাতবদল";
 export const SITE_TAGLINE_BN =
   "বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়";
 export const SITE_TAGLINE_EN =
   "Books, tutors and everything for study in one place";
 export const SITE_TITLE_BN = `হাতবদল — ${SITE_TAGLINE_BN}`;
-export const SITE_TITLE_EN = `HatBodol — ${SITE_TAGLINE_EN}`;
+export const SITE_TITLE_EN = `HatBadal — ${SITE_TAGLINE_EN}`;
 // Root-layout browser title (Bangla first, like the site itself).
 // The landing page carries both language titles in its metadata.
 export const SITE_TITLE = SITE_TITLE_BN;
 export const SITE_DESCRIPTION =
-  "HatBodol (হাতবদল) — books, tutors and everything for study in one place. A free community platform, volunteer-run and Bangladesh-based, a marketplace for students to buy and sell used books and find tutors, face to face, with no commission.";
+  "HatBadal (হাতবদল) — books, tutors and everything for study in one place. A free community platform, volunteer-run and Bangladesh-based, a marketplace for students to buy and sell used books and find tutors, face to face, with no commission.";
 
 /** Normalise a configured site address to a bare origin such as
- *  "https://hatbodol.example.com". Accepts a bare domain (https is
+ *  "https://hatbadal.example.com". Accepts a bare domain (https is
  *  assumed, http for localhost), strips any path, query and
  *  trailing slash, and returns "" for anything that is not a
  *  plausible http(s) address. The site is served from the root, so
@@ -106,7 +106,7 @@ export function adsTxtBody(publisherId: unknown): string {
   const id = normalizeAdsensePublisherId(publisherId);
   if (!id) {
     return [
-      "# HatBodol ads.txt",
+      "# HatBadal ads.txt",
       "# No Google AdSense publisher ID is configured yet.",
       "# Set it in Site Settings (Technical, Google AdSense Publisher ID)",
       "# and the authorized seller line will appear here.",

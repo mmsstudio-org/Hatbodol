@@ -1,4 +1,4 @@
-// HatBodol — Firebase push helpers smoke test.
+// HatBadal — Firebase push helpers smoke test.
 // Pure functions only; this never calls Firebase or the database.
 // Run: npx tsx scripts/push-smoke.mts
 

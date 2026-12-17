@@ -1,4 +1,4 @@
-// HatBodol — phone number binding, status and misuse reports.
+// HatBadal — phone number binding, status and misuse reports.
 
 import db from "@/lib/db";
 import { isPhoneVerificationRequired } from "@/lib/site-settings";

@@ -1,4 +1,4 @@
-// HatBodol — send a test push to my own devices (signed-in only).
+// HatBadal — send a test push to my own devices (signed-in only).
 // POST /api/push/test. No in-app notification row is created.
 
 import { auth } from "@/auth";
@@ -11,7 +11,7 @@ export async function POST() {
   }
   const result = await sendPushToUser(session.user.id, {
     titleBn: "হাতবদল টেস্ট নোটিফিকেশন",
-    titleEn: "HatBodol test notification",
+    titleEn: "HatBadal test notification",
     bodyBn: "পুশ নোটিফিকেশন ঠিকমতো কাজ করছে।",
     bodyEn: "Push notifications are working.",
     type: "TEST",

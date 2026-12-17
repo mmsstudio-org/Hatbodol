@@ -1,4 +1,4 @@
-// HatBodol — reactivate an assumed-sold listing within 7 days (seller).
+// HatBadal — reactivate an assumed-sold listing within 7 days (seller).
 // POST /api/listings/[id]/reactivate
 
 import { guardJsonMutation } from "@/lib/request-guard";

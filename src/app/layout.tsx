@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   creator: "MMS Studio",
   publisher: SITE_NAME,
   keywords: [
-    "HatBodol",
+    "HatBadal",
     "হাতবদল",
     "used books",
     "পুরনো বই",

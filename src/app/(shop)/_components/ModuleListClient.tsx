@@ -1,4 +1,4 @@
-// HatBodol — shared list page for a Phase 4 future module.
+// HatBadal — shared list page for a Phase 4 future module.
 // One client component serves all five module lists (mess seats,
 // household items, mess-leaving bundle, giveaway, book swap): it
 // fetches GET /api/listings?module=<flag key> with search, area and

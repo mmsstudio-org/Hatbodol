@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — listing detail modals and admin review bar
+// HatBadal — listing detail modals and admin review bar
 // (proposal, report, revert-sold, accept/decline).
 // Split out of ListingDetail.tsx; behaviour unchanged.
 

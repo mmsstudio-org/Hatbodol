@@ -1,4 +1,4 @@
-// HatBodol — module metadata safe for client components.
+// HatBadal — module metadata safe for client components.
 // Mirrors MODULE_META in src/lib/modules.ts (server-side, imports
 // the database). Client pages need only the flag key, the Listing
 // enum value and the public route.

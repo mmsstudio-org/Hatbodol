@@ -1,4 +1,4 @@
-// HatBodol — proposal status badge, from the real DB status.
+// HatBadal — proposal status badge, from the real DB status.
 
 "use client";
 

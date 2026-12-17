@@ -1,4 +1,4 @@
-// HatBodol — redact secrets from anything we log (SEC-23).
+// HatBadal — redact secrets from anything we log (SEC-23).
 // MCP keys can travel in ?key=, Telegram secrets used to travel in
 // ?secret=, and tokens appear in settings. When a URL or an object
 // is written to a log, pass it through here first.

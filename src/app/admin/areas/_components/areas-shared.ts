@@ -1,4 +1,4 @@
-// HatBodol — admin Areas shared types/constants.
+// HatBadal — admin Areas shared types/constants.
 
 export interface AreaRow {
   id: string;

@@ -1,4 +1,4 @@
-// HatBodol — Firebase push, browser side.
+// HatBadal — Firebase push, browser side.
 // Registers this browser/device for the signed-in user, handles
 // token refresh by re-registering whenever the token changes, and
 // removes the token on logout or toggle off. Everything degrades
@@ -271,7 +271,7 @@ export async function onForegroundPush(
   const { onMessage } = await import("firebase/messaging");
   return onMessage(messaging, (payload) => {
     handler({
-      title: payload.notification?.title ?? "HatBodol",
+      title: payload.notification?.title ?? "HatBadal",
       body: payload.notification?.body ?? "",
       url: payload.data?.url ?? "/notifications",
     });

@@ -1,4 +1,4 @@
-// HatBodol — admin phone controls for one user. Super Admin only.
+// HatBadal — admin phone controls for one user. Super Admin only.
 // PATCH /api/admin/users/[id]/phone { verified: true } — mark the
 //   user's phone verified (used until SMS OTP exists).
 // DELETE /api/admin/users/[id]/phone — unbind the phone ("Remove phone

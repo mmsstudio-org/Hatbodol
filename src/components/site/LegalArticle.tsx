@@ -9,7 +9,7 @@ type Pair = [string, string];
 
 // Each section has a heading and one or more paragraphs. Bangla is
 // the primary text; English is a short summary for the EN toggle.
-// No contact email or phone number is listed here, because HatBodol
+// No contact email or phone number is listed here, because HatBadal
 // has no published contact address yet: questions go through the
 // Support page and the in-app report flow.
 
@@ -21,7 +21,7 @@ const CONTENT: Record<
     title: ["গোপনীয়তা নীতি", "Privacy Policy"],
     intro: [
       "হাতবদল বাংলাদেশভিত্তিক ছাত্রছাত্রীদের বই কেনাবেচার বোর্ড। এই নীতিতে আমরা কী তথ্য সংগ্রহ করি, কেন করি, কাদের সঙ্গে শেয়ার করি এবং আপনি কীভাবে আপনার তথ্য নিয়ন্ত্রণ করতে পারেন, তা পরিষ্কার করে বলা হয়েছে।",
-      "HatBodol is a Bangladesh-based book exchange board for students. This policy explains what information we collect, why, who we share it with, and how you can control it.",
+      "HatBadal is a Bangladesh-based book exchange board for students. This policy explains what information we collect, why, who we share it with, and how you can control it.",
     ],
     sections: [
       [
@@ -29,7 +29,7 @@ const CONTENT: Record<
         [
           [
             "হাতবদল একটি পিয়ার-টু-পিয়ার মার্কেটপ্লেস। ছাত্রছাত্রীরা এখানে নিজের পুরনো বই বা অন্য জিনিসের লিস্টিং দেন, আর ক্রেতারা সরাসরি প্রস্তাব পাঠিয়ে সামনাসামনি দেখা করে লেনদেন করেন। হাতবদল নিজে বই কেনে না, বেচে না, আর লেনদেনের কোনো পক্ষও নয়।",
-            "HatBodol is a peer-to-peer marketplace. Students list their own used books or other items, buyers send proposals, and the deal happens face to face. HatBodol does not buy or sell books and is not a party to any deal.",
+            "HatBadal is a peer-to-peer marketplace. Students list their own used books or other items, buyers send proposals, and the deal happens face to face. HatBadal does not buy or sell books and is not a party to any deal.",
           ],
         ],
       ],
@@ -59,7 +59,7 @@ const CONTENT: Record<
         [
           [
             "আপনার তথ্য শুধু হাতবদল চালানোর কাজে ব্যবহার হয়: লিস্টিং দেখানো, প্রস্তাব পৌঁছে দেওয়া, লেনদেনের অগ্রগতি জানানো, রিপোর্ট যাচাই করা, অনুদান যাচাই করা, আর নিয়ম ভঙ্গকারী অ্যাকাউন্টের বিরুদ্ধে ব্যবস্থা নেওয়া।",
-            "Your information is used only to run HatBodol: showing listings, delivering proposals, updating you on a deal, checking reports and donations, and acting against accounts that break the rules.",
+            "Your information is used only to run HatBadal: showing listings, delivering proposals, updating you on a deal, checking reports and donations, and acting against accounts that break the rules.",
           ],
           [
             "আপনি বিক্রেতা হলে, প্রস্তাব গ্রহণের সময় ফোন নম্বর শেয়ার করার অপশন চালু রাখলে তবেই ক্রেতা আপনার নম্বর দেখতে পাবেন। আপনি ক্রেতা হলে, প্রস্তাব গৃহীত হলে আপনার দেওয়া যোগাযোগ বা অ্যাকাউন্টের ফোন নম্বর বিক্রেতা দেখতে পাবেন। তার আগে ফোন নম্বর কোনো সার্বজনীন লিস্টিংয়ে দেখানো হয় না।",
@@ -94,7 +94,7 @@ const CONTENT: Record<
         [
           [
             "হাতবদলে বয়সের কোনো বাধা নেই; ১৭ বছরের কলেজ ছাত্রও বই কিনতে বা বেচতে পারে। তবে ১৮ বছরের কম বয়সী ব্যবহারকারীদের লেনদেনের সময় অভিভাবককে জানানো এবং জনসমাগমের জায়গায় দেখা করা উচিত। আমরা শিশুদের তথ্য আলাদাভাবে সংগ্রহ করি না।",
-            "There is no age barrier on HatBodol; a 17-year-old college student can buy or sell books. Users under 18 should tell a guardian before a deal and always meet in a public place. We do not collect children's data separately.",
+            "There is no age barrier on HatBadal; a 17-year-old college student can buy or sell books. Users under 18 should tell a guardian before a deal and always meet in a public place. We do not collect children's data separately.",
           ],
         ],
       ],
@@ -140,7 +140,7 @@ const CONTENT: Record<
     title: ["শর্তাবলি", "Terms & Conditions"],
     intro: [
       "হাতবদল ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি বাংলাদেশভিত্তিক ছাত্রছাত্রীদের জন্য একটি বিনামূল্যের বোর্ড; লেনদেন হয় সামনাসামনি, আর কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন।",
-      "By using HatBodol you accept the terms below. It is a free Bangladesh-based board for students; deals happen face to face, with no advance payment. Please read carefully.",
+      "By using HatBadal you accept the terms below. It is a free Bangladesh-based board for students; deals happen face to face, with no advance payment. Please read carefully.",
     ],
     sections: [
       [
@@ -148,7 +148,7 @@ const CONTENT: Record<
         [
           [
             "হাতবদল শুধু ক্রেতা ও বিক্রেতাকে যোগাযোগ করিয়ে দেয়। আমরা বই বা অন্য কোনো জিনিসের মালিক নই, বিক্রেতা নই, আর লেনদেনের কোনো পক্ষ নই। জিনিসের মান, দাম, মালিকানা বা লেনদেনের ফলাফলের দায় আমাদের নয়; লেনদেনের সিদ্ধান্ত ও দায় সম্পূর্ণ আপনার।",
-            "HatBodol only connects buyers and sellers. We do not own, sell, or take part in any item or deal. The quality, price, ownership and outcome of a deal are your responsibility, not ours.",
+            "HatBadal only connects buyers and sellers. We do not own, sell, or take part in any item or deal. The quality, price, ownership and outcome of a deal are your responsibility, not ours.",
           ],
           [
             "সেবাটি বিনামূল্যে। কোনো কমিশন বা লিস্টিং ফি নেই। সাইট চালু রাখতে চাইলে স্বেচ্ছায় অনুদান দেওয়া যায়, কিন্তু অনুদান দিলে কোনো বাড়তি সুবিধা পাওয়া যায় না।",
@@ -199,7 +199,7 @@ const CONTENT: Record<
           ],
           [
             "কোনো অগ্রিম পেমেন্ট নয়: বিকাশ, ব্যাংক বা অন্য কোনো মাধ্যমে আগাম টাকা দেবেন না। জিনিস হাতে দেখে, যাচাই করে, সামনাসামনি নগদে লেনদেন করুন। আগাম টাকা দিয়ে প্রতারিত হলে তার দায় হাতবদলের নয়।",
-            "Never pay in advance: do not send money early by bKash, bank or any other channel. Inspect the item in person and pay in cash, face to face. HatBodol is not responsible if you are cheated after paying in advance.",
+            "Never pay in advance: do not send money early by bKash, bank or any other channel. Inspect the item in person and pay in cash, face to face. HatBadal is not responsible if you are cheated after paying in advance.",
           ],
         ],
       ],
@@ -248,7 +248,7 @@ const CONTENT: Record<
         [
           [
             "হাতবদল সেবাটি যেমন আছে, তেমন দেওয়া হয়। লিস্টিংয়ের তথ্যের সত্যতা, জিনিসের মান, লেনদেনের নিরাপত্তা বা কোনো ক্ষতির জন্য হাতবদল দায়ী নয়। সেবা যেকোনো সময় সাময়িক বন্ধ বা পরিবর্তন হতে পারে।",
-            "HatBodol is provided as is. We are not liable for the truth of listings, the quality of items, the safety of a deal, or any loss arising from it. The service may be paused or changed at any time.",
+            "HatBadal is provided as is. We are not liable for the truth of listings, the quality of items, the safety of a deal, or any loss arising from it. The service may be paused or changed at any time.",
           ],
         ],
       ],

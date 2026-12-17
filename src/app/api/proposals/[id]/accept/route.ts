@@ -1,4 +1,4 @@
-// HatBodol — accept a proposal. Accepting reserves exactly one buyer
+// HatBadal — accept a proposal. Accepting reserves exactly one buyer
 // for 72 hours: the listing becomes RESERVED and disappears from the
 // public feed. POST /api/proposals/[id]/accept (seller only).
 

@@ -1,4 +1,4 @@
-// HatBodol — admin blog list (Phase 5).
+// HatBadal — admin blog list (Phase 5).
 // Draft / Published filter, debounced search over every field,
 // pagination. Publish and
 // unpublish are explicit admin actions; deleting keeps the audit entry.

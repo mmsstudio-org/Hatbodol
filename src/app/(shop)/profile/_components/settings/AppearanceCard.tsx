@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — profile settings card. Split out of
+// HatBadal — profile settings card. Split out of
 // SettingsSections.tsx; behaviour unchanged.
 
 import { useLang, useSetLang, useT2 } from "@/lib/i18n";

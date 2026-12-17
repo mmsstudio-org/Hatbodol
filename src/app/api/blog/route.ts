@@ -1,4 +1,4 @@
-// HatBodol — public blog list.
+// HatBadal — public blog list.
 // GET /api/blog?q=&category=&page= — PUBLISHED only, newest first,
 // 8 per page. Reading the request search params keeps the route
 // dynamic (never prerendered).

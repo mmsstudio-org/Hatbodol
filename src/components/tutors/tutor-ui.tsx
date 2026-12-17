@@ -1,4 +1,4 @@
-// HatBodol — shared tutor UI: types, salary line, status badge,
+// HatBadal — shared tutor UI: types, salary line, status badge,
 // tutor card and guardian post card. One language at a time,
 // Bangla digits in BN mode, Taka component for amounts.
 "use client";

@@ -1,4 +1,4 @@
-// HatBodol: SEO helpers that read Site Settings (server only).
+// HatBadal: SEO helpers that read Site Settings (server only).
 // The public text routes (robots.txt, sitemap.xml, ads.txt,
 // llms.txt, security.txt) and the listing page resolve the
 // canonical base through here. Every read is failure-tolerant: a

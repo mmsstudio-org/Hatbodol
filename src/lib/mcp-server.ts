@@ -1,4 +1,4 @@
-// HatBodol — MCP server (Model Context Protocol, official SDK).
+// HatBadal — MCP server (Model Context Protocol, official SDK).
 // Locations and blog tools live here; listings, content, admin
 // and system tool groups live in src/lib/mcp-tools-*.ts. Every
 // mutation is validated the same way as the admin panel and

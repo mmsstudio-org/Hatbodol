@@ -1,4 +1,4 @@
-// HatBodol — login 2FA UI gate (14 Dec 2026).
+// HatBadal — login 2FA UI gate (14 Dec 2026).
 // Rendered in the root layout. A signed-in user with TOTP
 // enrolled who has not passed this login session's challenge is
 // sent to /totp-challenge from any page (except the challenge,

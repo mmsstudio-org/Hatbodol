@@ -1,4 +1,4 @@
-// HatBodol: shared page metadata for search and social previews.
+// HatBadal: shared page metadata for search and social previews.
 // Every public page builds its <title>, description, keywords,
 // canonical, Open Graph, Twitter and geo tags here, so the nationwide
 // Bangladesh focus is applied consistently. Pages pass only what
@@ -9,7 +9,7 @@ import { SITE_NAME } from "@/lib/seo";
 
 /** Core terms that describe the service. Always included. */
 export const CORE_KEYWORDS = [
-  "HatBodol",
+  "HatBadal",
   "হাতবদল",
   "used books Bangladesh",
   "buy used books Bangladesh",

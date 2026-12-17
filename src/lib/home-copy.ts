@@ -1,4 +1,4 @@
-// HatBodol — homepage + footer public copy registry.
+// HatBadal — homepage + footer public copy registry.
 //
 // Every public-facing sentence on the homepage and in the footer
 // lives here ONCE, as a BASIC Site Setting pair (<id>_bn /
@@ -90,7 +90,7 @@ export const HOME_COPY_SECTIONS: {
     titleBn: "হোমপেজ: আমাদের সম্পর্কে",
     titleEn: "Homepage: about us",
     descBn: "“হাতবদল কী?” অংশের পুরো লেখা, লক্ষ্য, সারসংক্ষেপ ও তথ্যের কার্ড",
-    descEn: "The full What is HatBodol section: body, mission, summary points and the information card",
+    descEn: "The full What is HatBadal section: body, mission, summary points and the information card",
   },
   {
     id: "safety_home",
@@ -287,10 +287,10 @@ export const HOME_COPY_FIELDS: HomeCopyField[] = [
   f("home_about_eyebrow", "about", ["সম্পর্কে: ছোট শিরোনাম", "About eyebrow"],
     "আমাদের সম্পর্কে", "About us", 60),
   f("home_about_title", "about", ["সম্পর্কে: শিরোনাম", "About title"],
-    "হাতবদল কী?", "What is HatBodol?", 80),
+    "হাতবদল কী?", "What is HatBadal?", 80),
   f("home_about_body", "about", ["সম্পর্কে: মূল লেখা", "About body"],
     "হাতবদল ছাত্রছাত্রীদের জন্য একটি ফ্রি কমিউনিটি প্ল্যাটফর্ম, বই কেনাবেচা ও টিউটর খোঁজার বোর্ড। SSC, HSC, ভর্তি পরীক্ষা, বিশ্ববিদ্যালয় ও চাকরির প্রস্তুতির পুরনো বই একই হাত থেকে আরেক হাতে পৌঁছাতে সাহায্য করাই আমাদের লক্ষ্য। কোনো লেনদেনে অগ্রিম টাকা লাগে না, সামনে দেখে, নগদে দেওয়া হয়।",
-    "HatBodol is a free community platform for book exchange and tutor-finding Bangladesh-based board for students. Our goal is to help used SSC, HSC, admission, university and job-prep books move from one hand to another. No advance payment is ever required, you inspect the book in person and pay cash.",
+    "HatBadal is a free community platform for book exchange and tutor-finding Bangladesh-based board for students. Our goal is to help used SSC, HSC, admission, university and job-prep books move from one hand to another. No advance payment is ever required, you inspect the book in person and pay cash.",
     700, { textarea: true }),
   f("home_about_mission_label", "about", ["লক্ষ্যের লেবেল", "Mission label"],
     "আমাদের লক্ষ্য:", "Our mission:", 40),
@@ -311,7 +311,7 @@ export const HOME_COPY_FIELDS: HomeCopyField[] = [
   f("home_about_org_label", "about", ["তথ্য: প্রতিষ্ঠান লেবেল", "Info label: organisation"],
     "প্রতিষ্ঠান", "Organisation", 40),
   f("home_about_org_value", "about", ["তথ্য: প্রতিষ্ঠানের নাম", "Info value: organisation name"],
-    "হাতবদল", "HatBodol", 40, { settingKey: "site_title" }),
+    "হাতবদল", "HatBadal", 40, { settingKey: "site_title" }),
   f("home_about_base_label", "about", ["তথ্য: কেন্দ্র লেবেল", "Info label: base"],
     "কেন্দ্র", "Base", 40),
   f("home_about_base_value", "about", ["তথ্য: কেন্দ্রের নাম", "Info value: base"],
@@ -333,7 +333,7 @@ export const HOME_COPY_FIELDS: HomeCopyField[] = [
   f("home_about_no_data", "about", ["তথ্য না থাকলে", "Info: no data"],
     "তথ্য নেই", "No data", 40),
   f("home_support_cta", "about", ["বোতাম: সহায়তা করুন", "Button: support"],
-    "সহায়তা করুন", "Support HatBodol", 60),
+    "সহায়তা করুন", "Support HatBadal", 60),
 
   // ---- Safety (homepage) ------------------------------------------------
   f("home_safety_eyebrow", "safety_home", ["নিরাপত্তা: ছোট শিরোনাম", "Safety eyebrow"],
@@ -389,7 +389,7 @@ export const HOME_COPY_FIELDS: HomeCopyField[] = [
   f("home_promo_point_4", "promos", ["নতুন বই সুবিধা ৪", "New books point 4"],
     "অর্ডার ও স্টক ম্যানেজমেন্ট", "Orders & stock management", 80),
   f("home_support_title", "promos", ["সহায়তার আহ্বান: শিরোনাম", "Support call title"],
-    "হাতবদল চালু রাখতে সাহায্য করুন", "Help keep HatBodol running", 100),
+    "হাতবদল চালু রাখতে সাহায্য করুন", "Help keep HatBadal running", 100),
   f("home_support_body", "promos", ["সহায়তার আহ্বান: লেখা", "Support call body"],
     "সার্ভার, এসএমএস ওটিপি ও ডোমেইনের খরচ ছাত্রছাত্রীদের অনুদানে চলে। কোনো লিস্টিং বা কমিশন নেই।",
     "Server, SMS OTP and domain costs are covered by student donations. No ads and no commission.",

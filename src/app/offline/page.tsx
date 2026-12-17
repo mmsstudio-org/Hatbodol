@@ -1,4 +1,4 @@
-// HatBodol — offline page. Shown when the device has no connection.
+// HatBadal — offline page. Shown when the device has no connection.
 // A service worker is out of scope for Phase 6, so this page is
 // reached from links / bookmarks when offline, not by interception.
 

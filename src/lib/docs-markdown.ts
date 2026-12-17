@@ -1,4 +1,4 @@
-// HatBodol — tiny safe Markdown renderer for the admin API docs
+// HatBadal — tiny safe Markdown renderer for the admin API docs
 // viewer. Server-side only: docs/api.md is read from the repo at
 // request time and rendered to HTML. No new dependency: the
 // renderer escapes all raw HTML first, then converts a small

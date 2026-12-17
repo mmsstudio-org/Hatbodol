@@ -1,4 +1,4 @@
-// HatBodol — floating admin action bar on a listing detail page.
+// HatBadal — floating admin action bar on a listing detail page.
 // Rendered only when the detail API says the viewer has the review
 // and/or listings permission and is not the seller, so an admin who
 // opens a product from Telegram, a report, or anywhere else can act

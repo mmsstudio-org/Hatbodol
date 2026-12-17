@@ -1,4 +1,4 @@
-// HatBodol — admin audit log, wired to the real AuditLog table.
+// HatBadal — admin audit log, wired to the real AuditLog table.
 // GET /api/admin/audit is paginated (20 per page) because the log
 // grows forever; an unpaged read would cross DB limits. Clean History
 // (Super Admin only) deletes entries older than 7 / 15 / 30 / 60 days

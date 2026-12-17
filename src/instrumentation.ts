@@ -1,4 +1,4 @@
-// HatBodol — server startup checks (SEC-24).
+// HatBadal — server startup checks (SEC-24).
 // Runs once when a server instance starts. Warns early and clearly
 // about environment that would otherwise fail later with a confusing
 // 500: a missing/odd ENCRYPTION_KEY breaks TOTP and every encrypted

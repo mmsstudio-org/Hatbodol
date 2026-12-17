@@ -1,4 +1,4 @@
-// HatBodol — shared error page, styled like the 404 page.
+// HatBadal — shared error page, styled like the 404 page.
 // One language at a time (BN default), theme-aware through the
 // app CSS variables, logo from Site Settings. Buttons: go back
 // and back to home. No reload button by design.
@@ -31,7 +31,7 @@ export default function ErrorPage({
         // eslint-disable-next-line @next/next/no-img-element -- brand endpoint, any host/format
         <img
           src={logoSrc}
-          alt="HatBodol"
+          alt="HatBadal"
           width={520}
           height={520}
           className="h-14 w-auto object-contain"

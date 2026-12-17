@@ -1,4 +1,4 @@
-// HatBodol — shared detail page for a Phase 4 future module.
+// HatBadal — shared detail page for a Phase 4 future module.
 // Fetches GET /api/listings/[id] once for the module-specific
 // banner (gender tag, wanted book, bundle items, free notice, home
 // visit rules), then renders the shared ListingDetail, which owns

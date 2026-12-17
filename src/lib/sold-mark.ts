@@ -1,4 +1,4 @@
-// HatBodol — buyer sold-mark delay helpers (shared client + server).
+// HatBadal — buyer sold-mark delay helpers (shared client + server).
 // After the seller accepts/reserves a proposal, the buyer must wait
 // an admin-set number of hours before marking the deal sold. The
 // seller has no such lock. The server enforces this; the UI only

@@ -1,4 +1,4 @@
-// HatBodol — gallery thumbnail, one 16:9 landscape frame
+// HatBadal — gallery thumbnail, one 16:9 landscape frame
 // everywhere (home section, /gallery, admin cards, editor
 // preview). Presentation only: the shared FramedImage shows the
 // full image object-contain over a blurred backdrop, so nothing

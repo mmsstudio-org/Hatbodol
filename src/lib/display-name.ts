@@ -1,4 +1,4 @@
-// HatBodol — display name rules (shared client + server).
+// HatBadal — display name rules (shared client + server).
 // A user may edit their display name when the Google name is
 // slightly off. The edited name wins everywhere and Google
 // sign-in never overwrites it. Clearing it returns to the

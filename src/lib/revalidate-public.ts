@@ -1,4 +1,4 @@
-// HatBodol — expire public cache tags after a mutation.
+// HatBadal — expire public cache tags after a mutation.
 // Route handlers and MCP tools call this so a change is visible
 // on the next request instead of after the long cache lifetime.
 // { expire: 0 } is the immediate-expiry form for calls made

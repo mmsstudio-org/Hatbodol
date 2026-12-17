@@ -1,4 +1,4 @@
-// HatBodol — decline a proposal (seller only).
+// HatBadal — decline a proposal (seller only).
 // POST /api/proposals/[id]/reject { reason?, block? }
 // reason is optional, trimmed, max 300 characters, shown to the
 // proposer. block true also blocks the buyer from proposing again

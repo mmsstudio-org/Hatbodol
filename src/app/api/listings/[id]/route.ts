@@ -1,4 +1,4 @@
-// HatBodol — listing detail.
+// HatBadal — listing detail.
 // GET /api/listings/[id] — id or slug. Public for ACTIVE listings; the
 // seller, the accepted/reserved buyer, and an admin with the review
 // or listings permission can also see non-public listings. Everyone

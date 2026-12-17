@@ -1,4 +1,4 @@
-// HatBodol — admin Areas form, delete and toggle-confirm modals.
+// HatBadal — admin Areas form, delete and toggle-confirm modals.
 
 "use client";
 

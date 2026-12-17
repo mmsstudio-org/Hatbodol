@@ -1,4 +1,4 @@
-// HatBodol — revert a SOLD listing back to ACTIVE.
+// HatBadal — revert a SOLD listing back to ACTIVE.
 // POST /api/listings/[id]/revert-sold { reason?, blockBuyer? }
 // Seller, or an admin with the listings permission. blockBuyer
 // defaults to true and only applies when the buyer was the one who

@@ -1,4 +1,4 @@
-// HatBodol — TOTP challenge (login / sensitive-action check).
+// HatBadal — TOTP challenge (login / sensitive-action check).
 // POST /api/auth/totp/challenge { code } — signed-in user only.
 // The user must already have TOTP enabled. On success this login
 // session is stamped verified, the 15-minute sensitive window is

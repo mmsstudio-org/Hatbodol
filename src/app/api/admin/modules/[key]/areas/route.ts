@@ -1,4 +1,4 @@
-// HatBodol — per-module area scope picker (Phase 3 deferred).
+// HatBadal — per-module area scope picker (Phase 3 deferred).
 // GET /api/admin/modules/[key]/areas — Admin / Super Admin. Lists
 //   every effectively-enabled AREA node plus the ids this module
 //   has selected (ModuleArea rows).

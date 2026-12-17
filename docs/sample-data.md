@@ -1,4 +1,4 @@
-# HatBodol Sample Data (local development only)
+# HatBadal Sample Data (local development only)
 
 Sample data fills a local/dev database with realistic rows so every
 page and admin panel can be tested without real users. It is never
@@ -37,8 +37,8 @@ Nothing else in site settings is touched.
 ## What it creates
 
 - **Users** (no sample admin account):
-  `sample+seller@hatbodol.test`, `sample+buyer@hatbodol.test`,
-  `sample+buyer2@hatbodol.test`, with `[Sample]` names, sample
+  `sample+seller@hatbadal.test`, `sample+buyer@hatbadal.test`,
+  `sample+buyer2@hatbadal.test`, with `[Sample]` names, sample
   phone numbers and completed onboarding in launch areas.
 - **Listings** across modules and statuses: books (active, in
   review, reserved, sold, rejected with a review note), a new-book
@@ -62,7 +62,7 @@ Nothing else in site settings is touched.
 Every sample row is marked at least one of these ways:
 
 - id starts with `sample-` (for example `sample-listing-book-active`);
-- email is `sample+...@hatbodol.test`;
+- email is `sample+...@hatbadal.test`;
 - title or name starts with `[Sample]`;
 - listing/blog slug starts with `sample-`;
 - donation transaction id starts with `SAMPLETRX`.

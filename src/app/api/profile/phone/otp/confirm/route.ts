@@ -1,4 +1,4 @@
-// HatBodol — confirm a phone OTP.
+// HatBadal — confirm a phone OTP.
 // POST /api/profile/phone/otp/confirm { phone, code } — signed-in
 // user. On success the number is bound to the account and marked
 // verified. Friendly errors only.

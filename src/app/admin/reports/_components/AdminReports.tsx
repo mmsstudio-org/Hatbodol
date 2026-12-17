@@ -1,4 +1,4 @@
-// HatBodol — admin report panel, wired to the real database.
+// HatBadal — admin report panel, wired to the real database.
 // Filters by status (open / resolved / all) and priority. Resolve
 // asks for an action note; phone_misuse reports can unbind the
 // reported user's phone; listing reports can hide the listing.

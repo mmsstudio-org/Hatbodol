@@ -1,4 +1,4 @@
-// HatBodol — module flags, server-side.
+// HatBadal — module flags, server-side.
 // One source of truth for "is this module on". The Books module is
 // the primary feature and is always ON (locked in the seed). Every
 // other module is OFF until an admin turns it on, and OFF means off

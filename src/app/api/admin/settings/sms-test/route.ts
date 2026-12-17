@@ -1,4 +1,4 @@
-// HatBodol — Relay-compatible SMS gateway settings test.
+// HatBadal — Relay-compatible SMS gateway settings test.
 // POST /api/admin/settings/sms-test { phone } — technical
 // permission only. Sends one real test SMS server-side and returns
 // the typed result plus the gateway message for admin diagnostics.

@@ -1,4 +1,4 @@
-// HatBodol — MCP admin users tools.
+// HatBadal — MCP admin users tools.
 
 import { z } from "zod";
 import db from "@/lib/db";

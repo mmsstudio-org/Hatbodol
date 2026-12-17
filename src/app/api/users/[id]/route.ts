@@ -1,4 +1,4 @@
-// HatBodol — public profile.
+// HatBadal — public profile.
 // GET /api/users/[id]?page= — anyone can see the user's active
 // listings. No email, phone or address is ever returned here.
 

@@ -1,4 +1,4 @@
-// HatBodol — fix and resubmit a rejected listing.
+// HatBadal — fix and resubmit a rejected listing.
 // POST /api/listings/[id]/resubmit — owner only, REJECTED only.
 // Same validation as post creation (title, price, module rules,
 // phone-verification posting gate, enabled area, no phone number

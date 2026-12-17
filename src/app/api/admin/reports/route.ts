@@ -1,4 +1,4 @@
-// HatBodol — admin reports list.
+// HatBadal — admin reports list.
 // GET /api/admin/reports?status=open|resolved|all&page=1 — Admin /
 //   Super Admin. status=open means OPEN only; resolved covers
 //   ACTION_TAKEN and DISMISSED. Each row carries the reporter, the

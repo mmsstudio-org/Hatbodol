@@ -40,7 +40,7 @@ export default function BrandLogo({
     // eslint-disable-next-line @next/next/no-img-element -- configured logo can be any host/format; see header comment
     <img
       src={src}
-      alt="HatBodol"
+      alt="HatBadal"
       width={520}
       height={520}
       fetchPriority="high"
@@ -62,7 +62,7 @@ export default function BrandLogo({
   return (
     <Link
       href={href}
-      aria-label="HatBodol"
+      aria-label="HatBadal"
       className={wrapClass}
       style={wrapStyle}
     >

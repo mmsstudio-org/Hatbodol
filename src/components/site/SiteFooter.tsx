@@ -79,7 +79,7 @@ export default function SiteFooter() {
       ],
     },
     {
-      title: ["হাতবদল", "HatBodol"],
+      title: ["হাতবদল", "HatBadal"],
       links: [
         { href: "/#about", label: ["আমাদের সম্পর্কে", "About us"] },
         { href: "/#how", label: ["কীভাবে কাজ করে", "How it works"] },

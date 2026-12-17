@@ -1,4 +1,4 @@
-// HatBodol — MCP listing read tools.
+// HatBadal — MCP listing read tools.
 
 import { z } from "zod";
 import db from "@/lib/db";

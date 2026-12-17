@@ -1,4 +1,4 @@
-// HatBodol — cleanup retention settings and batch sizes.
+// HatBadal — cleanup retention settings and batch sizes.
 
 import { getSetting } from "@/lib/site-settings";
 import {

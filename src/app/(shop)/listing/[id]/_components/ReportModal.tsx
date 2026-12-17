@@ -1,4 +1,4 @@
-// HatBodol — report a listing. The submit posts to /api/reports;
+// HatBadal — report a listing. The submit posts to /api/reports;
 // the report lands in Admin > Reports for review.
 
 "use client";

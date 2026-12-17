@@ -40,7 +40,7 @@ export const COPY = {
   release: ["রিলিজ করুন", "Release"],
   sold: ["বিক্রি সম্পন্ন", "Mark as sold"],
   reactivate: ["আবার সক্রিয় করুন", "Reactivate"],
-  support: ["হাতবদলকে সহায়তা করুন", "Support HatBodol"],
+  support: ["হাতবদলকে সহায়তা করুন", "Support HatBadal"],
   noPhone: [
     "বর্ণনায় ফোন নম্বর বা ঠিকানা দেওয়া যাবে না",
     "No phone number or address in the description",

@@ -1,4 +1,4 @@
-// HatBodol — phone OTP request and confirmation.
+// HatBadal — phone OTP request and confirmation.
 
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import db from "@/lib/db";

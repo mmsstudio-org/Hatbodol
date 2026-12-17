@@ -1,4 +1,4 @@
-// HatBodol — tutor module shared constants + pure helpers.
+// HatBadal — tutor module shared constants + pure helpers.
 // Client-safe: no database imports. Subjects/classes are stored
 // as keys; labels render in one language at a time.
 

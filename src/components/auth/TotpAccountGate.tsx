@@ -1,4 +1,4 @@
-// HatBodol — TOTP gate for user account pages (Batch 2 Step 2).
+// HatBadal — TOTP gate for user account pages (Batch 2 Step 2).
 // Rendered inside SiteShell. When TOTP is REQUIRED for users, a
 // signed-in user who has not set it up yet is sent to the setup
 // screen before they can use their account pages (/profile,

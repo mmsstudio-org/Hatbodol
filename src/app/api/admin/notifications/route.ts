@@ -1,4 +1,4 @@
-// HatBodol — admin notifications panel, system notices.
+// HatBadal — admin notifications panel, system notices.
 // GET /api/admin/notifications — every notice, newest first,
 //   with read counts and push history. Permission
 //   admin.notifications (grantable via dynamic roles).

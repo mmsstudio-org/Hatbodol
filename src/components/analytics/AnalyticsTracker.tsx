@@ -1,4 +1,4 @@
-// HatBodol — Firebase Analytics tracker.
+// HatBadal — Firebase Analytics tracker.
 // Mounted once inside Providers: SPA page views, session user
 // properties, and the login/sign_up event for a sign-in that was
 // started in this browser. No name, email, phone or address is

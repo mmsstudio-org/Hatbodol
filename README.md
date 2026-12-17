@@ -1,11 +1,11 @@
-# হাতবদল · HatBodol
+# হাতবদল · HatBadal
 
 Bangladesh-based free community platform: a peer-to-peer marketplace for students. Buy and sell
 used books commission-free, meet face to face, and find tutors. The platform is
 only a connector: deals happen in person, and no advance payment is ever
 needed.
 
-Live: https://hatbodol.sabbirmms.com
+Live: https://hatbadal.com
 
 ## What it does
 

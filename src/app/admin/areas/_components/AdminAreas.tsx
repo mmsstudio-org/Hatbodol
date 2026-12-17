@@ -1,4 +1,4 @@
-// HatBodol — admin Areas panel, rebuilt on the database.
+// HatBadal — admin Areas panel, rebuilt on the database.
 // Drill-down: Divisions → click one → its Districts → Upazilas →
 // Areas → Sub-areas. ANY row can be opened, even one with no children
 // yet, so an admin can always add a child under it. Every level has a

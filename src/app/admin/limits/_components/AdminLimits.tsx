@@ -1,4 +1,4 @@
-// HatBodol — limit config, wired to the real database.
+// HatBadal — limit config, wired to the real database.
 // GET /api/admin/limits loads the LimitConfig rows; Save writes
 // them back with the trusted threshold. The threshold also drives
 // getUserLimit in src/lib/limits.ts.

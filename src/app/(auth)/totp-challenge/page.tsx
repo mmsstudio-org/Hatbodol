@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   titleBn: "যাচাই করুন",
   titleEn: "Verify",
   description:
-    "HatBodol · হাতবদল: শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
+    "HatBadal · হাতবদল: শিক্ষার্থীদের বই কেনা-বেচার বোর্ড।",
   path: "/totp-challenge",
   noindex: true,
 });

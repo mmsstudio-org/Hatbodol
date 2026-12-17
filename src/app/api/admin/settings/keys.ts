@@ -1,4 +1,4 @@
-// HatBodol — site settings, shared key rules.
+// HatBadal — site settings, shared key rules.
 // The allowlist is the seeded BASIC + TECHNICAL keys.
 //
 // SECRET_SETTING_KEYS is the explicit list of values that are real

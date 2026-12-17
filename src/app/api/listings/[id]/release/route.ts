@@ -1,4 +1,4 @@
-// HatBodol — release a reserved listing back to ACTIVE (seller only).
+// HatBadal — release a reserved listing back to ACTIVE (seller only).
 // POST /api/listings/[id]/release
 
 import { guardJsonMutation } from "@/lib/request-guard";

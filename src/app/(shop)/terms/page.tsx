@@ -19,9 +19,9 @@ const TEXT = {
       "হাতবদল শর্তাবলি: শুধু সংযোগকারী সেবা, সামনাসামনি লেনদেন, অগ্রিম পেমেন্ট নয়, কোনো কমিশন নেই, লিস্টিং ও প্রস্তাবের নিয়ম, রিজার্ভ ও মডারেশন।",
   },
   en: {
-    title: "Terms & Conditions · HatBodol",
+    title: "Terms & Conditions · HatBadal",
     description:
-      "HatBodol Terms: connector-only service, face-to-face deals, no advance payment, no commission, listing and proposal rules, reserve and moderation.",
+      "HatBadal Terms: connector-only service, face-to-face deals, no advance payment, no commission, listing and proposal rules, reserve and moderation.",
   },
 } as const;
 
@@ -55,9 +55,9 @@ export async function generateMetadata({
       title,
       description,
       url,
-      siteName: lang === "bn" ? "হাতবদল" : "HatBodol",
+      siteName: lang === "bn" ? "হাতবদল" : "HatBadal",
       locale: lang === "bn" ? "bn_BD" : "en_US",
-      images: [{ url: "/api/brand/logo", alt: "HatBodol" }],
+      images: [{ url: "/api/brand/logo", alt: "HatBadal" }],
     },
     twitter: {
       card: "summary_large_image",

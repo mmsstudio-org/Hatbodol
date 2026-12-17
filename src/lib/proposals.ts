@@ -1,4 +1,4 @@
-// HatBodol — proposal data access.
+// HatBadal — proposal data access.
 // No long chat. A buyer sends a Proposal (note, offer price, safe
 // meetup point, preferred time, optional contact). The seller sees
 // all proposals on a listing and can Reserve exactly one buyer.

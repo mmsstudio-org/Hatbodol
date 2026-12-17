@@ -1,4 +1,4 @@
-// HatBodol — admin listings data/actions hook.
+// HatBadal — admin listings data/actions hook.
 
 "use client";
 

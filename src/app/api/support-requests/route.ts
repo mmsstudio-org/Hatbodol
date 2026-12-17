@@ -1,4 +1,4 @@
-// HatBodol — general support requests, stored in the Report table
+// HatBadal — general support requests, stored in the Report table
 // with a support_* reason so admins handle them in Reports.
 import { after } from "next/server";
 import { auth } from "@/auth";

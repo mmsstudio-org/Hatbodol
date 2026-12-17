@@ -1,4 +1,4 @@
-// HatBodol — settings sections inside the profile page.
+// HatBadal — settings sections inside the profile page.
 // Settings merged into Profile (13 Dec 2026): /settings redirects to
 // /profile#settings and these cards render under that heading.
 // Every control here is real: notification toggles persist through

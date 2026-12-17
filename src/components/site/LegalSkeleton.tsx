@@ -1,4 +1,4 @@
-// HatBodol: loading placeholder for the Privacy and Terms pages.
+// HatBadal: loading placeholder for the Privacy and Terms pages.
 // Mirrors the LegalDocument layout (container, breadcrumb, title and
 // body paragraphs) so the Suspense boundary shows a shaped skeleton
 // instead of a blank area while the page reads ?lang= and the

@@ -14,7 +14,7 @@ test("production localhost with only NEXTAUTH_URL is trusted (the bug)", () => {
 
 test("production with AUTH_URL pinned is trusted", () => {
   assert.equal(
-    resolveTrustHost({ NODE_ENV: "production", AUTH_URL: "https://hatbodol.app" }),
+    resolveTrustHost({ NODE_ENV: "production", AUTH_URL: "https://hatbadal.com" }),
     true,
   );
 });
@@ -50,7 +50,7 @@ test("AUTH_TRUST_HOST=false really means false", () => {
     resolveTrustHost({
       NODE_ENV: "production",
       AUTH_TRUST_HOST: "false",
-      NEXTAUTH_URL: "https://hatbodol.app",
+      NEXTAUTH_URL: "https://hatbadal.com",
       VERCEL: "1",
     }),
     false,

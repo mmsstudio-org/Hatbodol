@@ -1,4 +1,4 @@
-// HatBodol — Firebase messaging service worker.
+// HatBadal — Firebase messaging service worker.
 // GET /firebase-messaging-sw.js serves the background push worker
 // with the public Firebase config injected from env, so no config
 // is hardcoded in a static file. Only NEXT_PUBLIC values are used;
@@ -30,7 +30,7 @@ firebase.initializeApp(${JSON.stringify({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = (payload.notification && payload.notification.title) || "HatBodol";
+  const title = (payload.notification && payload.notification.title) || "HatBadal";
   const options = {
     body: (payload.notification && payload.notification.body) || "",
     icon: "/logo.png",

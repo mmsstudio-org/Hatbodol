@@ -1,4 +1,4 @@
-// HatBodol — reusable TOTP code entry.
+// HatBadal — reusable TOTP code entry.
 // Used by the login challenge page (/totp-challenge) and, from
 // Step 3 on, by the sensitive-action prompt modal: the caller shows
 // this, and on a correct code it calls onSuccess (Step 3 retries
@@ -71,8 +71,8 @@ export default function TotpChallenge({
                 "Enter one of your saved backup codes. Each code works once.",
               )
             : x(
-                "আপনার Authenticator অ্যাপে HatBodol এর ৬ সংখ্যার কোডটি দেখে এখানে লিখুন।",
-                "Open your Authenticator app and enter the 6-digit code for HatBodol.",
+                "আপনার Authenticator অ্যাপে HatBadal এর ৬ সংখ্যার কোডটি দেখে এখানে লিখুন।",
+                "Open your Authenticator app and enter the 6-digit code for HatBadal.",
               )}
         </p>
       </div>

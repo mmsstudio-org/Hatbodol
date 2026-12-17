@@ -1,4 +1,4 @@
-// HatBodol — donation verify / reject endpoint, REMOVED
+// HatBadal — donation verify / reject endpoint, REMOVED
 // (Batch 2 Step 8). Donations are no longer verified: the donor
 // record goes straight onto the public list, and the admin panel
 // has no verify / reject buttons. This stub answers 410 Gone so

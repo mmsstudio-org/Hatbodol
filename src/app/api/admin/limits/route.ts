@@ -1,4 +1,4 @@
-// HatBodol — limit config.
+// HatBadal — limit config.
 // GET /api/admin/limits — all LimitConfig rows plus the trusted
 //   threshold (parsed from the promotionRule, e.g. "2 confirmed
 //   deals"). PATCH { rows: [{ key, newUserValue, trustedUserValue }],

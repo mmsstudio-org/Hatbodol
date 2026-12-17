@@ -1,4 +1,4 @@
-// HatBodol — module flags, client-side.
+// HatBadal — module flags, client-side.
 // One shared query of /api/modules for the whole page (nav, gates,
 // profile settings). While the flags are still loading, gated
 // modules stay hidden: a module that is OFF must never flash on

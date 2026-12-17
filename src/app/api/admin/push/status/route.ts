@@ -1,4 +1,4 @@
-// HatBodol — admin push status.
+// HatBadal — admin push status.
 // GET /api/admin/push/status — configured booleans and registered
 // device count. Permission: admin.notifications or site_settings.technical. No secret
 // values are ever returned.

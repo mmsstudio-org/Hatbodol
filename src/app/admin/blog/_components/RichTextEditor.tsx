@@ -1,4 +1,4 @@
-// HatBodol — Tiptap rich text editor, shared by blog, gallery,
+// HatBadal — Tiptap rich text editor, shared by blog, gallery,
 // support instructions and settings rich fields.
 // Toolbar: bold / italic / strike, font colour, H2 / H3, lists,
 // quote, link, image, divider, undo / redo. Block commands

@@ -1,4 +1,4 @@
-// HatBodol — admin areas API (one node).
+// HatBadal — admin areas API (one node).
 // PATCH /api/admin/areas/[id] { isEnabled?, nameBn?, nameEn? }
 // DELETE /api/admin/areas/[id]?force=true
 // Admin / Super Admin only. Toggling a parent OFF hides its whole

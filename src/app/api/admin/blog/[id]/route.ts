@@ -1,4 +1,4 @@
-// HatBodol — admin actions on one blog post.
+// HatBadal — admin actions on one blog post.
 // GET /api/admin/blog/[id] — one post (for the editor).
 // PATCH — edit fields, or { action: "publish" } / { action: "unpublish" }.
 //   Publishing is explicit only; editing a published post never changes

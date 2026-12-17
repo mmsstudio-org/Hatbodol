@@ -1,4 +1,4 @@
-// HatBodol — module flags, wired to the real database.
+// HatBadal — module flags, wired to the real database.
 // GET /api/admin/modules lists ModuleFlag rows; toggling writes
 // through PATCH /api/admin/modules/[key]. Books is locked ON and
 // cannot be turned off, on the server as well as in the UI.

@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — one admin settings field, rendered by key/type
+// HatBadal — one admin settings field, rendered by key/type
 // (donation methods, meetup points, rich text, webhook URL,
 // switch, colour, textarea, secret, upload, number, text).
 // Split out of AdminSettings.tsx; behaviour unchanged.

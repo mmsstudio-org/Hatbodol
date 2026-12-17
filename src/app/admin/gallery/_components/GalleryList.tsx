@@ -1,4 +1,4 @@
-// HatBodol — admin Gallery list (loading / empty / cards).
+// HatBadal — admin Gallery list (loading / empty / cards).
 
 "use client";
 

@@ -1,4 +1,4 @@
-// HatBodol — dedicated favourites page. Real data from
+// HatBadal — dedicated favourites page. Real data from
 // GET /api/favorites, paginated 8 per page. Sold/hidden listings
 // keep their status badge and can be removed with the heart.
 

@@ -1,4 +1,4 @@
-// HatBodol — Relay-compatible SMS gateway, server-side only.
+// HatBadal — Relay-compatible SMS gateway, server-side only.
 //
 // Built for the relay.sabbirmms.com gateway shape. The Super Admin
 // configures the base URL, single and bulk endpoint paths and the

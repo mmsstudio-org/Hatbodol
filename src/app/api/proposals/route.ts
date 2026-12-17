@@ -1,4 +1,4 @@
-// HatBodol — proposals.
+// HatBadal — proposals.
 // GET /api/proposals?box=sent|received&status=&page= — signed in.
 // POST /api/proposals — buyer sends a proposal. Daily + active
 // proposal limits apply (see src/lib/limits.ts).

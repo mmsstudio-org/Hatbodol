@@ -1,4 +1,4 @@
-// HatBodol — user admin data access.
+// HatBadal — user admin data access.
 // Searchable user list for Admin > Users. Role changes are Super
 // Admin only (see src/lib/permissions.ts); this file only performs
 // the change, the route handler gates who may call it.

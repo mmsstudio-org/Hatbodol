@@ -1,4 +1,4 @@
-// HatBodol — Gallery shared shapes and validation (13 Dec
+// HatBadal — Gallery shared shapes and validation (13 Dec
 // 2026). Professional content, tutorials, photos and YouTube videos listed together on the
 // home page and /gallery. Videos are YouTube only; photos go
 // through the storage system provider-tracked. Descriptions are

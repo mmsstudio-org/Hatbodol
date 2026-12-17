@@ -1,4 +1,4 @@
-// HatBodol — storage provider loading, validation and saving.
+// HatBadal — storage provider loading, validation and saving.
 
 import { getSetting, setSettingValue } from "../site-settings";
 import {

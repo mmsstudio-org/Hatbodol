@@ -1,4 +1,4 @@
-// HatBodol — encryption for secrets stored in Site Settings.
+// HatBadal — encryption for secrets stored in Site Settings.
 // Key comes from env only: ENCRYPTION_KEY (64 hex chars = 32 bytes).
 // AES-256-GCM. Format: iv(12 bytes) : authTag(16 bytes) : ciphertext,
 // all hex-encoded, joined with ":". Secrets are decrypted server-side

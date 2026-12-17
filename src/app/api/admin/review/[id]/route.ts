@@ -1,4 +1,4 @@
-// HatBodol — admin review decision for one listing.
+// HatBadal — admin review decision for one listing.
 // PATCH /api/admin/review/[id] { action: "approve" | "reject", reason? }
 //   approve -> ACTIVE (published now), reject -> REJECTED with the
 //   reason saved as reviewNote. The seller is notified either way.

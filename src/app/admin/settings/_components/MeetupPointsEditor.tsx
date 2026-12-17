@@ -1,4 +1,4 @@
-// HatBodol — proposal meetup points editor (Site Settings).
+// HatBadal — proposal meetup points editor (Site Settings).
 // A dynamic list of Bangla + English label pairs, shown as
 // tap-to-fill suggestion chips above the free-text meetup input in
 // the proposal modal. Rows can be added, removed and reordered.

@@ -1,4 +1,4 @@
-// HatBodol — admin MCP Keys page. Super Admin only.
+// HatBadal — admin MCP Keys page. Super Admin only.
 // Lists keys, creates a new one (plain key shown once, and later
 // re-viewable with the Reveal button), toggles and revokes. The
 // endpoint is /api/mcp; clients authenticate with ?key= or

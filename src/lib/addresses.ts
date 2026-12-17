@@ -1,4 +1,4 @@
-// HatBodol — address availability.
+// HatBadal — address availability.
 // Hierarchy: Division > District > Upazila/Thana > Area (manual).
 // Post offices are NOT a level: after Upazila comes Area, and areas
 // are defined manually by admins (or the MCP tools).

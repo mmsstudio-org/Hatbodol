@@ -1,4 +1,4 @@
-// HatBodol — admin review queue.
+// HatBadal — admin review queue.
 // GET /api/admin/review?page=1&perPage=10 — listings with status
 //   REVIEW, oldest first, with seller, category, area and cover.
 // POST /api/admin/review/bulk { ids, action: "approve" } — bulk

@@ -1,4 +1,4 @@
-// HatBodol — listing hard delete with its uploaded images.
+// HatBadal — listing hard delete with its uploaded images.
 
 import db from "@/lib/db";
 import { deleteObject, deleteObjectByUrl } from "@/lib/storage";

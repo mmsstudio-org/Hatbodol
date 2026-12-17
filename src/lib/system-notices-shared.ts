@@ -1,4 +1,4 @@
-// HatBodol — system notice rules, pure helpers shared by the
+// HatBadal — system notice rules, pure helpers shared by the
 // admin panel form, the APIs and the tests. No DB or Firebase
 // import here; server work lives in src/lib/system-notices.ts.
 

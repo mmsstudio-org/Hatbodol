@@ -1,4 +1,4 @@
-// HatBodol — one-click Telegram webhook setup. Super Admin only.
+// HatBadal — one-click Telegram webhook setup. Super Admin only.
 // POST /api/admin/settings/telegram-set-webhook { url? } — calls
 //   Telegram's setWebhook with the given URL (or the stored
 //   telegram_webhook_url setting, or NEXTAUTH_URL +

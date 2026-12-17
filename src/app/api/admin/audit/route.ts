@@ -1,4 +1,4 @@
-// HatBodol — admin audit log API.
+// HatBadal — admin audit log API.
 // GET /api/admin/audit?page=1&perPage=20&kind=all&range=7
 //   Admin / Super Admin only. Paginated (20 per page, max 50) because
 //   the log grows forever and an unpaged read would cross DB limits.

@@ -1,4 +1,4 @@
-# HatBodol Telegram Bot
+# HatBadal Telegram Bot
 
 Accept / deny listings from Telegram. When someone posts a listing
 and it waits for review, the bot sends a full-information message

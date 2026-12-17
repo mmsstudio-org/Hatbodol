@@ -1,4 +1,4 @@
-// HatBodol — TOTP setup screen.
+// HatBadal — TOTP setup screen.
 // 1. Scan the QR code with an Authenticator app (Google / Microsoft
 //    Authenticator, Authy), or type the secret by hand.
 // 2. Type the 6-digit code the app shows and verify.

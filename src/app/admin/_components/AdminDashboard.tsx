@@ -1,4 +1,4 @@
-// HatBodol — admin dashboard, real numbers only.
+// HatBadal — admin dashboard, real numbers only.
 // Every number comes from GET /api/admin/dashboard: user and listing
 // counts, pending review, open reports, proposals, confirmed sales
 // and verified donations in the selected range (total amount plus

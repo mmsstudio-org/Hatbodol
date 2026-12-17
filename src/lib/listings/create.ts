@@ -1,4 +1,4 @@
-// HatBodol — listing creation.
+// HatBadal — listing creation.
 // Split out of src/lib/listings.ts; behaviour unchanged.
 
 import { Prisma } from "@prisma/client";

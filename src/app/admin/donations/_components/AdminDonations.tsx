@@ -1,4 +1,4 @@
-// HatBodol — donor list with search and pagination, topped by
+// HatBadal — donor list with search and pagination, topped by
 // verified totals for the last 7 and 30 days. Each row shows the
 // name, TrxID, admin-only amount, server-verified state and date.
 // There are no manual verify actions.

@@ -1,4 +1,4 @@
-// HatBodol — push token registration (signed-in only).
+// HatBadal — push token registration (signed-in only).
 // POST /api/push/tokens { token, platform? } registers this
 // browser/device for the signed-in user. The same token under a
 // different user is reassigned. DELETE with { token } removes

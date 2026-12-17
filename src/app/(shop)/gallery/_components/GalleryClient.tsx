@@ -1,4 +1,4 @@
-// HatBodol — /gallery page (13 Dec 2026).
+// HatBadal — /gallery page (13 Dec 2026).
 // Every published photo and YouTube video: filter
 // All / Videos / Photos, sort manual / newest / oldest, paginated
 // 12 per page. Video click opens the YouTube embed modal, photo

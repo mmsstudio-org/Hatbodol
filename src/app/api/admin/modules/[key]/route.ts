@@ -1,4 +1,4 @@
-// HatBodol — toggle one module flag.
+// HatBadal — toggle one module flag.
 // PATCH /api/admin/modules/[key]
 //   { isEnabled: boolean } — Admin / Super Admin. Books is locked
 //   ON and cannot be turned off, enforced here on the server.

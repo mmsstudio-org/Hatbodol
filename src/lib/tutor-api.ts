@@ -1,4 +1,4 @@
-// HatBodol — shared guards + validation for tutor API routes.
+// HatBadal — shared guards + validation for tutor API routes.
 
 import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";

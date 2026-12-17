@@ -1,4 +1,4 @@
-// HatBodol: sitemap.xml.
+// HatBadal: sitemap.xml.
 // Static public pages, the list page of every enabled module,
 // published blog posts, the gallery page and ACTIVE listings
 // (newest first, capped). Gallery items have no detail routes, so

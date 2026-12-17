@@ -1,9 +1,9 @@
-// HatBodol sample data seed. LOCAL DEVELOPMENT ONLY.
+// HatBadal sample data seed. LOCAL DEVELOPMENT ONLY.
 //
 // Run with `npm run db:seed:sample` after `npm run db:seed`.
 // This script is never called by the main seed and refuses to run
 // when NODE_ENV=production. Everything it creates is clearly
-// marked: fixed `sample-...` ids, `sample+...@hatbodol.test`
+// marked: fixed `sample-...` ids, `sample+...@hatbadal.test`
 // emails, `[Sample]` titles and `SAMPLE...` transaction ids, so
 // sample rows are easy to find and delete (see docs/sample-data.md).
 // Every write is an upsert on a fixed id or unique key, so the
@@ -138,7 +138,7 @@ async function main() {
       id: "sample-user-seller",
       name: "[Sample] রফিকুল ইসলাম",
       firstName: "রফিকুল",
-      email: "sample+seller@hatbodol.test",
+      email: "sample+seller@hatbadal.test",
       emailVerified: now,
       phone: "+8801700000001",
       phoneVerifiedAt: now,
@@ -156,7 +156,7 @@ async function main() {
       id: "sample-user-buyer",
       name: "[Sample] তানিয়া আক্তার",
       firstName: "তানিয়া",
-      email: "sample+buyer@hatbodol.test",
+      email: "sample+buyer@hatbadal.test",
       emailVerified: now,
       phone: "+8801700000002",
       phoneVerifiedAt: now,
@@ -175,7 +175,7 @@ async function main() {
       id: "sample-user-buyer-2",
       name: "[Sample] সাকিব হাসান",
       firstName: "সাকিব",
-      email: "sample+buyer2@hatbodol.test",
+      email: "sample+buyer2@hatbadal.test",
       emailVerified: now,
       isAdultDeclared: true,
       onboardingCompletedAt: now,
@@ -714,7 +714,7 @@ async function main() {
       id: "sample-gallery-photo",
       type: "PHOTO" as const,
       titleBn: "[Sample] হাতবদল লোগো",
-      titleEn: "[Sample] HatBodol logo",
+      titleEn: "[Sample] HatBadal logo",
       descriptionBn: tiptapDoc(["[Sample] নমুনা গ্যালারি ছবি।"]),
       descriptionEn: tiptapDoc(["[Sample] Sample gallery photo."]),
       photoUrl: "/logo.png",
@@ -800,7 +800,7 @@ async function main() {
   console.log(
     [
       "Sample seed done (local development only).",
-      `Users: sample+seller@hatbodol.test, sample+buyer@hatbodol.test, sample+buyer2@hatbodol.test`,
+      `Users: sample+seller@hatbadal.test, sample+buyer@hatbadal.test, sample+buyer2@hatbadal.test`,
       `Listings: ${listings.length} across books/new book/mess seat/household/giveaway/swap/bundle`,
       `Proposals: ${proposals.length} (pending, declined with reason, reserved, done)`,
       "Plus: new-book inventory, favorites, 1 open report, notifications,",

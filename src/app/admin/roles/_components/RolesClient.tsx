@@ -1,4 +1,4 @@
-// HatBodol — role management (fix batch 4). Super Admin only; the
+// HatBadal — role management (fix batch 4). Super Admin only; the
 // API enforces it and this page shows the same gate. A separate
 // panel (not inside Site Settings): list roles, create a role,
 // toggle its permissions, delete it, assign/unassign users.

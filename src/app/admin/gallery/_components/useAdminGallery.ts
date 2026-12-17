@@ -1,4 +1,4 @@
-// HatBodol — admin Gallery data/actions hook.
+// HatBadal — admin Gallery data/actions hook.
 
 "use client";
 

@@ -1,4 +1,4 @@
-// HatBodol — one user's listings for Admin > Users.
+// HatBadal — one user's listings for Admin > Users.
 // GET /api/admin/users/[id]/listings?page=1 — Admin / Super Admin.
 // The admin can deactivate any post from the user row; the hide
 // action lives on the [listingId] route below.

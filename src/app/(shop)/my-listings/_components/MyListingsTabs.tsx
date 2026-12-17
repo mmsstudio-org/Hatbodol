@@ -1,4 +1,4 @@
-// HatBodol: my listings tabs: active, reserved, sold, review,
+// HatBadal: my listings tabs: active, reserved, sold, review,
 // assumed-sold / expired. Local tab bar (not the shared Tabs) so the
 // counts are readable pills and no stray horizontal scrollbar shows
 // under the tabs; on narrow screens it scrolls without a visible bar.

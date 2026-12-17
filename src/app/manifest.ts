@@ -1,4 +1,4 @@
-// HatBodol — PWA manifest. Icons point at the brand endpoints,
+// HatBadal — PWA manifest. Icons point at the brand endpoints,
 // which redirect to the logo/favicon configured in Site Settings
 // (bundled fallback when none is set), so the installed-app icon
 // follows Site Settings like every other surface.
@@ -8,9 +8,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "হাতবদল — বই, টিউটর আর পড়াশোনার সব দরকার এক জায়গায়",
-    short_name: "HatBodol",
+    short_name: "HatBadal",
     description:
-      "HatBodol (হাতবদল), a Bangladesh-based marketplace for students to buy and sell used books, find tutors and more, face to face, with no commission.",
+      "HatBadal (হাতবদল), a Bangladesh-based marketplace for students to buy and sell used books, find tutors and more, face to face, with no commission.",
     lang: "bn",
     dir: "ltr",
     id: "/",

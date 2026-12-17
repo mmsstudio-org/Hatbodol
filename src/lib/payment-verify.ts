@@ -1,9 +1,9 @@
-// HatBodol — MMS payment verification, server-side only.
+// HatBadal — MMS payment verification, server-side only.
 //
 // The Super Admin configures the base URL, endpoint path, optional
 // bearer key, optional package/project name and optional note in
 // Site Settings. The pkg field always carries the project name:
-// the configured value, or "HatBodol" when the admin left it empty.
+// the configured value, or "HatBadal" when the admin left it empty.
 // (TECHNICAL). Nothing is prefilled and no credential or raw API
 // message is ever sent to a public client. Callers map the typed
 // reason to a friendly message; rawMessage exists only so the
@@ -281,7 +281,7 @@ export function shouldSaveVerifiedDonation(
 }
 
 /** Pure request-body builder, exported for mock tests.
- * pkg is always sent: the configured project name, or "HatBodol".
+ * pkg is always sent: the configured project name, or "HatBadal".
  * note carries the donor identity first when the donor agreed to
  * share their name, then the admin settings note after a separator;
  * anonymous donations send only the settings note, or no note. */
@@ -292,7 +292,7 @@ export function buildPaymentVerifyBody(
   const body: Record<string, string | number> = {
     txnId: input.txnId,
     amount: input.amount,
-    pkg: config.pkg.trim() || "HatBodol",
+    pkg: config.pkg.trim() || "HatBadal",
   };
   const noteParts = [input.donorNote?.trim(), config.note.trim()].filter(
     Boolean,

@@ -1,4 +1,4 @@
-// HatBodol — terms legal content data.
+// HatBadal — terms legal content data.
 // Split out of LegalDocument.tsx; pure data.
 
 import type { LegalDoc } from "./legal-types";
@@ -7,9 +7,9 @@ export const TERMS: LegalDoc = {
   bnTitle: "শর্তাবলি",
   enTitle: "Terms & Conditions",
   bnIntro:
-    "হাতবদল (HatBodol) ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি ছাত্রছাত্রীদের জন্য একটি বোর্ড। লেনদেন হয় সামনাসামনি দেখা করে, কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
+    "হাতবদল (HatBadal) ব্যবহার করলে আপনি নিচের শর্তাবলি মেনে নিচ্ছেন। এটি ছাত্রছাত্রীদের জন্য একটি বোর্ড। লেনদেন হয় সামনাসামনি দেখা করে, কোনো অগ্রিম পেমেন্ট নেই। অনুগ্রহ করে মনোযোগ দিয়ে পড়ুন। এই পেজটি লগইন ছাড়াই সবার জন্য খোলা।",
   enIntro:
-    "By using HatBodol (হাতবদল) you accept the terms below. It is a Bangladesh-based board for students. Deals happen face to face, with no advance payment. Please read carefully. This page is public and does not require sign-in.",
+    "By using HatBadal (হাতবদল) you accept the terms below. It is a Bangladesh-based board for students. Deals happen face to face, with no advance payment. Please read carefully. This page is public and does not require sign-in.",
   bnSummary: [
     "হাতবদল শুধু ক্রেতা ও বিক্রেতাকে যোগাযোগ করিয়ে দেয়, লেনদেনের পক্ষ নয়।",
     "সেবাটি বিনামূল্যে। কোনো কমিশন বা লিস্টিং ফি নেই।",
@@ -17,7 +17,7 @@ export const TERMS: LegalDoc = {
     "সত্য তথ্য দিয়ে শুধু নিজের জিনিসের লিস্টিং দিন। প্রতারণা ও নিষিদ্ধ জিনিস সম্পূর্ণ নিষিদ্ধ।",
   ],
   enSummary: [
-    "HatBodol only connects buyers and sellers and is not a party to any deal.",
+    "HatBadal only connects buyers and sellers and is not a party to any deal.",
     "The service is free. There is no commission and no listing fee.",
     "Never pay in advance. Inspect the item in person and complete the deal face to face.",
     "List only your own items with truthful information. Fraud and prohibited items are strictly banned.",
@@ -32,20 +32,20 @@ export const TERMS: LegalDoc = {
         "বই ছাড়াও মেস সিট, গৃহস্থালি জিনিস, বান্ডল, বিনামূল্যে দেওয়া বা অদলবদলের মতো বিভাগ থাকতে পারে। প্রতিটি বিভাগের বাড়তি নিয়ম সাইটে দেখানো থাকলে তা-ও মেনে চলতে হবে।",
       ],
       en: [
-        "You can browse the HatBodol website without signing in. Posting a listing, sending a proposal and using other member features require sign-in with Google. By using the site, these terms and the Privacy Policy apply to you. If you do not agree with any term, do not use the service.",
+        "You can browse the HatBadal website without signing in. Posting a listing, sending a proposal and using other member features require sign-in with Google. By using the site, these terms and the Privacy Policy apply to you. If you do not agree with any term, do not use the service.",
         "Besides books, there may be sections such as mess seats, household items, bundles, giveaways and swaps. Any extra rules shown on the site for a section must also be followed.",
       ],
     },
     {
       id: "connector-only",
       bnHeading: "হাতবদল শুধু সংযোগকারী",
-      enHeading: "HatBodol is a connector only",
+      enHeading: "HatBadal is a connector only",
       bn: [
         "হাতবদল শুধু ক্রেতা ও বিক্রেতাকে যোগাযোগ করিয়ে দেয়। আমরা কোনো বই বা জিনিসের মালিক নই, বিক্রেতা নই, ক্রেতা নই, কারো প্রতিনিধিও নই। জিনিসের মান, দাম, মালিকানা, বিবরণের সত্যতা বা লেনদেনের ফলাফলের নিশ্চয়তা আমরা দিই না।",
         "লেনদেন করবেন কিনা, সেই সিদ্ধান্ত ও তার দায় সম্পূর্ণ আপনার। জিনিস হাতে দেখে, যাচাই করে, তারপর টাকা দিন।",
       ],
       en: [
-        "HatBodol only connects buyers and sellers. We do not own any book or item, we are not the seller or the buyer, and we do not act as anyone's agent. We do not guarantee the quality, price, ownership, truth of a description, or the outcome of any deal.",
+        "HatBadal only connects buyers and sellers. We do not own any book or item, we are not the seller or the buyer, and we do not act as anyone's agent. We do not guarantee the quality, price, ownership, truth of a description, or the outcome of any deal.",
         "Whether to complete a deal is entirely your decision and your responsibility. Inspect the item in person, check it, and only then pay.",
       ],
     },
@@ -71,7 +71,7 @@ export const TERMS: LegalDoc = {
         "সাইট চালু রাখতে স্বেচ্ছায় অনুদান দেওয়া যায়, তবে অনুদান কোনো ফি নয় এবং অনুদান দিলে কোনো বাড়তি সুবিধা পাওয়া যায় না।",
       ],
       en: [
-        "The service is free. There is no commission and no listing fee for posting or for a deal. The price agreed between buyer and seller is paid directly between them, not through HatBodol.",
+        "The service is free. There is no commission and no listing fee for posting or for a deal. The price agreed between buyer and seller is paid directly between them, not through HatBadal.",
         "You may donate voluntarily to keep the site running, but a donation is not a fee and buys no extra benefit.",
       ],
     },
@@ -171,7 +171,7 @@ export const TERMS: LegalDoc = {
         "জনসমাগমের জায়গায়, দিনের বেলায় দেখা করুন। প্রয়োজনে বন্ধুকে সঙ্গে নিন বা কোথায় যাচ্ছেন জানিয়ে যান। সন্দেহ হলে লেনদেন বাতিল করুন। জরুরি প্রয়োজনে ৯৯৯ নম্বরে কল করুন।",
       ],
       en: [
-        "Never pay in advance. Do not send money early by bKash, bank or any other channel, even if someone asks. Inspect the item in person and pay in cash, face to face. HatBodol is not responsible if you are cheated after paying in advance, but if you report it we will check and act.",
+        "Never pay in advance. Do not send money early by bKash, bank or any other channel, even if someone asks. Inspect the item in person and pay in cash, face to face. HatBadal is not responsible if you are cheated after paying in advance, but if you report it we will check and act.",
         "Meet in a public place during the day. Bring a friend or tell someone where you are going. Cancel the deal if anything feels wrong. In an emergency, call 999.",
       ],
     },
@@ -197,7 +197,7 @@ export const TERMS: LegalDoc = {
         "আপনি নিশ্চিত করছেন যে কনটেন্টটি আপনার নিজের বা তা প্রকাশের অধিকার আপনার আছে এবং তা কারো অধিকার লঙ্ঘন করে না। লিস্টিং মুছে ফেললে এই অনুমতি শেষ হয়, তবে ইতিমধ্যে শেয়ার হয়ে যাওয়া কপি, অডিট রেকর্ড এবং গোপনীয়তা নীতিতে বলা পরিষ্কার করার সময় পর্যন্ত থাকা কপি এর বাইরে থাকতে পারে।",
       ],
       en: [
-        "You keep ownership of your listing text and photos. By publishing a listing, you give HatBodol a non-exclusive, royalty-free licence to store, display, resize and reformat that content as needed to run the service, and to share the listing for admin review and, if the admin enables it, promotion on a public Telegram channel.",
+        "You keep ownership of your listing text and photos. By publishing a listing, you give HatBadal a non-exclusive, royalty-free licence to store, display, resize and reformat that content as needed to run the service, and to share the listing for admin review and, if the admin enables it, promotion on a public Telegram channel.",
         "You confirm that the content is yours or that you have the right to publish it, and that it does not infringe anyone's rights. This licence ends when you delete the listing, except for copies already shared, audit records, and copies kept until the cleanup periods described in the Privacy Policy.",
       ],
     },
@@ -234,7 +234,7 @@ export const TERMS: LegalDoc = {
         "আইন অনুযায়ী যে দায় সীমিত করা যায় না, এই শর্ত দিয়ে তা সীমিত করা হচ্ছে না।",
       ],
       en: [
-        "HatBodol is not liable for the truth of listings, the quality of items, the conduct of other users, the safety of a deal, or any loss arising from a deal. Checking the item yourself and meeting in a safe place is your responsibility.",
+        "HatBadal is not liable for the truth of listings, the quality of items, the conduct of other users, the safety of a deal, or any loss arising from a deal. Checking the item yourself and meeting in a safe place is your responsibility.",
         "Nothing in these terms limits liability that cannot be limited under applicable law.",
       ],
     },
@@ -246,7 +246,7 @@ export const TERMS: LegalDoc = {
         "হাতবদল বাংলাদেশের ছাত্রছাত্রীদের জন্য পরিচালিত একটি স্থানীয় সেবা এবং এই শর্তাবলি বাংলাদেশের আইনের আলোকে পড়তে হবে। কোনো সমস্যা হলে প্রথমে সহায়তা পেজের মাধ্যমে আমাদের জানান, আমরা সদিচ্ছায় মীমাংসার চেষ্টা করব। ক্রেতা ও বিক্রেতার মধ্যকার লেনদেনের বিরোধ মূলত তাদের নিজেদের মধ্যেই মীমাংসা করতে হবে।",
       ],
       en: [
-        "HatBodol is a local service run for students in Bangladesh, and these terms are to be read under the laws of Bangladesh. If a problem arises, first let us know through the Support page and we will try to resolve it in good faith. Disputes over a deal between a buyer and a seller are primarily for them to resolve between themselves.",
+        "HatBadal is a local service run for students in Bangladesh, and these terms are to be read under the laws of Bangladesh. If a problem arises, first let us know through the Support page and we will try to resolve it in good faith. Disputes over a deal between a buyer and a seller are primarily for them to resolve between themselves.",
       ],
     },
     {

@@ -1,4 +1,4 @@
-// HatBodol — mobile drawer, driven by the real session.
+// HatBadal — mobile drawer, driven by the real session.
 // Signed-out visitors see a login card; signed-in users see their
 // name, email and phone-verified status, and a real sign-out. The
 // Admin link only shows for ADMIN / SUPER_ADMIN.
@@ -214,7 +214,7 @@ export default function MobileDrawer({
           ) : (
             <>
               <Badge t="acc" icon="Sparkles">
-                {x("হাতবদলে স্বাগতম", "Welcome to HatBodol")}
+                {x("হাতবদলে স্বাগতম", "Welcome to HatBadal")}
               </Badge>
               <LinkBtn href="/login" icon="LogIn" full onClick={onClose}>
                 {x("গুগল দিয়ে লগইন", "Continue with Google")}

@@ -1,4 +1,4 @@
-// HatBodol — location display rules.
+// HatBadal — location display rules.
 //
 // Cards show "area, upazila (thana)". Detail pages show
 // "area, upazila, district". The same rule applies to listing,

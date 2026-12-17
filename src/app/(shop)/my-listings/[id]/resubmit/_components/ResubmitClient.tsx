@@ -1,4 +1,4 @@
-// HatBodol — fix and resubmit a rejected listing. Prefilled with
+// HatBadal — fix and resubmit a rejected listing. Prefilled with
 // the existing title, author, category, condition, price,
 // description, photos, video and area; the seller fixes what the
 // rejection reason points at and resubmits the SAME listing (no

@@ -1,4 +1,4 @@
-// HatBodol — MCP keys shared types, constants and helpers.
+// HatBadal — MCP keys shared types, constants and helpers.
 // Split out of McpKeysClient.tsx; behaviour unchanged.
 
 import type { McpScope } from "@/lib/mcp-scopes";

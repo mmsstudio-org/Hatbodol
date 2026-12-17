@@ -1,4 +1,4 @@
-// HatBodol — notification data access (Phase 2).
+// HatBadal — notification data access (Phase 2).
 // Listing notifications are created by the proposal / listing libs;
 // this file only reads them and marks them read.
 

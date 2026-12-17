@@ -1,4 +1,4 @@
-// HatBodol — orphan upload tracking, pure helpers.
+// HatBadal — orphan upload tracking, pure helpers.
 // Used by src/lib/storage.ts (mark attached on save),
 // src/lib/cleanup.ts (delete stale pending uploads) and the
 // smoke test. No database or storage calls live here.

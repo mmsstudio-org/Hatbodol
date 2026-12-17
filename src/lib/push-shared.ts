@@ -1,4 +1,4 @@
-// HatBodol — Firebase push, shared pure helpers.
+// HatBadal — Firebase push, shared pure helpers.
 // No Firebase import here, so the smoke test and client code can
 // use these directly. Server sending lives in src/lib/push.ts.
 

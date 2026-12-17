@@ -1,4 +1,4 @@
-// HatBodol — run garbage cleanup now (admin trigger).
+// HatBadal — run garbage cleanup now (admin trigger).
 // POST /api/admin/cleanup/run
 // Permission: site_settings.technical, plus the TOTP sensitive
 // window. The run itself audit-logs counts as cleanup.run.

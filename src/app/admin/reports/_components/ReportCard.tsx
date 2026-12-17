@@ -1,4 +1,4 @@
-// HatBodol — one report card, real report data.
+// HatBadal — one report card, real report data.
 // Actions: dismiss, resolve with a note, hide the reported listing,
 // unbind the reported user's phone (phone_misuse only), suspend the
 // reported user. Resolved reports show the action taken.

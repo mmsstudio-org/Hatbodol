@@ -76,7 +76,7 @@ export function TopNav() {
     <header className="h-16 px-6 bg-surface border-b border-line flex items-center gap-5 shrink-0">
       <div className="font-serif font-bold text-[22px] text-accent flex items-center gap-2">
         <Icon n="Repeat2" s={24} />
-        {x("হাতবদল", "HatBodol")}
+        {x("হাতবদল", "HatBadal")}
       </div>
       <span className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-line bg-surface2 text-[13px]">
         <Icon n="MapPin" s={14} c="text-accent" />
@@ -131,7 +131,7 @@ export function SideNav({
         <Icon n="Repeat2" c="text-accent" />
         <div>
           <div className="font-serif font-bold leading-none">
-            {title || x("হাতবদল", "HatBodol")}
+            {title || x("হাতবদল", "HatBadal")}
           </div>
           <div className="text-[11px] text-muted">{sub}</div>
         </div>

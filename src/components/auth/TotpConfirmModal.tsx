@@ -1,4 +1,4 @@
-// HatBodol — TOTP confirm modal for sensitive actions (Batch 2 Step 3).
+// HatBadal — TOTP confirm modal for sensitive actions (Batch 2 Step 3).
 // When a delete / destructive API answers 403 with needTwoFactor,
 // the caller opens this modal instead of failing. A correct code
 // marks the 15-minute TOTP window (POST /api/auth/totp/challenge),

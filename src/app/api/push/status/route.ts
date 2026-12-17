@@ -1,4 +1,4 @@
-// HatBodol — my push status (signed-in only).
+// HatBadal — my push status (signed-in only).
 // GET /api/push/status returns configured booleans (never secret
 // values), the user's master toggle and their device token count.
 

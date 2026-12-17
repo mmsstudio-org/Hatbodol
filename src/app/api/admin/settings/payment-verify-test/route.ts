@@ -1,4 +1,4 @@
-// HatBodol — MMS payment verification settings test.
+// HatBadal — MMS payment verification settings test.
 // POST /api/admin/settings/payment-verify-test — technical
 // permission only. Sends a dummy transaction server-side and
 // returns the typed reason plus the service message for admin

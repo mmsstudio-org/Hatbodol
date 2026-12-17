@@ -1,4 +1,4 @@
-// HatBodol — pooled Prisma client.
+// HatBadal — pooled Prisma client.
 // Neon Postgres: DATABASE_URL is the pooled connection. Prisma Client
 // keeps one client per serverless invocation via the global cache below,
 // so connections are reused instead of opening a new one per request.

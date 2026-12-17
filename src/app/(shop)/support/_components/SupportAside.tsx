@@ -1,4 +1,4 @@
-// HatBodol — support page info aside and donor list.
+// HatBadal — support page info aside and donor list.
 
 "use client";
 
@@ -19,7 +19,7 @@ export function SupportAside({ s }: { s: Support }) {
     title={x("ছাত্রছাত্রীদের পাশে ছাত্রছাত্রী", "Students beside students")}
     text={x(
       "একজনের পড়া শেষ হওয়া বই আরেকজনের পড়া শুরু হওয়ার বই। হাতবদল সেই হাত বদলের জায়গাটা ধরে রাখে, যাতে ভালো বই ফেলে না থেকে নতুন হাতে পৌঁছে যায়।",
-      "One student's finished book is another student's next book. HatBodol keeps that handover going, so good books reach new hands instead of gathering dust.",
+      "One student's finished book is another student's next book. HatBadal keeps that handover going, so good books reach new hands instead of gathering dust.",
     )}
   />
   <InfoCard

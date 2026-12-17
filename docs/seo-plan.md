@@ -1,4 +1,4 @@
-# HatBodol SEO plan
+# HatBadal SEO plan
 
 Practical, Bangladesh-first, mobile-first, honest. No black-hat
 tactics and no ranking guarantees. Google decides rankings from
@@ -53,13 +53,13 @@ page, with the Bangladesh + Mymensingh term sets added automatically.
 
 Patterns:
 
-- Module list page: `{Bangla} · {English} · HatBodol`, for example
-  `পুরনো বই · Used Books · HatBodol`. Description leads with the
+- Module list page: `{Bangla} · {English} · HatBadal`, for example
+  `পুরনো বই · Used Books · HatBadal`. Description leads with the
   place and the benefit.
-- Home: `হাতবদল — ময়মনসিংহে পুরনো বই কেনা-বেচা · HatBodol — Used Books Mymensingh`.
-- Listing detail: `{title} — {author} · {area} · HatBodol`, price in
+- Home: `হাতবদল — ময়মনসিংহে পুরনো বই কেনা-বেচা · HatBadal — Used Books Mymensingh`.
+- Listing detail: `{title} — {author} · {area} · HatBadal`, price in
   the description. Already generated per listing.
-- Blog post: `{post title} · HatBodol` plus a one-line summary.
+- Blog post: `{post title} · HatBadal` plus a one-line summary.
 - Private pages (`/post`, `/profile`, `/proposals`, `/notifications`,
   `/favorites`, `/login`, onboarding, TOTP): `noindex`.
 

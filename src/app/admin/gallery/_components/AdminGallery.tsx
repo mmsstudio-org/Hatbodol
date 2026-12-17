@@ -1,4 +1,4 @@
-// HatBodol — admin Gallery management (13 Dec 2026).
+// HatBadal — admin Gallery management (13 Dec 2026).
 // Photos and YouTube videos in one list: create/edit in a
 // modal (type toggle, title BN/EN, rich-text description BN/EN,
 // YouTube URL or photo upload), visible toggle, manual reorder

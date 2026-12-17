@@ -1,4 +1,4 @@
-// HatBodol — run garbage cleanup now (Site Settings).
+// HatBadal — run garbage cleanup now (Site Settings).
 // The daily cron does this automatically; this button runs the
 // same batch immediately and shows the counts.
 

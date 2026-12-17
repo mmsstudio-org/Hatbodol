@@ -1,4 +1,4 @@
-// HatBodol — phone verification toggle (Super Admin only).
+// HatBadal — phone verification toggle (Super Admin only).
 // Reads and writes the phone_verification_required Site Setting.
 // When ON, a saved phone must be verified before it counts as
 // phone verified. When OFF (default), a saved phone just works.

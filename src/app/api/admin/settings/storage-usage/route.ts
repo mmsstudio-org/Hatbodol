@@ -1,4 +1,4 @@
-// HatBodol — real bucket usage for one storage provider.
+// HatBadal — real bucket usage for one storage provider.
 // POST /api/admin/settings/storage-usage { providerId }
 // site_settings.technical permission. Lists the bucket with the
 // provider's own credentials (ListObjectsV2, paginated, capped)

@@ -1,4 +1,4 @@
-// HatBodol — MCP expansion smoke test (13 Dec 2026).
+// HatBadal — MCP expansion smoke test (13 Dec 2026).
 // In-memory MCP servers with different permission sets prove the
 // scope filtering, and a few tool calls prove validation runs
 // before any database work. No live DB is needed in this VM;

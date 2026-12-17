@@ -1,4 +1,4 @@
-// HatBodol — admin new-books inventory.
+// HatBadal — admin new-books inventory.
 // GET /api/admin/new-books — Admin / Super Admin. Full inventory,
 // newest first (no flag gate: admins prepare stock before launch).
 // POST — create one book. sectionKey is a Category key.

@@ -1,4 +1,4 @@
-# HatBodol Firebase Analytics, Remote Config and Performance
+# HatBadal Firebase Analytics, Remote Config and Performance
 
 Firebase Analytics, Remote Config maintenance mode and Performance
 Monitoring are optional. They reuse the same public Firebase web
@@ -13,7 +13,7 @@ App Check is not enabled.
 
 ## 1. Enable Analytics and copy the measurement ID
 
-1. Open the Firebase Console and choose the HatBodol project.
+1. Open the Firebase Console and choose the HatBadal project.
 2. If Analytics is not enabled yet, enable Google Analytics for
    the project and link or create a GA4 property.
 3. Go to **Project settings > Your apps > Web app**.

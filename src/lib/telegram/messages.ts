@@ -1,4 +1,4 @@
-// HatBodol — Telegram message and keyboard builders (pure).
+// HatBadal — Telegram message and keyboard builders (pure).
 // Split out of src/lib/telegram.ts; behaviour unchanged.
 
 import { moduleMetaByEnum } from "@/lib/modules";
@@ -166,7 +166,7 @@ export function buildTelegramChannelMessage(
   maxLength = 4096,
 ): string {
   const lines = [
-    "🆕 New Listing on HatBodol",
+    "🆕 New Listing on HatBadal",
     "",
     `Title: ${truncateTelegramText(details.title, 180)}`,
     `Price: ${telegramPrice(details)}`,

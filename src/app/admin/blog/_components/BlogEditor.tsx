@@ -1,4 +1,4 @@
-// HatBodol — admin blog editor (Phase 5). Create or edit one post.
+// HatBadal — admin blog editor (Phase 5). Create or edit one post.
 // Save keeps the post a DRAFT; publishing is a separate explicit
 // button (PATCH action publish). Cover image: upload (client-side
 // optimised, POST /api/uploads) or a Google Drive link.
@@ -365,7 +365,7 @@ export default function BlogEditor({ postId }: { postId?: string }) {
                 value={authorName}
                 maxLength={BLOG_LIMITS.authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
-                placeholder={x("যেমন: হাতবদল টিম", "e.g. HatBodol Team")}
+                placeholder={x("যেমন: হাতবদল টিম", "e.g. HatBadal Team")}
                 className={inputCls}
               />
               <span className="text-[12px] text-muted">

@@ -1,4 +1,4 @@
-# HatBodol Firebase Push Notifications (FCM)
+# HatBadal Firebase Push Notifications (FCM)
 
 Push notifications are optional. With no Firebase env values set,
 push silently stays off and in-app notifications work exactly as
@@ -7,13 +7,13 @@ before. This guide sets it up end to end.
 ## 1. Create the Firebase project
 
 1. Open the [Firebase Console](https://console.firebase.google.com).
-2. **Add project**, name it (for example `hatbodol`), and finish
+2. **Add project**, name it (for example `hatbadal`), and finish
    the wizard. Google Analytics is not needed for push. Analytics, Remote Config maintenance and Performance Monitoring are covered in `docs/firebase-analytics.md`.
 
 ## 2. Add a Web app and copy the web config
 
 1. In the project overview, click the **Web** icon (`</>`) to add
-   a web app. Name it `HatBodol Web`. Firebase Hosting is not
+   a web app. Name it `HatBadal Web`. Firebase Hosting is not
    needed.
 2. Firebase shows a `firebaseConfig` object. Copy each value into
    `.env.local` (local) or the Vercel environment variables

@@ -1,4 +1,4 @@
-// HatBodol — report submission.
+// HatBadal — report submission.
 // POST /api/reports { listingId?, targetUserId?, reason, details? }
 //   Signed-in users only. Exactly one target: a listing, or a user
 //   (phone_misuse reports target a user). Reason is a short key such

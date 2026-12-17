@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — role management modals: create/edit role, assigned
+// HatBadal — role management modals: create/edit role, assigned
 // users + picker, delete confirm, TOTP retry.
 // Split out of RolesClient.tsx; behaviour unchanged.
 

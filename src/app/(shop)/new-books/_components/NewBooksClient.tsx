@@ -1,4 +1,4 @@
-// HatBodol — public new-books catalogue, wired to the real database.
+// HatBadal — public new-books catalogue, wired to the real database.
 // GET /api/new-books (8 per page) with search + section filter. The
 // page itself stays behind a ModuleGate, so while the new_books flag
 // is OFF this never renders. Stock comes from the admin inventory;

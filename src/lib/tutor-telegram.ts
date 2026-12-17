@@ -1,4 +1,4 @@
-// HatBodol — Telegram messages for the tutor module.
+// HatBadal — Telegram messages for the tutor module.
 // New tutor verification + guardian review + tutor reports go to
 // the admin chat with Accept/Deny/View buttons where feasible.
 // Reuses the telegram lib patterns: silent no-op when the bot is

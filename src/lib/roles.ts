@@ -1,4 +1,4 @@
-// HatBodol — dynamic roles (RBAC).
+// HatBadal — dynamic roles (RBAC).
 // The Super Admin manages roles at /admin/roles (fix batch 4):
 // create a role, toggle its permissions, assign it to users. The
 // user's primary Role (USER / ADMIN / SUPER_ADMIN) still applies;

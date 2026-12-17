@@ -1,4 +1,4 @@
-// HatBodol — cron: expire 72h reservations.
+// HatBadal — cron: expire 72h reservations.
 // Protected by CRON_SECRET (env only):
 //   Authorization: Bearer <CRON_SECRET>
 // Vercel Cron or any external cron calls this once an hour. It moves

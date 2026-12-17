@@ -1,4 +1,4 @@
-// HatBodol — admin actions on one user.
+// HatBadal — admin actions on one user.
 // PATCH /api/admin/users/[id]
 //   { action: "role", role: "USER" | "ADMIN" | "SUPER_ADMIN" }
 //     Super Admin only.

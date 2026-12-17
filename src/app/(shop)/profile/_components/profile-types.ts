@@ -1,4 +1,4 @@
-// HatBodol — shape of GET /api/profile, shared by the profile page
+// HatBadal — shape of GET /api/profile, shared by the profile page
 // and its settings sections (settings live inside the profile).
 
 export interface NotifyPrefs {

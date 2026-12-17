@@ -1,4 +1,4 @@
-// HatBodol — MCP admin read/manage tools: users (read only, no
+// HatBadal — MCP admin read/manage tools: users (read only, no
 // role change or ban), reports, donations (read only), modules
 // and categories. Same queries and side effects as the admin
 // panel APIs.

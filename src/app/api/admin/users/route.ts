@@ -1,4 +1,4 @@
-// HatBodol — admin user list.
+// HatBadal — admin user list.
 // GET /api/admin/users?q=&filter=all|phone_verified|phone_unverified|suspended|admin&page=1
 //   Admin / Super Admin. Search covers name, email and phone.
 

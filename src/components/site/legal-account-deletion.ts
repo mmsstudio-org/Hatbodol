@@ -1,4 +1,4 @@
-// HatBodol — account deletion page content data. Pure data, in the
+// HatBadal — account deletion page content data. Pure data, in the
 // same shape as the Privacy and Terms documents, so the shared
 // LegalDocument renders it with one language at a time plus a BN/EN
 // switch and the site container width. The waiting-period number is
@@ -12,7 +12,7 @@ export const ACCOUNT_DELETION: LegalDoc = {
   bnIntro:
     "এই পেজে বলা আছে কীভাবে হাতবদলের অ্যাকাউন্ট ডিলিট করবেন, কী কী মুছে যাবে, আর ভুল হলে কীভাবে আবার ফিরিয়ে আনবেন। এই পেজটি লগইন ছাড়াই পড়া যায়।",
   enIntro:
-    "This page explains how to delete your HatBodol account, what gets removed, and how to restore it if you change your mind. You can read this page without signing in.",
+    "This page explains how to delete your HatBadal account, what gets removed, and how to restore it if you change your mind. You can read this page without signing in.",
   bnSummary: [
     "নিজেই ডিলিট করা যায়, প্রোফাইলের Danger zone থেকে।",
     "প্রোফাইল, লিস্টিং, প্রস্তাব ও নোটিফিকেশন মুছে যায়।",

@@ -1,4 +1,4 @@
-// HatBodol — top marquee notice bar shared shape + validation.
+// HatBadal — top marquee notice bar shared shape + validation.
 export interface MarqueeConfig {
   enabled: boolean;
   textBn: string;

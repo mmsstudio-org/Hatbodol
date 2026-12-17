@@ -1,4 +1,4 @@
-// HatBodol — admin listings sticky filter bar.
+// HatBadal — admin listings sticky filter bar.
 
 "use client";
 

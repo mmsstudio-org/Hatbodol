@@ -1,4 +1,4 @@
-// HatBodol — small helpers for the admin settings page.
+// HatBadal — small helpers for the admin settings page.
 // Split out of AdminSettings.tsx.
 
 import { isValidTiptapDoc } from "@/lib/blog";

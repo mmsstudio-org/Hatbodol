@@ -1,4 +1,4 @@
-// HatBodol — notifications, wired to the real database.
+// HatBadal — notifications, wired to the real database.
 // Tabs: All / Personal / System (?tab=). System notices from the
 // admin panel show pinned first in All and System; opening one
 // marks it read for this user. PATCH marks one or all as read.

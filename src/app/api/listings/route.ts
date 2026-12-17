@@ -1,4 +1,4 @@
-// HatBodol — public listings feed + create.
+// HatBadal — public listings feed + create.
 // GET /api/listings?q=&category=&area=&page=&module= — public, ACTIVE
 //   only, 8 per page. `area` accepts an area slug or id. `module`
 //   is a ModuleFlag key (default "books"); a module whose flag is OFF

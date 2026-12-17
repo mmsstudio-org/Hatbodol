@@ -1,4 +1,4 @@
-// HatBodol — donation payment methods editor (Site Settings).
+// HatBadal — donation payment methods editor (Site Settings).
 // A dynamic list: each row has a label (bKash, Nagad, Rocket…), a
 // number and an optional account name. Rows can be added, removed
 // and reordered. The value is one JSON string, saved through the

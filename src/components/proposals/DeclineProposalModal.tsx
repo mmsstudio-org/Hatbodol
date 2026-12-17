@@ -1,4 +1,4 @@
-// HatBodol — decline proposal modal, shared by every seller
+// HatBadal — decline proposal modal, shared by every seller
 // decline entry point (proposals received, my listings, listing
 // detail). Optional reason the proposer will see, plus an optional
 // per-listing block toggle. Confirming sends both to the caller.

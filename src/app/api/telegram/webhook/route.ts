@@ -1,4 +1,4 @@
-// HatBodol — Telegram webhook (Phase 6).
+// HatBadal — Telegram webhook (Phase 6).
 // POST /api/telegram/webhook — Telegram calls this when an admin taps
 //   Accept / Deny on a review message.
 //   approve:<listingId> -> listing ACTIVE, message edited to show it.

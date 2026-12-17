@@ -1,4 +1,4 @@
-// HatBodol — role permissions.
+// HatBadal — role permissions.
 // Primary roles: USER, ADMIN, SUPER_ADMIN (Role enum in the schema).
 // Dynamic roles live in the database (DynamicRole / Permission /
 // RolePermission / UserRole) and are managed by the Super Admin at

@@ -1,4 +1,4 @@
-// HatBodol — deactivate one post from Admin > Users.
+// HatBadal — deactivate one post from Admin > Users.
 // PATCH /api/admin/users/[id]/listings/[listingId] { action: "hide" }
 //   Sets the listing HIDDEN (it leaves the public feed). Admin /
 //   Super Admin. Audit-logged as listing.hide.

@@ -1,4 +1,4 @@
-// HatBodol — admin listings revert, delete and reject modals.
+// HatBadal — admin listings revert, delete and reject modals.
 
 "use client";
 

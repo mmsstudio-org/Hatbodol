@@ -1,4 +1,4 @@
-// HatBodol — post flow, step 4: area. The cascade reports the chosen
+// HatBadal — post flow, step 4: area. The cascade reports the chosen
 // AREA slug upward; the post is rejected server-side unless that area
 // is effectively enabled.
 

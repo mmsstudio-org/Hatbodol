@@ -1,4 +1,4 @@
-// HatBodol — Telegram message builder smoke test.
+// HatBadal — Telegram message builder smoke test.
 // Mock data only; this never calls Telegram or the database.
 // Run: npx tsx scripts/telegram-message-smoke.mts
 
@@ -95,7 +95,7 @@ expect(decision.length <= 1024, true, "decision caption limit");
 
 const keyboard = buildTelegramReviewKeyboard({
   listingId: details.id,
-  viewUrl: "https://hatbodol.example/listing/listing-1",
+  viewUrl: "https://hatbadal.example/listing/listing-1",
   youtubeVideoId: details.youtubeVideoId,
 }) as { inline_keyboard: { text: string; url?: string }[][] };
 expect(keyboard.inline_keyboard[0][0].text, "✅ Accept", "accept button");

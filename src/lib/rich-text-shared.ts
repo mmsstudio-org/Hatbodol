@@ -1,4 +1,4 @@
-// HatBodol — rich text shared rules (editor + public renderer).
+// HatBadal — rich text shared rules (editor + public renderer).
 // Pure helpers so the editor, the public BlogContent renderer and
 // the smoke test all agree on what is safe to store and show.
 

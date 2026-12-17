@@ -1,4 +1,4 @@
-// HatBodol — mark a listing sold. Seller any time; the reserved
+// HatBadal — mark a listing sold. Seller any time; the reserved
 // buyer only after the admin-set delay from accept/reserve
 // (buyer_sold_delay_hours). Too early is a 403 with the unlock
 // time, enforced here on the server, not just in the UI.

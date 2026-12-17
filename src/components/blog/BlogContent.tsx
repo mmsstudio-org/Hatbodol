@@ -1,4 +1,4 @@
-// HatBodol — render a stored Tiptap JSON document as React (Phase 5).
+// HatBadal — render a stored Tiptap JSON document as React (Phase 5).
 // Only the node/mark types the admin editor can produce are rendered,
 // so no raw HTML ever reaches the page. Unknown nodes are skipped.
 

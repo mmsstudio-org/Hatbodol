@@ -1,4 +1,4 @@
-// HatBodol — push permission prompt and foreground messages.
+// HatBadal — push permission prompt and foreground messages.
 // Signed-in only: guests never see a prompt. After sign-in, when
 // permission is undecided and the prompt was not dismissed in the
 // last 7 days, a friendly card explains the benefit; Enable asks

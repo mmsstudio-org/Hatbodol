@@ -1,4 +1,4 @@
-// HatBodol — listing data access.
+// HatBadal — listing data access.
 // Public listings never expose the seller's name, address or phone;
 // only first name, phone-verified status and confirmed-deal count.
 // Reserve = Pending Sale for 72 hours. After 72h with no action the

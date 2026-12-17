@@ -65,7 +65,7 @@ export default function SafetyClient() {
         ],
         [
           "কাউকে ওটিপি, পাসওয়ার্ড বা বিকাশের পিন কখনো দেবেন না। হাতবদলের অ্যাডমিন কখনো এসব চান না।",
-          "Never share OTPs, passwords or bKash PINs with anyone. A HatBodol admin never asks for these.",
+          "Never share OTPs, passwords or bKash PINs with anyone. A HatBadal admin never asks for these.",
         ],
         [
           "মেস সিটের ক্ষেত্রে সঠিক ঠিকানা তখনই জানাবেন, যখন মালিক প্রস্তাব গ্রহণ করবেন।",
@@ -131,7 +131,7 @@ export default function SafetyClient() {
           <p className="text-[14px] text-muted mt-1">
             {x(
               "হাতবদলে লেনদেন হয় সামনাসামনি। নিচের নিয়মগুলো মানলে আপনার লেনদেন নিরাপদ থাকবে।",
-              "Deals on HatBodol happen face to face. Following these rules keeps your deal safe.",
+              "Deals on HatBadal happen face to face. Following these rules keeps your deal safe.",
             )}
           </p>
         </div>
@@ -139,7 +139,7 @@ export default function SafetyClient() {
         <Banner t="ok" title={x("নিরাপদ লেনদেন", "Safe dealing")}>
           {x(
             "হাতবদল শুধু যোগাযোগ করিয়ে দেয়; লেনদেনের দায় আপনার। কোনো অগ্রিম পেমেন্ট নয়, জিনিস দেখে নগদে দিন।",
-            "HatBodol only connects people; the deal is your responsibility. No advance payment: inspect the item and pay in cash.",
+            "HatBadal only connects people; the deal is your responsibility. No advance payment: inspect the item and pay in cash.",
           )}
         </Banner>
 

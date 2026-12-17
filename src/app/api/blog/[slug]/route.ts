@@ -1,4 +1,4 @@
-// HatBodol — public blog article.
+// HatBadal — public blog article.
 // GET /api/blog/[slug] — PUBLISHED only. Drafts never leak: a draft
 // slug returns 404 here (admins preview through /api/admin/blog/[id]).
 

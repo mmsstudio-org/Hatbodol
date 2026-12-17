@@ -1,4 +1,4 @@
-// HatBodol — home catalogue sections, wired to the real database
+// HatBadal — home catalogue sections, wired to the real database
 // (Batch 2 Step 8). Category cards, fresh books and one section per
 // enabled module all load from the server (GET /api/categories,
 // GET /api/listings?module=, GET /api/new-books); nothing here reads

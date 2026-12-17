@@ -1,4 +1,4 @@
-// HatBodol — onboarding save.
+// HatBadal — onboarding save.
 // POST /api/onboarding { areaSlug?, lang?, theme? }
 // Saves the new user's area, language and theme after Google sign-in.
 // The area slug (e.g. "kachijhuli") is resolved to the AddressNode id;

@@ -1,13 +1,13 @@
-# Google brand verification checklist for HatBodol
+# Google brand verification checklist for HatBadal
 
-Purpose: get the HatBodol name and logo approved on the Google OAuth
+Purpose: get the HatBadal name and logo approved on the Google OAuth
 consent screen, so users see the real brand when they sign in with
 Google. This checklist prepares everything Google reviewers check.
 It does not guarantee approval. Google decides, and Google can ask
 for changes or more information.
 
 Replace `<your-domain>` everywhere below with the deployed domain,
-for example `hatbodol.example.com`. Use the real deployed domain
+for example `hatbadal.example.com`. Use the real deployed domain
 only, never a localhost, tunnel or preview URL, in the live consent
 screen.
 
@@ -15,9 +15,9 @@ screen.
 
 | Field in Google Cloud Console | Value |
 | --- | --- |
-| App name | `HatBodol` |
+| App name | `HatBadal` |
 | User support email | A monitored email address you control, ideally on the same domain |
-| App logo | The HatBodol logo file, see logo requirements below |
+| App logo | The HatBadal logo file, see logo requirements below |
 | Application home page | `https://<your-domain>/` |
 | Application privacy policy link | `https://<your-domain>/privacy` |
 | Application terms of service link | `https://<your-domain>/terms` |
@@ -27,7 +27,7 @@ screen.
 Notes on the values:
 
 - App name must match the brand shown on the homepage. The site
-  shows হাতবদল and HatBodol together, so `HatBodol` is the matching
+  shows হাতবদল and HatBadal together, so `HatBadal` is the matching
   English app name. Do not add words like "official", "Google", or
   another product name to the app name.
 - Homepage, privacy and terms URLs must all be on the same
@@ -48,7 +48,7 @@ Notes on the values:
 - [ ] The site is deployed on the real domain with valid HTTPS.
 - [ ] `https://<your-domain>/`, `/privacy` and `/terms` each load
       with HTTP 200 in a private window, signed out.
-- [ ] The homepage clearly shows the HatBodol / হাতবদল name and
+- [ ] The homepage clearly shows the HatBadal / হাতবদল name and
       logo and explains what the service does.
 - [ ] The logo on the homepage matches the logo uploaded to the
       consent screen.
@@ -84,9 +84,9 @@ then Branding).
 
 1. User type: External. Publishing status: move to In production
    when you are ready for real users.
-2. App name: `HatBodol`.
+2. App name: `HatBadal`.
 3. User support email: your monitored support address.
-4. App logo: upload the HatBodol logo, see requirements below.
+4. App logo: upload the HatBadal logo, see requirements below.
 5. Application home page: `https://<your-domain>/`.
 6. Application privacy policy link: `https://<your-domain>/privacy`.
 7. Application terms of service link: `https://<your-domain>/terms`.
@@ -94,7 +94,7 @@ then Branding).
 9. Developer contact information: your monitored address.
 10. Save. Fix every validation error before continuing.
 
-Scopes note: HatBodol sign-in uses only the basic Google profile
+Scopes note: HatBadal sign-in uses only the basic Google profile
 information (name, email address and profile photo). Do not add
 sensitive or restricted scopes. Extra scopes trigger a much heavier
 OAuth verification, and the app does not need them. Brand
@@ -146,7 +146,7 @@ practice, prepare the logo like this:
    first, confirm it in a private window, then reply or resubmit.
    Reviewers check the live URLs, not screenshots.
 5. After approval, sign in to the site with a fresh Google account
-   and confirm the consent screen shows the HatBodol name and logo
+   and confirm the consent screen shows the HatBadal name and logo
    without an unverified app warning.
 
 Timelines vary. Do not promise users a date, and do not claim
@@ -166,7 +166,7 @@ Google has approved the brand until the console status says so.
   contains another trademark, or is mostly text.
 - Privacy policy is missing, empty, a placeholder, or does not
   describe what data the app collects and how it is used. The
-  HatBodol policy covers Google sign-in data, phone numbers,
+  HatBadal policy covers Google sign-in data, phone numbers,
   listings, proposals, Firebase, Telegram, storage, donations,
   cookies, retention and user rights. Keep it accurate when the
   app changes.

@@ -1,4 +1,4 @@
-// HatBodol — homepage/footer copy, client side.
+// HatBadal — homepage/footer copy, client side.
 // Components receive the resolved copy (server: Site Settings over
 // the defaults in src/lib/home-copy.ts) and read one language at a
 // time through useHomeCopy. Digits follow the language: Bangla

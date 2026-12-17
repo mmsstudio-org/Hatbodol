@@ -1,4 +1,4 @@
-// HatBodol — listings feed, wired to the real database.
+// HatBadal — listings feed, wired to the real database.
 // GET /api/listings (8 per page) with category / area / search /
 // condition / max-price / sort filters. Categories and areas come
 // from the database too; nothing here is hard-coded sample data.

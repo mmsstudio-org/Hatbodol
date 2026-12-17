@@ -1,4 +1,4 @@
-// HatBodol — MCP admin reports tools.
+// HatBadal — MCP admin reports tools.
 
 import { z } from "zod";
 import { effectiveDisplayName } from "@/lib/display-name";

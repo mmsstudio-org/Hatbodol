@@ -1,4 +1,4 @@
-// HatBodol — admin Gallery shared form state/helpers.
+// HatBadal — admin Gallery shared form state/helpers.
 
 import type {
   AdminGalleryItem,

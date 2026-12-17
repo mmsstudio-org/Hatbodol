@@ -1,4 +1,4 @@
-// HatBodol — Super Admin resets a user's TOTP 2FA (lost phone).
+// HatBadal — Super Admin resets a user's TOTP 2FA (lost phone).
 // Clears secret, backup codes and session verification stamps.
 // Cannot target self or the env Super Admin.
 import { adminSession } from "@/lib/admin-guard";

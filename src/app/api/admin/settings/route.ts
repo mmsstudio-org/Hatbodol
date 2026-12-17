@@ -1,4 +1,4 @@
-// HatBodol — site settings API.
+// HatBadal — site settings API.
 // Access (fix batch 4): Super Admin, or a dynamic role granting
 // site_settings.basic / site_settings.technical. A plain Admin
 // never sees Site Settings. Each segment needs its own permission.

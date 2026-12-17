@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — /admin/settings landing redirect. Settings split
+// HatBadal — /admin/settings landing redirect. Settings split
 // into Site Info / Texts / Technical, so the old address sends
 // the caller to Site Info (basic grant) or Technical
 // (technical-only grant). An old #settings-<id> anchor maps to

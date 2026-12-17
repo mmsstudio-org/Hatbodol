@@ -1,4 +1,4 @@
-// HatBodol — MCP listing manage tools.
+// HatBadal — MCP listing manage tools.
 
 import { z } from "zod";
 import db from "@/lib/db";

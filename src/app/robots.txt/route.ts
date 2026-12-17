@@ -1,4 +1,4 @@
-// HatBodol: robots.txt.
+// HatBadal: robots.txt.
 // Public pages are crawlable. Private and account areas (admin,
 // API, profile, proposals, my listings, notifications, posting,
 // settings, auth, onboarding, TOTP, offline) are disallowed.

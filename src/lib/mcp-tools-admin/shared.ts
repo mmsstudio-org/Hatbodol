@@ -1,4 +1,4 @@
-// HatBodol — MCP admin tools: shared user row mapping.
+// HatBadal — MCP admin tools: shared user row mapping.
 
 import { effectiveDisplayName } from "@/lib/display-name";
 import { iso } from "@/lib/mcp-toolkit";

@@ -1,4 +1,4 @@
-// HatBodol — system notices, server side. Audience matching,
+// HatBadal — system notices, server side. Audience matching,
 // per-user read tracking and the panel push. A notice is stored
 // once and shown to every matching user; reads are one row per
 // user who opened it, which is also the admin read count.

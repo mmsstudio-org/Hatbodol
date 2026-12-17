@@ -1,4 +1,4 @@
-// HatBodol — cascading location picker, driven by the database.
+// HatBadal — cascading location picker, driven by the database.
 // Division > District > Upazila > Area, fetched from
 // /api/addresses. Only effectively-enabled nodes are returned, so a
 // parent that is OFF hides its whole subtree everywhere, including

@@ -1,4 +1,4 @@
-# HatBodol Cache
+# HatBadal Cache
 
 Public pages are cached for a long time and expired the moment
 the underlying data changes. There are three layers:

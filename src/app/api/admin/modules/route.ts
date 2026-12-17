@@ -1,4 +1,4 @@
-// HatBodol — admin module flags.
+// HatBadal — admin module flags.
 // GET /api/admin/modules — Admin / Super Admin. Lists ModuleFlag
 //   rows from the database with their area scope.
 

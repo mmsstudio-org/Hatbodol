@@ -1,4 +1,4 @@
-// HatBodol — Telegram webhook info and registration.
+// HatBadal — Telegram webhook info and registration.
 // Split out of src/lib/telegram.ts; behaviour unchanged.
 
 import {

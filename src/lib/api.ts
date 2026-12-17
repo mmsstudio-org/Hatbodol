@@ -1,4 +1,4 @@
-// HatBodol — shared client API helpers for TanStack Query.
+// HatBadal — shared client API helpers for TanStack Query.
 // apiGet throws on a non-OK response so useQuery sees the error; the
 // server's `error` string is used as the message when present.
 //

@@ -1,4 +1,4 @@
-// HatBodol — one listing sort set for every list surface.
+// HatBadal — one listing sort set for every list surface.
 // Admin listings, review queue, public feed, module lists and my
 // listings all speak these values, so a sort chosen anywhere means
 // the same order everywhere. Server routes parse with parseSort

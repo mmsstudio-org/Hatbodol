@@ -1,4 +1,4 @@
-// HatBodol — Telegram test message. Super Admin only.
+// HatBadal — Telegram test message. Super Admin only.
 // POST /api/admin/settings/telegram-test — sends a test message
 // with the same Approve / Decline buttons as a real pending-post
 // notification, clearly labelled as a test, to the configured

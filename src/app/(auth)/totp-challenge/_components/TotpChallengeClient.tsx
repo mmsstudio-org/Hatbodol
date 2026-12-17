@@ -1,4 +1,4 @@
-// HatBodol — TOTP challenge page (login code entry, 14 Dec 2026).
+// HatBadal — TOTP challenge page (login code entry, 14 Dec 2026).
 // Every enrolled user lands here after Google login and cannot
 // use the site until a TOTP or backup code passes; there is no
 // skip. Logout is the only way out without a code. After a
@@ -99,8 +99,8 @@ export default function TotpChallengeClient() {
         <p className="flex items-start gap-1.5 text-[13px] text-muted">
           <Icon n="Smartphone" s={14} c="shrink-0 mt-0.5" />
           {x(
-            "কোড না পেলে Authenticator অ্যাপে HatBodol অ্যাকাউন্টটি ঠিক আছে কি না দেখুন।",
-            "If you cannot find the code, check the HatBodol account in your Authenticator app.",
+            "কোড না পেলে Authenticator অ্যাপে HatBadal অ্যাকাউন্টটি ঠিক আছে কি না দেখুন।",
+            "If you cannot find the code, check the HatBadal account in your Authenticator app.",
           )}
         </p>
         <div>

@@ -6,7 +6,7 @@ import { apiGet } from "@/lib/api";
 import { useT2 } from "@/lib/i18n";
 import { Btn, Icon, LinkBtn } from "@/components/ui";
 
-// HatBodol — first-visit cookie notice. A small, dismissible bar at
+// HatBadal — first-visit cookie notice. A small, dismissible bar at
 // the bottom of the public site, never a modal, so it does not block
 // the page. The choice is stored in the browser (localStorage) only:
 // no database, no account, and it never shows again in that browser.

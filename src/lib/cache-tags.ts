@@ -1,4 +1,4 @@
-// HatBodol — public cache tags (see docs/cache.md).
+// HatBadal — public cache tags (see docs/cache.md).
 // One tag per public data family. Cached server reads attach
 // these with cacheTag(); mutations and the Purge Cache button
 // expire them with revalidateTag(tag, { expire: 0 }) through

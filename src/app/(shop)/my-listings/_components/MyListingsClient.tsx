@@ -1,4 +1,4 @@
-// HatBodol — my listings, wired to the real database.
+// HatBadal — my listings, wired to the real database.
 // GET /api/my-listings?tab=&page=, 10 per page, with per-tab counts.
 
 "use client";

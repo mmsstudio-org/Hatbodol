@@ -1,4 +1,4 @@
-// HatBodol — shared pagination. Used on every list: listings feed,
+// HatBadal — shared pagination. Used on every list: listings feed,
 // my listings, proposals, notifications, and every admin panel
 // (users, listings, review, reports, donations, audit, areas).
 // Mobile first: prev / next + "Page X of Y". Desktop adds numbered

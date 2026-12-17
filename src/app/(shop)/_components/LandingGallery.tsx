@@ -1,4 +1,4 @@
-// HatBodol — home Gallery section (13 Dec 2026).
+// HatBadal — home Gallery section (13 Dec 2026).
 // Six published items in two rows (desktop 3 cols x 2 rows),
 // server-driven like the other home sections. The section renders
 // only when at least one published item exists, so the home page

@@ -1,4 +1,4 @@
-// HatBodol — admin Gallery form and delete modals.
+// HatBadal — admin Gallery form and delete modals.
 
 "use client";
 

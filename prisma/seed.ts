@@ -1,5 +1,5 @@
-// HatBodol — seed. Run with `npm run db:seed` after `prisma generate`
-// and after the database exists (Neon, separate HatBodol database).
+// HatBadal — seed. Run with `npm run db:seed` after `prisma generate`
+// and after the database exists (Neon, separate HatBadal database).
 // Idempotent: every write is an upsert, safe to re-run.
 // Seeds: categories, the Bangladesh address tree from
 // prisma/seed-data/bangladeshLocationsData.ts down to Upazila (8 divisions,

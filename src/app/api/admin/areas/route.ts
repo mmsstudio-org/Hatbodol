@@ -1,4 +1,4 @@
-// HatBodol — admin areas API (list children of a node).
+// HatBadal — admin areas API (list children of a node).
 // GET /api/admin/areas?parentId=<id>&page=1&perPage=20&q=
 // Admin / Super Admin only. Unlike the public picker, this returns
 // ALL children (enabled and disabled) with their children counts,

@@ -1,4 +1,4 @@
-// HatBodol — MCP listing tools.
+// HatBadal — MCP listing tools.
 // Read: listings_list, listing_get, listings_stats.
 // Review: listing_approve, listing_reject, listing_bulk_approve
 // (same side effects as the admin review panel: seller

@@ -1,4 +1,4 @@
-// HatBodol — one of my listings, with the real proposals on it and
+// HatBadal — one of my listings, with the real proposals on it and
 // the seller actions: reserve a buyer, mark sold, release, reactivate.
 
 "use client";

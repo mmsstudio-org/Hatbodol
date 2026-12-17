@@ -1,4 +1,4 @@
-// HatBodol — TOTP setup.
+// HatBadal — TOTP setup.
 // POST /api/auth/totp/setup — signed-in user only.
 // Generates a fresh base32 secret, stores it ENCRYPTED (TOTP stays
 // OFF until the first code is verified), and returns the otpauth URL,
@@ -38,7 +38,7 @@ export async function POST() {
     }
     throw err;
   }
-  const url = totpAuthUrl(secret, user.email ?? "HatBodol");
+  const url = totpAuthUrl(secret, user.email ?? "HatBadal");
   const qrDataUrl = await QRCode.toDataURL(url, {
     margin: 1,
     width: 240,

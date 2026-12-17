@@ -1,4 +1,4 @@
-// HatBodol — public donor list + TrxID payment-verify record.
+// HatBadal — public donor list + TrxID payment-verify record.
 // GET /api/donations — the public donor list: the latest 10
 // donors from the last 30 days, newest first, no pagination. The shareName flag
 // is applied HERE, in the public response only: a donor who chose

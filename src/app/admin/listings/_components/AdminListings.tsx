@@ -1,4 +1,4 @@
-// HatBodol — admin listings, wired to the real database.
+// HatBadal — admin listings, wired to the real database.
 // Status filter + search, paginated. Hide / unhide / reject /
 // revert a sold listing back to Active /
 // delete, every action audit-logged on the server.

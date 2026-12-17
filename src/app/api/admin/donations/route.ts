@@ -1,4 +1,4 @@
-// HatBodol — admin donor list.
+// HatBadal — admin donor list.
 // GET /api/admin/donations?q=&page= — Admin / Super Admin. Donor
 // records, newest first, with search (name / TrxID) and
 // pagination. Amount and server-verified time are admin-only. The

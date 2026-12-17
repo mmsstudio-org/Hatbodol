@@ -1,4 +1,4 @@
-// HatBodol — MCP blog smoke test (Batch 2 Step 5).
+// HatBadal — MCP blog smoke test (Batch 2 Step 5).
 // Runs the MCP server in-memory (no HTTP, no live DB needed for the
 // wiring checks) and calls blog_post_create with a real Tiptap JSON
 // document, then blog_post_publish and blog_post_list.
@@ -58,7 +58,7 @@ const SAMPLE_DOC = {
         { type: "text", text: "বিস্তারিত পড়ুন " },
         {
           type: "text",
-          marks: [{ type: "link", attrs: { href: "https://hatbodol.example/safety" } }],
+          marks: [{ type: "link", attrs: { href: "https://hatbadal.example/safety" } }],
           text: "নিরাপত্তা নির্দেশিকায়",
         },
         { type: "text", text: "।" },

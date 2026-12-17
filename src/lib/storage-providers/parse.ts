@@ -1,4 +1,4 @@
-// HatBodol — storage provider type, parsing and serialising.
+// HatBadal — storage provider type, parsing and serialising.
 
 import {
   decryptSecret,

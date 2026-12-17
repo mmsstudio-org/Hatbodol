@@ -1,4 +1,4 @@
-// HatBodol — public enabled categories, for the feed + post flow.
+// HatBadal — public enabled categories, for the feed + post flow.
 // Each row also carries `count`: ACTIVE book listings in that
 // category, so the home category cards show real numbers instead of
 // static sample counts (Batch 2 Step 8). Cached (docs/cache.md);

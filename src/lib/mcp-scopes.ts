@@ -1,4 +1,4 @@
-// HatBodol — MCP key permission scopes.
+// HatBadal — MCP key permission scopes.
 // Each key carries its own scope list, editable anytime by a Super
 // Admin; changes take effect on the very next MCP request because
 // validation reads the row fresh. Tools a key may not use are not

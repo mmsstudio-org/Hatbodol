@@ -1,4 +1,4 @@
-// HatBodol — own phone number.
+// HatBadal — own phone number.
 // GET /api/profile/phone — current phone + verification status.
 // POST /api/profile/phone { phone } — save own phone without OTP.
 // 400 for a bad number, 409 when the number already belongs to

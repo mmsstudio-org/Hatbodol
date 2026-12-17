@@ -1,4 +1,4 @@
-// HatBodol — listing detail, wired to the real database.
+// HatBadal — listing detail, wired to the real database.
 // States: Active / Reserved / Sold / own listing / under review.
 // Buyers send proposals; the seller sees received proposals and can
 // accept (reserves exactly one buyer for 72h) or decline. An accepted

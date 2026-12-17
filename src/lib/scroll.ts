@@ -1,4 +1,4 @@
-// HatBodol — smooth scrolling helpers.
+// HatBadal — smooth scrolling helpers.
 // Anchor jumps glide instead of teleporting, unless the user
 // prefers reduced motion, in which case they jump instantly.
 

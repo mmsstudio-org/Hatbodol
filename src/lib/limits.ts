@@ -1,4 +1,4 @@
-// HatBodol — weekly / per-user limits.
+// HatBadal — weekly / per-user limits.
 // Limits live in LimitConfig (Admin > Limits), with a New User column
 // and a Trusted User column. A user is trusted after 2 confirmed
 // deals plus verified phone and account age (see src/lib/trust.ts;

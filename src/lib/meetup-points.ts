@@ -1,4 +1,4 @@
-// HatBodol — proposal meetup points (admin-configured list).
+// HatBadal — proposal meetup points (admin-configured list).
 // The Super Admin edits a list of Bangla + English label pairs in
 // Site Settings (BASIC segment, key proposal_meetup_points, one JSON
 // string), the same dynamic-list pattern as the donation payment

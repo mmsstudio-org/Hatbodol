@@ -1,4 +1,4 @@
-// HatBodol — shared shop DTOs (Phase 2).
+// HatBadal — shared shop DTOs (Phase 2).
 // The shop pages are client components that fetch the API routes; the
 // API routes map Prisma rows to these plain JSON shapes. Nothing here
 // ever carries a seller's name, address or phone to the public feed:

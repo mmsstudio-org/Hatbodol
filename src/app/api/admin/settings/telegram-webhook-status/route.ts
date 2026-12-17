@@ -1,4 +1,4 @@
-// HatBodol — Telegram webhook status. Super Admin only.
+// HatBadal — Telegram webhook status. Super Admin only.
 // GET /api/admin/settings/telegram-webhook-status — calls
 //   Telegram's getWebhookInfo and returns { url,
 //   pending_update_count, last_error_message } (nulls when the bot

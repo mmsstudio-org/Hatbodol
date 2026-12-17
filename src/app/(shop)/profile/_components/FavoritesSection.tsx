@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — profile favourites list. Real data from
+// HatBadal — profile favourites list. Real data from
 // GET /api/favorites, paginated. Sold/hidden listings keep their
 // status badge and can be removed with the heart. Page 1 is seeded
 // from the profile response so there is no extra flash.

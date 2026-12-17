@@ -1,4 +1,4 @@
-// HatBodol — admin action on a listing report.
+// HatBadal — admin action on a listing report.
 // POST /api/admin/reports/[id]/hide-listing — Admin / Super Admin.
 // Hides the reported listing (status HIDDEN) and resolves the report
 // with that action noted.

@@ -1,4 +1,4 @@
-// HatBodol — TOTP backup (recovery) codes.
+// HatBadal — TOTP backup (recovery) codes.
 // GET  /api/auth/totp/backup-codes
 //      { remaining, total } — counts only, no codes.
 // GET  /api/auth/totp/backup-codes?view=1

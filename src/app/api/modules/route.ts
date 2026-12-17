@@ -1,4 +1,4 @@
-// HatBodol — public module flags.
+// HatBadal — public module flags.
 // GET /api/modules — no auth. The header nav and the ModuleGate
 // component read this so a flag change shows everywhere at once.
 // Optional ?keys=a,b limits the reply to those keys. Reading the

@@ -1,4 +1,4 @@
-// HatBodol — favourites (server side).
+// HatBadal — favourites (server side).
 // Favorite rows are keyed by the composite primary key
 // (userId, listingId), so a user can never favourite the same
 // listing twice. Only ACTIVE listings can be added; a listing that

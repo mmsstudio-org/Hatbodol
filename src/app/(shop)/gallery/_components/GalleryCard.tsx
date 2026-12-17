@@ -1,4 +1,4 @@
-// HatBodol — Gallery card + viewer (13 Dec 2026).
+// HatBadal — Gallery card + viewer (13 Dec 2026).
 // Shared by the home section and the /gallery page. A card
 // shows the YouTube thumbnail or the photo, the title and the
 // rich-text description (truncated). Clicking opens the viewer:

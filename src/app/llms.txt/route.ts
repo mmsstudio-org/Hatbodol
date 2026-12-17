@@ -1,6 +1,6 @@
-// HatBodol: llms.txt.
+// HatBadal: llms.txt.
 // A concise markdown summary for AI assistants and other machine
-// readers: what HatBodol is, the key public pages, the policies
+// readers: what HatBadal is, the key public pages, the policies
 // and the marketplace safety rules. Public information only; no
 // user data, no settings values, no secrets.
 
@@ -12,9 +12,9 @@ export async function GET(request: Request) {
   await connection();
   const base = await getCanonicalBaseUrl(request);
   const u = (path: string) => absoluteUrl(base, path);
-  const body = `# HatBodol (হাতবদল)
+  const body = `# HatBadal (হাতবদল)
 
-> HatBodol (হাতবদল) is a free community platform, volunteer-run used-books, tutor and student marketplace for Bangladesh: books, tutors and everything for study in one place. Students buy and sell used textbooks, find tutors and other student essentials face to face, with no commission, and the platform is free to use, funded by voluntary donations. The site is bilingual: Bangla first, English second.
+> HatBadal (হাতবদল) is a free community platform, volunteer-run used-books, tutor and student marketplace for Bangladesh: books, tutors and everything for study in one place. Students buy and sell used textbooks, find tutors and other student essentials face to face, with no commission, and the platform is free to use, funded by voluntary donations. The site is bilingual: Bangla first, English second.
 
 ## What it is
 
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
 - Based in Bangladesh; open to students wherever they study.
 - The core module is used books. Other modules (new books, mess seats, household items, mess-leaving bundles, giveaways, book swaps) appear only when an admin enables them.
 - Contact details are not public. A seller phone number is shared only with the accepted or reserved buyer, and only when the seller keeps contact sharing on.
-- HatBodol does not process payments for listings, does not ship items and takes no commission.
+- HatBadal does not process payments for listings, does not ship items and takes no commission.
 
 ## Key pages
 
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
 - Meet in a busy public place during the day, and bring a friend if possible. Never go to a stranger's home or mess for a first meeting.
 - Inspect the item in person, then pay in cash face to face. Never pay in advance by bKash, bank or any other channel; an advance payment request is a red flag.
 - Do not put phone numbers, addresses or social media IDs in a listing description. Contact happens through proposals on the site.
-- Never share OTPs, passwords or bKash PINs. A HatBodol admin never asks for these.
+- Never share OTPs, passwords or bKash PINs. A HatBadal admin never asks for these.
 - Report a suspicious listing from its page; only an admin sees the report. In an emergency in Bangladesh, call ৯৯৯ (999).
 
 ## Notes for machine readers

@@ -1,4 +1,4 @@
-// HatBodol — header profile menu, driven by the real session.
+// HatBadal — header profile menu, driven by the real session.
 // Signed-out visitors see a login card; signed-in users see their
 // name, email and phone-verified status, their account links, and a
 // real sign-out. The Admin link only shows for ADMIN / SUPER_ADMIN.
@@ -163,7 +163,7 @@ export default function ProfileMenu() {
             ) : (
               <div className="p-2 grid gap-3">
                 <div className="text-[15px] font-semibold">
-                  {x("হাতবদলে স্বাগতম", "Welcome to HatBodol")}
+                  {x("হাতবদলে স্বাগতম", "Welcome to HatBadal")}
                 </div>
                 <p className="text-[13px] text-muted">
                   {x(

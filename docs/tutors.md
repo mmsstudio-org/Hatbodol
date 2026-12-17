@@ -1,6 +1,6 @@
 # Tutor module
 
-Tutors and guardian tutor-wanted posts for HatBodol. No reviews.
+Tutors and guardian tutor-wanted posts for HatBadal. No reviews.
 
 ## Turn it on
 

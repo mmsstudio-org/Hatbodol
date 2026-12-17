@@ -1,4 +1,4 @@
-// HatBodol — Firebase push notifications, server side.
+// HatBadal — Firebase push notifications, server side.
 //
 // notifyUser() is the central helper: it creates the in-app
 // Notification row and sends an FCM push to every device token the

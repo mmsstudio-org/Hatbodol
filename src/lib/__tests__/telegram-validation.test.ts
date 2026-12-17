@@ -21,11 +21,11 @@ test("telegram chat id rejects spaces", () => {
 
 test("webhook url must be https and end with the webhook path", () => {
   assert.equal(
-    v("telegram_webhook_url", "https://hatbodol.com/api/telegram/webhook"),
+    v("telegram_webhook_url", "https://hatbadal.com/api/telegram/webhook"),
     null,
   );
   assert.ok(v("telegram_webhook_url", "http://x/api/telegram/webhook"));
-  assert.ok(v("telegram_webhook_url", "https://hatbodol.com/other"));
+  assert.ok(v("telegram_webhook_url", "https://hatbadal.com/other"));
 });
 
 test("webhook secret allows A-Za-z0-9_- and rejects spaces", () => {

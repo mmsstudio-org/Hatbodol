@@ -1,4 +1,4 @@
-// HatBodol — public new-books catalogue.
+// HatBadal — public new-books catalogue.
 // GET /api/new-books?q=&section=&page= — public, 8 per page. The
 // new_books flag gates it: while OFF the catalogue returns empty,
 // so nothing leaks before the admin turns the module on. Reading

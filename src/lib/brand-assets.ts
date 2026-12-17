@@ -1,4 +1,4 @@
-// HatBodol — logo / favicon from Site Settings.
+// HatBadal — logo / favicon from Site Settings.
 //
 // One resolver for every surface: header, mobile drawer, footer,
 // login, onboarding, admin chrome, 404, offline, the browser tab

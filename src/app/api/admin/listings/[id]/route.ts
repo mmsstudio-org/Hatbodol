@@ -1,4 +1,4 @@
-// HatBodol — admin actions on one listing.
+// HatBadal — admin actions on one listing.
 // PATCH /api/admin/listings/[id]
 //   { action: "hide" }    -> HIDDEN (leaves the public feed)
 //   { action: "unhide" }  -> ACTIVE again (only from HIDDEN)

@@ -1,4 +1,4 @@
-// HatBodol — image upload (post flow, blog cover, blog inline).
+// HatBadal — image upload (post flow, blog cover, blog inline).
 // POST /api/uploads (multipart FormData: field "file", optional
 // field "kind" = listing | blog-cover | blog-inline, signed in).
 // The frontend shrinks the image to the configured size as WebP

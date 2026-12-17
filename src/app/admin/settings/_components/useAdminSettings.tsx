@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — admin settings state, loading and actions (save per
+// HatBadal — admin settings state, loading and actions (save per
 // section, purge, telegram/payment/SMS tests, webhook, uploads,
 // scrollspy). Split out of AdminSettings.tsx; behaviour unchanged.
 

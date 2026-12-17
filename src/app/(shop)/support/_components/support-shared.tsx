@@ -1,4 +1,4 @@
-// HatBodol — support page shared types and card headers.
+// HatBadal — support page shared types and card headers.
 
 "use client";
 

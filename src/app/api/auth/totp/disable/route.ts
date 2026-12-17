@@ -1,4 +1,4 @@
-// HatBodol — turn TOTP off for the signed-in user.
+// HatBadal — turn TOTP off for the signed-in user.
 // POST /api/auth/totp/disable — requires the fresh 15-minute TOTP
 // window, so a stolen session alone cannot remove 2FA. Admins and
 // Super Admins are refused server-side: their TOTP is mandatory.

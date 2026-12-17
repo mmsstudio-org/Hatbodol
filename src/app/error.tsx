@@ -1,4 +1,4 @@
-// HatBodol — app error boundary. Any unexpected runtime error
+// HatBadal — app error boundary. Any unexpected runtime error
 // in a page lands here instead of a blank screen or the default
 // Next.js error page. Styled like the 404 page; go back and
 // back to home, no reload button.

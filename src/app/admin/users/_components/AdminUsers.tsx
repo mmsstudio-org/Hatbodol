@@ -1,4 +1,4 @@
-// HatBodol — user management, wired to the real database.
+// HatBadal — user management, wired to the real database.
 // GET /api/admin/users (search, filter, paginated). Each row links
 // to the public profile, shows the post count, and can expand to
 // list that user's posts with a Hide button. Role change and phone

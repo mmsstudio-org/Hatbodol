@@ -1,5 +1,5 @@
-// HatBodol — Prisma schema
-// Postgres on Neon (separate database for HatBodol only).
+// HatBadal — Prisma schema
+// Postgres on Neon (separate database for HatBadal only).
 // DATABASE_URL is the pooled connection, DIRECT_URL is the direct
 // (non-pooled) connection, used by Prisma Migrate.
 // Auth is Google-only via NextAuth (Auth.js v5) + Prisma Adapter.

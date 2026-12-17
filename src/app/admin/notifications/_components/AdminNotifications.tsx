@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — admin notifications panel (/admin/notifications).
+// HatBadal — admin notifications panel (/admin/notifications).
 // Tabs: Send notice / History / User notifications, kept in the
 // ?tab= URL param. Default is History when notices exist, Send
 // otherwise. Publishing, editing, deleting and unpinning are

@@ -1,6 +1,6 @@
-# HatBodol Deploy — Vercel
+# HatBadal Deploy — Vercel
 
-HatBodol deploys on Vercel from the `main` branch. Work happens on
+HatBadal deploys on Vercel from the `main` branch. Work happens on
 the `muse` branch; the user reviews, merges `muse` into `main`, and
 Vercel auto-deploys. Nothing in this doc deploys anything by itself.
 
@@ -14,7 +14,7 @@ Settings in the database — never add them as env vars.
 | --- | --- |
 | `DATABASE_URL` | Neon Postgres pooled connection URL |
 | `DIRECT_URL` | Neon Postgres direct connection URL (no pooler) |
-| `NEXTAUTH_URL` | The production URL, e.g. `https://hatbodol.app` (pins and trusts that origin for Auth.js) |
+| `NEXTAUTH_URL` | The production URL, e.g. `https://hatbadal.com` (pins and trusts that origin for Auth.js) |
 | `AUTH_TRUST_HOST` | Optional. Only for self-hosting in production without `NEXTAUTH_URL`/`AUTH_URL`, behind a proxy that sanitises `Host`. Not needed on Vercel. See Host trust below |
 | `NEXTAUTH_SECRET` | Random secret for NextAuth sessions |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID |
@@ -37,7 +37,7 @@ the local `http://localhost:3000/api/auth/callback/google`.
 ## Host trust (UntrustedHost)
 
 Auth.js refuses `/api/auth/*` in production unless the request
-host is trusted (`[auth][error] UntrustedHost`). HatBodol decides
+host is trusted (`[auth][error] UntrustedHost`). HatBadal decides
 this in `src/lib/auth-trust-host.ts`, in this order:
 
 1. `AUTH_TRUST_HOST` set: parsed as a real boolean
@@ -121,7 +121,7 @@ The route is a plain Route Handler (dynamic by default); do not add
 
 ## Database
 
-The database is a separate Neon Postgres database for HatBodol
+The database is a separate Neon Postgres database for HatBadal
 only. Schema changes are applied with `npx prisma db push` from a
 machine that can reach Neon (the user's Mac) — never `prisma
 migrate`; this project has no migration files, by rule. After a

@@ -1,4 +1,4 @@
-// HatBodol — send proposal modal. The buyer picks an offer price,
+// HatBadal — send proposal modal. The buyer picks an offer price,
 // writes the exact meetup place (admin-configured suggestions are
 // tap-to-fill chips, always editable), picks a preferred time from
 // real calendar options in Asia/Dhaka, adds a short note and an

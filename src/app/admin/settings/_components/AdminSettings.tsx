@@ -1,4 +1,4 @@
-// HatBodol — one of the three site settings pages (Site Info /
+// HatBadal — one of the three site settings pages (Site Info /
 // Texts / Technical, see src/lib/settings-pages.ts). Super Admin,
 // or a dynamic role granting site_settings.basic / .technical
 // (the API enforces it; a direct visit to a page the caller

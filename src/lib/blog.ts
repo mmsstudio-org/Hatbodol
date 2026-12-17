@@ -1,5 +1,5 @@
 import { effectiveDisplayName } from "@/lib/display-name";
-// HatBodol — blog helpers (Phase 5).
+// HatBadal — blog helpers (Phase 5).
 // `content` stores the Tiptap JSON document (not raw HTML), so rendering
 // is controlled and XSS-safe. The generated Prisma client in this repo
 // carries no model types (prisma generate cannot run in this VM), so

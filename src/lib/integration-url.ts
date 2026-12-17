@@ -1,4 +1,4 @@
-// HatBodol — shared URL joining for admin-configured integrations.
+// HatBadal — shared URL joining for admin-configured integrations.
 // Base URL and endpoint path are separate Site Settings, so the
 // Super Admin controls both. Admins paste these values by hand, so
 // joining tolerates the common paste shapes without ever guessing

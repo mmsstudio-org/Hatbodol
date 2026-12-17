@@ -1,4 +1,4 @@
-// HatBodol — admin Areas breadcrumb, search and list.
+// HatBadal — admin Areas breadcrumb, search and list.
 
 "use client";
 

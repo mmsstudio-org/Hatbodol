@@ -1,4 +1,4 @@
-// HatBodol — one dynamic role. Super Admin only (fix batch 4).
+// HatBadal — one dynamic role. Super Admin only (fix batch 4).
 // PATCH /api/admin/roles/[id] { labelBn?, labelEn?, permissions? }
 //   Edits labels and/or replaces the permission set. Sensitive:
 //   needs the 15-minute TOTP window. Audit-logged as role.update.

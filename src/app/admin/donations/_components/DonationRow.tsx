@@ -1,4 +1,4 @@
-// HatBodol — one donor row: who gave, the TrxID, admin-only
+// HatBadal — one donor row: who gave, the TrxID, admin-only
 // amount and server-verified state, the donor's account email
 // (admin only, never public) and when.
 

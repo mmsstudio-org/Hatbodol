@@ -1,4 +1,4 @@
-// HatBodol — Auth.js v5 (NextAuth), Google only.
+// HatBadal — Auth.js v5 (NextAuth), Google only.
 // No password, no email magic link, no other provider. Google is the
 // only sign-in method, as the user decided.
 // Requires: NEXTAUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,

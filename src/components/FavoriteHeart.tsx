@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol — the heart button, wired to POST /api/favorites.
+// HatBadal — the heart button, wired to POST /api/favorites.
 // Optimistic: flips at once, rolls back with an error toast when
 // the server says no. Guests are sent to login and back. Analytics
 // fires only after the server confirms.

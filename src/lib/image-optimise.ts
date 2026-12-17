@@ -1,4 +1,4 @@
-// HatBodol — backend image optimisation (fix batch 5).
+// HatBadal — backend image optimisation (fix batch 5).
 // The frontend already shrinks images to the configured size and
 // sends WebP (src/lib/media.ts). The backend does not trust that:
 // it cross-checks format, dimensions and bytes against the same

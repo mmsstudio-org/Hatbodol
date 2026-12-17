@@ -1,4 +1,4 @@
-// HatBodol — admin listings shared row type and filters.
+// HatBadal — admin listings shared row type and filters.
 
 export interface AdminListingRow {
   id: string;

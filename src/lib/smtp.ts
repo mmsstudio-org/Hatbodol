@@ -1,4 +1,4 @@
-// HatBodol — SMTP sending from Site Settings (TECHNICAL segment:
+// HatBadal — SMTP sending from Site Settings (TECHNICAL segment:
 // smtp_host, smtp_port, smtp_user, smtp_password, smtp_from).
 // Server-side only: the password never leaves this module, and raw
 // server replies are returned only to the admin test surface.

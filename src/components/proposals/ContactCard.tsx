@@ -1,6 +1,6 @@
 "use client";
 
-// HatBodol - accepted/reserved proposal contact card. Shown only
+// HatBadal - accepted/reserved proposal contact card. Shown only
 // to the two parties of an accepted or reserved proposal. The
 // server decides which phone, if any, reaches this component.
 

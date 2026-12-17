@@ -1,4 +1,4 @@
-// HatBodol — permanently delete a trashed storage provider.
+// HatBadal — permanently delete a trashed storage provider.
 // POST /api/admin/settings/storage-providers/purge { id }
 // Super Admin ONLY + 15-minute TOTP window. Only a provider
 // already in trash can be purged; its credentials are removed

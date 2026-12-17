@@ -1,4 +1,4 @@
-// HatBodol — tutor module, server side.
+// HatBadal — tutor module, server side.
 // Module flag "tutors" (OFF by default) gates every surface.
 // A profile is public only while ACTIVE + unexpired + isPublic. Payment is
 // verified server-side only (existing payment-verify lib); a

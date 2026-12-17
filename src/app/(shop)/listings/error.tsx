@@ -1,4 +1,4 @@
-// HatBodol — listings segment error boundary. A navigation or
+// HatBadal — listings segment error boundary. A navigation or
 // render failure on /listings shows the shared error page inside
 // the shop shell instead of taking down the whole app.
 

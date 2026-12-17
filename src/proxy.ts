@@ -1,4 +1,4 @@
-// HatBodol — proxy (Next.js 16; the old "middleware" convention).
+// HatBadal — proxy (Next.js 16; the old "middleware" convention).
 // One choke point for API mutations so a route that forgets its own
 // guard is still protected, a baseline nosniff header on API
 // responses, and the login-2FA API gate (14 Dec 2026): a signed-in

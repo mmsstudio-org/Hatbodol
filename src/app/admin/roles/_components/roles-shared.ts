@@ -1,4 +1,4 @@
-// HatBodol — role management shared types and permission groups.
+// HatBadal — role management shared types and permission groups.
 // Split out of RolesClient.tsx; behaviour unchanged.
 
 export interface RoleRow {

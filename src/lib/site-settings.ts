@@ -1,4 +1,4 @@
-// HatBodol — Site Settings.
+// HatBadal — Site Settings.
 // Everything public-facing that used to be static copy lives in the
 // SiteSetting table, in two segments:
 //   BASIC: site titles, headlines, landing copy, section cards,

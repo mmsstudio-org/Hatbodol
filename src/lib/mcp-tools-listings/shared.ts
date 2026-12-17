@@ -1,4 +1,4 @@
-// HatBodol — MCP listing tools: shared row mapping and review
+// HatBadal — MCP listing tools: shared row mapping and review
 // side effects.
 
 import { effectiveDisplayName } from "@/lib/display-name";

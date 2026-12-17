@@ -1,4 +1,4 @@
-// HatBodol — notifications.
+// HatBadal — notifications.
 // GET /api/notifications?tab=all|personal|system&page= — signed
 //   in. Personal notifications newest first; system notices
 //   pinned first. `unread` counts both, so the header bell
