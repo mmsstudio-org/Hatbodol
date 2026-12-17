@@ -72,10 +72,10 @@ export default function SiteFooter() {
       title: ["মার্কেটপ্লেস", "Marketplace"],
       links: [
         { href: "/listings", label: ["পুরনো বই", "Used books"] },
+        { href: "/tutors", label: ["টিউটর", "Tutors"] },
         { href: "/post", label: ["বই পোস্ট করুন", "Post a book"] },
         { href: "/new-books", label: ["নতুন বই", "New books"] },
         { href: "/my-listings", label: ["আমার লিস্টিং", "My listings"] },
-        { href: "/tutors", label: ["টিউটর", "Tutors"] },
       ],
     },
     {

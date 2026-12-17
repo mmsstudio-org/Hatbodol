@@ -15,9 +15,30 @@ export interface ModuleFlagInfo {
   isLocked: boolean;
 }
 
+/** Display priority everywhere modules are listed: old books first,
+ *  tutors second, then the rest. */
+export const MODULE_ORDER: readonly string[] = [
+  "books",
+  "tutors",
+  "new_books",
+  "mess_seats",
+  "household_items",
+  "mess_leaving_bundle",
+  "giveaway",
+  "book_swap",
+];
+
+export function sortByModuleOrder<T extends { key: string }>(rows: T[]): T[] {
+  const rank = (k: string) => {
+    const i = MODULE_ORDER.indexOf(k);
+    return i === -1 ? MODULE_ORDER.length : i;
+  };
+  return [...rows].sort((a, b) => rank(a.key) - rank(b.key) || a.key.localeCompare(b.key));
+}
+
 export async function getModuleFlags(): Promise<ModuleFlagInfo[]> {
   const rows = await db.moduleFlag.findMany({ orderBy: { key: "asc" } });
-  return rows.map(
+  return sortByModuleOrder(rows).map(
     (r: {
       key: string;
       labelBn: string;

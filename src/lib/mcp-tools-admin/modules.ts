@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import db from "@/lib/db";
+import { sortByModuleOrder } from "@/lib/modules";
 import {
   auditMcp,
   err,
@@ -24,12 +25,10 @@ export function registerModuleTools(tool: GatedTool, ctx: McpCtx): void {
           db.moduleFlag.findMany({
             orderBy: { key: "asc" },
             include: { _count: { select: { areas: true } } },
-            skip: (page - 1) * perPage,
-            take: perPage,
           }),
           db.moduleFlag.count(),
         ]);
-        const items = (
+        const items = sortByModuleOrder(
           rows as {
             key: string;
             labelBn: string;
@@ -39,8 +38,10 @@ export function registerModuleTools(tool: GatedTool, ctx: McpCtx): void {
             scope: string;
             enableWhenActiveUsers: number | null;
             _count: { areas: number };
-          }[]
-        ).map((r) => ({
+          }[],
+        )
+          .slice((page - 1) * perPage, page * perPage)
+          .map((r) => ({
           key: r.key,
           labelBn: r.labelBn,
           labelEn: r.labelEn,

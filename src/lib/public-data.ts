@@ -29,7 +29,7 @@ import {
   type GalleryType,
 } from "@/lib/gallery";
 import { toBlogCard, type ApiBlogCard, type BlogPostRow } from "@/lib/blog";
-import type { ModuleFlagInfo } from "@/lib/modules";
+import { sortByModuleOrder, type ModuleFlagInfo } from "@/lib/modules";
 
 // Shared lifetime for public data: fresh enough for a marketplace
 // feed, long enough that the database is not hit per visitor.
@@ -100,7 +100,7 @@ export async function getModuleFlagsCached(): Promise<ModuleFlagInfo[]> {
   cacheLife(PUBLIC_LIFE);
   cacheTag(CACHE_TAGS.homeData);
   const rows = await db.moduleFlag.findMany({ orderBy: { key: "asc" } });
-  return rows.map(
+  return sortByModuleOrder(rows).map(
     (r: {
       key: string;
       labelBn: string;

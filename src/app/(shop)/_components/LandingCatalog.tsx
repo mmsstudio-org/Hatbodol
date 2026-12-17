@@ -247,7 +247,13 @@ function ModuleHomeSection({ meta, copy }: { meta: ModuleSection; copy: HomeCopy
   );
 }
 
-export default function LandingCatalog({ copy }: { copy: HomeCopy }) {
+export default function LandingCatalog({
+  copy,
+  afterBooks,
+}: {
+  copy: HomeCopy;
+  afterBooks?: React.ReactNode;
+}) {
   const x = useT2();
   const c = useHomeCopy(copy);
   const listingsWord = (count: number) =>
@@ -353,6 +359,9 @@ export default function LandingCatalog({ copy }: { copy: HomeCopy }) {
           )}
         </div>
       </section>
+
+      {/* Tutors sit right after the books sections, before other modules. */}
+      {afterBooks}
 
       {/* --------------------- One section per enabled module --------------- */}
       {enabledModules.map((m) => (

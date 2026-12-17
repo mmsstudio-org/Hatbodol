@@ -13,7 +13,8 @@ export const NAV: { href: string; icon: string; label: Bi }[] = [
 
 // Module entries: shown in the "Modules" dropdown on desktop and in
 // the mobile drawer. `module` gates an entry behind its flag; no
-// module means always shown (Books). Free Books is the giveaway
+// Books is not repeated here, the navbar and drawer already link it.
+// Free Books is the giveaway
 // module; the rest appear only when their flag is ON.
 export const MODULES: {
   href: string;
@@ -21,15 +22,14 @@ export const MODULES: {
   label: Bi;
   module?: string;
 }[] = [
-  { href: "/listings", icon: "BookOpen", label: ["বই", "Books"] },
+  { href: "/tutors", icon: "GraduationCap", label: ["টিউটর", "Tutors"], module: "tutors" },
+  { href: "/tutors/wanted", icon: "Users", label: ["টিউটর চাই", "Tutor Wanted"], module: "tutors" },
   { href: "/new-books", icon: "BookPlus", label: ["নতুন বই", "New Books"], module: "new_books" },
   { href: "/giveaway", icon: "Gift", label: ["ফ্রি বই", "Free Books"], module: "giveaway" },
   { href: "/mess-seats", icon: "BedDouble", label: ["মেস সিট", "Mess Seats"], module: "mess_seats" },
   { href: "/household", icon: "Armchair", label: ["গৃহস্থালি", "Household"], module: "household_items" },
   { href: "/mess-leaving", icon: "Package", label: ["মেস ছাড়ছি", "Mess Leaving"], module: "mess_leaving_bundle" },
   { href: "/book-swap", icon: "ArrowLeftRight", label: ["বই অদলবদল", "Book Swap"], module: "book_swap" },
-  { href: "/tutors", icon: "GraduationCap", label: ["টিউটর", "Tutors"], module: "tutors" },
-  { href: "/tutors/wanted", icon: "Users", label: ["টিউটর চাই", "Tutor Wanted"], module: "tutors" },
 ];
 
 export const ACCOUNT: { href: string; icon: string; label: Bi }[] = [

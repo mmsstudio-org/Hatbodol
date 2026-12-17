@@ -20,8 +20,7 @@ export default function LandingClient({ copy }: { copy: HomeCopy }) {
       <LandingHero copy={copy} />
       <LandingFeatures copy={copy} />
       <LandingHow copy={copy} />
-      <LandingCatalog copy={copy} />
-      <LandingTutors />
+      <LandingCatalog copy={copy} afterBooks={<LandingTutors />} />
       <LandingGallery copy={copy} />
       <LandingAbout copy={copy} />
       <LandingSafety copy={copy} />

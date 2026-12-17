@@ -262,13 +262,13 @@ async function main() {
   // Module flags: Books locked ON, everything else OFF.
   const modules = [
     ["books", "পুরনো বই", "Used Books", true, true],
+    ["tutors", "টিউটর", "Tutors", false, false],
     ["new_books", "নতুন বই", "New Books", false, false],
     ["mess_seats", "মেস সিট", "Mess Seats", false, false],
     ["household_items", "গৃহস্থালি জিনিস", "Household Items", false, false],
     ["giveaway", "ফ্রি দিচ্ছি", "Giveaway", false, false],
     ["book_swap", "বই অদলবদল", "Book Swap", false, false],
     ["mess_leaving_bundle", "মেস ছাড়ছি", "Mess Leaving Bundle", false, false],
-    ["tutors", "টিউটর", "Tutors", false, false],
   ] as const;
   for (const [key, bn, en, enabled, locked] of modules) {
     await db.moduleFlag.upsert({

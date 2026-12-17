@@ -5,6 +5,7 @@
 import { adminSession } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { ensureTutorModuleFlag } from "@/lib/tutors";
+import { sortByModuleOrder } from "@/lib/modules";
 
 export async function GET() {
   const gate = await adminSession({ permission: "admin.modules" });
@@ -15,7 +16,7 @@ export async function GET() {
     include: { _count: { select: { areas: true } } },
   });
   return Response.json({
-    modules: (
+    modules: sortByModuleOrder(
       rows as {
         key: string;
         labelBn: string;
@@ -25,7 +26,7 @@ export async function GET() {
         scope: string;
         enableWhenActiveUsers: number | null;
         _count: { areas: number };
-      }[]
+      }[],
     ).map((r) => ({
       key: r.key,
       labelBn: r.labelBn,
