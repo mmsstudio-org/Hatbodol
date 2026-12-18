@@ -57,6 +57,7 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
     isDirty, dirtySectionIds,
   } = useAdminSettings(page);
   const [storageDirty, setStorageDirty] = useState(false);
+  const [emailEventsOpen, setEmailEventsOpen] = useState(false);
   const [storageSaving, setStorageSaving] = useState(false);
   const storageSaveRef = useRef<(() => void) | null>(null);
   const anyDirty = isDirty || storageDirty;
@@ -346,6 +347,12 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
                       "Save the SMTP settings first, then test. A real email is sent server-side with the saved settings.",
                     )}
                   </p>
+                  <p className="rounded-lg bg-surface2 border border-line px-3 py-2 text-[12.5px] text-muted leading-relaxed">
+                    {x(
+                      "SSL আলাদা করে চালু করতে হয় না, পোর্ট অনুযায়ী নিজে নিজে হয়: পোর্ট ৪৬৫ দিলে SSL/TLS চালু, পোর্ট ৫৮৭ দিলে STARTTLS দিয়ে সুরক্ষিত সংযোগ। তাই এখানে SSL toggle নেই।",
+                      "SSL needs no separate switch, it follows the port automatically: port 465 means SSL/TLS on, port 587 upgrades with STARTTLS. That is why there is no SSL toggle here.",
+                    )}
+                  </p>
                 </div>
               )}
               {section.id === "cleanup" && (
@@ -489,27 +496,80 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
                   </p>
                 </div>
               )}
-              {section.keys.map((key) => {
-                const row = rowsByKey.get(key);
-                return row ? (
-                  <SettingsField
-                    key={row.key}
-                    row={row}
-                    x={x}
-                    valueOf={valueOf}
-                    displayOf={displayOf}
-                    labelWithCounter={labelWithCounter}
-                    maxLengthOf={maxLengthOf}
-                    setEdits={setEdits}
-                    showSecrets={showSecrets}
-                    setShowSecrets={setShowSecrets}
-                    uploadingKey={uploadingKey}
-                    uploadAsset={uploadAsset}
-                    soldTimeConflict={soldTimeConflict}
-                    webhookUrlValue={webhookUrlValue}
-                  />
-                ) : null;
-              })}
+              {(() => {
+                const renderField = (key: string) => {
+                  const row = rowsByKey.get(key);
+                  return row ? (
+                    <SettingsField
+                      key={row.key}
+                      row={row}
+                      x={x}
+                      valueOf={valueOf}
+                      displayOf={displayOf}
+                      labelWithCounter={labelWithCounter}
+                      maxLengthOf={maxLengthOf}
+                      setEdits={setEdits}
+                      showSecrets={showSecrets}
+                      setShowSecrets={setShowSecrets}
+                      uploadingKey={uploadingKey}
+                      uploadAsset={uploadAsset}
+                      soldTimeConflict={soldTimeConflict}
+                      webhookUrlValue={webhookUrlValue}
+                    />
+                  ) : null;
+                };
+                if (section.id !== "smtp") {
+                  return section.keys.map(renderField);
+                }
+                // SMTP card: the master toggle always shows; the
+                // per-event toggles live in their own expandable
+                // sub-card so the card stays short. Limits and the
+                // server fields follow below.
+                const eventKeys = section.keys.filter((k) =>
+                  k.startsWith("email_event_"),
+                );
+                const eventsOn = eventKeys.filter((k) => {
+                  const row = rowsByKey.get(k);
+                  return row ? valueOf(row) === true : false;
+                }).length;
+                const restKeys = section.keys.filter(
+                  (k) =>
+                    k !== "email_notifications_enabled" &&
+                    !k.startsWith("email_event_"),
+                );
+                return (
+                  <>
+                    {renderField("email_notifications_enabled")}
+                    <div className="rounded-lg border border-line bg-surface2 p-3 grid gap-2.5">
+                      <button
+                        type="button"
+                        aria-expanded={emailEventsOpen}
+                        onClick={() => setEmailEventsOpen((v) => !v)}
+                        className="flex items-center gap-2 min-h-11 text-left cursor-pointer"
+                      >
+                        <Icon
+                          n="ChevronDown"
+                          s={16}
+                          c={`text-muted transition-transform ${emailEventsOpen ? "" : "-rotate-90"}`}
+                        />
+                        <span className="grid gap-0.5">
+                          <b className="text-[14px]">
+                            {x("ঘটনা অনুযায়ী ইমেইল", "Email by event")}
+                          </b>
+                          <span className="text-[12px] text-muted">
+                            {x(
+                              `${num(eventsOn, lang)}টি চালু · খুলতে চাপ দিন`,
+                              `${eventsOn} on · tap to ${emailEventsOpen ? "close" : "open"}`,
+                            )}
+                          </span>
+                        </span>
+                      </button>
+                      {emailEventsOpen && eventKeys.map(renderField)}
+                    </div>
+                    {restKeys.map(renderField)}
+                  </>
+                );
+              })()}
             </Card>
           </div>
         ))}

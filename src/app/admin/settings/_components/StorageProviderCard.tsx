@@ -4,6 +4,7 @@
 // and usage bar. Split out of StorageProvidersEditor.tsx;
 // behaviour unchanged.
 
+import { useState } from "react";
 import { num } from "@/lib/i18n";
 import { Btn, Icon } from "@/components/ui";
 import {
@@ -116,13 +117,31 @@ export default function StorageProviderCard({
     x, lang, providers, setProviders, savedIds, isSuperAdmin, busy, results, setWarn,
     setField, move, test, realUsage,
   } = state;
+  // Existing providers start collapsed so the card stays short;
+  // a newly added (unsaved) provider starts open to be filled in.
+  const [expanded, setExpanded] = useState(() => !savedIds.has(p.id));
   return (
         <div
           key={p.id}
           className="rounded-lg border border-line bg-surface2 p-3 grid gap-2.5"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-label={
+                expanded
+                  ? x("প্রোভাইডারের বিবরণ বন্ধ করুন", "Collapse provider details")
+                  : x("প্রোভাইডারের বিবরণ খুলুন", "Expand provider details")
+              }
+              onClick={() => setExpanded((v) => !v)}
+              className="flex items-center gap-2 min-h-11 text-left cursor-pointer"
+            >
+              <Icon
+                n="ChevronDown"
+                s={16}
+                c={`text-muted transition-transform ${expanded ? "" : "-rotate-90"}`}
+              />
               <span className="text-[14px] font-semibold">
                 {p.label || x(`প্রোভাইডার ${num(i + 1, lang)}`, `Provider ${i + 1}`)}
               </span>
@@ -131,7 +150,10 @@ export default function StorageProviderCard({
                   {x("সক্রিয়", "Active")}
                 </span>
               )}
-            </span>
+              {!expanded && p.bucket && (
+                <span className="text-[12px] text-muted break-all">{p.bucket}</span>
+              )}
+            </button>
             <span className="flex items-center gap-0.5">
               <button
                 type="button"
@@ -185,6 +207,8 @@ export default function StorageProviderCard({
             </span>
           </div>
 
+          {expanded && (
+          <>
           {p.active && isSuperAdmin && savedIds.has(p.id) && (
             <p className="text-[12px] text-muted">
               {x(
@@ -316,6 +340,8 @@ export default function StorageProviderCard({
             <span className="text-[13px] text-muted break-words">
               {results[p.id]}
             </span>
+          )}
+          </>
           )}
         </div>
   );
