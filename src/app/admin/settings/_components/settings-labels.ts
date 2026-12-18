@@ -98,6 +98,13 @@ export const LABELS: Record<string, [string, string]> = {
   telegram_webhook_url: ["ওয়েবহুক URL", "Webhook URL"],
   telegram_webhook_secret: ["টেলিগ্রাম ওয়েবহুক সিক্রেট", "Telegram webhook secret"],
   email_notifications_enabled: ["ইমেইল নোটিফিকেশন চালু করুন", "Enable email notifications"],
+  email_event_new_proposal: ["নতুন প্রস্তাবের ইমেইল", "New proposal email"],
+  email_event_proposal_accepted: ["প্রস্তাব গ্রহণের ইমেইল", "Proposal accepted email"],
+  email_event_tutor_contact: ["টিউটর যোগাযোগের ইমেইল", "Tutor contact request email"],
+  email_event_tutor_application: ["টিউটর আবেদনের ইমেইল", "Tutor application email"],
+  email_event_tutor_match: ["টিউটর মিলের ইমেইল", "Tutor match email"],
+  email_event_listing_approved: ["লিস্টিং অনুমোদনের ইমেইল", "Listing approved email"],
+  email_event_listing_rejected: ["লিস্টিং প্রত্যাখ্যানের ইমেইল", "Listing rejected email"],
   smtp_host: ["SMTP হোস্ট", "SMTP host"],
   smtp_port: ["SMTP পোর্ট", "SMTP port"],
   smtp_user: ["SMTP ব্যবহারকারী", "SMTP user"],
@@ -280,8 +287,36 @@ export const HELP: Record<string, [string, string]> = {
     "Add the service bearer key only if it needs one. Stored encrypted.",
   ],
   email_notifications_enabled: [
-    "চালু থাকলে গুরুত্বপূর্ণ ঘটনায় (নতুন প্রস্তাব, প্রস্তাব গ্রহণ, টিউটর যোগাযোগ, মিলে যাওয়া টিউটর, লিস্টিং অনুমোদন/প্রত্যাখ্যান) ব্যবহারকারীর নিবন্ধিত ইমেইলে নোটিফিকেশন যাবে। SMTP সেটআপ না থাকলে ইমেইল যাবে না। ব্যবহারকারী প্রোফাইল থেকে নিজের ইমেইল নোটিফিকেশন বন্ধ করতে পারবেন।",
-    "When on, key events (new proposal, proposal accepted, tutor contact, tutor match, listing approved/rejected) email the user's registered address. No email is sent until SMTP is configured. Users can opt out in their profile.",
+    "এটা মূল সুইচ। বন্ধ থাকলে নিচের toggle যাই থাকুক, কোনো ইমেইল যাবে না। চালু থাকলে শুধু নিচে যেসব ঘটনা চালু করা আছে সেগুলোর ইমেইল যাবে। SMTP সেটআপ না থাকলে ইমেইল যাবে না। ব্যবহারকারী প্রোফাইল থেকে নিজের ইমেইল নোটিফিকেশন বন্ধ করতে পারবেন।",
+    "Master switch. When off, no notification email is sent at all, whatever the event toggles below say. When on, only the events switched on below email the user's registered address. No email is sent until SMTP is configured. Users can opt out in their profile.",
+  ],
+  email_event_new_proposal: [
+    "কেউ কোনো লিস্টিংয়ে প্রস্তাব পাঠালে বিক্রেতার নিবন্ধিত ইমেইলে যাবে। এটা সবচেয়ে বেশি ইমেইল খরচ করে, কারণ প্রতিটা প্রস্তাবেই একটা করে যায়।",
+    "Sent to the seller when someone sends a proposal on their listing. This uses the most email, one per proposal.",
+  ],
+  email_event_proposal_accepted: [
+    "বিক্রেতা প্রস্তাব গ্রহণ করলে ক্রেতার ইমেইলে যাবে, যাতে সে যোগাযোগের তথ্য দেখতে পারে। সংখ্যায় কম, কিন্তু গুরুত্বপূর্ণ।",
+    "Sent to the buyer when the seller accepts their proposal, so they can see the contact details. Few in number, but important.",
+  ],
+  email_event_tutor_contact: [
+    "অভিভাবক টিউটরের সাথে যোগাযোগের অনুরোধ পাঠালে টিউটরের ইমেইলে যাবে।",
+    "Sent to the tutor when a guardian sends a contact request.",
+  ],
+  email_event_tutor_application: [
+    "টিউটর অভিভাবকের চাহিদায় আবেদন করলে অভিভাবকের ইমেইলে যাবে।",
+    "Sent to the guardian when a tutor applies to their requirement.",
+  ],
+  email_event_tutor_match: [
+    "নতুন টিউটর বা চাহিদা মিলে গেলে দুই পক্ষের ইমেইলে যাবে। মিল অনেক হলে ইমেইলও অনেক যাবে, quota বাঁচাতে এটা বন্ধ রাখা যায়।",
+    "Sent when a new tutor or requirement matches. Many matches mean many emails, keep off to save quota.",
+  ],
+  email_event_listing_approved: [
+    "অ্যাডমিন লিস্টিং অনুমোদন করলে বিক্রেতার ইমেইলে যাবে।",
+    "Sent to the seller when an admin approves their listing.",
+  ],
+  email_event_listing_rejected: [
+    "অ্যাডমিন লিস্টিং প্রত্যাখ্যান করলে কারণসহ বিক্রেতার ইমেইলে যাবে, যাতে সে ঠিক করে আবার পাঠাতে পারে।",
+    "Sent to the seller with the reason when an admin rejects their listing, so they can fix and resubmit.",
   ],
   payment_verify_note: [
     "পেমেন্ট ভেরিফিকেশনের সাথে পাঠানো note লেখাটি বাড়াতে এই লেখা ব্যবহার হয়। দাতা নাম জানালে নাম ও ইমেইলের পরে এটি যোগ হয়। নাম ছাড়া পেমেন্টে এটিই note হিসেবে যায়। অতিরিক্ত কোনো লেখা পাঠাতে না চাইলে খালি রাখুন।",

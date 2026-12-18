@@ -141,3 +141,14 @@ schema change, run `npm run db:seed` only for a fresh database
 4. Admin > MCP Keys: create a key if an MCP client is used.
 5. Post a test listing as a normal user, approve it from Admin >
    Review (and from Telegram, once the bot is set up).
+
+## Email notifications
+
+Site Settings > Technical > SMTP holds the master switch
+(`email_notifications_enabled`, default off) and one toggle per
+event, all default off: new proposal, proposal accepted, tutor
+contact request, tutor application, tutor match, listing
+approved and listing rejected. Email is sent only when the master
+switch and that event toggle are both on, SMTP is configured, and
+the user has not opted out in their profile. Turn on only the
+events worth the SMTP quota.

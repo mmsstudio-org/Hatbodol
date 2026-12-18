@@ -84,6 +84,9 @@ export async function sendSmtpMail(input: {
   to: string;
   subject: string;
   text: string;
+  /** Optional HTML part; sent as multipart/alternative with the
+   *  plain text as fallback. */
+  html?: string;
 }): Promise<SmtpSendResult> {
   const cfg = await getSmtpConfig();
   if (cfg.missing.length > 0) {
@@ -234,21 +237,51 @@ export async function sendSmtpMail(input: {
     await command(`RCPT TO:<${toEmail}>`, [250, 251]);
     stage = "data";
     await command("DATA", [354]);
-    const headers = [
-      `From: ${cfg.from}`,
-      `To: ${toEmail}`,
-      `Subject: ${encodeSubject(input.subject)}`,
-      `Date: ${new Date().toUTCString()}`,
-      "MIME-Version: 1.0",
-      'Content-Type: text/plain; charset="utf-8"',
-      "Content-Transfer-Encoding: 8bit",
-      "",
-    ].join("\r\n");
-    const body = input.text
-      .replace(/\r\n/g, "\n")
-      .split("\n")
-      .map((line) => (line.startsWith(".") ? `.${line}` : line))
-      .join("\r\n");
+    const dotStuff = (value: string) =>
+      value
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .map((line) => (line.startsWith(".") ? `.${line}` : line))
+        .join("\r\n");
+    let headers: string;
+    let body: string;
+    if (input.html) {
+      const boundary = `hatbadal-${Date.now().toString(36)}`;
+      headers = [
+        `From: ${cfg.from}`,
+        `To: ${toEmail}`,
+        `Subject: ${encodeSubject(input.subject)}`,
+        `Date: ${new Date().toUTCString()}`,
+        "MIME-Version: 1.0",
+        `Content-Type: multipart/alternative; boundary="${boundary}"`,
+        "",
+      ].join("\r\n");
+      body = [
+        `--${boundary}`,
+        'Content-Type: text/plain; charset="utf-8"',
+        "Content-Transfer-Encoding: 8bit",
+        "",
+        dotStuff(input.text),
+        `--${boundary}`,
+        'Content-Type: text/html; charset="utf-8"',
+        "Content-Transfer-Encoding: 8bit",
+        "",
+        dotStuff(input.html),
+        `--${boundary}--`,
+      ].join("\r\n");
+    } else {
+      headers = [
+        `From: ${cfg.from}`,
+        `To: ${toEmail}`,
+        `Subject: ${encodeSubject(input.subject)}`,
+        `Date: ${new Date().toUTCString()}`,
+        "MIME-Version: 1.0",
+        'Content-Type: text/plain; charset="utf-8"',
+        "Content-Transfer-Encoding: 8bit",
+        "",
+      ].join("\r\n");
+      body = dotStuff(input.text);
+    }
     const accepted = await command(`${headers}\r\n${body}\r\n.`, [250]);
     stage = "quit";
     activeSocket().write("QUIT\r\n");

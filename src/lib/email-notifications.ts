@@ -10,17 +10,20 @@
 import db from "@/lib/db";
 import { getSetting, toBool } from "@/lib/site-settings";
 import { getSmtpConfig, sendSmtpMail } from "@/lib/smtp";
+import { renderEmailHtml } from "@/lib/email-template";
 
-/** Notification types that also go out by email. */
-export const EMAIL_NOTIFICATION_TYPES = new Set([
-  "NEW_PROPOSAL",
-  "ACCEPTED",
-  "TUTOR_CONTACT_REQUEST",
-  "TUTOR_APPLICATION",
-  "TUTOR_MATCH",
-  "LISTING_APPROVED",
-  "LISTING_REJECTED",
-]);
+/** Notification type to its admin per-event toggle key. Every
+ * event defaults OFF so SMTP quota is spent only where the admin
+ * chooses; the master toggle gates all of them. */
+export const EMAIL_EVENT_SETTING_KEYS: Record<string, string> = {
+  NEW_PROPOSAL: "email_event_new_proposal",
+  ACCEPTED: "email_event_proposal_accepted",
+  TUTOR_CONTACT_REQUEST: "email_event_tutor_contact",
+  TUTOR_APPLICATION: "email_event_tutor_application",
+  TUTOR_MATCH: "email_event_tutor_match",
+  LISTING_APPROVED: "email_event_listing_approved",
+  LISTING_REJECTED: "email_event_listing_rejected",
+};
 
 // Sensible rate cap: at most 20 notification emails per user per
 // hour per server process, so a burst of matches cannot flood an
@@ -51,7 +54,12 @@ export async function maybeSendEmailNotification(input: {
   url: string;
 }): Promise<void> {
   try {
-    if (!EMAIL_NOTIFICATION_TYPES.has(input.type)) return;
+    const eventKey = EMAIL_EVENT_SETTING_KEYS[input.type];
+    if (!eventKey) return;
+    const eventEnabled = toBool(
+      await getSetting<unknown>("TECHNICAL", eventKey, false),
+    );
+    if (!eventEnabled) return;
     const enabled = toBool(
       await getSetting<unknown>(
         "TECHNICAL",
@@ -89,10 +97,18 @@ export async function maybeSendEmailNotification(input: {
         ? "এই ইমেইল বন্ধ করতে প্রোফাইলের নোটিফিকেশন পছন্দ থেকে ইমেইল নোটিফিকেশন বন্ধ করুন।"
         : "To stop these emails, turn off email notifications in your profile notification preferences.",
     ].join("\n");
+    const origin = link.split("/").slice(0, 3).join("/");
     const result = await sendSmtpMail({
       to: user.email,
       subject: `হাতবদল · ${title}`,
       text,
+      html: renderEmailHtml({
+        bn,
+        title,
+        body,
+        link,
+        logoUrl: `${origin}/api/brand/logo`,
+      }),
     });
     if (!result.ok) {
       console.error(

@@ -49,7 +49,7 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
     loading, forbidden, setEdits, saving, purging, purge,
     testingTelegram, testTelegram, testingPayment, testPayment,
     paymentTest, smsTestPhone, setSmsTestPhone, testingSms, testSms,
-    smsTest, smtpTestEmail, setSmtpTestEmail, testingSmtp, testSmtp,
+    smsTest, smtpTestEmail, setSmtpTestEmail, smtpTestTemplate, setSmtpTestTemplate, testingSmtp, testSmtp,
     smtpTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
     webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
     activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
@@ -310,6 +310,21 @@ export default function AdminSettings({ page }: { page: SettingsPageId }) {
                       aria-label={x("টেস্ট ইমেইলের ঠিকানা", "Test email address")}
                       className="flex-1 min-w-40 h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
                     />
+                    <select
+                      value={smtpTestTemplate}
+                      onChange={(e) => setSmtpTestTemplate(e.target.value)}
+                      aria-label={x("টেস্ট টেমপ্লেট", "Test template")}
+                      className="h-11 px-3 rounded-lg bg-surface border border-line outline-none text-[15px] focus:border-accent"
+                    >
+                      <option value="">{x("সাধারণ টেস্ট (plain)", "Plain test (default)")}</option>
+                      <option value="NEW_PROPOSAL">{x("নতুন প্রস্তাব", "New proposal")}</option>
+                      <option value="ACCEPTED">{x("প্রস্তাব গ্রহণ", "Proposal accepted")}</option>
+                      <option value="TUTOR_CONTACT_REQUEST">{x("টিউটর যোগাযোগ", "Tutor contact request")}</option>
+                      <option value="TUTOR_APPLICATION">{x("টিউটর আবেদন", "Tutor application")}</option>
+                      <option value="TUTOR_MATCH">{x("টিউটর মিল", "Tutor match")}</option>
+                      <option value="LISTING_APPROVED">{x("লিস্টিং অনুমোদন", "Listing approved")}</option>
+                      <option value="LISTING_REJECTED">{x("লিস্টিং প্রত্যাখ্যান", "Listing rejected")}</option>
+                    </select>
                     <Btn
                       v="secondary"
                       size="sm"

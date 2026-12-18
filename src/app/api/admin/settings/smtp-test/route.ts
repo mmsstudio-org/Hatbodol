@@ -11,6 +11,10 @@ import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { getSmtpConfig, sendSmtpMail } from "@/lib/smtp";
 import { getSetting } from "@/lib/site-settings";
+import {
+  EMAIL_TEMPLATE_SAMPLES,
+  renderEmailHtml,
+} from "@/lib/email-template";
 
 const MAX_TESTS_PER_HOUR = 5;
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -22,9 +26,9 @@ export async function POST(request: Request) {
   const sensitive = await sensitiveGate(admin.id);
   if (sensitive) return sensitive;
 
-  let body: { email?: unknown } = {};
+  let body: { email?: unknown; template?: unknown } = {};
   try {
-    body = (await request.json()) as { email?: unknown };
+    body = (await request.json()) as { email?: unknown; template?: unknown };
   } catch {
     body = {};
   }
@@ -93,6 +97,71 @@ export async function POST(request: Request) {
     "site_title_bn",
     "হাতবদল",
   );
+  const templateKey =
+    typeof body.template === "string" ? body.template : "";
+  const sample = EMAIL_TEMPLATE_SAMPLES[templateKey];
+  if (sample) {
+    const publicUrl = (
+      await getSetting<string>("TECHNICAL", "site_public_url", "")
+    ).replace(/\/$/, "");
+    const origin = /^https:\/\//.test(publicUrl)
+      ? publicUrl
+      : "https://hatbadal.com";
+    const link = `${origin}${sample.path}`;
+    const result = await sendSmtpMail({
+      to: email,
+      subject: `হাতবদল · ${sample.titleBn}`,
+      text: [
+        sample.titleBn,
+        "",
+        sample.bodyBn,
+        "",
+        `হাতবদলে দেখুন: ${link}`,
+        "",
+        "(এটা অ্যাডমিন টেমপ্লেট টেস্ট ইমেইল।)",
+      ].join("\n"),
+      html: renderEmailHtml({
+        bn: true,
+        title: sample.titleBn,
+        body: sample.bodyBn,
+        link,
+        logoUrl: `${origin}/api/brand/logo`,
+      }),
+    });
+    await db.auditLog.create({
+      data: {
+        actorId: admin.id,
+        action: "smtp.test",
+        entityType: "SiteSetting",
+        entityId: "smtp",
+        details: {
+          to: email,
+          template: templateKey,
+          ok: result.ok,
+          stage: result.stage,
+          detail: result.detail.slice(0, 500),
+        },
+      },
+    });
+    if (!result.ok) {
+      return Response.json(
+        {
+          ok: false,
+          stage: result.stage,
+          error: `টেস্ট ইমেইল পাঠানো যায়নি (${result.stage}): ${result.detail} / Test email could not be sent (${result.stage}): ${result.detail}`,
+          detail: result.detail,
+        },
+        { status: 502 },
+      );
+    }
+    return Response.json({
+      ok: true,
+      stage: result.stage,
+      to: email,
+      template: templateKey,
+      detail: result.detail,
+    });
+  }
   const result = await sendSmtpMail({
     to: email,
     subject: `${siteTitle} — SMTP test / টেস্ট ইমেইল`,

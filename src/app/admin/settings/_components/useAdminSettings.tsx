@@ -58,6 +58,7 @@ export function useAdminSettings(page: SettingsPageId) {
   const [paymentTest, setPaymentTest] = useState<string | null>(null);
   const [smsTestPhone, setSmsTestPhone] = useState("");
   const [smtpTestEmail, setSmtpTestEmail] = useState("");
+  const [smtpTestTemplate, setSmtpTestTemplate] = useState("");
   const [testingSmtp, setTestingSmtp] = useState(false);
   const [smtpTest, setSmtpTest] = useState<string | null>(null);
   const [testingSms, setTestingSms] = useState(false);
@@ -420,6 +421,7 @@ export function useAdminSettings(page: SettingsPageId) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email: smtpTestEmail.trim() || session?.user?.email || "",
+        template: smtpTestTemplate || undefined,
       }),
     })
       .then(async (res) => {
@@ -588,7 +590,7 @@ export function useAdminSettings(page: SettingsPageId) {
     loading, forbidden, setEdits, saving, purging, purge,
     testingTelegram, testTelegram, testingPayment, testPayment,
     paymentTest, smsTestPhone, setSmsTestPhone, testingSms, testSms,
-    smsTest, smtpTestEmail, setSmtpTestEmail, testingSmtp, testSmtp,
+    smsTest, smtpTestEmail, setSmtpTestEmail, smtpTestTemplate, setSmtpTestTemplate, testingSmtp, testSmtp,
     smtpTest, telegramTest, webhookStatus, settingWebhook, setWebhook,
     webhookSet, uploadingKey, uploadAsset, showSecrets, setShowSecrets,
     activeSection, scrollToSection, valueOf, displayOf, labelWithCounter,
