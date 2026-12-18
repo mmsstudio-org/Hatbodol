@@ -35,7 +35,7 @@ export default function LandingGallery({ copy }: { copy: HomeCopy }) {
   const items = data?.items ?? [];
   if (isPending) {
     return (
-      <section className="container py-12 md:py-16" aria-busy="true">
+      <section className="container py-10 md:py-14" aria-busy="true">
         <div className="grid gap-2" aria-hidden>
           <SkeletonBlock className="h-4 w-24" />
           <SkeletonBlock className="h-8 w-72" />
@@ -52,7 +52,7 @@ export default function LandingGallery({ copy }: { copy: HomeCopy }) {
   if (isError || items.length === 0) return null;
 
   return (
-    <section className="container py-12 md:py-16">
+    <section className="container py-10 md:py-14">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionHead
           eyebrow={c("home_gallery_eyebrow")}

@@ -164,7 +164,7 @@ function ModuleHomeSection({ meta, copy }: { meta: ModuleSection; copy: HomeCopy
   if (loadingFeed && !feed) {
     return (
       <section className="border-t border-line bg-surface" aria-busy="true">
-        <div className="container py-12 md:py-16">
+        <div className="container py-10 md:py-14">
           <div className="grid gap-2" aria-hidden>
             <SkeletonBlock className="h-4 w-28" />
             <SkeletonBlock className="h-8 w-64" />
@@ -179,7 +179,7 @@ function ModuleHomeSection({ meta, copy }: { meta: ModuleSection; copy: HomeCopy
 
   return (
     <section className="border-t border-line bg-surface">
-      <div className="container py-12 md:py-16">
+      <div className="container py-10 md:py-14">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <SectionHead
             eyebrow={title}
@@ -292,8 +292,45 @@ export default function LandingCatalog({
 
   return (
     <>
+      {/* ------------------------- Featured listings ------------------------ */}
+      <section className="border-y border-line bg-surface">
+        <div className="container py-10 md:py-14">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <SectionHead eyebrow={c("home_fresh_eyebrow")} title={c("home_fresh_title")} />
+            <Link
+              href="/listings"
+              className="inline-flex items-center gap-1 text-accent font-semibold text-[14px]"
+            >
+              {c("home_fresh_view_all")}
+              <Icon n="ArrowRight" s={16} />
+            </Link>
+          </div>
+          {loadingFresh && !fresh ? (
+            <LoadingBox label={x("বই লোড হচ্ছে", "Loading books")} />
+          ) : freshError ? (
+            <EmptyBox title={c("home_fresh_error_title")} sub={c("home_try_again")} />
+          ) : featured.length === 0 ? (
+            <EmptyBox title={c("home_fresh_empty_title")} sub={c("home_fresh_empty_sub")} />
+          ) : (
+            <div className={sparseGrid(featured.length)}>
+              {featured.map((l) => (
+                <ListingCard key={l.id} d={l} href={`/listing/${l.slug ?? l.id}`} />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Tutors sit right after the books sections, before other modules. */}
+      {afterBooks}
+
+      {/* --------------------- One section per enabled module --------------- */}
+      {enabledModules.map((m) => (
+        <ModuleHomeSection key={m.key} meta={m} copy={copy} />
+      ))}
+
       {/* ------------------------- Section-wise books ----------------------- */}
-      <section className="container py-12 md:py-16">
+      <section className="container py-10 md:py-14">
         <SectionHead
           eyebrow={c("home_catalog_eyebrow")}
           title={c("home_catalog_title")}
@@ -331,42 +368,6 @@ export default function LandingCatalog({
         )}
       </section>
 
-      {/* ------------------------- Featured listings ------------------------ */}
-      <section className="border-y border-line bg-surface">
-        <div className="container py-12 md:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <SectionHead eyebrow={c("home_fresh_eyebrow")} title={c("home_fresh_title")} />
-            <Link
-              href="/listings"
-              className="inline-flex items-center gap-1 text-accent font-semibold text-[14px]"
-            >
-              {c("home_fresh_view_all")}
-              <Icon n="ArrowRight" s={16} />
-            </Link>
-          </div>
-          {loadingFresh && !fresh ? (
-            <LoadingBox label={x("বই লোড হচ্ছে", "Loading books")} />
-          ) : freshError ? (
-            <EmptyBox title={c("home_fresh_error_title")} sub={c("home_try_again")} />
-          ) : featured.length === 0 ? (
-            <EmptyBox title={c("home_fresh_empty_title")} sub={c("home_fresh_empty_sub")} />
-          ) : (
-            <div className={sparseGrid(featured.length)}>
-              {featured.map((l) => (
-                <ListingCard key={l.id} d={l} href={`/listing/${l.slug ?? l.id}`} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Tutors sit right after the books sections, before other modules. */}
-      {afterBooks}
-
-      {/* --------------------- One section per enabled module --------------- */}
-      {enabledModules.map((m) => (
-        <ModuleHomeSection key={m.key} meta={m} copy={copy} />
-      ))}
     </>
   );
 }

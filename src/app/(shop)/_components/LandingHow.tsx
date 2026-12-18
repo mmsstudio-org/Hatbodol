@@ -14,7 +14,7 @@ export default function LandingHow({ copy }: { copy: HomeCopy }) {
 
   return (
     <section id="how" className="border-y border-line bg-surface">
-      <div className="container py-12 md:py-16">
+      <div className="container py-10 md:py-14">
         <SectionHead eyebrow={c("home_how_eyebrow")} title={c("home_how_title")} />
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEP_ICONS.map((icon, i) => (

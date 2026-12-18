@@ -23,7 +23,7 @@ export default function MyListingsTabs({
     x("রিজার্ভড", "Reserved"),
     x("বিক্রি হয়েছে", "Sold"),
     x("পর্যালোচনায়", "In review"),
-    x("মেয়াদ শেষ", "Expired"),
+    x("বন্ধ / মেয়াদ শেষ", "Closed / Expired"),
   ];
   return (
     <div

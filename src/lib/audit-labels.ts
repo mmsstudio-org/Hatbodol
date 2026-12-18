@@ -36,6 +36,7 @@ const LABELS: Record<string, [string, string]> = {
   "listing.approve.bulk": ["একাধিক লিস্টিং অনুমোদিত হয়েছে", "Listings approved in bulk"],
   "listing.resubmit": ["লিস্টিং ঠিক করে আবার পাঠানো হয়েছে", "Listing fixed and resubmitted"],
   "listing.reject": ["লিস্টিং প্রত্যাখ্যান হয়েছে", "Listing rejected"],
+  "listing.close": ["বিক্রেতা লিস্টিং সরিয়ে ফেলেছেন", "Seller closed the listing"],
   "listing.hide": ["লিস্টিং লুকানো হয়েছে", "Listing hidden"],
   "listing.unhide": ["লিস্টিং আবার দেখানো হয়েছে", "Listing unhidden"],
   "listing.sold_mark": ["বিক্রি সম্পন্ন চিহ্নিত হয়েছে", "Listing marked sold"],

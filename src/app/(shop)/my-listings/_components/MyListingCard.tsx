@@ -40,6 +40,7 @@ export default function MyListingCard({
   onDecline,
   onUnblock,
   onRevertSold,
+  onCloseListing,
   acting,
 }: {
   item: MyListingItem;
@@ -53,6 +54,7 @@ export default function MyListingCard({
   onDecline: (proposal: ApiProposalMini) => void;
   onUnblock: (listingId: string, buyerId: string) => void;
   onRevertSold: (item: MyListingItem) => void;
+  onCloseListing: (item: MyListingItem) => void;
   acting: boolean;
 }) {
   const x = useT2();
@@ -97,12 +99,22 @@ export default function MyListingCard({
 
       {tab === "active" && (
         <>
-          <Link
-            href={`/my-listings/${item.id}/resubmit`}
-            className="inline-flex w-fit items-center gap-2 h-11 px-4 rounded-[6px] border border-line bg-surface font-semibold hover:border-accent"
-          >
-            {x("সম্পাদনা করুন", "Edit listing")}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/my-listings/${item.id}/resubmit`}
+              className="inline-flex w-fit items-center gap-2 h-11 px-4 rounded-[6px] border border-line bg-surface font-semibold hover:border-accent"
+            >
+              {x("সম্পাদনা করুন", "Edit listing")}
+            </Link>
+            <Btn
+              size="sm"
+              v="secondary"
+              st={acting ? "disabled" : "default"}
+              onClick={() => onCloseListing(item)}
+            >
+              {x("সরিয়ে ফেলুন", "Close listing")}
+            </Btn>
+          </div>
           <div className="text-[13px] text-muted">
             {lang === "bn"
               ? `${num(item.proposals.length, "bn")}টি প্রস্তাব`
@@ -286,6 +298,25 @@ export default function MyListingCard({
             "Under review, goes active after approval.",
           )}
         </Banner>
+      )}
+
+      {tab === "hidden" && (
+        <div className="grid gap-2">
+          <Banner t="info" icon="EyeOff">
+            {x(
+              "লিস্টিংটি বন্ধ করা আছে, সবার তালিকায় নেই।",
+              "This listing is closed and not in the public feed.",
+            )}
+          </Banner>
+          <Btn
+            size="sm"
+            icon="RotateCcw"
+            st={acting ? "disabled" : "default"}
+            onClick={() => onAction({ kind: "reactivate", listingId: item.id })}
+          >
+            {x("আবার সক্রিয় করুন", "Reactivate")}
+          </Btn>
+        </div>
       )}
 
       {(tab === "assumed_sold" || tab === "expired") && (

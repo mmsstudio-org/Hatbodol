@@ -25,7 +25,7 @@ export default function LandingAbout({ copy }: { copy: HomeCopy }) {
   const summary = [1, 2, 3, 4].map((i) => c(`home_about_point_${i}`));
 
   return (
-    <section id="about" className="container py-12 md:py-16">
+    <section id="about" className="container py-10 md:py-14">
       <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-stretch">
         <div className="flex flex-col min-w-0">
           <SectionHead

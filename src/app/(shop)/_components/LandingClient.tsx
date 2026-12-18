@@ -18,9 +18,11 @@ export default function LandingClient({ copy }: { copy: HomeCopy }) {
   return (
     <div>
       <LandingHero copy={copy} />
+      {/* Live content first: recent books, tutors, other modules,
+          categories, then the static story sections. */}
+      <LandingCatalog copy={copy} afterBooks={<LandingTutors />} />
       <LandingFeatures copy={copy} />
       <LandingHow copy={copy} />
-      <LandingCatalog copy={copy} afterBooks={<LandingTutors />} />
       <LandingGallery copy={copy} />
       <LandingAbout copy={copy} />
       <LandingSafety copy={copy} />

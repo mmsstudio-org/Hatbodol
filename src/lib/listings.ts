@@ -27,6 +27,7 @@ export {
   SoldMarkTooEarlyError,
   SoldRevertWindowError,
   expireReservedListings,
+  closeListing,
   markListingSold,
   reactivateListing,
   releaseListing,

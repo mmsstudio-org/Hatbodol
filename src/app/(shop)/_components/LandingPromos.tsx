@@ -36,7 +36,7 @@ export default function LandingPromos({ copy }: { copy: HomeCopy }) {
   return (
     <>
       {/* ---------------------------- New books ----------------------------- */}
-      <section className="container py-12 md:py-16">
+      <section className="container py-10 md:py-14">
         <div className="rounded-2xl bg-ink text-bg p-6 md:p-10 grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div className="grid gap-3 content-start">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-bg/10 px-3 h-8 text-[12px] font-semibold">

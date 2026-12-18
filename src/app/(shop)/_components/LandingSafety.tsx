@@ -10,7 +10,7 @@ export default function LandingSafety({ copy }: { copy: HomeCopy }) {
 
   return (
     <section id="safety" className="border-t border-line bg-surface">
-      <div className="container py-12 md:py-16">
+      <div className="container py-10 md:py-14">
         <SectionHead
           eyebrow={c("home_safety_eyebrow")}
           title={c("home_safety_title")}

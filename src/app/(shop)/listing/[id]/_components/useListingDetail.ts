@@ -194,7 +194,7 @@ export function useListingDetail(id: string) {
   };
 
   const actOnListingMutation = useMutation({
-    mutationFn: (action: "sold" | "release" | "reactivate") =>
+    mutationFn: (action: "sold" | "release" | "reactivate" | "close") =>
       apiSend(`/api/listings/${detail?.id}/${action}`, { method: "POST" }),
     onSuccess: (_d, action) => {
       if (detail && action === "sold") {
@@ -223,7 +223,9 @@ export function useListingDetail(id: string) {
         });
       }
       toast.success(
-        action === "sold"
+        action === "close"
+          ? x("লিস্টিং সরিয়ে ফেলা হয়েছে", "Listing closed")
+          : action === "sold"
           ? x("বিক্রি সম্পন্ন", "Marked as sold")
           : action === "release"
             ? x("রিজার্ভ ছেড়ে দেওয়া হয়েছে", "Reservation released")
@@ -303,7 +305,7 @@ export function useListingDetail(id: string) {
   const acting =
     actOnListingMutation.isPending || actOnProposalMutation.isPending;
 
-  const actOnListing = (action: "sold" | "release" | "reactivate") => {
+  const actOnListing = (action: "sold" | "release" | "reactivate" | "close") => {
     if (!detail) return;
     actOnListingMutation.mutate(action);
   };

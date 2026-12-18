@@ -29,7 +29,7 @@ export default function LandingTutors() {
   if (tutors.length === 0) return null;
   return (
     <section className="border-t border-line bg-surface">
-      <div className="container py-12 md:py-16">
+      <div className="container py-10 md:py-14">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <SectionHead
             eyebrow={x("টিউটর", "Tutors")}

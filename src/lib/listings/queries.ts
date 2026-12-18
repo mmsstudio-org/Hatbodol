@@ -138,7 +138,7 @@ const MY_TABS = {
   reserved: ["RESERVED"],
   sold: ["SOLD"],
   review: ["REVIEW", "REJECTED"],
-  assumed: ["ASSUMED_SOLD", "EXPIRED"],
+  assumed: ["ASSUMED_SOLD", "EXPIRED", "HIDDEN"],
 } as const;
 
 export type MyListingsTab = keyof typeof MY_TABS;

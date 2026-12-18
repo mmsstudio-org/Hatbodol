@@ -1,4 +1,4 @@
-// HatBadal — listing lifecycle: reserve, release, sold,
+// HatBadal — listing lifecycle: reserve, release, sold, close,
 // revert, reactivate, expire.
 // Split out of src/lib/listings.ts; behaviour unchanged.
 
@@ -399,6 +399,67 @@ export async function revertSoldListing(
   return { listing: updated, blocked: blockBuyer, buyerId };
 }
 
+
+/** Seller closes an ACTIVE listing (e.g. sold outside HatBadal).
+ *  Goes to HIDDEN, pending proposals are declined and buyers
+ *  notified. No sold/deal count: it was not a platform deal. */
+export async function closeListing(listingId: string, sellerId: string) {
+  const listing = await db.listing.findUnique({ where: { id: listingId } });
+  if (!listing || (listing as { sellerId: string }).sellerId !== sellerId) {
+    throw new Error("Listing not found or not yours");
+  }
+  const l = listing as { status: string; title: string };
+  if (l.status !== "ACTIVE") {
+    throw new Error("Only an active listing can be closed");
+  }
+  const pending = (await db.proposal.findMany({
+    where: { listingId, status: "PENDING" },
+    select: { id: true, buyerId: true },
+  })) as Array<{ id: string; buyerId: string }>;
+  const updated = await db.$transaction(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async (tx: any) => {
+      const updated = await tx.listing.update({
+        where: { id: listingId },
+        data: { status: "HIDDEN" },
+      });
+      if (pending.length) {
+        await tx.proposal.updateMany({
+          where: { listingId, status: "PENDING" },
+          data: {
+            status: "DECLINED",
+            declineReason: "বিক্রেতা লিস্টিংটি সরিয়ে ফেলেছেন / The seller closed this listing",
+          },
+        });
+      }
+      await tx.auditLog.create({
+        data: {
+          actorId: sellerId,
+          action: "listing.close",
+          entityType: "Listing",
+          entityId: listingId,
+          details: { declinedProposals: pending.length },
+        },
+      });
+      return updated;
+    },
+  );
+  for (const prop of pending) {
+    await notifyUser({
+      userId: prop.buyerId,
+      type: "REPORT_UPDATE",
+      titleBn: "লিস্টিংটি সরিয়ে ফেলা হয়েছে",
+      titleEn: "The listing was closed",
+      bodyBn: l.title,
+      bodyEn: l.title,
+      listingId,
+      proposalId: prop.id,
+      url: "/proposals",
+    }).catch(() => undefined);
+  }
+  return updated;
+}
+
 /** Seller reactivates an Assumed Sold listing, within 7 days of it
  *  becoming assumed sold. After that it stays sold. */
 export async function reactivateListing(listingId: string, sellerId: string) {
@@ -406,8 +467,33 @@ export async function reactivateListing(listingId: string, sellerId: string) {
   if (!listing || (listing as { sellerId: string }).sellerId !== sellerId) {
     throw new Error("Listing not found or not yours");
   }
-  if ((listing as { status: string }).status !== "ASSUMED_SOLD") {
-    throw new Error("Only an assumed-sold listing can be reactivated");
+  const status = (listing as { status: string }).status;
+  if (status === "HIDDEN") {
+    // Only a listing the seller closed themselves can come back;
+    // an admin-hidden listing stays hidden. The latest close/hide
+    // audit entry decides.
+    if ((listing as { hiddenByAccountDeletion?: boolean }).hiddenByAccountDeletion) {
+      throw new Error("This listing cannot be reactivated");
+    }
+    const last = await db.auditLog.findFirst({
+      where: {
+        entityType: "Listing",
+        entityId: listingId,
+        action: { in: ["listing.close", "listing.hide"] },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { action: true, actorId: true },
+    }) as { action: string; actorId: string | null } | null;
+    if (!last || last.action !== "listing.close" || last.actorId !== sellerId) {
+      throw new Error("This listing cannot be reactivated");
+    }
+    return db.listing.update({
+      where: { id: listingId },
+      data: { status: "ACTIVE", publishedAt: new Date() },
+    });
+  }
+  if (status !== "ASSUMED_SOLD") {
+    throw new Error("Only an assumed-sold or closed listing can be reactivated");
   }
   const reservedUntil = (listing as { reservedUntil: Date | null }).reservedUntil;
   if (reservedUntil) {

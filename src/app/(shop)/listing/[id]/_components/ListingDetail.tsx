@@ -8,6 +8,7 @@
 "use client";
 
 import { toast } from "react-toastify";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Banner,
@@ -38,9 +39,11 @@ import { locationPair } from "@/lib/location-display";
 import { useListingDetail } from "./useListingDetail";
 import ProposalRow from "./ProposalRow";
 import ListingDetailModals from "./ListingDetailModals";
+import CloseListingModal from "@/components/listings/CloseListingModal";
 
 export default function ListingDetail({ id }: { id: string }) {
   const state = useListingDetail(id);
+  const [closeOpen, setCloseOpen] = useState(false);
   const {
     x, lang, session, router, slide, setSlide, setModal,
     setRevertOpen, now, detail, loading, fav, toggleFav, notFound, acting,
@@ -431,6 +434,30 @@ export default function ListingDetail({ id }: { id: string }) {
             </div>
           )}
 
+          {isOwn && status === "active" && (
+            <Btn
+              size="lg"
+              v="secondary"
+              full
+              st={acting ? "disabled" : "default"}
+              onClick={() => setCloseOpen(true)}
+            >
+              {x("সরিয়ে ফেলুন", "Close listing")}
+            </Btn>
+          )}
+
+          {isOwn && status === "hidden" && (
+            <Btn
+              size="lg"
+              icon="RotateCcw"
+              full
+              st={acting ? "disabled" : "default"}
+              onClick={() => actOnListing("reactivate")}
+            >
+              {x("আবার সক্রিয় করুন", "Reactivate")}
+            </Btn>
+          )}
+
           {isOwn && status === "assumed_sold" && (
             <Btn
               size="lg"
@@ -560,6 +587,20 @@ export default function ListingDetail({ id }: { id: string }) {
         <SimilarListings items={d.similar.map(cardToL)} />
       )}
 
+      {closeOpen && (
+        <CloseListingModal
+          title={d.title}
+          pendingCount={
+            d.proposals.filter((pr) => pr.status === "PENDING").length
+          }
+          acting={acting}
+          onClose={() => setCloseOpen(false)}
+          onConfirm={() => {
+            setCloseOpen(false);
+            actOnListing("close");
+          }}
+        />
+      )}
       <ListingDetailModals
         state={state}
         d={d}

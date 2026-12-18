@@ -28,6 +28,7 @@ import type { ApiProposalMini } from "@/lib/shop";
 import MyListingsTabs from "./MyListingsTabs";
 import { trackEvent } from "@/lib/analytics";
 import RevertSoldModal from "@/components/listings/RevertSoldModal";
+import CloseListingModal from "@/components/listings/CloseListingModal";
 import {
   LISTING_SORT_OPTIONS,
   type ListingSort,
@@ -41,6 +42,7 @@ type Action =
   | { kind: "sold"; listingId: string }
   | { kind: "release"; listingId: string }
   | { kind: "reactivate"; listingId: string }
+  | { kind: "close"; listingId: string }
   | {
       kind: "accept";
       proposalId: string;
@@ -78,6 +80,7 @@ export default function MyListingsClient() {
   const [revertTarget, setRevertTarget] = useState<MyListingItem | null>(
     null,
   );
+  const [closeTarget, setCloseTarget] = useState<MyListingItem | null>(null);
 
   const {
     data,
@@ -181,6 +184,8 @@ export default function MyListingsClient() {
               ? x("ব্লক তুলে নেওয়া হয়েছে", "Buyer unblocked")
             : action.kind === "revert-sold"
               ? x("লিস্টিং আবার Active হয়েছে", "Listing is Active again")
+            : action.kind === "close"
+              ? x("লিস্টিং সরিয়ে ফেলা হয়েছে", "Listing closed")
             : action.kind === "sold"
               ? x("বিক্রি সম্পন্ন", "Marked as sold")
               : action.kind === "release"
@@ -190,6 +195,7 @@ export default function MyListingsClient() {
       setDeclineTarget(null);
       setAcceptTarget(null);
       setRevertTarget(null);
+      setCloseTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["my-listings"] });
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
     },
@@ -314,6 +320,7 @@ export default function MyListingsClient() {
                   onAction({ kind: "unblock", listingId, buyerId })
                 }
                 onRevertSold={setRevertTarget}
+                onCloseListing={setCloseTarget}
                 acting={acting}
               />
             ))
@@ -354,6 +361,21 @@ export default function MyListingsClient() {
                 reason,
                 blockBuyer,
               })
+            }
+          />
+        )}
+
+        {closeTarget && (
+          <CloseListingModal
+            title={closeTarget.title}
+            pendingCount={
+              closeTarget.proposals.filter((pr) => pr.status === "PENDING")
+                .length
+            }
+            acting={acting}
+            onClose={() => setCloseTarget(null)}
+            onConfirm={() =>
+              actionMutation.mutate({ kind: "close", listingId: closeTarget.id })
             }
           />
         )}
