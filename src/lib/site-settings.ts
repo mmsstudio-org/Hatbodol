@@ -305,6 +305,10 @@ export const DEFAULT_TECHNICAL_SETTINGS: Record<string, unknown> = {
   email_event_tutor_match: false,
   email_event_listing_approved: false,
   email_event_listing_rejected: false,
+  // Hourly email caps, admin-editable in Technical > SMTP.
+  // 0 disables the cap.
+  email_test_max_per_hour: 50,
+  email_user_max_per_hour: 20,
   // Storage — a dynamic list of S3-compatible providers (fix
   // batch 5), stored as one JSON setting (storage_providers) and
   // edited through its own API, not the generic settings PATCH, so
@@ -428,6 +432,18 @@ export async function getTotpWindowMinutes(): Promise<number> {
   const n = Number(raw);
   if (!Number.isFinite(n)) return 15;
   return Math.min(480, Math.max(5, Math.round(n)));
+}
+
+/** Hourly email cap from Technical > SMTP settings. 0 disables
+ * the cap. Invalid stored values fall back to the default. */
+export async function getEmailHourlyCap(
+  key: "email_test_max_per_hour" | "email_user_max_per_hour",
+  fallback: number,
+): Promise<number> {
+  const raw = await getSetting<unknown>("TECHNICAL", key, fallback);
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.min(1000, Math.round(n));
 }
 
 /** Sold-revert window in whole days (TECHNICAL, default 3,

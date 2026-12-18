@@ -10,13 +10,12 @@
 import { adminSession, sensitiveGate } from "@/lib/admin-guard";
 import db from "@/lib/db";
 import { getSmtpConfig, sendSmtpMail } from "@/lib/smtp";
-import { getSetting } from "@/lib/site-settings";
+import { getEmailHourlyCap, getSetting } from "@/lib/site-settings";
 import {
   EMAIL_TEMPLATE_SAMPLES,
   renderEmailHtml,
 } from "@/lib/email-template";
 
-const MAX_TESTS_PER_HOUR = 5;
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
 export async function POST(request: Request) {
@@ -50,23 +49,32 @@ export async function POST(request: Request) {
     );
   }
 
-  const since = new Date(Date.now() - 60 * 60 * 1000);
-  const recent = await db.auditLog.count({
-    where: {
-      actorId: admin.id,
-      action: "smtp.test",
-      createdAt: { gte: since },
-    },
-  });
-  if (recent >= MAX_TESTS_PER_HOUR) {
-    return Response.json(
-      {
-        error:
-          "এক ঘণ্টায় সর্বোচ্চ ৫টি টেস্ট ইমেইল পাঠানো যায়। পরে আবার চেষ্টা করুন। / At most 5 test emails per hour. Please try again later.",
-        code: "rate_limited",
+  const maxTestsPerHour = await getEmailHourlyCap(
+    "email_test_max_per_hour",
+    50,
+  );
+  if (maxTestsPerHour > 0) {
+    const since = new Date(Date.now() - 60 * 60 * 1000);
+    const recent = await db.auditLog.count({
+      where: {
+        actorId: admin.id,
+        action: "smtp.test",
+        createdAt: { gte: since },
       },
-      { status: 429, headers: { "Retry-After": "3600" } },
-    );
+    });
+    if (recent >= maxTestsPerHour) {
+      const bnCap = String(maxTestsPerHour).replace(
+        /\d/g,
+        (d) => "০১২৩৪৫৬৭৮৯"[+d],
+      );
+      return Response.json(
+        {
+          error: `এক ঘণ্টায় সর্বোচ্চ ${bnCap}টি টেস্ট ইমেইল পাঠানো যায়। পরে আবার চেষ্টা করুন। / At most ${maxTestsPerHour} test emails per hour. Please try again later.`,
+          code: "rate_limited",
+        },
+        { status: 429, headers: { "Retry-After": "3600" } },
+      );
+    }
   }
 
   const cfg = await getSmtpConfig();

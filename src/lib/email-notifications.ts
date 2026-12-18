@@ -8,7 +8,11 @@
 // plus a site link: no phone numbers or private contact details.
 
 import db from "@/lib/db";
-import { getSetting, toBool } from "@/lib/site-settings";
+import {
+  getEmailHourlyCap,
+  getSetting,
+  toBool,
+} from "@/lib/site-settings";
 import { getSmtpConfig, sendSmtpMail } from "@/lib/smtp";
 import { renderEmailHtml } from "@/lib/email-template";
 
@@ -25,17 +29,22 @@ export const EMAIL_EVENT_SETTING_KEYS: Record<string, string> = {
   LISTING_REJECTED: "email_event_listing_rejected",
 };
 
-// Sensible rate cap: at most 20 notification emails per user per
-// hour per server process, so a burst of matches cannot flood an
-// inbox or burn SMTP quota. In-app and push are unaffected.
-const MAX_PER_HOUR = 20;
+// Rate cap from Technical > SMTP settings (default 20, 0 off):
+// at most that many notification emails per user per hour per
+// server process, so a burst of matches cannot flood an inbox
+// or burn SMTP quota. In-app and push are unaffected.
 const sentAt = new Map<string, number[]>();
 
-function withinRateCap(userId: string, now: number): boolean {
+function withinRateCap(
+  userId: string,
+  now: number,
+  maxPerHour: number,
+): boolean {
+  if (maxPerHour <= 0) return true;
   const recent = (sentAt.get(userId) ?? []).filter(
     (t) => now - t < 3_600_000,
   );
-  if (recent.length >= MAX_PER_HOUR) {
+  if (recent.length >= maxPerHour) {
     sentAt.set(userId, recent);
     return false;
   }
@@ -79,7 +88,11 @@ export async function maybeSendEmailNotification(input: {
       notifyEmail: boolean;
     } | null;
     if (!user?.email || !user.notifyEmail) return;
-    if (!withinRateCap(input.userId, Date.now())) return;
+    const maxPerHour = await getEmailHourlyCap(
+      "email_user_max_per_hour",
+      20,
+    );
+    if (!withinRateCap(input.userId, Date.now(), maxPerHour)) return;
 
     const bn = user.lang !== "en";
     const title = bn ? input.titleBn : input.titleEn;

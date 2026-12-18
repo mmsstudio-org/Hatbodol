@@ -105,6 +105,8 @@ export const LABELS: Record<string, [string, string]> = {
   email_event_tutor_match: ["টিউটর মিলের ইমেইল", "Tutor match email"],
   email_event_listing_approved: ["লিস্টিং অনুমোদনের ইমেইল", "Listing approved email"],
   email_event_listing_rejected: ["লিস্টিং প্রত্যাখ্যানের ইমেইল", "Listing rejected email"],
+  email_test_max_per_hour: ["টেস্ট ইমেইল সীমা (প্রতি ঘণ্টায়, প্রতি অ্যাডমিন)", "Test email limit (per hour, per admin)"],
+  email_user_max_per_hour: ["ব্যবহারকারীর ইমেইল সীমা (প্রতি ঘণ্টায়, প্রতি ব্যবহারকারী)", "User email limit (per hour, per user)"],
   smtp_host: ["SMTP হোস্ট", "SMTP host"],
   smtp_port: ["SMTP পোর্ট", "SMTP port"],
   smtp_user: ["SMTP ব্যবহারকারী", "SMTP user"],
@@ -318,6 +320,14 @@ export const HELP: Record<string, [string, string]> = {
     "অ্যাডমিন লিস্টিং প্রত্যাখ্যান করলে কারণসহ বিক্রেতার ইমেইলে যাবে, যাতে সে ঠিক করে আবার পাঠাতে পারে।",
     "Sent to the seller with the reason when an admin rejects their listing, so they can fix and resubmit.",
   ],
+  email_test_max_per_hour: [
+    "একজন অ্যাডমিন এক ঘণ্টায় সর্বোচ্চ এতগুলো টেস্ট ইমেইল পাঠাতে পারবেন। ০ দিলে এই সীমা বন্ধ থাকবে। খুব বড় মান দিলে ভুল করে অনেক টেস্ট ইমেইল গিয়ে SMTP quota শেষ হতে পারে।",
+    "One admin can send at most this many test emails per hour. Set 0 to disable this limit. A very large value risks burning SMTP quota on test mail.",
+  ],
+  email_user_max_per_hour: [
+    "একজন ব্যবহারকারী এক ঘণ্টায় সর্বোচ্চ এতগুলো নোটিফিকেশন ইমেইল পাবেন। সীমা পার হলে ওই ঘণ্টায় আর ইমেইল যাবে না, তবে সাইটের ভেতরের নোটিফিকেশন ঠিকই যাবে। ০ দিলে এই সীমা বন্ধ থাকবে। খুব বড় মান দিলে একসাথে অনেক ইমেইল গিয়ে SMTP quota শেষ হতে পারে।",
+    "One user receives at most this many notification emails per hour. Past the limit, email pauses for that hour while in-app notifications still arrive. Set 0 to disable this limit. A very large value risks burning SMTP quota in a burst.",
+  ],
   payment_verify_note: [
     "পেমেন্ট ভেরিফিকেশনের সাথে পাঠানো note লেখাটি বাড়াতে এই লেখা ব্যবহার হয়। দাতা নাম জানালে নাম ও ইমেইলের পরে এটি যোগ হয়। নাম ছাড়া পেমেন্টে এটিই note হিসেবে যায়। অতিরিক্ত কোনো লেখা পাঠাতে না চাইলে খালি রাখুন।",
     "This text extends the note string sent with payment verification. When the donor shares their name, it is appended after the donor name and email. For anonymous payments, it is sent as the note on its own. Leave it empty to send no extra text.",
@@ -376,6 +386,8 @@ export const PLACEHOLDERS: Record<string, string> = {
 // Allowed ranges for number inputs (the API enforces the same).
 export const NUMBER_RANGES: Record<string, [number, number]> = {
   totp_window_minutes: [5, 480],
+  email_test_max_per_hour: [0, 1000],
+  email_user_max_per_hour: [0, 1000],
   buyer_sold_delay_hours: [0, 24],
   sold_revert_window_days: [0, 30],
   profile_change_cooldown_days: [0, 90],

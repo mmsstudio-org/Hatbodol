@@ -151,4 +151,7 @@ contact request, tutor application, tutor match, listing
 approved and listing rejected. Email is sent only when the master
 switch and that event toggle are both on, SMTP is configured, and
 the user has not opted out in their profile. Turn on only the
-events worth the SMTP quota.
+events worth the SMTP quota. The same card holds the hourly
+caps: test emails per admin (`email_test_max_per_hour`, default
+50) and notification emails per user (`email_user_max_per_hour`,
+default 20). Set either to 0 to disable that cap.
