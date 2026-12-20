@@ -14,6 +14,7 @@
 
 import { effectiveFullName, firstTokenOf } from "@/lib/display-name";
 import { isTrustedSeller } from "@/lib/trust";
+import { listingTimeLabel } from "@/lib/listing-time";
 import {
   locationPair,
   locationParts,
@@ -497,7 +498,7 @@ export function cardToL(c: ApiListingCard): L {
       districtBn: c.districtBn ?? null,
       districtEn: c.districtEn ?? null,
     }),
-    ago: [relativeTime(c.createdAt, "bn"), relativeTime(c.createdAt, "en")],
+    ago: [listingTimeLabel(c.createdAt, "bn") ?? "", listingTimeLabel(c.createdAt, "en") ?? ""],
     i: hash % 5,
     coverUrl: c.coverUrl,
     categoryKey: c.categoryKey,

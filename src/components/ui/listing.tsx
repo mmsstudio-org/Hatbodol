@@ -160,7 +160,7 @@ export function ListingCard({
             <Icon n="MapPin" s={13} />
             <span className="truncate">{bi(d.area)}</span>
           </span>
-          <span>{bi(d.ago)}</span>
+          {bi(d.ago) && <span className="shrink-0">{bi(d.ago)}</span>}
         </div>
       </div>
     </article>
