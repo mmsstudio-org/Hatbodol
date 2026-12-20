@@ -65,9 +65,11 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: [{ url: "/api/brand/favicon" }],
-    shortcut: [{ url: "/api/brand/favicon" }],
-    apple: [{ url: "/api/brand/favicon" }],
+    // Square 512x512 PNG from the brand endpoint; Google Search
+    // ignores non-square favicons.
+    icon: [{ url: "/api/brand/favicon", type: "image/png", sizes: "512x512" }],
+    shortcut: [{ url: "/api/brand/favicon", type: "image/png", sizes: "512x512" }],
+    apple: [{ url: "/api/brand/favicon", type: "image/png", sizes: "512x512" }],
   },
   openGraph: {
     type: "website",

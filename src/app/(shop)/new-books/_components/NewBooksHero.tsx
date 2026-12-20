@@ -3,6 +3,7 @@
 import { useT2 } from "@/lib/i18n";
 import { Badge, Icon, LinkBtn } from "@/components/ui";
 import { isModuleOn, useModules } from "@/lib/modules-client";
+import { anchorScrollHandler } from "@/lib/scroll";
 
 export default function NewBooksHero() {
   const x = useT2();
@@ -34,7 +35,7 @@ export default function NewBooksHero() {
             )}
           </p>
           <div className="flex flex-wrap gap-2">
-            <LinkBtn href="#notify" icon="BellRing" size="lg">
+            <LinkBtn href="#notify" icon="BellRing" size="lg" onClick={anchorScrollHandler("notify")}>
               {x("আগ্রহ জানান", "Register interest")}
             </LinkBtn>
             <LinkBtn href="/listings" v="secondary" icon="BookOpen" size="lg">

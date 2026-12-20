@@ -83,7 +83,7 @@ export function LinkBtn({
   children?: ReactNode;
   full?: boolean;
   className?: string;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const base = {
     primary: "bg-accent text-accent-c hover:bg-accent-h",

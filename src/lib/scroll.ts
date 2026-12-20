@@ -19,3 +19,17 @@ export function scrollToId(id: string): void {
     .getElementById(id)
     ?.scrollIntoView({ behavior: smoothBehavior(), block: "start" });
 }
+
+/**
+ * Click handler for same-page anchor links. A plain href="#id" does
+ * nothing once that hash is already in the URL (the user scrolled
+ * away and clicks again), so scroll directly on every click and
+ * keep the hash in the URL by hand.
+ */
+export function anchorScrollHandler(id: string) {
+  return (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    window.history.replaceState(null, "", `#${id}`);
+    scrollToId(id);
+  };
+}

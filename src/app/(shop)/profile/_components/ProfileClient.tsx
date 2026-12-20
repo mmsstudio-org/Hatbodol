@@ -51,6 +51,16 @@ export default function ProfileClient() {
   // Deep links like /profile#settings or /profile#settings-phone:
   // the target only exists after the data loads, so scroll once the
   // page is rendered instead of relying on the browser's jump.
+  // Same-page anchor buttons must scroll on every click. A plain
+  // href="#settings" does nothing once the hash is already in the
+  // URL (the user scrolled back up and clicks again), so handle the
+  // click directly and keep the hash in the URL by hand.
+  const goToSection =
+    (id: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+      e.preventDefault();
+      window.history.replaceState(null, "", `#${id}`);
+      scrollToId(id);
+    };
   const scrolledToHash = useRef(false);
   useEffect(() => {
     if (!data || scrolledToHash.current) return;
@@ -268,6 +278,7 @@ export default function ProfileClient() {
               </Link>
               <Link
                 href="#settings"
+                onClick={goToSection("settings")}
                 className="inline-flex min-w-0 items-center justify-center gap-1.5 h-11 px-2 sm:px-4 rounded-[6px] border border-line text-[13px] sm:text-[15px] font-semibold hover:bg-surface2"
               >
                 <Icon n="Settings" s={18} />
@@ -324,6 +335,7 @@ export default function ProfileClient() {
                 ) : (
                   <Link
                     href={v.href}
+                    onClick={goToSection(v.href.slice(1))}
                     className="inline-flex items-center min-h-9 px-3 py-1 rounded-[6px] border border-line bg-surface text-[13px] font-semibold hover:bg-surface2 shrink-0 ml-auto text-center"
                   >
                     {x(v.hint[0], v.hint[1])}

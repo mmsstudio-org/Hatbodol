@@ -20,9 +20,12 @@ export default function LandingAbout({ copy }: { copy: HomeCopy }) {
   });
   const { data: siteInfo, isPending: siteInfoLoading } = useQuery({
     queryKey: ["site-info"],
-    queryFn: () => apiGet<{ contactEmail: string | null }>("/api/site-info").catch(() => null),
+    queryFn: () => apiGet<{ contactEmail: string | null; showHomeStats?: boolean }>("/api/site-info").catch(() => null),
   });
   const summary = [1, 2, 3, 4].map((i) => c(`home_about_point_${i}`));
+  // Same admin toggle as the hero stats: off hides the member and
+  // area counts in this info card too.
+  const showStats = siteInfo?.showHomeStats !== false;
 
   return (
     <section id="about" className="container py-10 md:py-14">
@@ -63,6 +66,8 @@ export default function LandingAbout({ copy }: { copy: HomeCopy }) {
             [
               ["Building2", c("home_about_org_label"), c("home_about_org_value")],
               ["MapPinned", c("home_about_base_label"), c("home_about_base_value")],
+              ...(showStats
+                ? [
               [
                 "Users",
                 c("home_about_community_label"),
@@ -85,6 +90,8 @@ export default function LandingAbout({ copy }: { copy: HomeCopy }) {
                   c("home_about_no_data")
                 ),
               ],
+                  ] as const
+                : []),
               ...(siteInfo?.contactEmail
                 ? [["Mail", c("home_about_contact_label"), siteInfo.contactEmail] as const]
                 : siteInfoLoading

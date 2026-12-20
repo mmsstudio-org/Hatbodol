@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { num, useLang, useSetLang, type Lang } from "@/lib/i18n";
 import { Segmented } from "@/components/ui/tabs";
+import { anchorScrollHandler } from "@/lib/scroll";
 
 // Shared legal document for the public Privacy Policy and Terms
 // pages. One language at a time, following the site language, with
@@ -75,6 +76,7 @@ function LanguagePart({
             <li key={section.id} className="text-[14px]">
               <a
                 href={`#${lang}-${section.id}`}
+                onClick={anchorScrollHandler(`${lang}-${section.id}`)}
                 className="text-muted hover:text-accent"
               >
                 <span className="font-semibold text-accent">

@@ -68,6 +68,19 @@ export function CascadeLocation({
   // the selection away from the user.
   const initialRef = useRef(initialPath);
   const touchedRef = useRef(false);
+  // The caller may pass an inline arrow (onboarding does), which is a
+  // new function on every parent render. Keeping it in a ref means
+  // the fetch effects below never re-run just because the parent
+  // re-rendered; before this, selecting an area re-rendered the
+  // parent, the area effect re-ran, and it reset the selection back
+  // to the first area.
+  const onAreaChangeRef = useRef(onAreaChange);
+  useEffect(() => {
+    onAreaChangeRef.current = onAreaChange;
+  }, [onAreaChange]);
+  const emitAreaChange = useCallback((slug: string) => {
+    onAreaChangeRef.current?.(slug);
+  }, []);
   const initialFor = useCallback(
     (level: number, rows: AddressOption[]) => {
       if (touchedRef.current) return undefined;
@@ -195,7 +208,7 @@ export function CascadeLocation({
         const selectedId =
           initialFor(3, rows) ?? (autoSelect && rows[0] ? rows[0].id : "");
         setArea(selectedId);
-        onAreaChange?.(rows.find((r) => r.id === selectedId)?.slug ?? "");
+        emitAreaChange(rows.find((r) => r.id === selectedId)?.slug ?? "");
         markError(3, false);
         markLoaded(3, upazila);
       })
@@ -203,14 +216,14 @@ export function CascadeLocation({
         if (cancelled) return;
         setAreas([]);
         setArea("");
-        onAreaChange?.("");
+        emitAreaChange("");
         markError(3, true);
         markLoaded(3, upazila);
       });
     return () => {
       cancelled = true;
     };
-  }, [upazila, reloadKey, markError, markLoaded, onAreaChange, autoSelect, initialFor]);
+  }, [upazila, reloadKey, markError, markLoaded, emitAreaChange, autoSelect, initialFor]);
 
   // Changing a parent clears everything below it at once, so a stale
   // area slug can never be submitted for the new branch.
@@ -227,7 +240,7 @@ export function CascadeLocation({
     setDistricts([]);
     setUpazilas([]);
     setAreas([]);
-    onAreaChange?.("");
+    emitAreaChange("");
   };
   const handleDistrict = (v: string) => {
     touchedRef.current = true;
@@ -237,7 +250,7 @@ export function CascadeLocation({
     setArea("");
     setUpazilas([]);
     setAreas([]);
-    onAreaChange?.("");
+    emitAreaChange("");
   };
   const handleUpazila = (v: string) => {
     touchedRef.current = true;
@@ -245,13 +258,13 @@ export function CascadeLocation({
     setUpazila(v);
     setArea("");
     setAreas([]);
-    onAreaChange?.("");
+    emitAreaChange("");
   };
   const handleArea = (v: string) => {
     touchedRef.current = true;
     setArea(v);
     const selected = areas.find((a) => a.id === v);
-    onAreaChange?.(selected ? selected.slug : "");
+    emitAreaChange(selected ? selected.slug : "");
   };
 
   const retry = () => {
@@ -266,7 +279,7 @@ export function CascadeLocation({
     setDistrict("");
     setUpazila("");
     setArea("");
-    onAreaChange?.("");
+    emitAreaChange("");
     setLoading(true);
     setReloadKey((k) => k + 1);
   };
