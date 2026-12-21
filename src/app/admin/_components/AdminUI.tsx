@@ -63,7 +63,11 @@ export function AdminTitle({
         <h1 className="font-serif font-bold text-[22px] md:text-[26px]">{title}</h1>
         {sub && <p className="text-[13px] text-muted">{sub}</p>}
       </div>
-      {actions && <div className="flex gap-2 flex-wrap items-center">{actions}</div>}
+      {actions && (
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

@@ -171,11 +171,8 @@ export default function AdminSearch({
             inputRef.current?.blur();
           }
         }}
-        placeholder={x(
-          "বিভাগ বা সেটিং খুঁজুন…",
-          "Search sections or settings…",
-        )}
-        className="h-10 w-full rounded-[6px] border border-line bg-surface2 pl-9 pr-14 text-[13.5px] outline-none focus:border-accent"
+        placeholder={x("খুঁজুন…", "Search…")}
+        className="h-10 w-full rounded-[6px] border border-line bg-surface2 pl-9 pr-3 text-[13.5px] outline-none focus:border-accent sm:pr-14"
         role="combobox"
         aria-expanded={open}
         aria-controls="admin-search-results"

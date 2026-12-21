@@ -19,9 +19,9 @@ import {
   Avatar,
   Badge,
   Btn,
-  Chip,
   Icon,
   Money,
+  NativeSelect,
   Pagination,
   PhoneVerifiedBadge,
   SellerTrustBadge,
@@ -254,19 +254,20 @@ export default function AdminUsers() {
 
       <PhoneVerificationToggle />
 
-      <div className="flex gap-2 flex-wrap mb-4">
-        {FILTERS.map(([k, label]) => (
-          <Chip
-            key={k}
-            on={filter === k}
-            onClick={() => {
-              setFilter(k);
-              setPage(1);
-            }}
-          >
-            {x(label[0], label[1])}
-          </Chip>
-        ))}
+      <div className="mb-4">
+        <NativeSelect
+          value={filter}
+          ariaLabel={x("ব্যবহারকারী ফিল্টার", "Filter users")}
+          className="w-full sm:w-64"
+          options={FILTERS.map(([k, label]) => ({
+            value: k,
+            label: x(label[0], label[1]),
+          }))}
+          onChange={(k) => {
+            setFilter(k);
+            setPage(1);
+          }}
+        />
       </div>
 
       {loading && !data ? (
@@ -276,56 +277,58 @@ export default function AdminUsers() {
           {items.map((u) => {
             const isSelf = session?.user?.id === u.id;
             return (
-            <Card key={u.id} className="grid gap-3">
-              <div className="flex items-start gap-3 flex-wrap">
-                <Avatar n={u.name} img={u.image} s={48} />
-                <div className="min-w-0 flex-1 grid gap-1">
-                  <div className="font-semibold flex items-center gap-2 flex-wrap">
-                    <Link href={`/user/${u.id}`} className="hover:underline">
-                      {u.name}
-                    </Link>
-                    {isSelf && <Badge t="acc">{x("আপনি", "You")}</Badge>}
-                    <Badge t="mute">
-                      {x(ROLE_LABELS[u.role]?.[0] ?? u.role, ROLE_LABELS[u.role]?.[1] ?? u.role)}
-                    </Badge>
-                    <SellerTrustBadge trusted={u.trusted} />
-                    <PhoneVerifiedBadge verified={u.phoneVerified} showUnverified={Boolean(u.phone)} />
-                    {u.suspended && <Badge t="bad">{x("বন্ধ", "Suspended")}</Badge>}
-                  </div>
-                  <div className="text-[12px] text-muted">
-                    {u.email ?? ""}
-                    {u.googleName && u.displayName
-                      ? ` · ${x("গুগল নাম", "Google name")}: ${u.googleName}`
-                      : ""}
-                    {u.areaBn ? ` · ${formatLocation({ areaBn: u.areaBn, areaEn: u.areaEn ?? u.areaBn, upazilaBn: u.upazilaBn ?? null, upazilaEn: u.upazilaEn ?? null, districtBn: u.districtBn ?? null, districtEn: u.districtEn ?? null }, lang, true)}` : ""} ·{" "}
-                    {x("যোগ দিয়েছেন", "Joined")}{" "}
-                    {new Date(u.createdAt).toLocaleDateString(
-                      lang === "bn" ? "bn-BD" : "en-GB",
-                      { day: "numeric", month: "short", year: "numeric" },
-                    )}
-                  </div>
-                  <div className="text-[12px] text-muted tabular-nums">
-                    {num(u.postsCount, lang)} {x("লিস্টিং", "listings")} ·{" "}
-                    {num(u.soldCount, lang)} {x("বিক্রি", "sold")} ·{" "}
-                    {num(u.proposalsCount, lang)} {x("প্রস্তাব", "proposals")} ·{" "}
-                    {num(u.confirmedDeals, lang)} {x("নিশ্চিত লেনদেন", "confirmed deals")}
-                  </div>
-                  {u.suspended && u.suspendedReason && (
-                    <p className="text-[12px] text-bad">
-                      {x("বন্ধের কারণ: ", "Suspension note: ")}
-                      {u.suspendedReason}
-                    </p>
-                  )}
-                </div>
-                <Btn
-                  size="sm"
-                  v="primary"
-                  icon="Settings"
-                  onClick={() => setActionsUser(u)}
+            <Card key={u.id} className="grid min-w-0 gap-2.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar n={u.name} img={u.image} s={44} />
+                <Link
+                  href={`/user/${u.id}`}
+                  className="min-w-0 flex-1 break-words text-[15px] font-semibold leading-snug hover:underline"
                 >
-                  {x("অ্যাকশন", "Actions")}
-                </Btn>
+                  {u.name}
+                </Link>
+                <button
+                  type="button"
+                  aria-label={x("অ্যাকশন", "Actions")}
+                  title={x("অ্যাকশন", "Actions")}
+                  onClick={() => setActionsUser(u)}
+                  className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-[6px] border border-line bg-surface text-ink hover:bg-surface2"
+                >
+                  <Icon n="MoreVertical" s={18} />
+                </button>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5 [&>span]:min-h-6 [&>span]:px-1.5 [&>span]:py-0">
+                {isSelf && <Badge t="acc">{x("আপনি", "You")}</Badge>}
+                <Badge t="mute">
+                  {x(ROLE_LABELS[u.role]?.[0] ?? u.role, ROLE_LABELS[u.role]?.[1] ?? u.role)}
+                </Badge>
+                <SellerTrustBadge trusted={u.trusted} />
+                <PhoneVerifiedBadge verified={u.phoneVerified} showUnverified={Boolean(u.phone)} />
+                {u.suspended && <Badge t="bad">{x("বন্ধ", "Suspended")}</Badge>}
+              </div>
+              <div className="text-[12px] leading-relaxed text-muted break-words [overflow-wrap:anywhere]">
+                {u.email ?? ""}
+                {u.googleName && u.displayName
+                  ? ` · ${x("গুগল নাম", "Google name")}: ${u.googleName}`
+                  : ""}
+                {u.areaBn ? ` · ${formatLocation({ areaBn: u.areaBn, areaEn: u.areaEn ?? u.areaBn, upazilaBn: u.upazilaBn ?? null, upazilaEn: u.upazilaEn ?? null, districtBn: u.districtBn ?? null, districtEn: u.districtEn ?? null }, lang, true)}` : ""} ·{" "}
+                {x("যোগ দিয়েছেন", "Joined")}{" "}
+                {new Date(u.createdAt).toLocaleDateString(
+                  lang === "bn" ? "bn-BD" : "en-GB",
+                  { day: "numeric", month: "short", year: "numeric" },
+                )}
+              </div>
+              <div className="text-[12px] text-muted tabular-nums">
+                {num(u.postsCount, lang)} {x("লিস্টিং", "listings")} ·{" "}
+                {num(u.soldCount, lang)} {x("বিক্রি", "sold")} ·{" "}
+                {num(u.proposalsCount, lang)} {x("প্রস্তাব", "proposals")} ·{" "}
+                {num(u.confirmedDeals, lang)} {x("নিশ্চিত লেনদেন", "confirmed deals")}
+              </div>
+              {u.suspended && u.suspendedReason && (
+                <p className="text-[12px] text-bad">
+                  {x("বন্ধের কারণ: ", "Suspension note: ")}
+                  {u.suspendedReason}
+                </p>
+              )}
 
               {expandedId === u.id && (
                 <div className="grid gap-2 border-t border-dashed border-line pt-3">
