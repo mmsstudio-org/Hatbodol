@@ -89,6 +89,9 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
+  other: {
+    "google-adsense-account": "ca-pub-7318727498426962",
+  },
 };
 
 export const viewport: Viewport = {
@@ -102,6 +105,13 @@ const themeScript = `(function(){try{var t=localStorage.getItem('hb-theme');if(t
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="bn" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7318727498426962"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script

@@ -81,7 +81,8 @@ export default function SiteFooter() {
     {
       title: ["হাতবদল", "HatBadal"],
       links: [
-        { href: "/#about", label: ["আমাদের সম্পর্কে", "About us"] },
+        { href: "/about", label: ["আমাদের সম্পর্কে", "About us"] },
+        { href: "/contact", label: ["যোগাযোগ", "Contact"] },
         { href: "/#how", label: ["কীভাবে কাজ করে", "How it works"] },
         { href: "/safety", label: ["নিরাপত্তা", "Safety"] },
         { href: "/support", label: ["সহায়তা করুন", "Support us"] },
