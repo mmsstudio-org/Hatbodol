@@ -105,35 +105,41 @@ export default function WantedDetailClient({ id }: { id: string }) {
         <Icon n="ArrowLeft" s={15} />
         {x("সব টিউটর চাওয়া পোস্ট", "All tutor-wanted posts")}
       </Link>
-      <section className="bg-surface border border-line rounded-lg p-5 grid gap-4">
-        <div className="flex flex-wrap items-start gap-4">
-          <Avatar n={p.guardianName} s={64} img={p.guardianImage} />
-          <div className="flex-1 min-w-0 grid gap-1">
-            <h1 className="font-serif font-bold text-[24px] leading-tight">
-              {x(
-                `${tutorClassLabel(p.classLevel, lang)}-এর জন্য টিউটর চাই`,
-                `Tutor wanted for ${tutorClassLabel(p.classLevel, lang)}`,
-              )}
-            </h1>
-            <p className="text-muted text-[14px]">
-              {p.guardianName}
+      <section className="bg-surface border border-line rounded-lg p-4 sm:p-5 grid gap-3.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar n={p.guardianName} s={44} img={p.guardianImage} />
+          <p className="flex-1 min-w-0 text-[14px] leading-snug">
+            <span className="font-semibold break-words">{p.guardianName}</span>
+            <span className="text-muted whitespace-nowrap">
               {" · "}
               {x(`সপ্তাহে ${n(p.daysPerWeek)} দিন`, `${p.daysPerWeek} day(s)/week`)}
-            </p>
-            {data.isOwner && <TutorStatusBadge status={p.status} />}
-          </div>
-          <span className="font-serif font-bold text-[18px]">
+            </span>
+          </p>
+          {data.isOwner && <TutorStatusBadge status={p.status} />}
+        </div>
+        <h1 className="font-serif font-bold text-[20px] sm:text-[24px] leading-snug break-words">
+          {x(
+            `${tutorClassLabel(p.classLevel, lang)}-এর জন্য টিউটর চাই`,
+            `Tutor wanted for ${tutorClassLabel(p.classLevel, lang)}`,
+          )}
+        </h1>
+        <p>
+          <span className="inline-flex items-center rounded-full bg-accent-s text-accent px-3 py-1.5 font-bold text-[15px]">
             <SalaryLine min={p.salaryMin} max={p.salaryMax} />
           </span>
-        </div>
+        </p>
         <SubjectChips subjects={p.subjects} />
-        <p className="text-[14px] text-muted inline-flex items-center gap-1">
-          <Icon n={p.online ? "Monitor" : "MapPin"} s={15} />
-          {p.online
-            ? x("অনলাইন", "Online")
-            : p.area
-              ? areaLabel(p.area, lang, true)
-              : x("এলাকা দেওয়া নেই", "No area set")}
+        <p className="text-[14px] text-muted flex items-start gap-1.5 min-w-0">
+          <span className="mt-0.5 shrink-0 inline-flex">
+            <Icon n={p.online ? "Monitor" : "MapPin"} s={15} />
+          </span>
+          <span className="min-w-0 break-words">
+            {p.online
+              ? x("অনলাইন", "Online")
+              : p.area
+                ? areaLabel(p.area, lang, true)
+                : x("এলাকা দেওয়া নেই", "No area set")}
+          </span>
         </p>
         {p.note && <p className="text-[15px] leading-relaxed">{p.note}</p>}
         {data.isOwner && p.status === "REVIEW" && (

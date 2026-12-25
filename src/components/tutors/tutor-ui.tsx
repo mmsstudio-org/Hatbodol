@@ -247,12 +247,16 @@ export function TutorCard({ tutor }: { tutor: TutorCardData }) {
         <span>
           {tutor.classes.map((c) => tutorClassLabel(c, lang)).join(", ")}
         </span>
-        <span className="inline-flex items-center gap-1">
-          <Icon n={tutor.online ? "Monitor" : "MapPin"} s={14} />
-          {tutor.online
-            ? x("অনলাইন", "Online")
-            : groupedAreasLabel(tutor.areas, lang) ||
-              x("এলাকা দেওয়া নেই", "No area set")}
+        <span className="inline-flex items-start gap-1 min-w-0">
+          <span className="mt-0.5 shrink-0 inline-flex">
+            <Icon n={tutor.online ? "Monitor" : "MapPin"} s={14} />
+          </span>
+          <span className="min-w-0 break-words">
+            {tutor.online
+              ? x("অনলাইন", "Online")
+              : groupedAreasLabel(tutor.areas, lang) ||
+                x("এলাকা দেওয়া নেই", "No area set")}
+          </span>
         </span>
       </p>
       {tutor.note && (
@@ -291,37 +295,43 @@ export function GuardianCard({ post }: { post: GuardianCardData }) {
   const n = (v: number) => num(v, lang);
   return (
     <article className="bg-surface border border-line rounded-lg p-4 grid gap-3 content-start h-full min-w-0">
-      <div className="flex items-center gap-3 min-w-0">
-        <Avatar n={post.guardianName} s={48} img={post.guardianImage} />
-        <h3 className="flex-1 min-w-0 font-bold leading-snug">
-          <Link href={`/tutors/wanted/${post.id}`} className="hover:text-accent break-words">
-            {x(
-              `${tutorClassLabel(post.classLevel, lang)}-এর জন্য টিউটর চাই`,
-              `Tutor wanted for ${tutorClassLabel(post.classLevel, lang)}`,
-            )}
-          </Link>
-        </h3>
+      <div className="flex items-center gap-2.5 min-w-0">
+        <Avatar n={post.guardianName} s={40} img={post.guardianImage} />
+        <p className="flex-1 min-w-0 text-[13px] leading-snug">
+          <span className="font-semibold break-words">{post.guardianName}</span>
+          <span className="text-muted whitespace-nowrap">
+            {" · "}
+            {x(`সপ্তাহে ${n(post.daysPerWeek)} দিন`, `${post.daysPerWeek} day(s)/week`)}
+          </span>
+        </p>
         {typeof post.score === "number" && (
           <Badge t="acc">{x(`মিল ${n(post.score)}%`, `${post.score}% match`)}</Badge>
         )}
       </div>
-      <p className="text-[13px] text-muted break-words">
-        {post.guardianName}
-        {" · "}
-        {x(`সপ্তাহে ${n(post.daysPerWeek)} দিন`, `${post.daysPerWeek} day(s)/week`)}
-      </p>
+      <h3 className="font-bold leading-snug text-[16px]">
+        <Link href={`/tutors/wanted/${post.id}`} className="hover:text-accent break-words">
+          {x(
+            `${tutorClassLabel(post.classLevel, lang)}-এর জন্য টিউটর চাই`,
+            `Tutor wanted for ${tutorClassLabel(post.classLevel, lang)}`,
+          )}
+        </Link>
+      </h3>
       <SubjectChips subjects={post.subjects} />
-      <p className="text-[13px] text-muted inline-flex items-center gap-1">
-        <Icon n={post.online ? "Monitor" : "MapPin"} s={14} />
-        {post.online
-          ? x("অনলাইন", "Online")
-          : post.area
-            ? areaLabel(post.area, lang)
-            : x("এলাকা দেওয়া নেই", "No area set")}
+      <p className="text-[13px] text-muted flex items-start gap-1.5 min-w-0">
+        <span className="mt-0.5 shrink-0 inline-flex">
+          <Icon n={post.online ? "Monitor" : "MapPin"} s={14} />
+        </span>
+        <span className="min-w-0 break-words">
+          {post.online
+            ? x("অনলাইন", "Online")
+            : post.area
+              ? areaLabel(post.area, lang)
+              : x("এলাকা দেওয়া নেই", "No area set")}
+        </span>
       </p>
       {post.note && <p className="text-[14px] leading-relaxed line-clamp-2 break-words">{post.note}</p>}
       <div className="mt-auto flex items-center justify-between gap-2 flex-wrap">
-        <span className="font-serif font-bold">
+        <span className="inline-flex items-center rounded-full bg-accent-s text-accent px-2.5 py-1 font-bold text-[14px]">
           <SalaryLine min={post.salaryMin} max={post.salaryMax} />
         </span>
         <Link
